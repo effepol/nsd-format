@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nsd:recognition:stitches",
+  "title": "stitches.json — step 1 (read)",
+  "description": "Every record of the machine file, in order, as absolute positions in mm (y down, origin at the machine file's start point), with the commands and the trims deduced from jump runs. Nothing is dropped here: record i of this file is record i of the machine file's body.",
+  "allOf": [{ "$ref": "urn:nsd:recognition:common#/$defs/fileHead" }],
+  "type": "object",
+  "required": ["unit", "frame", "header", "records", "blocks", "trims", "bounds"],
+  "properties": {
+    "format": { "const": "nsd-recognition/stitches" },
+    "unit": { "const": "mm" },
+    "frame": {
+      "description": "`start-y-down`: (0, 0) is the needle position before the first record; x right, y down (the DST y axis is flipped once, here).",
+      "const": "start-y-down"
+    },
+    "header": {
+      "type": "object",
+      "required": ["present", "fields"],
+      "properties": {
+        "present": { "description": "False when the file has no readable header (warning `header.missing`).", "type": "boolean" },
+        "label": { "description": "`LA` field, trimmed. Becomes the NSD `name`.", "type": "string" },
+        "fields": { "description": "Every header line as prefix → raw value (LA, ST, CO, +X, -X, +Y, -Y, AX, AY, MX, MY, PD, AU, CP, …), kept as read.", "type": "object", "additionalProperties": { "type": "string" } },
+        "stitchCount": { "description": "`ST` as a number, when it parses.", "type": "integer", "minimum": 0 },
+        "colorChanges": { "description": "`CO` as a number, when it parses.", "type": "integer", "minimum": 0 },
+        "extents": {
+          "description": "`+X -X +Y -Y` in mm (absolute values, as the header stores them).",
+          "type": "object",
+          "properties": {
+            "plusX": { "type": "number", "minimum": 0 },
+            "minusX": { "type": "number", "minimum": 0 },
+            "plusY": { "type": "number", "minimum": 0 },
+            "minusY": { "type": "number", "minimum": 0 }
+          }
+        },
+        "last": { "description": "`AX`, `AY` converted to this frame.", "$ref": "urn:nsd:recognition:common#/$defs/point" },
+        "threads": {
+          "description": "`TC` lines (written by some programs): colour, description, catalogue code.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["color"],
+            "properties": {
+              "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+              "description": { "type": "string" },
+              "catalog": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "records": {
+      "description": "One entry per record: [x, y, command], x and y the absolute position after the record. Coordinates have at most one decimal (the file's 0.1 mm grid).",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "number" },
+          { "type": "number" },
+          { "enum": ["stitch", "jump", "color", "sequinMode", "sequinEject", "end"] }
+        ],
+        "minItems": 3,
+        "maxItems": 3
+      }
+    },
+    "blocks": {
+      "description": "Colour blocks as record ranges. A `color` record closes the block it ends. Empty blocks (a colour record with no stitch before it) are not listed (warning `color.empty`).",
+      "$ref": "urn:nsd:recognition:common#/$defs/ranges"
+    },
+    "trims": {
+      "description": "Runs of consecutive `jump` records at least `read.trimJumps` long (default 3): each is one trim.",
+      "$ref": "urn:nsd:recognition:common#/$defs/ranges"
+    },
+    "bounds": {
+      "description": "Bounding box of the needle penetrations (`stitch` and `sequinEject` records). Absent penetrations: all zero.",
+      "$ref": "urn:nsd:recognition:common#/$defs/bounds"
+    }
+  }
+}

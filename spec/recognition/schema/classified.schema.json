@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nsd:recognition:classified",
+  "title": "classified.json — step 3 (classification)",
+  "description": "For every layer of segments.json: the most likely class with its confidence, the details the later steps need (tie style, underlay kind and the layer it lies under…) and the other candidates. Layers may be split further here (re-segmentation, CONTRATTO.md §3.4): a split layer gets ids `<layer>.a`, `<layer>.b`…",
+  "allOf": [{ "$ref": "urn:nsd:recognition:common#/$defs/fileHead" }],
+  "type": "object",
+  "required": ["layers"],
+  "properties": {
+    "format": { "const": "nsd-recognition/classified" },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "run", "records", "class", "confidence", "candidates"],
+        "properties": {
+          "id": { "$ref": "urn:nsd:recognition:common#/$defs/id" },
+          "run": { "$ref": "urn:nsd:recognition:common#/$defs/id" },
+          "records": { "$ref": "urn:nsd:recognition:common#/$defs/range" },
+          "class": { "$ref": "urn:nsd:recognition:common#/$defs/class" },
+          "confidence": { "$ref": "urn:nsd:recognition:common#/$defs/confidence" },
+          "fit": { "description": "How well the chosen NSD type can reproduce the stitches, from the geometric fit (independent of how typical they look). A class is chosen only if fit ≥ `classify.minFit`.", "$ref": "urn:nsd:recognition:common#/$defs/confidence" },
+          "tie": {
+            "type": "object",
+            "required": ["at", "style"],
+            "properties": {
+              "at": { "enum": ["start", "end"] },
+              "style": { "$ref": "urn:nsd:recognition:common#/$defs/lockStyle" },
+              "scale": { "description": "Shape locks: size in % of the reference shape.", "type": "number", "exclusiveMinimum": 0 },
+              "length": { "description": "halfStitch / backForth: length in mm.", "type": "number", "exclusiveMinimum": 0 },
+              "midRun": { "description": "The tie sits inside a run, not before a trim (NSD `forceLock`).", "type": "boolean" }
+            }
+          },
+          "underlay": {
+            "type": "object",
+            "required": ["of", "kind"],
+            "properties": {
+              "of": { "description": "Id of the cover layer it lies under.", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+              "kind": { "enum": ["centerWalk", "contour", "zigzag", "fillRows", "edgeRun", "other"] },
+              "passes": { "description": "How many times the path is sewn (centre walk there and back = 2).", "type": "integer", "minimum": 1 }
+            }
+          },
+          "running": {
+            "type": "object",
+            "properties": {
+              "repeats": { "description": "Passes along the whole path (2 = there and back).", "type": "integer", "minimum": 1 },
+              "beanRepeats": { "description": "Extra back-and-forth per stitch (triple stitch = 2).", "type": "integer", "minimum": 0 }
+            }
+          },
+          "satin": {
+            "type": "object",
+            "properties": {
+              "split": { "description": "Long stitches split into shorter ones (split satin).", "type": "boolean" },
+              "shortStitches": { "description": "Every other stitch shortened in tight curves.", "type": "boolean" }
+            }
+          },
+          "fill": {
+            "type": "object",
+            "properties": {
+              "method": { "enum": ["tatami", "contour", "spiral", "circular", "other"] }
+            }
+          },
+          "link": {
+            "type": "object",
+            "properties": {
+              "role": { "description": "`travel`: inside a fill between its sections; `join`: visible running stitches between two objects.", "enum": ["travel", "join"] }
+            }
+          },
+          "candidates": {
+            "description": "Every class considered, best first (the chosen one included). Sorted by confidence, then by class name, so the order is deterministic.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["class", "confidence"],
+              "properties": {
+                "class": { "$ref": "urn:nsd:recognition:common#/$defs/class" },
+                "confidence": { "$ref": "urn:nsd:recognition:common#/$defs/confidence" },
+                "fit": { "$ref": "urn:nsd:recognition:common#/$defs/confidence" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

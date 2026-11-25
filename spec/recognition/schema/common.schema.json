@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nsd:recognition:common",
+  "title": "NSD recognition — shared definitions",
+  "description": "Definitions shared by the intermediate files of the DST → NSD recognition engine (stitches, segments, classified, shapes, objects). Lengths in millimetres, angles in degrees. Unknown fields are allowed everywhere and readers keep them, as in SPEC §9.",
+  "$defs": {
+    "recordIndex": {
+      "description": "Index of a record in stitches.json `records` (0-based). Every later file points at records, never copies them.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "range": {
+      "description": "Inclusive range of record indices [first, last], first ≤ last.",
+      "type": "array",
+      "prefixItems": [{ "$ref": "#/$defs/recordIndex" }, { "$ref": "#/$defs/recordIndex" }],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "ranges": { "type": "array", "items": { "$ref": "#/$defs/range" } },
+    "point": {
+      "description": "[x, y] in mm, y down.",
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "polyline": { "type": "array", "items": { "$ref": "#/$defs/point" }, "minItems": 1 },
+    "bounds": {
+      "type": "object",
+      "required": ["minX", "minY", "maxX", "maxY"],
+      "properties": {
+        "minX": { "type": "number" },
+        "minY": { "type": "number" },
+        "maxX": { "type": "number" },
+        "maxY": { "type": "number" }
+      }
+    },
+    "confidence": { "description": "0 = no evidence, 1 = certain.", "type": "number", "minimum": 0, "maximum": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*$" },
+    "source": {
+      "description": "The machine file the chain started from. Later files repeat it so a step can refuse inputs that do not belong together.",
+      "type": "object",
+      "required": ["name", "format", "sha256", "bytes"],
+      "properties": {
+        "name": { "type": "string" },
+        "format": { "enum": ["dst"] },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "engine": {
+      "description": "The program that wrote the file.",
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "warning": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "description": "Stable machine-readable code, e.g. `header.missing` (list in CONTRATTO.md §1.5).", "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*(\\.[a-z][a-zA-Z0-9]*)*$" },
+        "message": { "type": "string" },
+        "record": { "$ref": "#/$defs/recordIndex" },
+        "item": { "description": "Id of the block, run, layer, shape or object concerned.", "type": "string" }
+      }
+    },
+    "warnings": { "type": "array", "items": { "$ref": "#/$defs/warning" } },
+    "lockStyle": {
+      "description": "Lock (tie) styles of the reference engine (NSD `machine.lockStart` / object `lock`).",
+      "enum": ["halfStitch", "arrow", "backForth", "bowtie", "cross", "star", "simple", "triangle", "zigzag"]
+    },
+    "class": {
+      "description": "What a layer is.",
+      "enum": ["tie", "running", "satin", "fill", "underlay", "link", "unknown"]
+    },
+    "subPath": {
+      "description": "An NSD sub-path (SPEC §6.1).",
+      "type": "object",
+      "required": ["closed", "nodes"],
+      "properties": {
+        "closed": { "type": "boolean" },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["p"],
+            "properties": {
+              "p": { "$ref": "#/$defs/point" },
+              "i": { "$ref": "#/$defs/point" },
+              "o": { "$ref": "#/$defs/point" }
+            }
+          }
+        }
+      }
+    },
+    "fileHead": {
+      "description": "Fields every intermediate file has.",
+      "type": "object",
+      "required": ["format", "version", "source", "engine", "warnings"],
+      "properties": {
+        "version": { "const": 1 },
+        "source": { "$ref": "#/$defs/source" },
+        "engine": { "$ref": "#/$defs/engine" },
+        "config": { "description": "The configuration values this step used (its section of config.default.json, after overrides).", "type": "object" },
+        "warnings": { "$ref": "#/$defs/warnings" }
+      }
+    }
+  }
+}

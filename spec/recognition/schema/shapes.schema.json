@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nsd:recognition:shapes",
+  "title": "shapes.json — step 4 (shape reconstruction)",
+  "description": "One shape per future NSD object: the cover layer, the layers absorbed into it (ties, underlay, travel) and its geometry rebuilt from the needle penetrations. Polylines first; from milestone M5 also `paths`, the same geometry as Bézier sub-paths.",
+  "allOf": [{ "$ref": "urn:nsd:recognition:common#/$defs/fileHead" }],
+  "type": "object",
+  "required": ["shapes"],
+  "properties": {
+    "format": { "const": "nsd-recognition/shapes" },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "run", "kind", "cover", "absorbed", "geometry"],
+        "properties": {
+          "id": { "description": "`s1`, `s2`… in sewing order.", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+          "run": { "$ref": "urn:nsd:recognition:common#/$defs/id" },
+          "kind": { "enum": ["running", "satin", "fill", "manual"] },
+          "cover": { "description": "Layer ids sewn as this object (normally one).", "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/id" }, "minItems": 1 },
+          "absorbed": { "description": "Layer ids translated into parameters of this object (ties, underlay, travel).", "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/id" } },
+          "geometry": {
+            "oneOf": [
+              {
+                "description": "running: the path.",
+                "type": "object",
+                "required": ["polyline", "closed"],
+                "properties": { "polyline": { "$ref": "urn:nsd:recognition:common#/$defs/polyline" }, "closed": { "type": "boolean" } },
+                "additionalProperties": false
+              },
+              {
+                "description": "satin: two rails with the same number of nodes; node i of one rail and node i of the other are a rung.",
+                "type": "object",
+                "required": ["rails"],
+                "properties": {
+                  "rails": { "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/polyline" }, "minItems": 2, "maxItems": 2 }
+                },
+                "additionalProperties": false
+              },
+              {
+                "description": "fill: areas, each an outer ring and its holes (rings closed implicitly).",
+                "type": "object",
+                "required": ["areas"],
+                "properties": {
+                  "areas": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["outer", "holes"],
+                      "properties": {
+                        "outer": { "$ref": "urn:nsd:recognition:common#/$defs/polyline" },
+                        "holes": { "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/polyline" } }
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "description": "manual: every needle penetration, in order.",
+                "type": "object",
+                "required": ["points"],
+                "properties": { "points": { "$ref": "urn:nsd:recognition:common#/$defs/polyline" } },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "paths": { "description": "From M5: the geometry as NSD sub-paths with Bézier handles, within `shape.bezierTolerance`.", "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/subPath" } },
+          "tolerance": { "description": "Simplification tolerance used (mm).", "type": "number", "minimum": 0 },
+          "deviation": {
+            "description": "Distance between the geometry and the penetrations it was built from: running = penetration to path; satin = penetration to its rail; fill = row end to outline.",
+            "type": "object",
+            "required": ["mean", "max"],
+            "properties": { "mean": { "type": "number", "minimum": 0 }, "max": { "type": "number", "minimum": 0 } }
+          }
+        }
+      }
+    }
+  }
+}

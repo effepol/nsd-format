@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "read": {
+    "trimJumps": 3
+  },
+  "segment": {
+    "reversalAngle": 150,
+    "tie": { "maxStitches": 8, "radius": 2.0 },
+    "changePoint": { "window": 8, "lengthRatio": 1.6, "spacingRatio": 1.6, "angleChange": 20, "reversalStep": 0.5 },
+    "minLayerStitches": 3
+  },
+  "classify": {
+    "accept": 0.6,
+    "minFit": 0.7,
+    "fitTolerance": 0.2,
+    "maxResplitDepth": 3,
+    "tie": { "maxAmplitude": 1.5, "returnTolerance": 0.3, "shapeMatch": 0.35 },
+    "underlay": { "coveredShare": 0.9, "minZigzagSpacing": 1.0, "minInset": 0.15 },
+    "satin": { "maxSpacing": 1.0, "maxWidth": 15.0, "rowAngleVariation": 10, "minAspect": 2.0 },
+    "fill": { "angleTolerance": 2, "minRows": 4 },
+    "running": { "lengthCv": 0.35 },
+    "link": { "maxLength": 15.0 }
+  },
+  "shape": {
+    "simplifyTolerance": 0.1,
+    "bezierTolerance": 0.1,
+    "fillStripFactor": 1.0
+  },
+  "params": {
+    "lengthStep": 0.01,
+    "angleStep": 1,
+    "percentStep": 1
+  },
+  "write": {
+    "hoopSizes": [50, 100, 150, 200, 250, 300, 350, 400, 450, 500],
+    "hoopStepAfter": 50,
+    "margin": 10,
+    "snapOffset": 0.1,
+    "groupRuns": true,
+    "useHeaderColors": true,
+    "palette": ["#1f3a93", "#cc1219", "#2e8b57", "#f2b705", "#6a1b9a", "#e67e22", "#00838f", "#5d4037", "#c2185b", "#7cb342", "#455a64", "#f06292", "#3949ab", "#8d6e63", "#26a69a", "#212121"],
+    "threadName": "Colore {n}",
+    "groupName": "Colore {thread} · tratto {run}"
+  }
+}

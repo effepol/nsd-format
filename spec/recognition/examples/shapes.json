@@ -1,0 +1,91 @@
+{
+  "format": "nsd-recognition/shapes",
+  "version": 1,
+  "source": {
+    "name": "esempio.dst",
+    "format": "dst",
+    "sha256": "75b70e70f3d3b6b476116a8185ab83d02e1550c9963cc2e4e36627c0f5cbbbaf",
+    "bytes": 671
+  },
+  "engine": {
+    "name": "dst2nsd",
+    "version": "0.0.0-esempio"
+  },
+  "config": {
+    "simplifyTolerance": 0.1
+  },
+  "warnings": [],
+  "shapes": [
+    {
+      "id": "s1",
+      "run": "b1.r1",
+      "kind": "running",
+      "cover": [
+        "b1.r1.l2"
+      ],
+      "absorbed": [
+        "b1.r1.l1",
+        "b1.r1.l3"
+      ],
+      "geometry": {
+        "polyline": [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            0
+          ]
+        ],
+        "closed": false
+      },
+      "tolerance": 0.1,
+      "deviation": {
+        "mean": 0,
+        "max": 0
+      }
+    },
+    {
+      "id": "s2",
+      "run": "b1.r2",
+      "kind": "satin",
+      "cover": [
+        "b1.r2.l2"
+      ],
+      "absorbed": [
+        "b1.r2.l1",
+        "b1.r2.l3"
+      ],
+      "geometry": {
+        "rails": [
+          [
+            [
+              20,
+              0
+            ],
+            [
+              30,
+              0
+            ]
+          ],
+          [
+            [
+              20,
+              3
+            ],
+            [
+              30,
+              3
+            ]
+          ]
+        ]
+      },
+      "tolerance": 0.1,
+      "deviation": {
+        "mean": 0,
+        "max": 0
+      }
+    }
+  ]
+}

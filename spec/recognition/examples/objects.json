@@ -1,0 +1,188 @@
+{
+  "format": "nsd-recognition/objects",
+  "version": 1,
+  "source": {
+    "name": "esempio.dst",
+    "format": "dst",
+    "sha256": "75b70e70f3d3b6b476116a8185ab83d02e1550c9963cc2e4e36627c0f5cbbbaf",
+    "bytes": 671
+  },
+  "engine": {
+    "name": "dst2nsd",
+    "version": "0.0.0-esempio"
+  },
+  "config": {
+    "lengthStep": 0.01
+  },
+  "warnings": [],
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch",
+    "lockLength": 0.7
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "shape": "s1",
+      "thread": 1,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                0,
+                0
+              ]
+            },
+            {
+              "p": [
+                10,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true,
+      "recognition": {
+        "confidence": 0.95,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            0,
+            12
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              0,
+              4
+            ],
+            "as": "lock.start=halfStitch",
+            "confidence": 0.92
+          },
+          {
+            "class": "tie",
+            "records": [
+              9,
+              12
+            ],
+            "as": "lock.end=halfStitch",
+            "confidence": 0.9
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.lengthFromStitch",
+            "detail": "Fermatura a mezzo punto lunga 1,0 mm; il motore di riferimento la ricava dal primo punto (0,5–1,5 mm): rigenerata lunga 1,5 mm."
+          }
+        ]
+      }
+    },
+    {
+      "id": "o2",
+      "shape": "s2",
+      "thread": 1,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                20,
+                0
+              ]
+            },
+            {
+              "p": [
+                30,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                20,
+                3
+              ]
+            },
+            {
+              "p": [
+                30,
+                3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 1.0,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": true,
+        "centerWalkRepeats": 2,
+        "centerWalkPosition": 0.5,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "underlayStitchLength": 2.5,
+        "shortStitchInset": 0
+      },
+      "ties": "end",
+      "recognition": {
+        "confidence": 0.94,
+        "recognized": "satin",
+        "equivalent": "satin+centerWalk",
+        "records": [
+          [
+            17,
+            51
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "underlay",
+            "records": [
+              17,
+              25
+            ],
+            "as": "stitch.centerWalk",
+            "confidence": 0.88
+          },
+          {
+            "class": "tie",
+            "records": [
+              48,
+              51
+            ],
+            "as": "lock.end=halfStitch",
+            "confidence": 0.85
+          }
+        ],
+        "approximations": [
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nsd:recognition:segments",
+  "title": "segments.json — step 2 (segmentation)",
+  "description": "The records cut into colour blocks, runs (continuous stitching between jumps, trims and colour changes) and layers (parts of a run that look alike: tie-in, underlay, cover, tie-off…). Each layer carries the measurements the classifier uses. Every `stitch` record belongs to exactly one layer.",
+  "allOf": [{ "$ref": "urn:nsd:recognition:common#/$defs/fileHead" }],
+  "type": "object",
+  "required": ["blocks"],
+  "properties": {
+    "format": { "const": "nsd-recognition/segments" },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "thread", "records", "runs"],
+        "properties": {
+          "id": { "description": "`b1`, `b2`… in sewing order.", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+          "thread": { "description": "Thread number, 1-based, one per block.", "type": "integer", "minimum": 1 },
+          "records": { "$ref": "urn:nsd:recognition:common#/$defs/range" },
+          "runs": { "type": "array", "items": { "$ref": "#/$defs/run" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "required": ["id", "records", "end", "layers"],
+      "properties": {
+        "id": { "description": "`b1.r1`, `b1.r2`…", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+        "records": { "description": "The stitch records of the run.", "$ref": "urn:nsd:recognition:common#/$defs/range" },
+        "end": {
+          "description": "What follows the run: a trim, 1–2 jumps without trim, a colour change, the end of the file.",
+          "enum": ["trim", "jump", "color", "end"]
+        },
+        "endRecords": { "description": "The jump / colour / end records after the run.", "$ref": "urn:nsd:recognition:common#/$defs/range" },
+        "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" }, "minItems": 1 }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "required": ["id", "records", "features"],
+      "properties": {
+        "id": { "description": "`b1.r1.l1`, `b1.r1.l2`…", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+        "records": { "$ref": "urn:nsd:recognition:common#/$defs/range" },
+        "position": { "description": "Where the layer sits in its run.", "enum": ["start", "middle", "end", "whole"] },
+        "features": { "$ref": "#/$defs/features" }
+      }
+    },
+    "features": {
+      "description": "Measurements of a layer. Lengths in mm, angles in degrees (stitch orientation 0–180, counter-clockwise on screen).",
+      "type": "object",
+      "required": ["stitches", "zeroLength", "length", "reversalRate", "extent"],
+      "properties": {
+        "stitches": { "description": "Needle penetrations in the layer.", "type": "integer", "minimum": 0 },
+        "zeroLength": { "description": "Stitches of length 0 (anchors after a jump), ignored by every measurement.", "type": "integer", "minimum": 0 },
+        "length": {
+          "type": "object",
+          "required": ["median", "mean", "min", "max"],
+          "properties": {
+            "median": { "type": "number", "minimum": 0 },
+            "mean": { "type": "number", "minimum": 0 },
+            "min": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "minimum": 0 }
+          }
+        },
+        "reversalRate": { "description": "Share of consecutive stitch pairs that turn back by more than `segment.reversalAngle` (zig-zags, satin, fill rows ≈ 1; running ≈ 0).", "type": "number", "minimum": 0, "maximum": 1 },
+        "turnMedian": { "description": "Median turning angle between consecutive stitches.", "type": "number", "minimum": 0, "maximum": 180 },
+        "angle": { "description": "Median orientation of the long stitches (rows, satin stitches).", "type": "number", "minimum": 0, "maximum": 180 },
+        "angleSpread": { "description": "Interquartile range of that orientation: small for tatami, larger for satin along a curve.", "type": "number", "minimum": 0 },
+        "spacing": { "description": "Median distance between consecutive parallel stitches (rows, satin pairs).", "type": "number", "minimum": 0 },
+        "width": { "description": "Median length of a crossing (row or satin stitch), split stitches joined.", "type": "number", "minimum": 0 },
+        "extent": { "$ref": "urn:nsd:recognition:common#/$defs/bounds" }
+      }
+    }
+  }
+}

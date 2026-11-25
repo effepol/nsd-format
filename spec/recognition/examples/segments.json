@@ -1,0 +1,222 @@
+{
+  "format": "nsd-recognition/segments",
+  "version": 1,
+  "source": {
+    "name": "esempio.dst",
+    "format": "dst",
+    "sha256": "75b70e70f3d3b6b476116a8185ab83d02e1550c9963cc2e4e36627c0f5cbbbaf",
+    "bytes": 671
+  },
+  "engine": {
+    "name": "dst2nsd",
+    "version": "0.0.0-esempio"
+  },
+  "config": {
+    "reversalAngle": 150,
+    "tie": {
+      "maxStitches": 8,
+      "radius": 2.0
+    }
+  },
+  "warnings": [],
+  "blocks": [
+    {
+      "id": "b1",
+      "thread": 1,
+      "records": [
+        0,
+        52
+      ],
+      "runs": [
+        {
+          "id": "b1.r1",
+          "records": [
+            0,
+            12
+          ],
+          "end": "trim",
+          "endRecords": [
+            13,
+            16
+          ],
+          "layers": [
+            {
+              "id": "b1.r1.l1",
+              "records": [
+                0,
+                4
+              ],
+              "position": "start",
+              "features": {
+                "stitches": 5,
+                "zeroLength": 0,
+                "length": {
+                  "median": 0.5,
+                  "mean": 0.5,
+                  "min": 0.5,
+                  "max": 0.5
+                },
+                "reversalRate": 0.333333,
+                "turnMedian": 0.0,
+                "extent": {
+                  "minX": 0,
+                  "minY": 0,
+                  "maxX": 1.0,
+                  "maxY": 0
+                }
+              }
+            },
+            {
+              "id": "b1.r1.l2",
+              "records": [
+                5,
+                8
+              ],
+              "position": "middle",
+              "features": {
+                "stitches": 4,
+                "zeroLength": 0,
+                "length": {
+                  "median": 2.5,
+                  "mean": 2.5,
+                  "min": 2.5,
+                  "max": 2.5
+                },
+                "reversalRate": 0.0,
+                "turnMedian": 0.0,
+                "extent": {
+                  "minX": 2.5,
+                  "minY": 0,
+                  "maxX": 10,
+                  "maxY": 0
+                }
+              }
+            },
+            {
+              "id": "b1.r1.l3",
+              "records": [
+                9,
+                12
+              ],
+              "position": "end",
+              "features": {
+                "stitches": 4,
+                "zeroLength": 0,
+                "length": {
+                  "median": 0.5,
+                  "mean": 0.5,
+                  "min": 0.5,
+                  "max": 0.5
+                },
+                "reversalRate": 0.5,
+                "turnMedian": 90.0,
+                "extent": {
+                  "minX": 9.0,
+                  "minY": 0,
+                  "maxX": 10,
+                  "maxY": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "b1.r2",
+          "records": [
+            17,
+            51
+          ],
+          "end": "end",
+          "endRecords": [
+            52,
+            52
+          ],
+          "layers": [
+            {
+              "id": "b1.r2.l1",
+              "records": [
+                17,
+                25
+              ],
+              "position": "start",
+              "features": {
+                "stitches": 9,
+                "zeroLength": 0,
+                "length": {
+                  "median": 2.5,
+                  "mean": 2.5,
+                  "min": 2.5,
+                  "max": 2.5
+                },
+                "reversalRate": 0.142857,
+                "turnMedian": 0.0,
+                "extent": {
+                  "minX": 20.0,
+                  "minY": 1.5,
+                  "maxX": 30,
+                  "maxY": 1.5
+                }
+              }
+            },
+            {
+              "id": "b1.r2.l2",
+              "records": [
+                26,
+                47
+              ],
+              "position": "middle",
+              "features": {
+                "stitches": 22,
+                "zeroLength": 0,
+                "length": {
+                  "median": 3.0,
+                  "mean": 3.077275,
+                  "min": 3.0,
+                  "max": 3.162278
+                },
+                "reversalRate": 1.0,
+                "turnMedian": 161.565051,
+                "extent": {
+                  "minX": 20,
+                  "minY": 0,
+                  "maxX": 30,
+                  "maxY": 3
+                },
+                "angle": 90,
+                "angleSpread": 0,
+                "spacing": 1.0,
+                "width": 3.0
+              }
+            },
+            {
+              "id": "b1.r2.l3",
+              "records": [
+                48,
+                51
+              ],
+              "position": "end",
+              "features": {
+                "stitches": 4,
+                "zeroLength": 0,
+                "length": {
+                  "median": 0.5,
+                  "mean": 0.5,
+                  "min": 0.5,
+                  "max": 0.5
+                },
+                "reversalRate": 0.5,
+                "turnMedian": 90.0,
+                "extent": {
+                  "minX": 30,
+                  "minY": 2.0,
+                  "maxX": 30,
+                  "maxY": 3.0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
