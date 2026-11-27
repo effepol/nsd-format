@@ -42,6 +42,10 @@ Traceability. Job status, machine used, times, real consumption, passed checks: 
 
 The format gets there in layers: every layer is optional, a program uses only the ones it needs and keeps the others untouched. The names of these layers are already reserved in the specification (SPEC.md, section 12), so nobody takes them for something else.
 
+SHORT TERM OBJECTIVES:
+TIME MACHINE - A motor that translates production ready .dst files to editable .nsd files, open source and easy enough to be integrated in other apps, workflows, etc.
+STATUS: planned, slop coding in progress
+
 Governance
 
 An open group governs the format: anyone can propose a change; the group decides (at first the founder and regular contributors; later the developers and makers who adopt it). See GOVERNANCE.md.
