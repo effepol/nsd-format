@@ -1,0 +1,5 @@
+- **Open group.** At first, the founder and regular contributors; then developers and makers who adopt the format in a program or a machine join on request, with the group's agreement.
+- **Proposals.** Anyone opens a proposal (issue "Proposal: …") with: what changes, why, a sample file, the effect on existing files and programs.
+- **Decision.** Public discussion for at least 14 days; consensus, otherwise majority of the group's members. An incompatible change needs two thirds and a published migration.
+- **Versions.** Every accepted change goes into a numbered version (1.1, 1.2… compatible; 2.0 incompatible) with updated schema and examples.
+- **Extensions.** No permission is needed to use a namespace of your own (SPEC.md, section 9). The group keeps a public list of known extensions to avoid duplicates.
