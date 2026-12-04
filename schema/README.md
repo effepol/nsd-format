@@ -1,0 +1,45 @@
+# NSD schema
+
+JSON Schema (draft 2020-12) of the `.nsd` file. A file is valid when it validates
+against `nsd.schema.json` (SPEC.md, section 2).
+
+| File | `$id` | What |
+|---|---|---|
+| `nsd.schema.json` | `urn:nsd:schema:nsd` | Entry point: the `nova` block and the fields of the design file; references `core.schema.json` |
+| `core.schema.json` | `urn:nsd:schema:core` | The design model: objects, paths, stitch types and their parameters |
+
+## Origin
+
+Both files come from the reference implementation, NOVAstitch Designer
+(`effepol/novastitch-designer`), folder `schema/`, at commit
+`b8c786afc9a01127f5a8e8223318db133449c84f` (`b8c786a`):
+
+- `core.schema.json` is `filum-core.schema.json` there, generated from the
+  Designer's model by its generator (`crates/schema-gen`);
+- `nsd.schema.json` is written by hand there.
+
+Only the identifiers were changed: `urn:novastitch:schema:filum-core` became
+`urn:nsd:schema:core` (its `$id` and every `$ref` to it) and
+`urn:novastitch:schema:nsd` became `urn:nsd:schema:nsd`. Everything else is
+byte for byte the same, field descriptions included: where a description names
+Filum or NOVAstitch Designer, it is the reference for what the parameter means
+(SPEC.md, section 7).
+
+The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
+same folder and commit (`schema/examples/`), unchanged.
+
+## Licence
+
+In this repository the schema and the examples are licensed under MIT
+([LICENSE](../LICENSE)). Their origin is CC0 1.0 (public domain dedication in
+NOVAstitch Designer), which allows it. The Designer program itself is
+GPL-3.0-or-later: none of its code is in this repository.
+
+## Alignment rule
+
+This repository holds the canonical schema. A change to the model goes first
+through a pull request on this repository; the generator stays in NOVAstitch
+Designer, whose CI checks that the schema it generates is identical to the one
+here at a fixed commit.
+
+Check: `python3 tools/validate.py` validates the schemas and every example.
