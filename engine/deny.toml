@@ -1,0 +1,24 @@
+# cargo deny configuration. Allowed licences: exactly those of
+# spec/recognition/CONTRATTO.md, section 0.2. Everything else, GPL included,
+# is rejected.
+
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.93
+unused-allowed-license = "allow"
+
+[licenses.private]
+# The workspace crates are not published (publish = false): cargo deny still
+# checks their licence, they are not skipped.
+ignore = false
