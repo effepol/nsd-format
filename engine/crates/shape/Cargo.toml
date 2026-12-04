@@ -1,0 +1,19 @@
+[package]
+name = "nsd-rec-shape"
+version.workspace = true
+description = "Shape reconstruction of the NSD recognition engine: classified.json -> shapes.json (step 4)"
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
+nsd-rec-model.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+nsd-rec-testkit.workspace = true
+nsd-rec-read-dst.workspace = true
+nsd-rec-segment.workspace = true
+nsd-rec-classify.workspace = true

@@ -14,13 +14,19 @@ use serde_json::{Map, Value};
 pub const DEFAULT_CONFIG_JSON: &str =
     include_str!("../../../../spec/recognition/config.default.json");
 
-/// The engine configuration. Only the `read` section is typed for now.
+/// The engine configuration. Each section is typed for the values the
+/// engine uses so far; the others stay in the section's `extra`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
     pub version: u32,
     pub read: ReadConfig,
-    /// The sections of later steps and any unknown field, kept as read.
+    pub segment: SegmentConfig,
+    pub classify: ClassifyConfig,
+    pub shape: ShapeConfig,
+    pub params: ParamsConfig,
+    pub write: WriteConfig,
+    /// Unknown sections, kept as read.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -32,6 +38,84 @@ pub struct ReadConfig {
     /// A run of at least this many consecutive `jump` records is a trim.
     pub trim_jumps: u32,
     /// Unknown fields, kept as read.
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `segment` (step 2).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SegmentConfig {
+    /// Two consecutive stitches turning by more than this (degrees) are a
+    /// reversal.
+    pub reversal_angle: f64,
+    pub tie: TieSegmentConfig,
+    /// Layers with fewer penetrations are merged with a neighbour; a tie
+    /// needs at least this many.
+    pub min_layer_stitches: u32,
+    /// `changePoint` (M3) and unknown fields, kept as read.
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `segment.tie`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TieSegmentConfig {
+    /// At most this many penetrations in a tie.
+    pub max_stitches: u32,
+    /// Every penetration of a tie is within this distance (mm) of the end
+    /// of the run.
+    pub radius: f64,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `classify` (step 3). M2 uses no value of it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ClassifyConfig {
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `shape` (step 4). M2 uses no value of it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ShapeConfig {
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `params` (step 5). M2 uses no value of it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ParamsConfig {
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `write` (step 6).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WriteConfig {
+    /// Sides of the square hoops (mm), smallest first.
+    pub hoop_sizes: Vec<f64>,
+    /// After the last size, hoops grow by this step (mm).
+    pub hoop_step_after: f64,
+    /// Free space per side between the design and the hoop (mm).
+    pub margin: f64,
+    /// The offset into the hoop is rounded to this (mm); 0: not rounded.
+    pub snap_offset: f64,
+    /// Labels that are not a name: the file name is used instead.
+    pub placeholder_labels: Vec<String>,
+    /// One group per run with more than one object.
+    pub group_runs: bool,
+    /// Thread colours from the `TC` header lines when present.
+    pub use_header_colors: bool,
+    /// Thread colours `#rrggbb`, used in turn.
+    pub palette: Vec<String>,
+    /// Thread name, `{n}` = thread number.
+    pub thread_name: String,
+    /// Group name, `{thread}` and `{run}` = numbers.
+    pub group_name: String,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -69,12 +153,36 @@ impl Config {
         merge(&mut merged, given);
         let cfg: Config =
             serde_json::from_value(merged).map_err(|e| ConfigError::Invalid(e.to_string()))?;
-        if cfg.read.trim_jumps == 0 {
-            return Err(ConfigError::Invalid(
-                "read.trimJumps deve essere almeno 1".to_owned(),
-            ));
-        }
+        cfg.check()?;
         Ok(cfg)
+    }
+
+    /// Values the engine cannot work with.
+    fn check(&self) -> Result<(), ConfigError> {
+        let invalid = |m: &str| Err(ConfigError::Invalid(m.to_owned()));
+        if self.read.trim_jumps == 0 {
+            return invalid("read.trimJumps deve essere almeno 1");
+        }
+        if self.segment.tie.radius < 0.0 || !self.segment.tie.radius.is_finite() {
+            return invalid("segment.tie.radius deve essere un numero ≥ 0");
+        }
+        let w = &self.write;
+        if w.hoop_sizes.is_empty() || w.hoop_sizes.iter().any(|s| !(s.is_finite() && *s > 0.0)) {
+            return invalid("write.hoopSizes deve avere almeno un lato > 0");
+        }
+        if !(w.hoop_step_after.is_finite() && w.hoop_step_after > 0.0) {
+            return invalid("write.hoopStepAfter deve essere > 0");
+        }
+        if !(w.margin.is_finite() && w.margin >= 0.0) {
+            return invalid("write.margin deve essere ≥ 0");
+        }
+        if !(w.snap_offset.is_finite() && w.snap_offset >= 0.0) {
+            return invalid("write.snapOffset deve essere ≥ 0");
+        }
+        if w.palette.is_empty() {
+            return invalid("write.palette deve avere almeno un colore");
+        }
+        Ok(())
     }
 }
 
@@ -108,6 +216,36 @@ impl Default for ReadConfig {
     }
 }
 
+impl Default for SegmentConfig {
+    fn default() -> Self {
+        Config::default().segment
+    }
+}
+
+impl Default for ClassifyConfig {
+    fn default() -> Self {
+        Config::default().classify
+    }
+}
+
+impl Default for ShapeConfig {
+    fn default() -> Self {
+        Config::default().shape
+    }
+}
+
+impl Default for ParamsConfig {
+    fn default() -> Self {
+        Config::default().params
+    }
+}
+
+impl Default for WriteConfig {
+    fn default() -> Self {
+        Config::default().write
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Config, ConfigError};
@@ -119,9 +257,14 @@ mod tests {
         assert_eq!(cfg.version, 1);
         assert_eq!(cfg.read.trim_jumps, 3);
         assert!(cfg.read.extra.is_empty());
-        // The sections of later steps are kept.
-        assert_eq!(cfg.extra["segment"]["reversalAngle"], Value::from(150));
-        assert_eq!(cfg.extra["write"]["palette"].as_array().unwrap().len(), 16);
+        assert_eq!(cfg.segment.reversal_angle, 150.0);
+        assert_eq!(cfg.segment.tie.max_stitches, 8);
+        assert_eq!(cfg.write.palette.len(), 16);
+        assert_eq!(cfg.write.placeholder_labels, ["Untitled"]);
+        // The values of later milestones are kept.
+        assert_eq!(cfg.segment.extra["changePoint"]["window"], Value::from(8));
+        assert_eq!(cfg.classify.extra["accept"], Value::from(0.6));
+        assert!(cfg.extra.is_empty());
     }
 
     /// M1.2: one value given, the rest from the defaults.
@@ -141,8 +284,8 @@ mod tests {
                 .unwrap();
         assert_eq!(cfg.read.trim_jumps, 3);
         assert_eq!(cfg.read.extra["nuovo"], Value::Bool(true));
-        assert_eq!(cfg.extra["segment"]["tie"]["radius"], Value::from(3));
-        assert_eq!(cfg.extra["segment"]["tie"]["maxStitches"], Value::from(8));
+        assert_eq!(cfg.segment.tie.radius, 3.0);
+        assert_eq!(cfg.segment.tie.max_stitches, 8);
     }
 
     #[test]
@@ -159,9 +302,17 @@ mod tests {
             Config::from_json("{\"read\":{\"trimJumps\":\"3\"}}"),
             Err(ConfigError::Invalid(_))
         ));
-        assert!(matches!(
-            Config::from_json("{\"read\":{\"trimJumps\":0}}"),
-            Err(ConfigError::Invalid(_))
-        ));
+        for bad in [
+            "{\"read\":{\"trimJumps\":0}}",
+            "{\"write\":{\"hoopSizes\":[]}}",
+            "{\"write\":{\"hoopStepAfter\":0}}",
+            "{\"write\":{\"palette\":[]}}",
+            "{\"segment\":{\"tie\":{\"radius\":-1}}}",
+        ] {
+            assert!(
+                matches!(Config::from_json(bad), Err(ConfigError::Invalid(_))),
+                "{bad}"
+            );
+        }
     }
 }

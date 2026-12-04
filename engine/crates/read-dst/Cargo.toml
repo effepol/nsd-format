@@ -1,6 +1,6 @@
 [package]
 name = "nsd-rec-read-dst"
-version = "0.1.0"
+version.workspace = true
 description = "DST reader of the NSD recognition engine: DST bytes -> stitches.json (step 1)"
 publish = false
 edition.workspace = true

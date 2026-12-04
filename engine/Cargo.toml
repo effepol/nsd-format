@@ -3,9 +3,24 @@
 
 [workspace]
 resolver = "2"
-members = ["crates/model", "crates/testkit", "crates/read-dst"]
+members = [
+    "crates/model",
+    "crates/testkit",
+    "crates/read-dst",
+    "crates/segment",
+    "crates/classify",
+    "crates/shape",
+    "crates/params",
+    "crates/write-nsd",
+    "crates/recognize",
+    "crates/cli",
+    "crates/wasm",
+]
 
 [workspace.package]
+# One version for the whole engine: written in `engine.version` of every file
+# and in the tag `engine-v<version>` of the WebAssembly package (M2.5).
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.100"
@@ -14,10 +29,20 @@ repository = "https://github.com/effepol/nsd-format"
 # Dependencies allowed by spec/recognition/CONTRATTO.md, section 0.2.
 [workspace.dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 sha2 = "0.11.1"
 libm = "0.2.16"
 jsonschema = { version = "0.63.1", default-features = false }
 proptest = "1.12.0"
+wasm-bindgen = { version = "0.2.130", features = ["serde-serialize"] }
+wasm-bindgen-test = "0.3.80"
+clap = { version = "4.6.10", features = ["derive"] }
 nsd-rec-model = { path = "crates/model" }
 nsd-rec-testkit = { path = "crates/testkit" }
+nsd-rec-read-dst = { path = "crates/read-dst" }
+nsd-rec-segment = { path = "crates/segment" }
+nsd-rec-classify = { path = "crates/classify" }
+nsd-rec-shape = { path = "crates/shape" }
+nsd-rec-params = { path = "crates/params" }
+nsd-rec-write-nsd = { path = "crates/write-nsd" }
+nsd-recognize = { path = "crates/recognize" }

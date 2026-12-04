@@ -1,0 +1,20 @@
+[package]
+name = "nsd-rec-params"
+version.workspace = true
+description = "Parameters of the NSD recognition engine: shapes.json -> objects.json (step 5)"
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
+nsd-rec-model.workspace = true
+serde_json.workspace = true
+nsd-rec-segment.workspace = true
+
+[dev-dependencies]
+nsd-rec-testkit.workspace = true
+nsd-rec-read-dst.workspace = true
+nsd-rec-classify.workspace = true
+nsd-rec-shape.workspace = true

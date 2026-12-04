@@ -1,0 +1,27 @@
+[package]
+name = "nsd-rec-cli"
+version.workspace = true
+description = "dst2nsd: command line of the NSD recognition engine"
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "dst2nsd"
+path = "src/main.rs"
+
+[features]
+# `--validate`: checks the .nsd against the schemas before writing it.
+validate = ["nsd-recognize/validate"]
+
+[dependencies]
+nsd-rec-model.workspace = true
+nsd-recognize.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+
+[dev-dependencies]
+nsd-rec-testkit.workspace = true
+nsd-rec-read-dst.workspace = true

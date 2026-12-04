@@ -7,13 +7,24 @@
 //!   `spec/recognition/config.default.json`;
 //! - [`to_json_bytes`]: the only function of the engine that writes JSON.
 //!
-//! The types of the later intermediate files arrive with their milestones.
+//! - [`Segments`], [`Classified`], [`Shapes`], [`Objects`]: the files of
+//!   steps 2–5 (M2).
 
+mod chain;
 mod config;
 mod json;
 mod types;
 
-pub use config::{Config, ConfigError, ReadConfig, DEFAULT_CONFIG_JSON};
+pub use chain::{
+    Absorbed, Approximation, Area, Block, Candidate, Classified, ClassifiedLayer, Deviation,
+    Features, Geometry, Layer, LayerClass, LengthStats, Machine, Node, Object, ObjectRecognition,
+    Objects, Point, Position, Run, RunEnd, Segments, Shape, ShapeKind, Shapes, SubPath, TieAt,
+    TieInfo, CLASSIFIED_FORMAT, OBJECTS_FORMAT, SEGMENTS_FORMAT, SHAPES_FORMAT,
+};
+pub use config::{
+    ClassifyConfig, Config, ConfigError, ParamsConfig, ReadConfig, SegmentConfig, ShapeConfig,
+    TieSegmentConfig, WriteConfig, DEFAULT_CONFIG_JSON,
+};
 pub use json::{format_number, to_json_bytes};
 pub use types::{
     Bounds, Command, Engine, Extents, Header, HeaderFields, HeaderThread, Range, Record, Source,
@@ -22,6 +33,20 @@ pub use types::{
 
 /// Version of the intermediate formats written by the engine.
 pub const FORMAT_VERSION: u32 = 1;
+
+/// Name of the engine, written in `engine` and in `nova.app`.
+pub const ENGINE_NAME: &str = "dst2nsd";
+/// Version of the engine: the version of this crate.
+pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// `engine` of the files written by steps 2–6.
+pub fn engine() -> Engine {
+    Engine {
+        name: ENGINE_NAME.to_owned(),
+        version: ENGINE_VERSION.to_owned(),
+        extra: serde_json::Map::new(),
+    }
+}
 
 #[cfg(test)]
 mod tests {

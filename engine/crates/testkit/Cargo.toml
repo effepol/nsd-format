@@ -1,6 +1,6 @@
 [package]
 name = "nsd-rec-testkit"
-version = "0.1.0"
+version.workspace = true
 description = "DST file generator for the tests of the NSD recognition engine"
 publish = false
 edition.workspace = true
@@ -9,3 +9,5 @@ rust-version.workspace = true
 repository.workspace = true
 
 [dependencies]
+serde_json.workspace = true
+jsonschema.workspace = true

@@ -1,0 +1,323 @@
+//! The whole chain on every DST of the test collection (CONTRATTO.md §4.6,
+//! §4.7; brief M2, acceptance tests).
+//!
+//! G.1 (two runs, same bytes), G.3 (every intermediate valid), W.2, W.6,
+//! W.7, W.8, W.9, W.11, M2.2 (largest real file), M2.3, run_from (M2.4 at
+//! library level), G.4, G.7.
+
+use std::collections::BTreeSet;
+
+use nsd_rec_model::{format_number, to_json_bytes, Config, Range};
+use nsd_rec_testkit::check::{self, DstFile, RECOGNITION_KEY};
+use nsd_recognize::{recognize, run_from, Error, Intermediate, Recognition, Step};
+use serde_json::Value;
+
+const STEPS: [Step; 5] = [
+    Step::Read,
+    Step::Segment,
+    Step::Classify,
+    Step::Shape,
+    Step::Params,
+];
+
+fn kind(step: Step) -> &'static str {
+    match step {
+        Step::Read => "stitches",
+        Step::Segment => "segments",
+        Step::Classify => "classified",
+        Step::Shape => "shapes",
+        Step::Params => "objects",
+    }
+}
+
+/// Runs the chain twice on `f` (G.1) and checks every intermediate (G.3).
+fn run(f: &DstFile, cfg: &Config) -> (Recognition, Value) {
+    let bytes = f.bytes();
+    let a = recognize(&bytes, &f.file_name(), cfg).unwrap();
+    let b = recognize(&bytes, &f.file_name(), cfg).unwrap();
+    assert_eq!(a.nsd, b.nsd, "G.1: {}", f.name);
+    for step in STEPS {
+        let x = a.intermediate_bytes(step).unwrap();
+        assert_eq!(Some(&x), b.intermediate_bytes(step).as_ref(), "G.1");
+        check::assert_valid(kind(step), &x);
+        check::assert_w7(&x);
+    }
+    let nsd = a.nsd.clone().unwrap();
+    check::assert_valid("nsd", &nsd); // W.6
+    assert_eq!(
+        nsd_rec_write_nsd::validate_nsd(&nsd),
+        Ok(()),
+        "W.6: {}",
+        f.name
+    );
+    check::assert_w7(&nsd); // W.7
+    let v = serde_json::from_slice(&nsd).unwrap();
+    (a, v)
+}
+
+fn schema() -> (Value, Value) {
+    let root = check::repo_root();
+    let load = |p: &str| -> Value {
+        serde_json::from_slice(&std::fs::read(root.join(p)).unwrap()).unwrap()
+    };
+    (
+        load("schema/core.schema.json"),
+        load("schema/nsd.schema.json"),
+    )
+}
+
+fn keys(v: &Value, pointer: &str) -> BTreeSet<String> {
+    v.pointer(pointer)
+        .and_then(Value::as_object)
+        .map(|o| o.keys().cloned().collect())
+        .unwrap_or_default()
+}
+
+/// W.8: no simple key (without a dot) outside the standard's schema; the
+/// engine's own data only under `io.github.effepol.recognition`.
+fn assert_w8(v: &Value, name: &str) {
+    let (core, nsd) = schema();
+    let check_level = |obj: &Value, allowed: &BTreeSet<String>, at: &str| {
+        for key in obj.as_object().unwrap().keys() {
+            assert!(
+                key == RECOGNITION_KEY || allowed.contains(key),
+                "W.8 {name}: chiave «{key}» in {at}"
+            );
+        }
+    };
+    let mut doc = keys(&core, "/properties");
+    doc.extend(keys(&nsd, "/properties"));
+    check_level(v, &doc, "documento");
+    check_level(&v["hoop"], &keys(&core, "/$defs/Hoop/properties"), "hoop");
+    check_level(
+        &v["machine"],
+        &keys(&core, "/$defs/MachineSettings/properties"),
+        "machine",
+    );
+    check_level(
+        &v["options"],
+        &keys(&core, "/$defs/DesignOptions/properties"),
+        "options",
+    );
+    let mut nova = keys(&nsd, "/$defs/NovaDocument/properties");
+    nova.insert("schemaVersion".into());
+    check_level(&v["nova"], &nova, "nova");
+    for key in v["nova"]["ext"].as_object().unwrap().keys() {
+        assert_eq!(key, RECOGNITION_KEY, "W.8 {name}: nova.ext");
+    }
+    let mut thread = keys(&core, "/$defs/Thread/properties");
+    thread.extend(keys(&nsd, "/$defs/NovaThreadEntry/properties"));
+    for t in v["threads"].as_array().unwrap() {
+        check_level(t, &thread, "threads");
+    }
+    let mut object = keys(&core, "/$defs/Object/properties");
+    object.extend(keys(&nsd, "/$defs/InterfaceObject/properties"));
+    let mut manual = keys(&core, "/$defs/ManualParams/properties");
+    manual.insert("type".into());
+    for o in v["objects"].as_array().unwrap() {
+        check_level(o, &object, "oggetto");
+        check_level(&o["stitch"], &manual, "stitch");
+    }
+}
+
+/// W.2: applying `transform` to each record gives exactly the NSD nodes of
+/// the `manual` objects; W.9: every stitch record is in an object's
+/// `records`. Both on the same walk.
+fn assert_w2_w9(r: &Recognition, v: &Value, name: &str) {
+    let rec = &v["nova"]["ext"][RECOGNITION_KEY];
+    let t = &rec["transform"];
+    assert_eq!(t["unit"], 0.1);
+    assert_eq!(t["flipY"], true);
+    let off = [
+        t["offset"][0].as_f64().unwrap(),
+        t["offset"][1].as_f64().unwrap(),
+    ];
+    assert_eq!(
+        v["options"]["origin"], t["offset"],
+        "{name}: origin = offset"
+    );
+    let off_units = off.map(|o| (o * 10.0).round() as i64);
+    let st = &r.stitches;
+    let mut covered = vec![false; st.records.len()];
+    for o in v["objects"].as_array().unwrap() {
+        let ranges: Vec<Range> =
+            serde_json::from_value(o[RECOGNITION_KEY]["records"].clone()).unwrap();
+        let mut expected = Vec::new();
+        for range in ranges {
+            for (i, rec) in st
+                .records
+                .iter()
+                .enumerate()
+                .take(range.1 + 1)
+                .skip(range.0)
+            {
+                if rec.command.is_penetration() {
+                    assert!(!covered[i], "{name}: record {i} in due oggetti");
+                    covered[i] = true;
+                    // Position in file units (0.1 mm, y up) from the start.
+                    let dx = (rec.x * 10.0).round() as i64;
+                    let dy_up = -(rec.y * 10.0).round() as i64;
+                    let x = format_number((dx + off_units[0]) as f64 / 10.0);
+                    let y = format_number((-dy_up + off_units[1]) as f64 / 10.0);
+                    expected.push(format!("{x},{y}"));
+                }
+            }
+        }
+        let nodes: Vec<String> = o["paths"][0]["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| {
+                format!(
+                    "{},{}",
+                    format_number(n["p"][0].as_f64().unwrap()),
+                    format_number(n["p"][1].as_f64().unwrap())
+                )
+            })
+            .collect();
+        assert_eq!(nodes, expected, "W.2 {name}: {}", o["id"]);
+    }
+    for (i, rec) in st.records.iter().enumerate() {
+        if rec.command.is_penetration() {
+            assert!(covered[i], "W.9 {name}: record {i} in nessun oggetto");
+        }
+    }
+}
+
+/// Everything above on every file, with the M2 checks; prints, for the PR,
+/// objects, threads, hoop and warnings of each real DST.
+#[test]
+fn every_file() {
+    let cfg = Config::default();
+    let mut largest: Option<(usize, String, Value)> = None;
+    for f in check::dst_files() {
+        let (r, v) = run(&f, &cfg);
+        assert_w8(&v, &f.name);
+        assert_w2_w9(&r, &v, &f.name);
+        // W.11
+        assert_eq!(v["fabric"], "cotton");
+        assert_eq!(v["options"]["threadWeight"], 40);
+        for t in v["threads"].as_array().unwrap() {
+            assert_eq!(t["weight"], 40);
+        }
+        // M2.3: everything in manual, no penetration lost.
+        let s = &v["nova"]["ext"][RECOGNITION_KEY]["summary"];
+        assert_eq!(s["manualStitches"], s["stitches"], "M2.3 {}", f.name);
+        assert_eq!(s["manualObjects"], s["objects"], "M2.3 {}", f.name);
+        assert_eq!(s["records"], r.stitches.records.len());
+        for o in v["objects"].as_array().unwrap() {
+            assert_eq!(o["stitch"]["type"], "manual");
+            assert_eq!(o["ties"], "none");
+            assert!(o.get("group").is_none());
+        }
+        let warnings: Vec<&str> = v["nova"]["ext"][RECOGNITION_KEY]["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|w| w["code"].as_str().unwrap())
+            .collect();
+        println!(
+            "{:<42} oggetti {:>4}  fili {:>2}  telaio {:>3}  ingombro {} × {}  avvisi {:?}",
+            f.name,
+            v["objects"].as_array().unwrap().len(),
+            v["threads"].as_array().unwrap().len(),
+            v["hoop"]["width"],
+            v["nova"]["ext"][RECOGNITION_KEY]["hoop"]["content"]["width"],
+            v["nova"]["ext"][RECOGNITION_KEY]["hoop"]["content"]["height"],
+            warnings
+        );
+        let n = r.stitches.records.len();
+        if largest.as_ref().is_none_or(|(m, _, _)| n > *m) {
+            largest = Some((n, f.name.clone(), v));
+        }
+    }
+    // M2.2 on the largest real DST: the hoop of §3.7.
+    let (_, name, v) = largest.unwrap();
+    let c = &v["nova"]["ext"][RECOGNITION_KEY]["hoop"]["content"];
+    let side = nsd_rec_write_nsd::hoop_side(
+        c["width"].as_f64().unwrap(),
+        c["height"].as_f64().unwrap(),
+        &cfg.write,
+    );
+    assert_eq!(v["hoop"]["width"], side, "M2.2 {name}");
+    println!(
+        "M2.2 {name}: ingombro {} × {} → telaio {side}",
+        c["width"], c["height"]
+    );
+}
+
+/// M2.4 at library level: every intermediate, read back, restarts the chain
+/// with the same bytes.
+#[test]
+fn restart_from_every_intermediate() {
+    let cfg = Config::default();
+    for f in check::dst_files().into_iter().take(8) {
+        let full = recognize(&f.bytes(), &f.file_name(), &cfg).unwrap();
+        for step in STEPS {
+            let bytes = full.intermediate_bytes(step).unwrap();
+            let from = Intermediate::from_json(&bytes).unwrap();
+            assert_eq!(from.step(), step);
+            let st = nsd_recognize::read(&f.bytes(), &f.file_name(), &cfg).unwrap();
+            let again = run_from(st, Some(from), None, &cfg).unwrap();
+            assert_eq!(again.nsd, full.nsd, "{} da {}", f.name, step.name());
+        }
+        // Stopping after a step gives the same intermediate and no .nsd.
+        let st = nsd_recognize::read(&f.bytes(), &f.file_name(), &cfg).unwrap();
+        let part = run_from(st, None, Some(Step::Classify), &cfg).unwrap();
+        assert_eq!(part.nsd, None);
+        assert_eq!(part.shapes, None);
+        assert_eq!(part.classified, full.classified);
+    }
+}
+
+/// G.7: intermediates of another file → `source.mismatch`.
+#[test]
+fn g7_source_mismatch() {
+    let cfg = Config::default();
+    let files = check::dst_files();
+    let a = recognize(&files[0].bytes(), "a.dst", &cfg).unwrap();
+    let b = recognize(&files[1].bytes(), "b.dst", &cfg).unwrap();
+    for step in STEPS {
+        let from = Intermediate::from_json(&b.intermediate_bytes(step).unwrap()).unwrap();
+        assert_eq!(
+            run_from(a.stitches.clone(), Some(from), None, &cfg),
+            Err(Error::SourceMismatch),
+            "{}",
+            step.name()
+        );
+    }
+    assert!(matches!(
+        Intermediate::from_json(b"{\"format\":\"altro\"}"),
+        Err(Error::Intermediate(_))
+    ));
+    assert!(matches!(
+        recognize(b"", "vuoto.dst", &cfg),
+        Err(Error::Read(_))
+    ));
+}
+
+/// G.4: a threshold changed in the configuration changes the result as
+/// expected (L.7: with `trimJumps` 4, three jumps are not a trim any more),
+/// and the configuration used is in the provenance.
+#[test]
+fn g4_configuration() {
+    let bytes = nsd_rec_testkit::build(
+        "st 25 0\nst 25 0\njump 2 2\njump -4 -4\njump 52 2\nst 25 0\nst 25 0\nend",
+    )
+    .unwrap();
+    let def = Config::default();
+    let v: Value =
+        serde_json::from_slice(&recognize(&bytes, "p.dst", &def).unwrap().nsd.unwrap()).unwrap();
+    assert_eq!(v["objects"][0]["trimAfter"], true);
+    assert!(v["objects"][0].get("link").is_none());
+
+    let cfg = Config::from_json("{\"read\":{\"trimJumps\":4}}").unwrap();
+    let v: Value =
+        serde_json::from_slice(&recognize(&bytes, "p.dst", &cfg).unwrap().nsd.unwrap()).unwrap();
+    assert!(v["objects"][0].get("trimAfter").is_none());
+    assert_eq!(v["objects"][0]["link"], "jump");
+    let used = &v["nova"]["ext"][RECOGNITION_KEY]["config"];
+    assert_eq!(used["read"]["trimJumps"], 4);
+    let written: Value = serde_json::from_slice(&to_json_bytes(&cfg)).unwrap();
+    assert_eq!(used, &written);
+}

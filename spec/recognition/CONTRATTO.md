@@ -373,7 +373,7 @@ Ogni oggetto porta, nella sua chiave `io.github.effepol.recognition`:
 Il documento porta un riepilogo: record, penetrazioni, oggetti, oggetti e penetrazioni in `manual`, confidenza media.
 
 Codici delle approssimazioni (elenco aperto: ogni codice nuovo si aggiunge qui):
-`tie.lengthFromStitch`, `tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento).
+`tie.lengthFromStitch`, `tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento), `m2.manualOnly` (tappa tecnica M2: ogni tratto è un `manual`, nessun riconoscimento).
 
 Nel `manual` il rapporto dice perché nessuna traduzione è bastata.
 
@@ -469,7 +469,12 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 
   Esempi: 92 mm → 112 → **150**; 30 mm → 50 → **50**; 31 mm → 51 → **100**; 120 × 40 mm → 140 → **150**.
 - **Altro:** fili, gruppi, `options.origin`, provenienza (§1.3).
-- **Prima di restituire i byte:** valida il risultato contro lo schema dello standard e quello dell'estensione. Un errore qui è un difetto del motore (`WriteError::Schema`), non un avviso.
+- **Validazione** (decisione dell'Architetto TIMEMACHINE per M2): il risultato si valida contro lo schema dello standard e quello dell'estensione
+  - **nei test, sempre** (W.6);
+  - nella riga di comando **a richiesta**, con `--validate`, dietro la funzione cargo `validate` (`validate_nsd`); un errore è un difetto del motore (codice d'uscita 3), non un avviso, e non si scrive nulla;
+  - **mai nel WebAssembly**, per restare sotto 1,5 MB (A.3).
+
+  `write_nsd` quindi non valida da sé.
 - **Confini:** non riconosce nulla; non legge file.
 
 ### 3.8 pipeline, CLI, WebAssembly

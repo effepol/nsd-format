@@ -41,8 +41,14 @@ jobs:
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: cargo test
         run: cargo test --locked
+      - name: cargo test con la funzione validate (dst2nsd --validate)
+        run: cargo test --locked -p nsd-rec-cli --features validate
       - name: G.2 lettura (release, soglia doppia in CI)
         run: cargo test --locked --release -p nsd-rec-read-dst --test prestazioni -- --nocapture
+      - name: G.2 catena intera (release, soglia doppia in CI)
+        run: cargo test --locked --release -p nsd-recognize --test prestazioni -- --nocapture
+      - name: dst2nsd senza la funzione validate
+        run: cargo build --locked --release -p nsd-rec-cli --bin dst2nsd
 
   wasm:
     runs-on: ubuntu-latest
@@ -54,7 +60,33 @@ jobs:
       - name: Toolchain (engine/rust-toolchain.toml)
         run: rustup toolchain install && rustup show active-toolchain
       - name: Build for wasm32-unknown-unknown
-        run: cargo build --locked --target wasm32-unknown-unknown -p nsd-rec-model -p nsd-rec-read-dst
+        run: cargo build --locked --target wasm32-unknown-unknown -p nsd-rec-model -p nsd-rec-read-dst -p nsd-recognize-wasm
+      - name: Dimensione del modulo (A.3 si misura a M5; qui solo il valore)
+        run: |
+          cargo build --locked --release --target wasm32-unknown-unknown -p nsd-recognize-wasm
+          f=target/wasm32-unknown-unknown/release/nsd_recognize_wasm.wasm
+          echo "nsd_recognize_wasm.wasm: $(stat -c %s "$f") byte, gzip $(gzip -9 -c "$f" | wc -c) byte"
+
+  # A.1: the chain in Node (wasm-bindgen-test) on every test file gives the
+  # same .nsd as the native build (SHA-256 in crates/wasm/tests/attesi.txt).
+  wasm-a1:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Toolchain (engine/rust-toolchain.toml)
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Install wasm-bindgen-cli (same version as wasm-bindgen in Cargo.lock)
+        run: |
+          v=$(awk '/^name = "wasm-bindgen"$/ {getline; gsub(/"/, "", $3); print $3}' Cargo.lock)
+          echo "wasm-bindgen $v"
+          cargo install --locked "wasm-bindgen-cli@$v"
+      - name: A.1 in Node
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+        run: cargo test --locked --target wasm32-unknown-unknown -p nsd-recognize-wasm --test a1_wasm
 
   licenses:
     runs-on: ubuntu-latest
@@ -69,3 +101,38 @@ jobs:
         run: cargo install --locked "cargo-deny@${CARGO_DENY_VERSION}"
       - name: cargo deny check licenses
         run: cargo deny --locked check licenses
+
+  # W.3: DST -> .nsd (dst2nsd) -> DST (novastitch convert, NOVAstitch Designer
+  # cli-v0.5.0). The binary is public, downloaded without a token and checked
+  # against its SHA-256. If it cannot be downloaded the job says so and
+  # passes: it does not block the PRs. If the test fails, the job fails.
+  w3-novastitch:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    env:
+      NOVASTITCH_URL: https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.5.0/novastitch
+      NOVASTITCH_SHA256: df9961bc97b07da1c80196270219079afe1f484cbd224e7bc92ac9e41f86cc22
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Download novastitch (cli-v0.5.0)
+        id: download
+        run: |
+          bin="$RUNNER_TEMP/novastitch"
+          if curl -sSfL --retry 3 -o "$bin" "$NOVASTITCH_URL" \
+             && echo "$NOVASTITCH_SHA256  $bin" | sha256sum -c --quiet; then
+            chmod +x "$bin"
+            "$bin" --help | head -1
+            echo "bin=$bin" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=W.3 non eseguito::impossibile scaricare novastitch cli-v0.5.0 o SHA-256 diverso ($NOVASTITCH_URL)"
+          fi
+      - name: Toolchain (engine/rust-toolchain.toml)
+        if: steps.download.outputs.bin != ''
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: W.3
+        if: steps.download.outputs.bin != ''
+        env:
+          NOVASTITCH: ${{ steps.download.outputs.bin }}
+        run: cargo test --locked -p nsd-rec-cli --test w3_novastitch -- --nocapture
