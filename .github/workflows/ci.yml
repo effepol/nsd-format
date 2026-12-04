@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  JSONSCHEMA_VERSION: "4.26.0"
+  REFERENCING_VERSION: "0.37.0"
+  CARGO_DENY_VERSION: "0.22.3"
+
+jobs:
+  schemas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Install jsonschema and referencing
+        run: python3 -m pip install --user --break-system-packages "jsonschema==${JSONSCHEMA_VERSION}" "referencing==${REFERENCING_VERSION}"
+      - name: Validate schemas and examples
+        run: python3 tools/validate.py
+      - name: Validator tests
+        run: python3 -m unittest discover -s tools/tests -v
+
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Toolchain (engine/rust-toolchain.toml)
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: cargo fmt
+        run: cargo fmt --all --check
+      - name: cargo clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: cargo test
+        run: cargo test --locked
+
+  wasm:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Toolchain (engine/rust-toolchain.toml)
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Build for wasm32-unknown-unknown
+        run: cargo build --locked --target wasm32-unknown-unknown -p nsd-rec-model
+
+  licenses:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Toolchain (engine/rust-toolchain.toml)
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Install cargo-deny
+        run: cargo install --locked "cargo-deny@${CARGO_DENY_VERSION}"
+      - name: cargo deny check licenses
+        run: cargo deny --locked check licenses
