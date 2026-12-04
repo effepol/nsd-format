@@ -1,6 +1,6 @@
 # Proposta: recognition / Proposal: recognition
 
-Testo della proposta pubblica da aprire come issue «Proposta: recognition» (GOVERNANCE.md). Bozza dell'Architetto del motore DST → NSD, 25/11/2026. Da aprire dopo l'approvazione del contratto e la prima uscita reale del motore (M2), così la proposta porta file veri.
+Testo della proposta pubblica da aprire come issue «Proposta: recognition» (GOVERNANCE.md). Bozza dell'Architetto TIMEMACHINE (motore DST → NSD), 25/11/2026. Da aprire dopo l'approvazione del contratto e la prima uscita reale del motore (M2), così la proposta porta file veri.
 
 ---
 

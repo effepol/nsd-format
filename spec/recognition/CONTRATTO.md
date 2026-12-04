@@ -1,9 +1,9 @@
-# Motore di riconoscimento DST → NSD — Contratto dell'Architetto
+# TIMEMACHINE — motore di riconoscimento DST → NSD — Contratto dell'Architetto TIMEMACHINE
 
-Bozza 2 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5) · Architetto del motore, per il Signor Poletti (approvazione) e il manager del progetto NSD (revisione).
+Bozza 3 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE: nomi, riferimento unico a NOVAstitch Designer `b8c786a`, varietà nuove, L.12, rischio del CI) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
 Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
 
-Questo documento è il contratto per le sessioni che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
+Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
 
 ## 0. Decisioni, fonti, principio
 
@@ -20,7 +20,7 @@ Questo documento è il contratto per le sessioni che scriveranno il motore. Le s
 | 25/11 | Dati del motore nell'estensione `io.github.effepol.recognition` finché il gruppo non approva `recognition` |
 | 25/11 | Banco di prova con il Designer come programma esterno |
 | 25/11 | «Importa e riconosci» nel Designer non è autodigitizing: è ammesso in Studio e in Assistito |
-| 25/11 (risposte di questa sessione) | **1 → b:** un oggetto per colonna o forma, con un gruppo per tratto |
+| 25/11 (risposte del Signor Poletti all'Architetto TIMEMACHINE) | **1 → b:** un oggetto per colonna o forma, con un gruppo per tratto |
 | | **2:** lo scopo è ridurre al minimo il `manual`; la soluzione è al §3.4 |
 | | **3:** soglie di successo 0,3 mm / 90% / 90%, valide per cominciare. Si rivedono a M4 |
 | | **4:** tempi massimi approvati (§3.10) |
@@ -39,7 +39,7 @@ Questo documento è il contratto per le sessioni che scriveranno il motore. Le s
   - pyembroidery (EmbroidePy, **licenza MIT** verificata sul file `LICENSE`, commit `c16d1b4` del 27/03/2024), `DstReader.py` ed `EmbPattern.interpolate_trims`.
 
   Il lettore si scrive da zero partendo da queste descrizioni. Consultare pyembroidery è permesso dalla regola sulle licenze, perché è MIT. Il lettore DST del Designer (`crates/formats/src/dst.rs`) è un port GPL di pystitch, che a sua volta deriva da pyembroidery: non si apre e non si copia.
-- **Parametri di arrivo e convenzioni di esportazione:** codice di NOVAstitch Designer, commit `feb4e14` (25/11). È stato letto per ricavare **nomi, unità e valori predefiniti**, senza copiare codice. File letti:
+- **Parametri di arrivo e convenzioni di esportazione:** codice di NOVAstitch Designer, **commit `b8c786a` (`main` del 04/12)**: è il solo riferimento del contratto. Letto la prima volta al commit `feb4e14` (25/11) e ricontrollato su `b8c786a`: da allora sono cambiati solo `model.rs` (parametri nuovi delle varietà, aggiunti al §2.6), `satin.rs`, `assemble.rs` e il nome della riga di comando (`novastitch`, RD3); le regole usate dal contratto sono rimaste uguali. È stato letto per ricavare **nomi, unità e valori predefiniti**, senza copiare codice. File letti:
   - `crates/core/src/model.rs`, `locks.rs`, `stitches/underlay.rs`, `stitches/satin.rs` (solo commenti e firme), `io.rs`, `plan.rs`;
   - `crates/formats/src/dst.rs` (solo il commento iniziale e l'intestazione scritta, per R3);
   - `crates/cli/src/main.rs`;
@@ -193,7 +193,7 @@ Ogni passo legge `stitches.json` più il file del passo precedente. Gli intermed
 | `objects.json` | `schema/objects.schema.json` | `examples/objects.json` | Oggetti NSD con parametri e provenienza, ancora nel sistema start-y-down |
 | `.nsd` | schema dello standard + `schema/recognition.schema.json` | `examples/esempio.nsd` | Il risultato |
 
-Tutti gli schemi sono JSON Schema 2020-12 e fanno riferimento a `common.schema.json`; gli `$id` sono `urn:nsd:recognition:*`. Gli esempi descrivono un disegno minimo: un punto steso con fermature, un rasafilo, una colonna satin con sottopunto centrale. Sono validati contro gli schemi, ed `esempio.nsd` è validato anche contro lo schema attuale del Designer (commit `feb4e14`).
+Tutti gli schemi sono JSON Schema 2020-12 e fanno riferimento a `common.schema.json`; gli `$id` sono `urn:nsd:recognition:*`. Gli esempi descrivono un disegno minimo: un punto steso con fermature, un rasafilo, una colonna satin con sottopunto centrale. Sono validati contro gli schemi, ed `esempio.nsd` è validato anche contro lo schema di NOVAstitch Designer al commit `b8c786a`.
 
 ### 2.2 Segmentazione (passo 2)
 
@@ -254,7 +254,7 @@ Gli oggetti escono **nell'ordine di cucitura** della prima penetrazione della lo
 
 ### 2.6 Tabella di corrispondenza
 
-Colonna «NSD»: nomi dello schema del Designer al commit `feb4e14` **[D]**. Colonna «Conf.»: come si calcola la confidenza oltre ai criteri del §2.3.
+Colonna «NSD»: nomi dello schema di NOVAstitch Designer al commit `b8c786a` **[D]**. Colonna «Conf.»: come si calcola la confidenza oltre ai criteri del §2.3.
 
 **Fermature** (`locks.rs` **[D]**: la mezza fermatura va avanti e indietro di mezzo punto lungo il percorso, con la lunghezza presa dal primo punto e limitata a 0,5–1,5 mm; l'avanti-indietro usa `lockLength`, predefinito 0,7 mm; le altre sono figure scalate in percentuale e girate lungo il primo punto).
 
@@ -290,11 +290,16 @@ Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lo
 | Un punto sì e uno no accorciato nelle curve | `shortStitchInset` = accorciamento medio (0–1) | — |
 | Binari dalle penetrazioni | Satin tra due binari, `pullComp: 0` | `compensation.inShape` |
 | Estremi accorciati | `pushComp: 0` | Inglobato nella forma |
+| Traversate spezzate con lunghezze o sfalsamenti che si ripetono in sequenza | `splitLengthPattern`, `splitOffsetPattern` **[D]** (varietà, dal 30/11) | Sequenza irregolare → `splitLengthRange`/`splitOffsetRange` con le misure trovate, `satin.irregularSplit` (M5) |
+| Due colonne larghe metà, la prima dall'inizio alla fine e la seconda all'indietro, sovrapposte al centro | `bisatin: true` **[D]** | — (M4+) |
+| Festone: punti che tornano sempre allo stesso binario | `method: "eStitch"` **[D]** (anche `sStitch`, `zigzag`) | Confidenza più bassa (M4+) |
+| Punti dritti sotto la colonna da un punto interno a un estremo, poi la copertura in due tratti che si incontrano in un punto interno | Satin, con `start`/`end` dell'oggetto in quei punti **[D]** (regola S/E interni, 01/12); i punti dritti sono assorbiti come `link` `travel` | `satin.internalStartEnd` se S o E non coincidono entro 0,5 mm |
 
 **Riempimento** (`FillParams` **[D]**)
 
 | Nel DST | NSD | Approssimazione dichiarata |
 |---|---|---|
+| Lunghezze dei punti o sfalsamenti tra righe che si ripetono in sequenza | `lengthPattern`, `offsetPattern` **[D]** (varietà, dal 30/11); sequenza irregolare → `lengthRange`/`offsetRange` | `fill.irregularPattern` (M5) |
 | Righe parallele | `method: "tatami"`, `angle` (antiorario sullo schermo, y verso il basso), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
 | Collegamenti interni tra sezioni | `underpath: true`; `travelLength` | `link.travel` |
 | Bordo cucito prima del sottopunto | `underlayEdge: true` | — |
@@ -346,13 +351,13 @@ Ogni oggetto porta, nella sua chiave `io.github.effepol.recognition`:
 Il documento porta un riepilogo: record, penetrazioni, oggetti, oggetti e penetrazioni in `manual`, confidenza media.
 
 Codici delle approssimazioni (elenco aperto: ogni codice nuovo si aggiunge qui):
-`tie.lengthFromStitch`, `tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento).
+`tie.lengthFromStitch`, `tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento).
 
 Nel `manual` il rapporto dice perché nessuna traduzione è bastata.
 
 ## 3. Moduli
 
-Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è in `bench/`. Ogni crate scrive solo nella sua cartella. Il crate `nsd-rec-model` contiene i tipi degli intermedi (serde), la configurazione e la scrittura dei numeri. È il solo crate che tutti usano e lo cambia solo la PR del suo modulo (M1), con revisione dell'Architetto.
+Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è in `bench/`. Ogni crate scrive solo nella sua cartella. Il crate `nsd-rec-model` contiene i tipi degli intermedi (serde), la configurazione e la scrittura dei numeri. È il solo crate che tutti usano e lo cambia solo la PR del suo modulo (M1), con revisione dell'Architetto TIMEMACHINE.
 
 | Modulo | Cartella | Passo | Tappa |
 |---|---|---|---|
@@ -509,7 +514,7 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | L.9 | Cambio colore con dx = +5 unità | Posizione +0,5 mm; due blocchi |
 | L.10 | Modalità paillettes, 2 lanci, modalità spenta | Comandi `sequinMode`, `sequinEject`, `sequinEject`, `sequinMode`; avviso `sequins.present` |
 | L.11 | Intestazione con due righe `TC:#ff0000,Rosso,1747` | `header.threads` con i due colori |
-| L.12 | Ogni DST reale della raccolta | Numero di record = (byte − 512) / 3 fino alla fine; `AX`/`AY`, dove presenti, uguali all'ultima posizione; nessun panico |
+| L.12 | Ogni DST reale della raccolta | Numero di record = (byte − inizio del corpo) / 3 fino alla fine (inizio del corpo = 512, oppure 0 per i file senza intestazione, L.4); `AX`/`AY`, dove presenti, uguali all'ultima posizione; nessun panico |
 | L.13 | Primo record `color` | Nessun blocco vuoto; avviso `color.empty` |
 
 ### 4.2 S — Segmentazione
@@ -621,15 +626,15 @@ Le soglie sono quelle approvate il 25/11 «per cominciare»; si rivedono a M4.
 
 | Tappa | Contenuto | Test | Chi verifica |
 |---|---|---|---|
-| **M0** | Repository: README, SPEC, GOVERNANCE, licenze (`LICENSE` MIT per codice, schema ed esempi; `LICENSE-SPEC` CC BY 4.0 per i testi), `schema/` con nomi neutri (RD1), `examples/`; CI (fmt, clippy, test, schemi, `cargo deny`, build WebAssembly); protezione di `main` (niente unioni con il CI rosso) | G.3, G.6, esempi validi | Architetto |
-| **M1** | model + read; `stitches.json` sui DST reali | L.1–L.13, G.1 (lettura), G.5 (lettura) | Architetto; il Signor Poletti fornisce i file |
+| **M0** | Repository: README, SPEC, GOVERNANCE, licenze (`LICENSE` MIT per codice, schema ed esempi; `LICENSE-SPEC` CC BY 4.0 per i testi), `schema/` con nomi neutri (RD1), `examples/`; CI (fmt, clippy, test, schemi, `cargo deny`, build WebAssembly); protezione di `main` (niente unioni con il CI rosso) | G.3, G.6, esempi validi | Architetto TIMEMACHINE |
+| **M1** | model + read; `stitches.json` sui DST reali | L.1–L.13, G.1 (lettura), G.5 (lettura) | Architetto TIMEMACHINE; il Signor Poletti fornisce i file |
 | **M2** | segment, write, pipeline, CLI, WebAssembly; un `manual` per tratto, con rasafili e salti già tradotti in `trimAfter`/`link` e fili e telaio corretti. **Tappa tecnica** | S.1–S.3, S.6, S.7, W.1–W.10, X, A.1, G.1–G.4 | Signor Poletti: W.10 nel Designer |
 | **M3** | Fermature, punto steso, satin (con sottopunti del satin, che sono già nella tabella) | C.1–C.6, C.10, F.1, F.2, P.1, P.2, P.6, P.7 | Signor Poletti a occhio e a macchina |
 | **M4** | Tatami e sottopunti del riempimento, collegamenti, la scala completa del §3.4. **Primo rilascio utile** | Tutti i C, S.4, S.5, F.3, F.4, P.3–P.5, P.8, B.1, B.5 sui file reali | Signor Poletti; revisione delle soglie |
 | **M5** | Bézier, stima fine dei parametri, banco di prova col Designer, `deviation` | F.5, B.2–B.4, A.2, A.3, G.2 completo | Signor Poletti + banco |
-| **M6** | Altri lettori (PES, EXP, JEF…), con la stessa uscita `stitches.json` | Gli stessi L.* per ogni formato | Architetto |
+| **M6** | Altri lettori (PES, EXP, JEF…), con la stessa uscita `stitches.json` | Gli stessi L.* per ogni formato | Architetto TIMEMACHINE |
 
-Le sessioni di implementazione ricevono un brief per tappa (A5), dopo l'approvazione di questo contratto. Ogni PR fa girare i test del suo modulo; nessuna PR si unisce con il CI rosso.
+Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di questo contratto. Ogni PR fa girare i test del suo modulo; nessuna PR si unisce con il CI rosso.
 
 ## 6. Rischi
 
@@ -645,6 +650,8 @@ Le sessioni di implementazione ricevono un brief per tappa (A5), dopo l'approvaz
 | Troppi `manual` | Ricami fuori dagli schemi (punti a caso, motivi) | La scala del §3.4; indicatore B.5 per ogni tappa |
 | Ricami dei clienti in un repository pubblico | La raccolta di prova è pubblica | D4: il Signor Poletti fornisce solo file pubblicabili; `info.json` di ogni file dichiara autore e licenza, e un test rifiuta un file senza licenza |
 | Rapporto delle perdite troppo grande | Molti oggetti con molte note | Codici brevi; `alternatives` solo sotto `accept`; misura della dimensione nei test |
+| Binario del banco non scaricabile dal CI | Il CI pubblico di `nsd-format` scarica il rilascio fissato di NOVAstitch Designer; se `effepol/novastitch-designer` diventa privato (oggi è pubblico) non può farlo senza credenziali | Rilascio scaricato con un token di sola lettura tenuto nei segreti del repository; il banco è un job separato e non blocca le PR (§3.9) |
+| NOVAstitch Designer cambia i parametri dopo il commit di riferimento | Il modello cresce di continuo (dal 25/11 al 04/12: varietà, bisatin, S/E interni) | Un solo commit di riferimento (`b8c786a`), aggiornato con una PR al contratto; test P.8 contro lo schema di quel commit |
 | Rischio legale sulla lettura del Designer | Il codice GPL è stato letto (decisione 5 → c) | Dal Designer si sono presi solo fatti (nomi dei campi, unità, valori predefiniti, convenzioni), citati con **[D]**; il lettore DST si scrive da zero partendo dalle fonti pubbliche e da pyembroidery (MIT) |
 
 ## 7. Domande e richieste
@@ -653,16 +660,16 @@ Le sessioni di implementazione ricevono un brief per tappa (A5), dopo l'approvaz
 
 Tutte risposte il 04/12 (§0.1): D1 → a (compensazione protetta con `nova.edited`), D2 indicazione e non limite, D3 → a (paillettes nella provenienza), D4 solo file pubblicabili nel repository pubblico, D5 colori `TC` quando ci sono. Nessuna domanda aperta.
 
-### 7.2 Richieste per l'Architetto di NOVAstitch Designer
+### 7.2 Richieste per l'Architetto NOVASTITCH
 
-Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`; codice letto al commit `feb4e14`. Il testo completo da incollare è in `claude/RICHIESTA-DESIGNER-SCHEMA-E-CONFERME.md` (documento del progetto).
+Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`; codice di NOVAstitch Designer al commit `b8c786a`. Il testo completo da incollare è in `claude/TIMEMACHINE-RICHIESTA-PER-ARCHITETTO-NOVASTITCH-RD1-RD6.md` (documento del progetto).
 
 | N. | Richiesta | Stato dopo la lettura del codice |
 |---|---|---|
 | **RD1** (A3) | Spostare lo schema nel repository dello standard con nomi neutri: `schema/core.schema.json` (`$id` `urn:nsd:schema:core`) e `schema/nsd.schema.json` (`$id` `urn:nsd:schema:nsd`). Il generatore resta nel Designer; il CI del Designer controlla che lo schema generato sia uguale a quello dello standard (moduli 0 e a, test a.8, a.17) | Da fare |
-| **RD2** (R1) | Confermare la tabella del §2.6, valori **[D]**. In particolare: `spacing` del satin = distanza tra penetrazioni consecutive sullo stesso binario; `zigzagUnderlaySpacing` misurato allo stesso modo; una passata di contorno = primo binario in avanti e secondo all'indietro; ordine dei sottopunti nel satin; regola della lunghezza di `halfStitch` (0,5–1,5 mm dal primo punto); `lockScale` come percentuale delle figure | Ricavata dal codice, da confermare |
-| **RD3** (R2) | Riga di comando `.nsd` → DST | **Esiste già:** `filum convert disegno.nsd disegno.dst` legge un JSON (qualunque estensione) e scrive il DST; il rifiuto del test a.12 riguarda solo l'**uscita** `.nsd`. Restano da fare: un rilascio con tag e il binario Linux, il nome definitivo del binario (oggi `filum`) e la conferma che i campi che conosce solo l'interfaccia (`group`, `groupNames`) non disturbano l'esportazione |
-| **RD4** (R3) | Convenzioni dell'esportazione DST | **Già vero** al commit `feb4e14`: rasafilo = 3 salti (+2,+2)(−4,−4)(+2,+2); salti oltre 12,1 mm spezzati in salti con punto d'ancoraggio; origine = `options.origin`, altrimenti il centro dell'ingombro; intestazione `LA` (16 caratteri), `ST`, `CO` (cambi colore + stop), `±X/±Y`, `AX/AY`, `MX/MY` = 0, `PD` = `******`. Basta che il Designer confermi che resta così nella versione fissata |
+| **RD2** (R1) | Confermare la tabella del §2.6, valori **[D]**. In particolare: `spacing` del satin = distanza tra penetrazioni consecutive sullo stesso binario; `zigzagUnderlaySpacing` misurato allo stesso modo; una passata di contorno = primo binario in avanti e secondo all'indietro; ordine dei sottopunti nel satin; regola della lunghezza di `halfStitch` (0,5–1,5 mm dal primo punto); `lockScale` come percentuale delle figure; varietà (`split…Pattern`/`…Range`, `lengthPattern`/`offsetPattern`), `bisatin`, festone (`eStitch`), S/E interni alla colonna | Ricavata dal codice, da confermare |
+| **RD3** (R2) | Riga di comando `.nsd` → DST | **Esiste già:** `novastitch convert disegno.nsd disegno.dst` (fino al 25/11 si chiamava `filum`) legge un JSON (qualunque estensione) e scrive il DST; il rifiuto del test a.12 riguarda solo l'**uscita** `.nsd`. Restano da fare: un rilascio con tag e il binario Linux, la conferma che il nome `novastitch` è definitivo e che i campi che conosce solo l'interfaccia (`group`, `groupNames`) non disturbano l'esportazione |
+| **RD4** (R3) | Convenzioni dell'esportazione DST | **Già vero** al commit `b8c786a`: rasafilo = 3 salti (+2,+2)(−4,−4)(+2,+2); salti oltre 12,1 mm spezzati in salti con punto d'ancoraggio; origine = `options.origin`, altrimenti il centro dell'ingombro; intestazione `LA` (16 caratteri), `ST`, `CO` (cambi colore + stop), `±X/±Y`, `AX/AY`, `MX/MY` = 0, `PD` = `******`. Basta che il Designer confermi che resta così nella versione fissata |
 | **RD5** | Accettare che un oggetto importato nasca con i parametri di compensazione in `nova.edited` (D1 → a, 04/12), e confermare i nomi dei parametri da mettere (§2.5) | Da fare |
 | **RD6** (facoltativa) | Comando «Cambio colore → stop» nella lista di sequenza (§2.6, correzione degli stop) | Da valutare |
 | **RD7** (dopo M3) | «Importa e riconosci»: usare il modulo WebAssembly; mostrare la confidenza e offrire le `alternatives` sugli oggetti incerti | Richiesta a parte, quando il motore ha i passi 1–3 |
