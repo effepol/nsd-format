@@ -36,6 +36,8 @@ use serde_json::{json, Map, Value};
 pub const SEQUINS: &str = "sequins.notInNsd";
 /// Fills are recognised but translated from M4: until then `manual`.
 pub const FILL_NOT_YET: &str = "fill.notYet";
+/// Underlay made coherent with the other satins of the file (05/12).
+pub const UNDERLAY_CONSISTENCY: &str = "underlay.consistency";
 /// A `manual` because no translation was good enough (the report says why).
 pub const MANUAL_UNRECOGNIZED: &str = "manual.unrecognized";
 /// The lock style written in `machine` when the design has no tie at all.
@@ -379,6 +381,9 @@ fn object(
     let mut recognized = nsd_rec_classify::class_name(cover.class).to_owned();
     let ties: Vec<Tie> = absorbed.iter().filter_map(|l| found_tie(l)).collect();
     for l in absorbed {
+        if let Some(text) = l.extra.get("consistency").and_then(Value::as_str) {
+            approximations.push(Approximation::new(UNDERLAY_CONSISTENCY, text));
+        }
         if let Some(a) = l.tie.as_ref().and_then(|t| t.extra.get("approximation")) {
             if let (Some(code), Some(detail)) = (a["code"].as_str(), a["detail"].as_str()) {
                 approximations.push(Approximation::new(code, detail));

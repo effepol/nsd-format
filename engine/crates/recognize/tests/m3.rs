@@ -258,11 +258,11 @@ fn m3_2_types_and_no_manual() {
 }
 
 /// M3.2 complete: type and underlay of every object as in verita.json, on
-/// every file. Not met yet: the underlay of the Pulse lettering (508, 509),
-/// of the Pulse satin variety (510), of 506-bis (two satins meeting inside
-/// the column), and the type of 514. The PR lists what the engine finds.
+/// every file. Not met yet: two columns of 509 (a serif of the «A» without
+/// underlay, a bowl of the «B» without contour) and the type of 514 (Pulse's
+/// WLOCK). The PR lists what the engine finds.
 #[test]
-#[ignore = "M3.2 non ancora raggiunto su 506-bis, 508, 509, 510, 514 (vedi la PR)"]
+#[ignore = "M3.2 non ancora raggiunto su 509 (2 colonne su 7) e 514 (vedi la PR)"]
 fn m3_2_complete() {
     let mut failures = Vec::new();
     for name in &GROUP5[..10] {

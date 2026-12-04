@@ -251,6 +251,7 @@ pub fn classify_with(
             layers.extend(parts.iter().map(|p| p.to_layer(&run.id)));
         }
     }
+    coherent_underlay(st, &c, &mut layers);
     Classified {
         format: CLASSIFIED_FORMAT.to_owned(),
         version: FORMAT_VERSION,
@@ -260,6 +261,158 @@ pub fn classify_with(
         warnings: Vec::new(),
         layers,
         extra: Map::new(),
+    }
+}
+
+/// Underlay kinds of the reference engine, as `underlay.kind`.
+const UNDERLAY_KINDS: [&str; 3] = ["centerWalk", "contour", "zigzag"];
+
+/// Coherence of the underlay in the file (decision of 05/12): a digitizer
+/// who puts an underlay of a kind on a satin puts it on every satin of the
+/// file. With at least `UNDERLAY_MIN_COVERS` satins, for each kind:
+///
+/// - a centre walk held by a minority of the satins: those passes are
+///   travel under the column, not underlay (`link` `travel`);
+/// - a centre walk held by the majority, or any contour or zig-zag: a satin
+///   without it takes, among the links and the underlay of another kind of
+///   its run, the passes that lie inside it and look like that kind.
+///
+/// Every change is noted in the layer (`consistency`) for the loss report.
+fn coherent_underlay(st: &Stitches, c: &Cfg, layers: &mut [ClassifiedLayer]) {
+    let covers: Vec<(usize, analyze::SatinInfo)> = layers
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.class == LayerClass::Satin)
+        .filter_map(|(i, l)| {
+            analyze::satin(&analyze::moving(&points(st, l.records)), c)
+                .filter(|s| s.spacing <= c.satin.max_spacing)
+                .map(|mut s| {
+                    s.rails = s.rails.simplified(c.fit_tolerance / 2.0);
+                    (i, s)
+                })
+        })
+        .collect();
+    if covers.len() < UNDERLAY_MIN_COVERS {
+        return;
+    }
+    let of = |l: &ClassifiedLayer| -> Option<(String, String)> {
+        let u = l.underlay.as_ref()?;
+        Some((u["of"].as_str()?.to_owned(), u["kind"].as_str()?.to_owned()))
+    };
+    let has = |layers: &[ClassifiedLayer], cover: &str, kind: &str| {
+        layers.iter().any(|l| {
+            l.class == LayerClass::Underlay && of(l).is_some_and(|(o, k)| o == cover && k == kind)
+        })
+    };
+    for kind in UNDERLAY_KINDS {
+        let with: usize = covers
+            .iter()
+            .filter(|(i, _)| has(layers, &layers[*i].id, kind))
+            .count();
+        if with == 0 {
+            continue;
+        }
+        // A centre walk on a minority of the satins is travel (the
+        // digitizer's rule); a contour or a zig-zag found on some satins is
+        // more likely missed on the others than travel.
+        let majority = with * 2 > covers.len() || kind != "centerWalk";
+        if !majority {
+            for l in layers.iter_mut() {
+                if l.class != LayerClass::Underlay {
+                    continue;
+                }
+                let Some((cover, k)) = of(l) else { continue };
+                if k != kind {
+                    continue;
+                }
+                l.class = LayerClass::Link;
+                l.underlay = None;
+                l.link = Some(json!({"role": "travel", "of": cover}));
+                l.extra.insert(
+                    "consistency".to_owned(),
+                    Value::from(format!(
+                        "Sottopunto «{kind}» su {with} satin su {}: preso per un tragitto sotto la colonna",
+                        covers.len()
+                    )),
+                );
+            }
+            continue;
+        }
+        for (ci, s) in &covers {
+            let cover_id = layers[*ci].id.clone();
+            if has(layers, &cover_id, kind) {
+                continue;
+            }
+            let run = layers[*ci].run.clone();
+            // Indices first: the loop changes the layers it looks at.
+            let indices: Vec<usize> = (0..*ci).collect();
+            for k in indices {
+                let l = &layers[k];
+                let other_kind = of(l).is_some_and(|(_, kk)| kk != kind);
+                let candidate = l.run == run
+                    && (l.class == LayerClass::Link
+                        || (l.class == LayerClass::Underlay && other_kind));
+                if !candidate {
+                    continue;
+                }
+                let pts = analyze::moving(&points(st, l.records));
+                if pts.len() < c.min_layer_stitches
+                    || share_inside(&pts, &s.rails, c.fit_tolerance) < c.underlay.covered_share
+                    || looks_like(&pts, &s.rails, c) != kind
+                {
+                    continue;
+                }
+                let passes = passes_along(&pts, &s.rails).max(1);
+                let l = &mut layers[k];
+                l.class = LayerClass::Underlay;
+                l.link = None;
+                l.underlay = Some(json!({"of": cover_id, "kind": kind, "passes": passes}));
+                l.extra.insert(
+                    "consistency".to_owned(),
+                    Value::from(format!(
+                        "Sottopunto «{kind}» sulla maggioranza dei satin ({with} su {}): \
+                         questo passaggio dentro la colonna è il suo",
+                        covers.len()
+                    )),
+                );
+            }
+        }
+    }
+}
+
+/// Satins needed in a file before the coherence of the underlay applies.
+const UNDERLAY_MIN_COVERS: usize = 2;
+
+/// The underlay kind a stretch inside a column looks like.
+fn looks_like(pts: &[Point], rails: &Rails, c: &Cfg) -> &'static str {
+    let ts: Vec<f64> = pts.iter().map(|q| rails.across(*q).2).collect();
+    let mut sides: Vec<bool> = Vec::new();
+    for t in &ts {
+        let side = if *t < 0.5 - c.underlay.center_band {
+            Some(false)
+        } else if *t > 0.5 + c.underlay.center_band {
+            Some(true)
+        } else {
+            None
+        };
+        if let Some(b) = side {
+            if sides.last() != Some(&b) {
+                sides.push(b);
+            }
+        }
+    }
+    let switches = sides.len().saturating_sub(1);
+    if switches >= 4 && switches * 8 >= pts.len() {
+        return "zigzag";
+    }
+    let centre = ts
+        .iter()
+        .filter(|t| (**t - 0.5).abs() <= c.underlay.center_band)
+        .count();
+    if centre * 2 > ts.len() {
+        "centerWalk"
+    } else {
+        "contour"
     }
 }
 
@@ -468,6 +621,22 @@ fn classify_run(
         p.confidence = m.confidence;
         p.tie = Some(tie_info(TieAt::End, m, false));
         parts.push(p);
+    }
+    // A start tie is rare before an underlay (Pulse leaves it off,
+    // 05/12): a figure only roughly matched there is the start of the
+    // underlay's travel, a link.
+    if parts.len() > 1
+        && parts[0].class == LayerClass::Tie
+        && parts[1].class == LayerClass::Underlay
+        && parts[0]
+            .tie
+            .as_ref()
+            .is_some_and(|t| t.at == TieAt::Start && t.extra.contains_key("approximation"))
+    {
+        let p = &mut parts[0];
+        p.class = LayerClass::Link;
+        p.tie = None;
+        p.link = Some(json!({"role": "join"}));
     }
     unique_ids(&mut parts);
     // A run made only of ties: its penetrations are a cover of their own.
@@ -1285,7 +1454,27 @@ fn underlay_passes(
         .windows(2)
         .filter(|w| (w[0] - 0.5) * (w[1] - 0.5) < 0.0 && (w[0] - w[1]).abs() >= 0.5)
         .count();
-    if pts.len() >= 4 && crossing * 2 >= pts.len() - 1 {
+    // Or it goes from one edge to the other again and again, each stroke
+    // split in shorter stitches (Pulse sews the zig-zag of its satin
+    // varieties so, file 510).
+    let mut sides: Vec<bool> = Vec::new();
+    for t in &ts {
+        let side = if *t < 0.5 - c.underlay.center_band {
+            Some(false)
+        } else if *t > 0.5 + c.underlay.center_band {
+            Some(true)
+        } else {
+            None
+        };
+        if let Some(b) = side {
+            if sides.last() != Some(&b) {
+                sides.push(b);
+            }
+        }
+    }
+    let switches = sides.len().saturating_sub(1);
+    let strokes = switches >= 4 && switches * 8 >= pts.len();
+    if pts.len() >= 4 && (crossing * 2 >= pts.len() - 1 || strokes) {
         let passes = passes_along(&pts, rails).max(1);
         return vec![(p.records, "zigzag", passes)];
     }
