@@ -272,7 +272,28 @@ pub fn satin(pts: &[Point], cfg: &Cfg) -> Option<SatinInfo> {
         .map(|w| geom::dist(w[0], w[1]))
         .filter(|d| *d > 1e-9)
         .collect();
-    let spacing = geom::median(&gaps).unwrap_or(0.0);
+    // The same distance measured on the penetrations, one and the one two
+    // places on: a sparse zig-zag whose crossings break in pieces can look
+    // dense on its rebuilt rails, never here.
+    let pairs: Vec<f64> = pts
+        .windows(3)
+        .map(|w| geom::dist(w[0], w[2]))
+        .filter(|d| *d > 0.05)
+        .collect();
+    let split_now = rails
+        .crossings
+        .iter()
+        .filter(|c| c.last > c.first + 1)
+        .count()
+        * 2
+        > n;
+    let on_rails = geom::median(&gaps).unwrap_or(0.0);
+    // A split satin has its pieces in between: there the rails say it.
+    let spacing = if split_now {
+        on_rails
+    } else {
+        on_rails.max(geom::median(&pairs).unwrap_or(0.0))
+    };
     let split = rails
         .crossings
         .iter()

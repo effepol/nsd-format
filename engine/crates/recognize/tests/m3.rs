@@ -225,19 +225,13 @@ const GROUP5: [&str; 11] = [
     "515-satin-tatami",
 ];
 
-/// Files of group 5 where M3.2 is not met yet (see the PR): 514 has a satin
-/// where Pulse's last lock (WLOCK) runs back and forth over the triple
-/// stitch.
-const NOT_YET: [&str; 1] = ["514-fermature-sette-quadrati"];
-
 /// M3.2, first half: the type of every object as in verita.json (506–514,
 /// consecutive objects of the same type counted once); no `manual` in
-/// 506–509 and 511–513. The files of `NOT_YET` are checked by
-/// `m3_2_complete`.
+/// 506–509 and 511–513.
 #[test]
 fn m3_2_types_and_no_manual() {
     let mut failures = Vec::new();
-    for name in GROUP5[..10].iter().filter(|n| !NOT_YET.contains(n)) {
+    for name in &GROUP5[..10] {
         let (got, want, manual) = group5(name);
         let types = |v: &[(String, BTreeSet<&str>)]| {
             compress(&v.iter().map(|x| x.0.clone()).collect::<Vec<_>>())
@@ -257,12 +251,9 @@ fn m3_2_types_and_no_manual() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// M3.2 complete: type and underlay of every object as in verita.json, on
-/// every file. Not met yet: two columns of 509 (a serif of the «A» without
-/// underlay, a bowl of the «B» without contour) and the type of 514 (Pulse's
-/// WLOCK). The PR lists what the engine finds.
+/// M3.2 complete: type and underlay of every object as in verita.json
+/// (506–514, consecutive equal objects counted once).
 #[test]
-#[ignore = "M3.2 non ancora raggiunto su 509 (2 colonne su 7) e 514 (vedi la PR)"]
 fn m3_2_complete() {
     let mut failures = Vec::new();
     for name in &GROUP5[..10] {

@@ -278,8 +278,12 @@ const UNDERLAY_KINDS: [&str; 3] = ["centerWalk", "contour", "zigzag"];
 ///   its run, the passes that lie inside it and look like that kind.
 ///
 /// Every change is noted in the layer (`consistency`) for the loss report.
-fn coherent_underlay(st: &Stitches, c: &Cfg, layers: &mut [ClassifiedLayer]) {
-    let covers: Vec<(usize, analyze::SatinInfo)> = layers
+fn dense_covers(
+    st: &Stitches,
+    c: &Cfg,
+    layers: &[ClassifiedLayer],
+) -> Vec<(usize, analyze::SatinInfo)> {
+    layers
         .iter()
         .enumerate()
         .filter(|(_, l)| l.class == LayerClass::Satin)
@@ -291,7 +295,83 @@ fn coherent_underlay(st: &Stitches, c: &Cfg, layers: &mut [ClassifiedLayer]) {
                     (i, s)
                 })
         })
-        .collect();
+        .collect()
+}
+
+/// Links that cross several columns are cut where they enter and leave a
+/// later satin of their run, so a pass inside one column can be found by the
+/// coherence rule (the contour of a bowl of «B», sewn in one go with the
+/// travel to it, file 509).
+fn split_links(st: &Stitches, c: &Cfg, layers: &mut Vec<ClassifiedLayer>) {
+    let covers = dense_covers(st, c, layers);
+    let mut out: Vec<ClassifiedLayer> = Vec::with_capacity(layers.len());
+    let ids: std::collections::BTreeSet<String> = layers.iter().map(|l| l.id.clone()).collect();
+    for (k, l) in layers.iter().enumerate() {
+        let pens = pens_of(st, l.records);
+        if l.class != LayerClass::Link || pens.len() < 2 * c.min_layer_stitches {
+            out.push(l.clone());
+            continue;
+        }
+        let later: Vec<&analyze::SatinInfo> = covers
+            .iter()
+            .filter(|(ci, _)| *ci > k && layers[*ci].run == l.run)
+            .map(|(_, s)| s)
+            .collect();
+        // Which later cover holds each penetration (the first that does).
+        let owner: Vec<Option<usize>> = pens
+            .iter()
+            .map(|(_, p)| {
+                later
+                    .iter()
+                    .position(|s| s.rails.contains(*p, c.fit_tolerance))
+            })
+            .collect();
+        // Stretches of the same owner.
+        let mut cuts: Vec<(usize, usize)> = Vec::new();
+        let mut a = 0;
+        for b in 1..=owner.len() {
+            if b == owner.len() || owner[b] != owner[a] {
+                cuts.push((a, b - 1));
+                a = b;
+            }
+        }
+        // Short stretches go with the one before.
+        let mut merged: Vec<(usize, usize, Option<usize>)> = Vec::new();
+        for (a, b) in cuts {
+            let o = owner[a];
+            match merged.last_mut() {
+                Some(m) if b + 1 - a < c.min_layer_stitches || m.2 == o => m.1 = b,
+                _ => merged.push((a, b, o)),
+            }
+        }
+        if merged.len() < 2 || !merged.iter().any(|m| m.2.is_some()) {
+            out.push(l.clone());
+            continue;
+        }
+        let mut first = l.records.0;
+        for (n, (_, b, _)) in merged.iter().enumerate() {
+            let last = if n + 1 == merged.len() {
+                l.records.1
+            } else {
+                pens[*b].0
+            };
+            let mut q = l.clone();
+            let mut id = format!("{}.p{}", l.id, n + 1);
+            while ids.contains(&id) {
+                id.push('z');
+            }
+            q.id = id;
+            q.records = Range(first, last);
+            out.push(q);
+            first = last + 1;
+        }
+    }
+    *layers = out;
+}
+
+fn coherent_underlay(st: &Stitches, c: &Cfg, layers: &mut Vec<ClassifiedLayer>) {
+    split_links(st, c, layers);
+    let covers = dense_covers(st, c, layers);
     if covers.len() < UNDERLAY_MIN_COVERS {
         return;
     }
@@ -304,6 +384,47 @@ fn coherent_underlay(st: &Stitches, c: &Cfg, layers: &mut [ClassifiedLayer]) {
             l.class == LayerClass::Underlay && of(l).is_some_and(|(o, k)| o == cover && k == kind)
         })
     };
+    // A sparse, uncertain «satin» before a satin of its run is a zig-zag
+    // underlay of the satin that holds most of it (Pulse sews the zig-zag of
+    // a letter across several columns).
+    for k in 0..layers.len() {
+        let l = &layers[k];
+        if l.class != LayerClass::Satin || l.confidence >= c.accept {
+            continue;
+        }
+        let pts = analyze::moving(&points(st, l.records));
+        let Some(own) = analyze::satin(&pts, c) else {
+            continue;
+        };
+        if own.spacing < c.underlay.min_zigzag_spacing {
+            continue;
+        }
+        let best = covers
+            .iter()
+            .filter(|(ci, s)| *ci > k && layers[*ci].run == l.run && s.spacing < own.spacing)
+            .map(|(ci, s)| (share_inside(&pts, &s.rails, c.fit_tolerance), *ci))
+            .max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
+        if let Some((share, ci)) = best.filter(|b| b.0 >= 0.5) {
+            let cover = layers[ci].id.clone();
+            let rails = &covers.iter().find(|x| x.0 == ci).expect("cover").1.rails;
+            let passes = passes_along(&pts, rails).max(1);
+            let l = &mut layers[k];
+            l.class = LayerClass::Underlay;
+            l.satin = None;
+            l.underlay = Some(json!({"of": cover, "kind": "zigzag", "passes": passes}));
+            let text = format!(
+                "Zig-zag rado, incerto come satin ({:.2}), per {:.0} % dentro il satin che lo segue: suo sottopunto",
+                l.confidence,
+                share * 100.0
+            );
+            l.extra.insert("consistency".to_owned(), Value::from(text));
+        }
+    }
+    // The covers that are still satins.
+    let covers: Vec<(usize, analyze::SatinInfo)> = covers
+        .into_iter()
+        .filter(|(i, _)| layers[*i].class == LayerClass::Satin)
+        .collect();
     for kind in UNDERLAY_KINDS {
         let with: usize = covers
             .iter()
@@ -349,9 +470,20 @@ fn coherent_underlay(st: &Stitches, c: &Cfg, layers: &mut [ClassifiedLayer]) {
             for k in indices {
                 let l = &layers[k];
                 let other_kind = of(l).is_some_and(|(_, kk)| kk != kind);
+                // A pass of this kind given to another satin can move here if
+                // that satin keeps another pass of the kind.
+                let movable = of(l).is_some_and(|(o, kk)| {
+                    kk == kind
+                        && o != cover_id
+                        && layers
+                            .iter()
+                            .enumerate()
+                            .filter(|(j, x)| *j != k && x.class == LayerClass::Underlay)
+                            .any(|(_, x)| of(x).is_some_and(|(o2, k2)| o2 == o && k2 == kind))
+                });
                 let candidate = l.run == run
                     && (l.class == LayerClass::Link
-                        || (l.class == LayerClass::Underlay && other_kind));
+                        || (l.class == LayerClass::Underlay && (other_kind || movable)));
                 if !candidate {
                     continue;
                 }
