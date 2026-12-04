@@ -1,6 +1,6 @@
 # TIMEMACHINE — motore di riconoscimento DST → NSD — Contratto dell'Architetto TIMEMACHINE
 
-Bozza 6 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1; la 6 quelle di embroidery-ksy) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
+Bozza 6 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1; la 6 quelle di embroidery-ksy, gli stop di Pulse in `CO` e il verso degli angoli) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
 Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
 
 Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
@@ -180,7 +180,7 @@ L'arrotondamento a 0,1 mm (`write.snapOffset`) tiene ogni nodo `manual` sulla gr
 |---|---|---|
 | `header.missing` | Mancano i primi 512 byte con `LA:` | Prova il corpo a 512 e a 0 e prende la lettura con meno record non validi (a parità, 0). L'inizio scelto va in `header.bodyStart` |
 | `header.stCount` | `ST` diverso **sia** dal numero dei record (fine compresa) **sia** da quel numero meno uno | Vale ciò che dicono i record. `ST` = record o record − 1 sono normali, senza avviso |
-| `header.coCount` | `CO` diverso sia dai cambi colore sia dai cambi colore + 1 | Come sopra; cambi colore + 1 (numero dei colori) è normale |
+| `header.coCount` | `CO` **maggiore** del numero di record `color` + 1 | Come sopra. Sono normali tutti i valori fino a `color` + 1: cambi colore + 1 (numero dei colori, Topwisdom, Premier+), cambi colore (Wilcom), e meno ancora quando il programma non conta gli stop, che nel file sono lo stesso `C3` (Pulse, file 701: `CO` = 0 con un `C3`) |
 | `header.extents` | `+X −X +Y −Y` diversi sia dall'ingombro delle penetrazioni sia da quello di tutti i record | Come sopra |
 | `header.extentsSwapped` | `+Y` e `−Y` corrispondono ai record solo scambiati (NOVAstitch File Editor, 009–018) | Al posto di `header.extents`, così il difetto del programma si riconosce |
 | `header.last` | `AX`/`AY` diversi dall'ultima posizione, **tranne** `AX` = `AY` = 0: molti programmi e macchine li lasciano a zero (Premier+, My Editor, Topwisdom 020), e non è un avviso | Come sopra |
@@ -321,7 +321,7 @@ Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lo
 | Nel DST | NSD | Approssimazione dichiarata |
 |---|---|---|
 | Lunghezze dei punti o sfalsamenti tra righe che si ripetono in sequenza | `lengthPattern`, `offsetPattern` **[D]** (varietà, dal 30/11); sequenza irregolare → `lengthRange`/`offsetRange` | `fill.irregularPattern` (M5) |
-| Righe parallele | `method: "tatami"`, `angle` (antiorario sullo schermo, y verso il basso), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
+| Righe parallele | `method: "tatami"`, `angle` in gradi **antiorari come si vedono sullo schermo** (cioè nel sistema con y verso l'alto del DST), ridotto a [0, 180): una riga che sale verso destra è tra 0 e 90 **[D]** (`fill.rs`, campo `-angle` nel piano con y verso il basso). Pulse mostra gli angoli in senso orario: 45° in Pulse sono 135° NSD (file 501–502), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
 | Collegamenti interni tra sezioni | `underpath: true`; `travelLength` | `link.travel` |
 | Bordo cucito prima del sottopunto | `underlayEdge: true` | — |
 | Righe rade con un altro angolo | `underlay: true`, `underlayAngle` (relativo all'angolo del riempimento), `underlaySpacing`, `underlayStitchLength`, `underlayInset` | — |
@@ -541,7 +541,7 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | L.13 | Primo record `color` | Nessun blocco vuoto; avviso `color.empty` |
 | L.14 | Fine seguita da `1A`; da `1A 00 00`; da `1A 1A`; da `1A` più un record | Nessun avviso; nessun avviso; `end.trailing` (2 byte); `end.trailing` (4 byte) |
 | L.15 | 53 record con `ST` 53, 52, 50 | Nessun avviso, nessun avviso, `header.stCount` |
-| L.16 | 2 cambi colore con `CO` 2, 3, 5 | Nessun avviso, nessun avviso, `header.coCount` |
+| L.16 | 2 record `color` con `CO` 0, 2, 3, 5 | Nessun avviso, nessun avviso, nessun avviso, `header.coCount` |
 | L.17 | Disegno che scende di 25,5 mm, intestazione `+Y 255 −Y 0` | `header.extentsSwapped`, non `header.extents` |
 | L.18 | `AX:- /..-` | `header.unreadable` con `AX` e il testo; `last` assente; nessun panico |
 | L.19 | `spec/recognition/examples/esempio.dst` | `stitches.json` uguale a `examples/stitches.json`, impronta compresa |
