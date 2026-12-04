@@ -1,0 +1,8 @@
+{
+  "programma": "Pulse DG/ML",
+  "versione": "15",
+  "macchina": "non nota",
+  "autore": "fp",
+  "licenza": "MIT",
+  "note": "File originale «test100k.DST», del 04/12/2026: disegno di prova oltre i 100.000 punti (appendice A, gruppo 4). Alcune parti sembrano ripetute, ma sono gli stessi elementi con parametri diversi. Intestazione con LA uguale al nome; un byte 0x1A dopo il codice di fine; ST = record − 1."
+}

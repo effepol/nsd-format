@@ -1,0 +1,19 @@
+[package]
+name = "nsd-rec-read-dst"
+version = "0.1.0"
+description = "DST reader of the NSD recognition engine: DST bytes -> stitches.json (step 1)"
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
+nsd-rec-model.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+nsd-rec-testkit.workspace = true
+jsonschema.workspace = true
+proptest.workspace = true

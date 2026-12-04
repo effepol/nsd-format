@@ -41,6 +41,8 @@ jobs:
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: cargo test
         run: cargo test --locked
+      - name: G.2 lettura (release, soglia doppia in CI)
+        run: cargo test --locked --release -p nsd-rec-read-dst --test prestazioni -- --nocapture
 
   wasm:
     runs-on: ubuntu-latest
@@ -52,7 +54,7 @@ jobs:
       - name: Toolchain (engine/rust-toolchain.toml)
         run: rustup toolchain install && rustup show active-toolchain
       - name: Build for wasm32-unknown-unknown
-        run: cargo build --locked --target wasm32-unknown-unknown -p nsd-rec-model
+        run: cargo build --locked --target wasm32-unknown-unknown -p nsd-rec-model -p nsd-rec-read-dst
 
   licenses:
     runs-on: ubuntu-latest
