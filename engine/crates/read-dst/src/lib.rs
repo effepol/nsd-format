@@ -66,13 +66,16 @@ pub fn read_dst(bytes: &[u8], name: &str, cfg: &ReadConfig) -> Result<Stitches, 
 
     // 1–2. Header and start of the body.
     let present = bytes.starts_with(b"LA:");
-    let parsed = if present {
+    let mut parsed = if present {
         header::parse(&bytes[..bytes.len().min(HEADER_LEN)])
     } else {
         ParsedHeader::absent()
     };
-    let body = if present {
-        Body::decode(bytes.get(HEADER_LEN..).unwrap_or(&[]))
+    let (body, body_start) = if present {
+        (
+            Body::decode(bytes.get(HEADER_LEN..).unwrap_or(&[])),
+            HEADER_LEN,
+        )
     } else {
         warnings.push(Warning::new(
             "header.missing",
@@ -84,14 +87,15 @@ pub fn read_dst(bytes: &[u8], name: &str, cfg: &ReadConfig) -> Result<Stitches, 
                 let at512 = Body::decode(rest);
                 // Fewer invalid records wins; on a tie, 0 keeps every byte.
                 if at512.invalid < at0.invalid {
-                    at512
+                    (at512, HEADER_LEN)
                 } else {
-                    at0
+                    (at0, 0)
                 }
             }
-            _ => at0,
+            _ => (at0, 0),
         }
     };
+    parsed.header.body_start = Some(body_start as u64);
     if body.records.is_empty() {
         return Err(ReadError::NoRecords);
     }
@@ -120,7 +124,8 @@ pub fn read_dst(bytes: &[u8], name: &str, cfg: &ReadConfig) -> Result<Stitches, 
     }
     match body.end {
         Some(end) => {
-            if body.trailing > 0 {
+            // One 0x1A after the end is the DOS end-of-file mark (§1.5).
+            if body.trailing > 0 && !body.eof_mark {
                 warnings.push(
                     Warning::new(
                         "end.trailing",
@@ -362,16 +367,25 @@ fn check_header(
     warnings: &mut Vec<Warning>,
 ) {
     let h = &parsed.header;
+    for (key, text) in &parsed.unreadable {
+        warnings.push(Warning::new(
+            "header.unreadable",
+            format!("{key} non si legge come numero: «{text}»; controllo saltato"),
+        ));
+    }
+    // ST: every record, or every record but the end, are both normal.
     if let Some(st) = h.stitch_count {
-        if st != record_count as u64 {
+        let n = record_count as u64;
+        if st != n && st + 1 != n {
             warnings.push(Warning::new(
                 "header.stCount",
                 format!("ST dice {st}, i record sono {record_count}"),
             ));
         }
     }
+    // CO: colour changes, or number of colours (changes + 1).
     if let Some(co) = h.color_changes {
-        if co != totals.colors {
+        if co != totals.colors && co != totals.colors + 1 {
             warnings.push(Warning::new(
                 "header.coCount",
                 format!("CO dice {co}, i cambi colore sono {}", totals.colors),
@@ -382,19 +396,31 @@ fn check_header(
     if ext.iter().any(Option::is_some) {
         // The header stores absolute values. Programs compute them over the
         // penetrations or over every record: either is accepted.
-        let matches = |e: Option<Extent>| {
+        let matches = |e: Option<Extent>, swapped: bool| {
             let e = e.unwrap_or(Extent {
                 min_x: 0,
                 max_x: 0,
                 min_up: 0,
                 max_up: 0,
             });
-            let actual = [e.max_x, e.min_x, e.max_up, e.min_up].map(i64::unsigned_abs);
+            let actual = if swapped {
+                [e.max_x, e.min_x, e.min_up, e.max_up]
+            } else {
+                [e.max_x, e.min_x, e.max_up, e.min_up]
+            }
+            .map(i64::unsigned_abs);
             ext.iter()
                 .zip(actual)
                 .all(|(given, a)| given.is_none_or(|g| g == a))
         };
-        if !matches(totals.penetrations) && !matches(totals.all) {
+        let straight = matches(totals.penetrations, false) || matches(totals.all, false);
+        let swapped = matches(totals.penetrations, true) || matches(totals.all, true);
+        if !straight && swapped {
+            warnings.push(Warning::new(
+                "header.extentsSwapped",
+                "+Y e −Y dell'intestazione corrispondono ai record solo scambiati",
+            ));
+        } else if !straight {
             let e = totals.penetrations.unwrap_or(Extent {
                 min_x: 0,
                 max_x: 0,

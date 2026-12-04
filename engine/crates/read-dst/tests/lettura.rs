@@ -63,7 +63,7 @@ fn l3_label_and_wrong_st() {
     assert!(s.header.present);
     assert_eq!(s.header.body_start, Some(512));
     assert_eq!(s.header.label.as_deref(), Some("Logo prova"));
-    assert_eq!(s.header.fields["LA"], "Logo prova");
+    assert_eq!(s.header.fields.get("LA"), Some("Logo prova"));
     assert_eq!(s.header.stitch_count, Some(999));
     assert_eq!(codes(&s), ["header.stCount"]);
     assert_eq!(s.records.len(), 3);
@@ -232,9 +232,9 @@ fn header_checks() {
 fn header_values() {
     let s = read("label Prova\nst 10 -20\njump 50 0\nst -5 0\ncolor\nend");
     let h = &s.header;
-    assert_eq!(h.fields["ST"], "5");
-    assert_eq!(h.fields["AX"], "+   55");
-    assert_eq!(h.fields["PD"], "******");
+    assert_eq!(h.fields.get("ST"), Some("5"));
+    assert_eq!(h.fields.get("AX"), Some("+   55"));
+    assert_eq!(h.fields.get("PD"), Some("******"));
     assert_eq!(h.stitch_count, Some(5));
     assert_eq!(h.color_changes, Some(1));
     let e = h.extents.unwrap();
@@ -432,7 +432,7 @@ fn l18_unreadable_field() {
         "{}",
         w.message
     );
-    assert_eq!(s.header.fields["AX"], "- /..-");
+    assert_eq!(s.header.fields.get("AX"), Some("- /..-"));
     assert_eq!(s.header.last, None);
     assert_eq!(codes(&s), ["header.unreadable"]);
     let st = read("header\nfield ST abc\nfield CO\nst 1 0\nend");

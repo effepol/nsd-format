@@ -2,12 +2,14 @@
 //!
 //! Field names in camelCase, as in the schemas. Every object keeps the fields
 //! it does not know in `extra` (`#[serde(flatten)]`), so a file read and
-//! written again loses nothing. Maps are `BTreeMap`: the output order never
-//! depends on a hash.
+//! written again loses nothing. No map depends on a hash: unknown fields are
+//! in `serde_json::Map` (sorted), header fields in [`HeaderFields`] (file order).
 
-use std::collections::BTreeMap;
+use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::de::{MapAccess, Visitor};
+use serde::ser::SerializeMap;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 
 /// `format` of stitches.json.
@@ -156,6 +158,79 @@ pub struct HeaderThread {
     pub extra: Map<String, Value>,
 }
 
+/// Header lines, prefix -> value, in the order of the file. The first line
+/// of a prefix wins. Written as a JSON object.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HeaderFields(Vec<(String, String)>);
+
+impl HeaderFields {
+    pub fn new() -> Self {
+        HeaderFields(Vec::new())
+    }
+
+    /// Adds a line unless the prefix is already there. Returns whether it was added.
+    pub fn insert_first(&mut self, key: String, value: String) -> bool {
+        if self.get(&key).is_some() {
+            return false;
+        }
+        self.0.push((key, value));
+        true
+    }
+
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.0
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.0.iter().map(|(k, v)| (k.as_str(), v.as_str()))
+    }
+}
+
+impl Serialize for HeaderFields {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(self.0.len()))?;
+        for (k, v) in &self.0 {
+            map.serialize_entry(k, v)?;
+        }
+        map.end()
+    }
+}
+
+impl<'de> Deserialize<'de> for HeaderFields {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct FieldsVisitor;
+
+        impl<'de> Visitor<'de> for FieldsVisitor {
+            type Value = HeaderFields;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("an object of strings")
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, mut access: A) -> Result<HeaderFields, A::Error> {
+                let mut fields = HeaderFields::new();
+                while let Some((k, v)) = access.next_entry::<String, String>()? {
+                    fields.insert_first(k, v);
+                }
+                Ok(fields)
+            }
+        }
+
+        deserializer.deserialize_map(FieldsVisitor)
+    }
+}
+
 /// The header of the machine file.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -166,8 +241,8 @@ pub struct Header {
     pub body_start: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    /// Every header line, prefix -> value.
-    pub fields: BTreeMap<String, String>,
+    /// Every header line, prefix -> value, in the order of the file.
+    pub fields: HeaderFields,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stitch_count: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -225,7 +300,7 @@ mod tests {
             }
         );
         assert_eq!(s.blocks, [Range(0, 52)]);
-        assert_eq!(s.header.fields["AX"], "+  300");
+        assert_eq!(s.header.fields.get("AX"), Some("+  300"));
         assert_eq!(s.header.last, Some([30.0, 3.0]));
     }
 

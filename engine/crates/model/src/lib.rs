@@ -16,8 +16,8 @@ mod types;
 pub use config::{Config, ConfigError, ReadConfig, DEFAULT_CONFIG_JSON};
 pub use json::{format_number, to_json_bytes};
 pub use types::{
-    Bounds, Command, Engine, Extents, Header, HeaderThread, Range, Record, Source, Stitches,
-    Warning, FRAME_START_Y_DOWN, STITCHES_FORMAT, UNIT_MM,
+    Bounds, Command, Engine, Extents, Header, HeaderFields, HeaderThread, Range, Record, Source,
+    Stitches, Warning, FRAME_START_Y_DOWN, STITCHES_FORMAT, UNIT_MM,
 };
 
 /// Version of the intermediate formats written by the engine.

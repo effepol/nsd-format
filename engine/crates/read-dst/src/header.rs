@@ -1,9 +1,7 @@
 //! Header of the DST file: `XX:value` lines in the first 512 bytes
 //! (CONTRATTO.md §1.1).
 
-use std::collections::BTreeMap;
-
-use nsd_rec_model::{Extents, Header, HeaderThread};
+use nsd_rec_model::{Extents, Header, HeaderFields, HeaderThread};
 use serde_json::Map;
 
 /// The header as read, with the numbers in DST units for the checks.
@@ -15,6 +13,8 @@ pub(crate) struct ParsedHeader {
     pub last_units: Option<(i64, i64)>,
     /// Lines that were not UTF-8 and were read as Latin-1.
     pub latin1_lines: usize,
+    /// Numeric fields that do not read as numbers: (prefix, text).
+    pub unreadable: Vec<(String, String)>,
 }
 
 impl ParsedHeader {
@@ -22,12 +22,13 @@ impl ParsedHeader {
         ParsedHeader {
             header: Header {
                 present: false,
-                fields: BTreeMap::new(),
+                fields: HeaderFields::new(),
                 ..Header::default()
             },
             extents_units: [None; 4],
             last_units: None,
             latin1_lines: 0,
+            unreadable: Vec::new(),
         }
     }
 }
@@ -80,7 +81,7 @@ fn thread(value: &str) -> Option<HeaderThread> {
 /// Reads the header from its bytes (at most 512, starting with `LA:`).
 pub(crate) fn parse(bytes: &[u8]) -> ParsedHeader {
     let text_end = bytes.iter().position(|&b| b == 0x1A).unwrap_or(bytes.len());
-    let mut fields = BTreeMap::new();
+    let mut fields = HeaderFields::new();
     let mut threads = Vec::new();
     let mut latin1_lines = 0;
     for line in bytes[..text_end].split(|&b| b == b'\r' || b == b'\n') {
@@ -100,10 +101,25 @@ pub(crate) fn parse(bytes: &[u8]) -> ParsedHeader {
             }
         }
         // The first line of each prefix wins; TC lines are all in `threads`.
-        fields.entry(key).or_insert(value);
+        fields.insert_first(key, value);
     }
 
-    let get = |k: &str| fields.get(k).map(String::as_str);
+    let get = |k: &str| fields.get(k);
+    let mut unreadable = Vec::new();
+    for key in ["ST", "CO"] {
+        if let Some(text) = get(key) {
+            if count(text).is_none() {
+                unreadable.push((key.to_owned(), text.to_owned()));
+            }
+        }
+    }
+    for key in ["+X", "-X", "+Y", "-Y", "AX", "AY"] {
+        if let Some(text) = get(key) {
+            if signed(text).is_none() {
+                unreadable.push((key.to_owned(), text.to_owned()));
+            }
+        }
+    }
     let extents_units =
         ["+X", "-X", "+Y", "-Y"].map(|k| get(k).and_then(signed).map(i64::unsigned_abs));
     let last_units = match (get("AX").and_then(signed), get("AY").and_then(signed)) {
@@ -134,5 +150,6 @@ pub(crate) fn parse(bytes: &[u8]) -> ParsedHeader {
         extents_units,
         last_units,
         latin1_lines,
+        unreadable,
     }
 }
