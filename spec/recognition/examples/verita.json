@@ -1,0 +1,26 @@
+{
+  "programma": "Pulse DG/ML 15",
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "punto steso",
+      "forma": "linea dritta 10 mm",
+      "lunghezza": 2.5,
+      "fermatura_inizio": "mezzo punto",
+      "fermatura_fine": "mezzo punto",
+      "rasafilo_dopo": true
+    },
+    {
+      "n": 2,
+      "colore": 1,
+      "tipo": "satin",
+      "forma": "colonna 10 × 3 mm",
+      "larghezza": 3,
+      "densita": 1,
+      "sottopunto": ["centrale"],
+      "fermatura_inizio": "nessuna",
+      "fermatura_fine": "mezzo punto"
+    }
+  ]
+}

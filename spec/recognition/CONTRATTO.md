@@ -1,6 +1,6 @@
 # TIMEMACHINE — motore di riconoscimento DST → NSD — Contratto dell'Architetto TIMEMACHINE
 
-Bozza 5 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
+Bozza 6 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1; la 6 quelle di embroidery-ksy, gli stop di Pulse in `CO` e il verso degli angoli) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
 Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
 
 Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
@@ -41,6 +41,7 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
   - EduTech Wiki, «Embroidery format DST»;
   - KDE Liberty, «Tajima Ternary»;
   - pyembroidery (EmbroidePy, **licenza MIT** verificata sul file `LICENSE`, commit `c16d1b4` del 27/03/2024), `DstReader.py` ed `EmbPattern.interpolate_trims`.
+  - embroidery-ksy (BroideryFab, **licenza MIT** verificata sul file `LICENSE`, commit `6e7c33e` del 26/11/2026), `formats/tajima_dst/README.md` e i campioni di `formats/tajima_dst/samples/`. Specifiche Kaitai Struct scritte da fatti, senza codice copyleft: si leggono come documentazione, non si usano per generare codice. È la prima fonte da citare per gli altri formati (M6).
 
   Il lettore si scrive da zero partendo da queste descrizioni. Consultare pyembroidery è permesso dalla regola sulle licenze, perché è MIT. Il lettore DST del Designer (`crates/formats/src/dst.rs`) è un port GPL di pystitch, che a sua volta deriva da pyembroidery: non si apre e non si copia.
 - **Parametri di arrivo e convenzioni di esportazione:** codice di NOVAstitch Designer, **commit `b8c786a` (`main` del 04/12)**: è il solo riferimento del contratto. Letto la prima volta al commit `feb4e14` (25/11) e ricontrollato su `b8c786a`: da allora sono cambiati solo `model.rs` (parametri nuovi delle varietà, aggiunti al §2.6), `satin.rs`, `assemble.rs` e il nome della riga di comando (`novastitch`, RD3); le regole usate dal contratto sono rimaste uguali. È stato letto per ricavare **nomi, unità e valori predefiniti**, senza copiare codice. File letti:
@@ -126,6 +127,7 @@ Anche un cambio colore o un salto possono portare uno spostamento, e il lettore 
   - `CO` = numero dei **colori**, cioè cambi colore + 1: Topwisdom (020–022);
   - salti iniziali fino al primo punto (spesso 3 o più) e salti finali che tornano al punto d'inizio;
   - `AX` scritto con «cifre negative» dal firmware Topwisdom (022: `- /..-` per −1223);
+  - dai campioni di embroidery-ksy (Wilcom, Premier+ di VSM, Wings My Editor): dopo la fine `1A` (Wilcom, Premier+) oppure `1A 00 00` (My Editor); `CO` = cambi colore (Wilcom) oppure colori (Premier+, My Editor); `ST` = tutti i record (Wilcom, My Editor), mentre Premier+ scrive 245 per 248 record, per un motivo che non si conosce; `LA` troncata a 8 caratteri (Wilcom); `AX`/`AY` lasciati a zero (Premier+, My Editor); numeri scritti come `+    0`, `     0` (senza segno) o `    +0` (segno dopo gli spazi); My Editor scrive un `00` dopo il `1A` dell'intestazione;
   - intestazioni sbagliate di NOVAstitch File Editor (009–018): `LA:Untitled`, `ST` senza una regola, `+Y`/`−Y` scambiati (`AX`/`AY` invece giusti).
 
 **Varianti da trattare** (avvisi al §1.5):
@@ -178,16 +180,18 @@ L'arrotondamento a 0,1 mm (`write.snapOffset`) tiene ogni nodo `manual` sulla gr
 |---|---|---|
 | `header.missing` | Mancano i primi 512 byte con `LA:` | Prova il corpo a 512 e a 0 e prende la lettura con meno record non validi (a parità, 0). L'inizio scelto va in `header.bodyStart` |
 | `header.stCount` | `ST` diverso **sia** dal numero dei record (fine compresa) **sia** da quel numero meno uno | Vale ciò che dicono i record. `ST` = record o record − 1 sono normali, senza avviso |
-| `header.coCount` | `CO` diverso sia dai cambi colore sia dai cambi colore + 1 | Come sopra; cambi colore + 1 (numero dei colori) è normale |
+| `header.coCount` | `CO` **maggiore** del numero di record `color` + 1 | Come sopra. Sono normali tutti i valori fino a `color` + 1: cambi colore + 1 (numero dei colori, Topwisdom, Premier+), cambi colore (Wilcom), e meno ancora quando il programma non conta gli stop, che nel file sono lo stesso `C3` (Pulse, file 701: `CO` = 0 con un `C3`) |
 | `header.extents` | `+X −X +Y −Y` diversi sia dall'ingombro delle penetrazioni sia da quello di tutti i record | Come sopra |
 | `header.extentsSwapped` | `+Y` e `−Y` corrispondono ai record solo scambiati (NOVAstitch File Editor, 009–018) | Al posto di `header.extents`, così il difetto del programma si riconosce |
-| `header.last` | `AX`/`AY` diversi dall'ultima posizione | Come sopra |
+| `header.last` | `AX`/`AY` diversi dall'ultima posizione, **tranne** `AX` = `AY` = 0: molti programmi e macchine li lasciano a zero (Premier+, My Editor, Topwisdom 020), e non è un avviso | Come sopra |
 | `header.unreadable` | Un campo numerico (`ST`, `CO`, `±X`, `±Y`, `AX`, `AY`) non si legge come numero | Conserva il testo in `fields`, salta quel controllo e dice prefisso e testo. Le «cifre negative» del firmware Topwisdom **non** si decodificano: i record bastano |
+
+I campi numerici si leggono così: spazi ignorati, segno facoltativo (assente = +) prima o dopo gli spazi, poi le cifre. `+    0`, `     0` e `    +0` valgono tutti 0.
 | `header.encoding` | Righe non UTF-8 | Legge in Latin-1; un solo avviso con il numero di righe |
 | `record.invalid` | Bit 0 e 1 di b2 non impostati | Decodifica comunque e segnala il primo indice e il conteggio |
 | `record.truncated` | Ultimo record più corto di 3 byte | Scarta solo quei byte |
 | `end.missing` | Nessun codice di fine | Il file finisce all'ultimo record |
-| `end.trailing` | Dati dopo la fine, **escluso un solo byte `0x1A`**, che è il marcatore di fine file e non dà avviso | Li ignora e segnala quanti byte |
+| `end.trailing` | Dati dopo la fine, **esclusi** i due trailer noti `1A` e `1A 00 00`, che non danno avviso | Li ignora e segnala quanti byte |
 | `color.empty` | Cambio colore senza punti prima | Non crea un blocco vuoto |
 | `sequins.present` | Paillettes nel file | Le conserva in `records`. Nell'NSD non c'è un equivalente (nome riservato `devices`): vanno nella provenienza dell'oggetto, con l'approssimazione `sequins.notInNsd` (D3 → a, 04/12) |
 
@@ -317,7 +321,7 @@ Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lo
 | Nel DST | NSD | Approssimazione dichiarata |
 |---|---|---|
 | Lunghezze dei punti o sfalsamenti tra righe che si ripetono in sequenza | `lengthPattern`, `offsetPattern` **[D]** (varietà, dal 30/11); sequenza irregolare → `lengthRange`/`offsetRange` | `fill.irregularPattern` (M5) |
-| Righe parallele | `method: "tatami"`, `angle` (antiorario sullo schermo, y verso il basso), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
+| Righe parallele | `method: "tatami"`, `angle` in gradi **antiorari come si vedono sullo schermo** (cioè nel sistema con y verso l'alto del DST), ridotto a [0, 180): una riga che sale verso destra è tra 0 e 90 **[D]** (`fill.rs`, campo `-angle` nel piano con y verso il basso). Pulse mostra gli angoli in senso orario: 45° in Pulse sono 135° NSD (file 501–502), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
 | Collegamenti interni tra sezioni | `underpath: true`; `travelLength` | `link.travel` |
 | Bordo cucito prima del sottopunto | `underlayEdge: true` | — |
 | Righe rade con un altro angolo | `underlay: true`, `underlayAngle` (relativo all'angolo del riempimento), `underlaySpacing`, `underlayStitchLength`, `underlayInset` | — |
@@ -535,12 +539,15 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | L.11 | Intestazione con due righe `TC:#ff0000,Rosso,1747` | `header.threads` con i due colori |
 | L.12 | Ogni DST reale della raccolta | Numero di record = (byte − inizio del corpo) / 3 fino alla fine (inizio del corpo = 512, oppure 0 per i file senza intestazione, L.4); `AX`/`AY`, dove presenti, uguali all'ultima posizione; nessun panico |
 | L.13 | Primo record `color` | Nessun blocco vuoto; avviso `color.empty` |
-| L.14 | Fine seguita da un solo `0x1A`; poi da `0x1A 0x1A`; poi da `0x1A` più un record | Nessun avviso; poi `end.trailing` (2 byte); poi `end.trailing` (4 byte) |
+| L.14 | Fine seguita da `1A`; da `1A 00 00`; da `1A 1A`; da `1A` più un record | Nessun avviso; nessun avviso; `end.trailing` (2 byte); `end.trailing` (4 byte) |
 | L.15 | 53 record con `ST` 53, 52, 50 | Nessun avviso, nessun avviso, `header.stCount` |
-| L.16 | 2 cambi colore con `CO` 2, 3, 5 | Nessun avviso, nessun avviso, `header.coCount` |
+| L.16 | 2 record `color` con `CO` 0, 2, 3, 5 | Nessun avviso, nessun avviso, nessun avviso, `header.coCount` |
 | L.17 | Disegno che scende di 25,5 mm, intestazione `+Y 255 −Y 0` | `header.extentsSwapped`, non `header.extents` |
 | L.18 | `AX:- /..-` | `header.unreadable` con `AX` e il testo; `last` assente; nessun panico |
 | L.19 | `spec/recognition/examples/esempio.dst` | `stitches.json` uguale a `examples/stitches.json`, impronta compresa |
+| L.20 | Disegno che non torna all'inizio con `AX` = `AY` = 0 | Nessun `header.last` |
+| L.21 | `AY` scritto `     0`, `    +0`, `+    0` | Letto come 0 in tutti e tre, nessun `header.unreadable` |
+| L.22 | I 4 campioni di embroidery-ksy (appendice A, gruppo 1) | Come L.12; nessun avviso salvo `header.stCount` in `random1-premier.dst` (245 per 248) |
 
 ### 4.2 S — Segmentazione
 
@@ -706,14 +713,53 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 
 - `disegno.dst`;
 - `info.json` (`{programma, versione, macchina, autore, licenza, note}`, più il facoltativo `eccezioni`: `{"<controllo>": "motivo"}` per un difetto noto del file, per esempio `{"AX/AY": "la macchina scrive 0 per un disegno che non torna all'inizio"}`; con un'eccezione il test pretende l'avviso corrispondente invece di fallire);
-- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo, il sottopunto, le fermature e la densità. Bastano anche solo le cose che lei sa.
+- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo e ciò che si sa (forma, sottopunto, fermature, densità, lunghezza, angolo, larghezza, rasafilo, stop). Formato: `schema/verita.schema.json`, esempio `examples/verita.json` (il disegno di `esempio.dst`). Bastano anche solo le cose che lei sa: obbligatori sono solo `n` e `tipo`. Un appliqué è **un solo oggetto** (posizionamento, fissaggio e copertura), come il tipo NSD `applique`, qualunque siano gli stop o i cambi colore al suo interno. Se il programma conta gli angoli in senso orario (Pulse), `verita.json` lo dice con `verso_angolo: "orario"`.
 
 | Gruppo | Cosa | Quanti | Serve a | Quando |
 |---|---|---|---|---|
 | 1 | DST da programmi diversi (Wilcom, Tajima DG/ML, Pulse, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
+| 1b | I 4 campioni di embroidery-ksy, già pubblicabili (MIT, da EmbroidePy/samples): `random1-wilcom.DST`, `random1-premier.dst`, `random1-me.dst`, `spiralbox-wilcom.DST`, con `info.json` e la NOTICE di EmbroidePy | 4 | Tre programmi che la raccolta del Signor Poletti non ha | M1 |
 | 2 | DST salvati o modificati da una macchina (chiavetta, dischetto) | 2–3 | Intestazioni e varianti delle macchine | M1 |
 | 3 | File rovinati veri, se ne ha (troncati, intestazione strana) | quanti ne ha | L.4–L.6 | M1 |
 | 4 | Disegno grande, oltre 100.000 punti | 1–2 | Prestazioni | M1 |
 | 5 | Digitalizzati da lei, con `verita.json`: quadrato, cerchio e stella in tatami con e senza sottopunto; lettere in satin con sottopunto centrale, contorno e zigzag; punto steso dritto, curvo e triplo; fermature di stili diversi | 10–12 | Classificazione e parametri | **M3–M4** |
 | 6 | Loghi reali a più colori (20.000–60.000 punti) | 3–5 | Verifica complessiva, indicatore del `manual` | M4 |
 | 7 | Appliqué con stop; schiuma; paillettes se le usa | 1–2 ciascuno | Stop e cambi colore, paillettes | M4 |
+
+### A.1 Gruppi 5–7, file per file
+
+Un DST per voce, digitalizzato da lei con il programma che usa di solito (meglio lo stesso per tutto il gruppo 5), con `info.json` e `verita.json`. Le misure sono indicative: conta che lei sappia cosa ha messo.
+
+**Gruppo 5 — risposta giusta nota (`verita.json` obbligatorio), per M3–M4**
+
+| N. | Disegno | Tipo | Sottopunto | Serve ai test |
+|---|---|---|---|---|
+| 5.01 | Quadrato 30 × 30 mm, angolo 45° | Tatami | Nessuno | C.8, F.3, P.3, P.5 |
+| 5.02 | Lo stesso quadrato | Tatami | Perpendicolare | C.9, P.4 |
+| 5.03 | Cerchio Ø 40 mm, angolo 0° | Tatami | Bordo + perpendicolare | C.9, F.3 |
+| 5.04 | Stella a 5 punte, 50 mm | Tatami | Incrociato (due passate) | C.9 |
+| 5.05 | Anello Ø 40 mm con buco Ø 15 mm | Tatami | Bordo | F.4, C.11 |
+| 5.06 | Colonna dritta 40 × 4 mm | Satin | Nessuno | C.4, F.2, P.2 |
+| 5.07 | Lettera «L» o «I», 25 mm | Satin | Centrale | C.5, S.4 |
+| 5.08 | Lettere «ABC», 25 mm | Satin | Contorno | C.5, P.4 |
+| 5.09 | Lettere «ABC», 25 mm | Satin | Contorno + zigzag | C.6, P.4 |
+| 5.10 | Colonna curva larga 10–12 mm | Satin spezzato | Zigzag | C.7 |
+| 5.11 | Linea dritta 50 mm, punto 2,5 mm | Punto steso | — | C.1, P.1 |
+| 5.12 | Onda o spirale | Punto steso | — | F.1, C.1 |
+| 5.13 | Linea dritta 50 mm | Punto triplo | — | C.10 |
+| 5.14 | Sei piccoli quadrati 10 mm a punto steso, separati da rasafilo, ognuno con uno stile di fermatura diverso del suo programma | Punto steso | — | C.2, C.3, P.6 |
+| 5.15 | Satin seguito da tatami nello stesso tratto, senza rasafilo | Satin + tatami | A piacere | S.5 |
+
+**Gruppo 6 — loghi reali (`verita.json` facoltativo, basta il tipo per oggetto), per M4**
+
+| N. | Disegno |
+|---|---|
+| 6.01–6.05 | 3–5 loghi a più colori, 20.000–60.000 punti, con lettering, riempimenti e contorni; meglio se di programmi diversi |
+
+**Gruppo 7 — stop e casi speciali (`verita.json` con `stop_dopo` dove c'è uno stop), per M4**
+
+| N. | Disegno |
+|---|---|
+| 7.01 | Appliqué: linea di posizionamento, stop, fissaggio, stop, copertura satin |
+| 7.02 | Schiuma 3D: stop prima della schiuma, satin fitto sopra |
+| 7.03 | Paillettes, solo se ha una macchina che le fa |
