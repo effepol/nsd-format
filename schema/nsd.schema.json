@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:nsd:schema:nsd",
   "title": "NOVAstitch Designer project (.nsd)",
-  "description": "A NOVAstitch Designer project: the JSON of a Filum design (version 1) plus the nova block. The Filum part is generated from the Rust types (filum-core.schema.json); this file, written by hand, adds the fields only the interface knows (references, groupNames, groupParents, an object's group, text, routed) and nova. Unknown fields are allowed everywhere: readers keep them.",
+  "description": "A NOVAstitch Designer project: the JSON of a Filum design (version 1) plus the nova block. The Filum part is generated from the Rust types (core.schema.json); this file, written by hand, adds the fields only the interface knows (references, groupNames, groupParents, an object's group, text, routed) and nova. Unknown fields are allowed everywhere: readers keep them.",
   "$comment": "Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Module a of NOVAstitch Designer; see schema/README.md.",
   "type": "object",
   "allOf": [{ "$ref": "urn:nsd:schema:core" }],
@@ -18,7 +18,7 @@
   },
   "$defs": {
     "NovaThreadEntry": {
-      "description": "A thread of the design: Filum's fields (filum-core) plus NOVAstitch's own nova block.",
+      "description": "A thread of the design: Filum's fields (core.schema.json) plus NOVAstitch's own nova block.",
       "type": "object",
       "properties": {
         "nova": {
@@ -128,7 +128,7 @@
       "properties": { "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } } }
     },
     "InterfaceObject": {
-      "description": "The fields of an object only the interface knows (the rest: filum-core's Object).",
+      "description": "The fields of an object only the interface knows (the rest: core.schema.json, Object).",
       "type": "object",
       "properties": {
         "group": { "description": "Objects with the same group are selected and moved together.", "type": "string" },
