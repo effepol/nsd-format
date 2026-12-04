@@ -47,3 +47,39 @@ fn g2_hundred_thousand_records() {
     println!("G.2 lettura di 100.000 record: {best:?} (limite {limit:?})");
     assert!(best < limit, "G.2: {best:?} oltre {limit:?}");
 }
+
+/// G.2 (reading) on the largest real DST of `engine/tests/dst/` (§3.10):
+/// same limits as the synthetic file.
+#[test]
+#[cfg_attr(debug_assertions, ignore = "solo con --release")]
+fn g2_largest_real_file() {
+    let dir = common::repo_root().join("engine/tests/dst");
+    let Some(path) = std::fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .map(|e| e.unwrap().path().join("disegno.dst"))
+        .filter(|p| p.is_file())
+        .max_by_key(|p| (std::fs::metadata(p).unwrap().len(), p.clone()))
+    else {
+        return;
+    };
+    let bytes = std::fs::read(&path).unwrap();
+    let cfg = ReadConfig::default();
+    let mut best = Duration::MAX;
+    let mut records = 0;
+    for _ in 0..3 {
+        let start = Instant::now();
+        records = read_dst(&bytes, "reale.dst", &cfg).unwrap().records.len();
+        best = best.min(start.elapsed());
+    }
+    let limit = if std::env::var_os("CI").is_some() {
+        Duration::from_millis(400)
+    } else {
+        Duration::from_millis(200)
+    };
+    println!(
+        "G.2 lettura di {} ({records} record): {best:?} (limite {limit:?})",
+        path.display()
+    );
+    assert!(best < limit, "G.2: {best:?} oltre {limit:?}");
+}
