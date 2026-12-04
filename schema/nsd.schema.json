@@ -6,7 +6,9 @@
   "$comment": "Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Module a of NOVAstitch Designer; see schema/README.md.",
   "type": "object",
   "allOf": [{ "$ref": "urn:nsd:schema:core" }],
+  "required": ["version", "threads", "objects", "nova"],
   "properties": {
+    "version": { "description": "Structure of the core document: always 1 in NSD 1.x (SPEC §5).", "const": 1 },
     "nova": { "$ref": "#/$defs/NovaDocument" },
     "references": { "type": "array", "items": { "$ref": "#/$defs/ReferenceImage" } },
     "groupNames": { "description": "Names of object groups (an object's group → name).", "type": "object", "additionalProperties": { "type": "string" } },

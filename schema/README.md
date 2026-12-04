@@ -25,6 +25,12 @@ byte for byte the same, field descriptions included: where a description names
 Filum or NOVAstitch Designer, it is the reference for what the parameter means
 (SPEC.md, section 7).
 
+Changes made here after the copy (each one to be taken over by NOVAstitch
+Designer, alignment rule below):
+
+- 04/12/2026: `nsd.schema.json` requires `version`, `threads`, `objects` and
+  `nova`, and fixes `version` to `1`, as SPEC.md section 5 already says.
+
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
 
