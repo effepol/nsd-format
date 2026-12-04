@@ -706,7 +706,7 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 
 - `disegno.dst`;
 - `info.json` (`{programma, versione, macchina, autore, licenza, note}`, più il facoltativo `eccezioni`: `{"<controllo>": "motivo"}` per un difetto noto del file, per esempio `{"AX/AY": "la macchina scrive 0 per un disegno che non torna all'inizio"}`; con un'eccezione il test pretende l'avviso corrispondente invece di fallire);
-- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo e ciò che si sa (forma, sottopunto, fermature, densità, lunghezza, angolo, larghezza, rasafilo, stop). Formato: `schema/verita.schema.json`, esempio `examples/verita.json` (il disegno di `esempio.dst`). Bastano anche solo le cose che lei sa: obbligatori sono solo `n` e `tipo`.
+- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo e ciò che si sa (forma, sottopunto, fermature, densità, lunghezza, angolo, larghezza, rasafilo, stop). Formato: `schema/verita.schema.json`, esempio `examples/verita.json` (il disegno di `esempio.dst`). Bastano anche solo le cose che lei sa: obbligatori sono solo `n` e `tipo`. Un appliqué è **un solo oggetto** (posizionamento, fissaggio e copertura), come il tipo NSD `applique`, qualunque siano gli stop o i cambi colore al suo interno. Se il programma conta gli angoli in senso orario (Pulse), `verita.json` lo dice con `verso_angolo: "orario"`.
 
 | Gruppo | Cosa | Quanti | Serve a | Quando |
 |---|---|---|---|---|

@@ -7,6 +7,7 @@
   "required": ["oggetti"],
   "properties": {
     "programma": { "description": "Program and version the design was digitized with, if different from `info.json`.", "type": "string" },
+    "verso_angolo": { "description": "Direction in which the digitizing program counts `angolo`, as seen on screen. NSD counts counter-clockwise (`antiorario`); Pulse counts clockwise (`orario`). The test bench converts: NSD = −angolo (mod 180) when `orario`.", "enum": ["antiorario", "orario"], "default": "antiorario" },
     "oggetti": {
       "type": "array",
       "minItems": 1,
@@ -16,7 +17,7 @@
         "properties": {
           "n": { "description": "Position in the sewing order, from 1.", "type": "integer", "minimum": 1 },
           "colore": { "description": "Colour block, from 1.", "type": "integer", "minimum": 1 },
-          "tipo": { "enum": ["punto steso", "punto triplo", "satin", "satin spezzato", "tatami", "riempimento altro", "appliqué", "schiuma", "manual"] },
+          "tipo": { "description": "An appliqué is ONE object (placement, tack-down and cover together), like the NSD `applique` type, whatever stops or colour changes it has inside.", "enum": ["punto steso", "punto triplo", "satin", "satin spezzato", "tatami", "riempimento altro", "appliqué", "schiuma", "paillettes", "manual"] },
           "forma": { "description": "Free text: \"quadrato 30 mm\", \"lettera A 25 mm\".", "type": "string" },
           "sottopunto": {
             "type": "array",
