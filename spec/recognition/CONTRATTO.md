@@ -1,6 +1,6 @@
 # TIMEMACHINE — motore di riconoscimento DST → NSD — Contratto dell'Architetto TIMEMACHINE
 
-Bozza 5 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
+Bozza 6 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1; la 6 quelle di embroidery-ksy) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
 Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
 
 Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
@@ -41,6 +41,7 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
   - EduTech Wiki, «Embroidery format DST»;
   - KDE Liberty, «Tajima Ternary»;
   - pyembroidery (EmbroidePy, **licenza MIT** verificata sul file `LICENSE`, commit `c16d1b4` del 27/03/2024), `DstReader.py` ed `EmbPattern.interpolate_trims`.
+  - embroidery-ksy (BroideryFab, **licenza MIT** verificata sul file `LICENSE`, commit `6e7c33e` del 26/11/2026), `formats/tajima_dst/README.md` e i campioni di `formats/tajima_dst/samples/`. Specifiche Kaitai Struct scritte da fatti, senza codice copyleft: si leggono come documentazione, non si usano per generare codice. È la prima fonte da citare per gli altri formati (M6).
 
   Il lettore si scrive da zero partendo da queste descrizioni. Consultare pyembroidery è permesso dalla regola sulle licenze, perché è MIT. Il lettore DST del Designer (`crates/formats/src/dst.rs`) è un port GPL di pystitch, che a sua volta deriva da pyembroidery: non si apre e non si copia.
 - **Parametri di arrivo e convenzioni di esportazione:** codice di NOVAstitch Designer, **commit `b8c786a` (`main` del 04/12)**: è il solo riferimento del contratto. Letto la prima volta al commit `feb4e14` (25/11) e ricontrollato su `b8c786a`: da allora sono cambiati solo `model.rs` (parametri nuovi delle varietà, aggiunti al §2.6), `satin.rs`, `assemble.rs` e il nome della riga di comando (`novastitch`, RD3); le regole usate dal contratto sono rimaste uguali. È stato letto per ricavare **nomi, unità e valori predefiniti**, senza copiare codice. File letti:
@@ -126,6 +127,7 @@ Anche un cambio colore o un salto possono portare uno spostamento, e il lettore 
   - `CO` = numero dei **colori**, cioè cambi colore + 1: Topwisdom (020–022);
   - salti iniziali fino al primo punto (spesso 3 o più) e salti finali che tornano al punto d'inizio;
   - `AX` scritto con «cifre negative» dal firmware Topwisdom (022: `- /..-` per −1223);
+  - dai campioni di embroidery-ksy (Wilcom, Premier+ di VSM, Wings My Editor): dopo la fine `1A` (Wilcom, Premier+) oppure `1A 00 00` (My Editor); `CO` = cambi colore (Wilcom) oppure colori (Premier+, My Editor); `ST` = tutti i record (Wilcom, My Editor), mentre Premier+ scrive 245 per 248 record, per un motivo che non si conosce; `LA` troncata a 8 caratteri (Wilcom); `AX`/`AY` lasciati a zero (Premier+, My Editor); numeri scritti come `+    0`, `     0` (senza segno) o `    +0` (segno dopo gli spazi); My Editor scrive un `00` dopo il `1A` dell'intestazione;
   - intestazioni sbagliate di NOVAstitch File Editor (009–018): `LA:Untitled`, `ST` senza una regola, `+Y`/`−Y` scambiati (`AX`/`AY` invece giusti).
 
 **Varianti da trattare** (avvisi al §1.5):
@@ -181,13 +183,15 @@ L'arrotondamento a 0,1 mm (`write.snapOffset`) tiene ogni nodo `manual` sulla gr
 | `header.coCount` | `CO` diverso sia dai cambi colore sia dai cambi colore + 1 | Come sopra; cambi colore + 1 (numero dei colori) è normale |
 | `header.extents` | `+X −X +Y −Y` diversi sia dall'ingombro delle penetrazioni sia da quello di tutti i record | Come sopra |
 | `header.extentsSwapped` | `+Y` e `−Y` corrispondono ai record solo scambiati (NOVAstitch File Editor, 009–018) | Al posto di `header.extents`, così il difetto del programma si riconosce |
-| `header.last` | `AX`/`AY` diversi dall'ultima posizione | Come sopra |
+| `header.last` | `AX`/`AY` diversi dall'ultima posizione, **tranne** `AX` = `AY` = 0: molti programmi e macchine li lasciano a zero (Premier+, My Editor, Topwisdom 020), e non è un avviso | Come sopra |
 | `header.unreadable` | Un campo numerico (`ST`, `CO`, `±X`, `±Y`, `AX`, `AY`) non si legge come numero | Conserva il testo in `fields`, salta quel controllo e dice prefisso e testo. Le «cifre negative» del firmware Topwisdom **non** si decodificano: i record bastano |
+
+I campi numerici si leggono così: spazi ignorati, segno facoltativo (assente = +) prima o dopo gli spazi, poi le cifre. `+    0`, `     0` e `    +0` valgono tutti 0.
 | `header.encoding` | Righe non UTF-8 | Legge in Latin-1; un solo avviso con il numero di righe |
 | `record.invalid` | Bit 0 e 1 di b2 non impostati | Decodifica comunque e segnala il primo indice e il conteggio |
 | `record.truncated` | Ultimo record più corto di 3 byte | Scarta solo quei byte |
 | `end.missing` | Nessun codice di fine | Il file finisce all'ultimo record |
-| `end.trailing` | Dati dopo la fine, **escluso un solo byte `0x1A`**, che è il marcatore di fine file e non dà avviso | Li ignora e segnala quanti byte |
+| `end.trailing` | Dati dopo la fine, **esclusi** i due trailer noti `1A` e `1A 00 00`, che non danno avviso | Li ignora e segnala quanti byte |
 | `color.empty` | Cambio colore senza punti prima | Non crea un blocco vuoto |
 | `sequins.present` | Paillettes nel file | Le conserva in `records`. Nell'NSD non c'è un equivalente (nome riservato `devices`): vanno nella provenienza dell'oggetto, con l'approssimazione `sequins.notInNsd` (D3 → a, 04/12) |
 
@@ -535,12 +539,15 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | L.11 | Intestazione con due righe `TC:#ff0000,Rosso,1747` | `header.threads` con i due colori |
 | L.12 | Ogni DST reale della raccolta | Numero di record = (byte − inizio del corpo) / 3 fino alla fine (inizio del corpo = 512, oppure 0 per i file senza intestazione, L.4); `AX`/`AY`, dove presenti, uguali all'ultima posizione; nessun panico |
 | L.13 | Primo record `color` | Nessun blocco vuoto; avviso `color.empty` |
-| L.14 | Fine seguita da un solo `0x1A`; poi da `0x1A 0x1A`; poi da `0x1A` più un record | Nessun avviso; poi `end.trailing` (2 byte); poi `end.trailing` (4 byte) |
+| L.14 | Fine seguita da `1A`; da `1A 00 00`; da `1A 1A`; da `1A` più un record | Nessun avviso; nessun avviso; `end.trailing` (2 byte); `end.trailing` (4 byte) |
 | L.15 | 53 record con `ST` 53, 52, 50 | Nessun avviso, nessun avviso, `header.stCount` |
 | L.16 | 2 cambi colore con `CO` 2, 3, 5 | Nessun avviso, nessun avviso, `header.coCount` |
 | L.17 | Disegno che scende di 25,5 mm, intestazione `+Y 255 −Y 0` | `header.extentsSwapped`, non `header.extents` |
 | L.18 | `AX:- /..-` | `header.unreadable` con `AX` e il testo; `last` assente; nessun panico |
 | L.19 | `spec/recognition/examples/esempio.dst` | `stitches.json` uguale a `examples/stitches.json`, impronta compresa |
+| L.20 | Disegno che non torna all'inizio con `AX` = `AY` = 0 | Nessun `header.last` |
+| L.21 | `AY` scritto `     0`, `    +0`, `+    0` | Letto come 0 in tutti e tre, nessun `header.unreadable` |
+| L.22 | I 4 campioni di embroidery-ksy (appendice A, gruppo 1) | Come L.12; nessun avviso salvo `header.stCount` in `random1-premier.dst` (245 per 248) |
 
 ### 4.2 S — Segmentazione
 
@@ -711,6 +718,7 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 | Gruppo | Cosa | Quanti | Serve a | Quando |
 |---|---|---|---|---|
 | 1 | DST da programmi diversi (Wilcom, Tajima DG/ML, Pulse, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
+| 1b | I 4 campioni di embroidery-ksy, già pubblicabili (MIT, da EmbroidePy/samples): `random1-wilcom.DST`, `random1-premier.dst`, `random1-me.dst`, `spiralbox-wilcom.DST`, con `info.json` e la NOTICE di EmbroidePy | 4 | Tre programmi che la raccolta del Signor Poletti non ha | M1 |
 | 2 | DST salvati o modificati da una macchina (chiavetta, dischetto) | 2–3 | Intestazioni e varianti delle macchine | M1 |
 | 3 | File rovinati veri, se ne ha (troncati, intestazione strana) | quanti ne ha | L.4–L.6 | M1 |
 | 4 | Disegno grande, oltre 100.000 punti | 1–2 | Prestazioni | M1 |
