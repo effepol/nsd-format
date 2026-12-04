@@ -60,3 +60,11 @@ Licences
 Specification text: CC BY 4.0. Schema, examples and code: MIT. The reference implementation, NOVAstitch Designer, is a separate program licensed GPL-3.0 (a fork of benkl's Filum).
 
 Founder: effepol.
+
+## Licenze / Licences
+
+I testi (SPEC, README, GOVERNANCE e i documenti `.md` di `spec/`) sono rilasciati con licenza CC BY 4.0: vedi [LICENSE-SPEC](LICENSE-SPEC).
+Schema, esempi e codice sono rilasciati con licenza MIT: vedi [LICENSE](LICENSE).
+
+The texts (SPEC, README, GOVERNANCE and the `.md` documents in `spec/`) are licensed under CC BY 4.0: see [LICENSE-SPEC](LICENSE-SPEC).
+Schema, examples and code are licensed under MIT: see [LICENSE](LICENSE).
