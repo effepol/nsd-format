@@ -141,7 +141,7 @@
       ],
       "stitch": {
         "type": "satin",
-        "spacing": 1.0,
+        "spacing": 1,
         "pullComp": 0,
         "pullCompPct": 0,
         "centerWalk": true,
@@ -215,7 +215,7 @@
         "source": {
           "name": "esempio.dst",
           "format": "dst",
-          "sha256": "75b70e70f3d3b6b476116a8185ab83d02e1550c9963cc2e4e36627c0f5cbbbaf",
+          "sha256": "0aff1d816392f5db13c01d2c6264f32b66ad04aaa393baeff2f763d9ff0f7cea",
           "bytes": 671
         },
         "config": {
@@ -227,7 +227,7 @@
             "reversalAngle": 150,
             "tie": {
               "maxStitches": 8,
-              "radius": 2.0
+              "radius": 2
             },
             "changePoint": {
               "window": 8,
@@ -250,14 +250,14 @@
             },
             "underlay": {
               "coveredShare": 0.9,
-              "minZigzagSpacing": 1.0,
+              "minZigzagSpacing": 1,
               "minInset": 0.15
             },
             "satin": {
-              "maxSpacing": 1.0,
-              "maxWidth": 15.0,
+              "maxSpacing": 1,
+              "maxWidth": 15,
               "rowAngleVariation": 10,
-              "minAspect": 2.0
+              "minAspect": 2
             },
             "fill": {
               "angleTolerance": 2,
@@ -267,13 +267,13 @@
               "lengthCv": 0.35
             },
             "link": {
-              "maxLength": 15.0
+              "maxLength": 15
             }
           },
           "shape": {
             "simplifyTolerance": 0.1,
             "bezierTolerance": 0.1,
-            "fillStripFactor": 1.0
+            "fillStripFactor": 1
           },
           "params": {
             "lengthStep": 0.01,
