@@ -155,6 +155,7 @@ Il lettore lavora in **interi** (unità di 0,1 mm) e accumula le posizioni in `i
 | `fabric` | — | `"cotton"`: il DST non dice il tessuto, e il cotone ha densità 1,0 e nessun sottopunto forzato, quindi non cambia i punti (decisione del 04/12) |
 | `options.threadWeight` | — | `40`: densità del filo 1,0 (decisione del 04/12) |
 | `machine` | Fermature trovate | `ties: true`; `lockStart`/`lockEnd` = stile più frequente all'inizio e alla fine; `lockLength`/`lockScale` = mediana dei valori trovati (§2.6) |
+| `machine.maxStitch` | Punti più lunghi | Solo se il DST ha punti più lunghi di `params.maxStitch.above` (12,1 mm): il punto più lungo, arrotondato per eccesso a `params.maxStitch.step` (0,1 mm), al massimo `params.maxStitch.cap` (17,2 mm). Senza punti così lunghi non si scrive (esito di W.3 in M2; M3, test M3.6) |
 | `options.origin` | Punto d'inizio del DST | La sua posizione nel telaio, cioè la traslazione. Il Designer la usa come 0,0 quando esporta **[D]** (`DesignOptions.origin`): un DST importato e riesportato tiene lo stesso punto d'inizio sulla macchina, e il banco di prova confronta i punti senza ricentrare |
 | `objects[]` | Oggetti riconosciuti | In ordine di cucitura (§2.5) |
 | `objects[].group`, `groupNames` | Tratti | Se un tratto dà più di un oggetto: `group` = id del tratto, `groupNames[id]` = «Colore 2 · tratto 3» (decisione 1 → b). Un tratto con un solo oggetto non ha gruppo |
@@ -373,7 +374,7 @@ Ogni oggetto porta, nella sua chiave `io.github.effepol.recognition`:
 Il documento porta un riepilogo: record, penetrazioni, oggetti, oggetti e penetrazioni in `manual`, confidenza media.
 
 Codici delle approssimazioni (elenco aperto: ogni codice nuovo si aggiunge qui):
-`tie.lengthFromStitch`, `tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento), `m2.manualOnly` (tappa tecnica M2: ogni tratto è un `manual`, nessun riconoscimento).
+`tie.lengthFromStitch`, `tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento), `m2.manualOnly` (tappa tecnica M2: ogni tratto è un `manual`, nessun riconoscimento). Da M3: `fill.notYet` (riempimento riconosciuto, tradotto da M4: per ora i punti restano in un `manual`), `manual.unrecognized` (nessuna traduzione basta: il testo dice il candidato più vicino con confidenza e adattamento).
 
 Nel `manual` il rapporto dice perché nessuna traduzione è bastata.
 
@@ -423,6 +424,22 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 - **Interfaccia:** `pub fn segment(st: &Stitches, cfg: &SegmentConfig) -> Segments`.
 - **Configurazione:** `segment.*` (§2.2).
 - **Confini:** taglia e misura, non classifica. Le fermature le isola come strati, ma il loro stile lo decide classify.
+
+### 2.8 Soglie aggiunte in M3
+
+Tutte in `config.default.json` (PR di M3):
+
+| Soglia | Valore | Uso |
+|---|---|---|
+| `classify.tie.profileTolerance` | 0,15 mm | Ogni punto di un `halfStitch`/`backForth` entro questa distanza dal percorso |
+| `classify.tie.lengthTolerance` | 0,08 mm | Un profilo 0 · ½ · 1 · ½ · 0 è `halfStitch` se è lungo quanto il motore di riferimento lo ricava dal primo punto (0,5–1,5 mm) entro questa tolleranza, altrimenti `backForth` con `length` = metà |
+| `classify.tie.maxStitches` | 9 | Penetrazioni al massimo in una fermatura cercata per confronto (figura di 7 più il punto d'ancoraggio ripetuto) |
+| `classify.underlay.centerBand` | 0,2 | Sottopunto centrale se la posizione attraverso la colonna è entro 0,5 ± 0,2 |
+| `classify.underlay.minSpan` | 0,75 | Un passaggio sotto il satin lungo meno di questa quota della colonna è il tragitto verso un inizio interno (`link` `travel`), non un sottopunto |
+| `classify.satin.minReversal` | 0,8 | Quota di traversate che tornano indietro (oltre 90°) per un satin |
+| `classify.running.maxTurn` | 45° | Svolta mediana oltre la quale la confidenza del punto steso cala (a 0 al doppio) |
+| `classify.running.maxReversal` | 0,1 | Quota di inversioni (oltre `segment.reversalAngle`) oltre la quale la confidenza del punto steso cala (a 0 al doppio) |
+| `params.maxStitch` | `above` 12,1, `step` 0,1, `cap` 17,2 | Regola di `machine.maxStitch` (§1.3) |
 
 ### 3.4 classify (passo 3), con la scala che riduce il `manual`
 

@@ -5,13 +5,16 @@
 //! and measures every layer. It does not classify: ties are isolated as
 //! layers at the ends of a run, their style is decided by step 3.
 //!
-//! In M2 a run has at most three layers: start tie, body, end tie. The change
-//! points inside the body (`segment.changePoint`) arrive with M3.
+//! A run has a start tie, a body and an end tie; the body is cut further at
+//! its change points (`segment.changePoint`, [`changes`]), and layers shorter
+//! than `segment.minLayerStitches` are merged with the neighbour they
+//! resemble most.
 //!
 //! Penetrations are `stitch` and `sequinEject` records. A layer is a range of
 //! records; a penetration belongs to the layer of the stitch that arrives at
 //! it, so the penetration where a tie leaves the body is the body's last.
 
+pub mod changes;
 mod features;
 
 use nsd_rec_model::{
@@ -20,7 +23,23 @@ use nsd_rec_model::{
 };
 use serde_json::Map;
 
+use changes::ChangePointConfig;
 pub use features::features;
+
+/// `segment.changePoint` of `cfg`; the defaults of `config.default.json` if
+/// the section is missing or unreadable.
+pub fn change_point_config(cfg: &SegmentConfig) -> ChangePointConfig {
+    cfg.extra
+        .get("changePoint")
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or(ChangePointConfig {
+            window: 8,
+            length_ratio: 1.6,
+            spacing_ratio: 1.6,
+            angle_change: 20.0,
+            reversal_step: 0.5,
+        })
+}
 
 /// Cuts `st` into blocks, runs and layers.
 pub fn segment(st: &Stitches, cfg: &SegmentConfig) -> Segments {
@@ -237,9 +256,96 @@ fn layers_of_run(st: &Stitches, run: &RawRun, cfg: &SegmentConfig) -> Vec<(Range
     } else {
         Position::Middle
     };
-    out.push((Range(body_first, body_last), body_position));
+    let body = body_layers(st, Range(body_first, body_last), cfg);
+    let single = body.len() == 1;
+    for r in body {
+        out.push((
+            r,
+            if single {
+                body_position
+            } else {
+                Position::Middle
+            },
+        ));
+    }
     if c > 0 {
         out.push((Range(pens[n - c], run.records.1), Position::End));
     }
+    out
+}
+
+/// The body of a run cut at its change points (§2.2): record ranges in order,
+/// covering `body` exactly.
+fn body_layers(st: &Stitches, body: Range, cfg: &SegmentConfig) -> Vec<Range> {
+    // Moving penetrations: the first of the body, then every one that is not
+    // at the position of the one before (stitches of length 0 are counted,
+    // not measured). `idx[k]` is the record of `pts[k]`.
+    let mut idx: Vec<usize> = Vec::new();
+    let mut pts: Vec<nsd_rec_model::Point> = Vec::new();
+    for i in body.0..=body.1 {
+        let r = &st.records[i];
+        if !r.command.is_penetration() {
+            continue;
+        }
+        let p = [r.x, r.y];
+        if pts.last() == Some(&p) {
+            continue;
+        }
+        idx.push(i);
+        pts.push(p);
+    }
+    let min = cfg.min_layer_stitches.max(1) as usize;
+    let cp = change_point_config(cfg);
+    let mut cut = changes::cuts(&pts, &cp, cfg.reversal_angle, min);
+    // Merge layers shorter than `min` penetrations with the neighbour they
+    // resemble most, until none is left.
+    loop {
+        let bounds: Vec<(usize, usize)> = {
+            let mut b = Vec::new();
+            let mut first = 0;
+            for &c in &cut {
+                b.push((first, c));
+                first = c + 1;
+            }
+            b.push((first, pts.len().saturating_sub(1)));
+            b
+        };
+        let short = bounds
+            .iter()
+            .enumerate()
+            .filter(|(_, (a, b))| b + 1 - a < min)
+            .min_by_key(|(_, (a, b))| (b + 1 - a, *a))
+            .map(|(i, _)| i);
+        let Some(i) = short else { break };
+        if cut.is_empty() {
+            break;
+        }
+        let part = |k: usize| &pts[bounds[k].0..=bounds[k].1];
+        let with_prev = i > 0;
+        let with_next = i + 1 < bounds.len();
+        let merge_prev = match (with_prev, with_next) {
+            (true, true) => {
+                let a = changes::similarity(part(i), part(i - 1), cfg.reversal_angle);
+                let b = changes::similarity(part(i), part(i + 1), cfg.reversal_angle);
+                a <= b
+            }
+            (true, false) => true,
+            _ => false,
+        };
+        // Cut i-1 separates layers i-1 and i; cut i separates i and i+1.
+        if merge_prev {
+            cut.remove(i - 1);
+        } else {
+            cut.remove(i);
+        }
+    }
+    let mut out = Vec::new();
+    let mut first = body.0;
+    for &c in &cut {
+        let last = idx[c];
+        out.push(Range(first, last));
+        first = last + 1;
+    }
+    out.push(Range(first, body.1));
     out
 }
