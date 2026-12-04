@@ -30,6 +30,8 @@ Designer, alignment rule below):
 
 - 04/12/2026: `nsd.schema.json` requires `version`, `threads`, `objects` and
   `nova`, and fixes `version` to `1`, as SPEC.md section 5 already says.
+- 04/12/2026: the three descriptions in `nsd.schema.json` that named
+  `filum-core` now name `core.schema.json`, the file of this repository.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
