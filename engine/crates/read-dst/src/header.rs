@@ -119,6 +119,7 @@ pub(crate) fn parse(bytes: &[u8]) -> ParsedHeader {
     });
     let header = Header {
         present: true,
+        body_start: None,
         label: get("LA").map(str::to_owned),
         stitch_count: get("ST").and_then(count),
         color_changes: get("CO").and_then(count),

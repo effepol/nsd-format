@@ -61,6 +61,7 @@ fn l2_thousand_random_records() {
 fn l3_label_and_wrong_st() {
     let s = read("label Logo prova\nfield ST 999\nst 10 0\nst 10 0\nend");
     assert!(s.header.present);
+    assert_eq!(s.header.body_start, Some(512));
     assert_eq!(s.header.label.as_deref(), Some("Logo prova"));
     assert_eq!(s.header.fields["LA"], "Logo prova");
     assert_eq!(s.header.stitch_count, Some(999));
@@ -79,6 +80,7 @@ fn l4_body_without_header() {
     let s = read(&desc);
     assert!(!s.header.present);
     assert!(s.header.fields.is_empty());
+    assert_eq!(s.header.body_start, Some(0));
     assert_eq!(codes(&s), ["header.missing"]);
     assert_eq!(s.records.len(), 200);
     assert_eq!((s.records[0].x, s.records[0].y), (0.0, -0.1));
@@ -88,6 +90,7 @@ fn l4_body_without_header() {
 fn foreign_header_is_skipped() {
     let s = read("junkheader\nst 5 0\nst 5 0\nend");
     assert!(!s.header.present);
+    assert_eq!(s.header.body_start, Some(512));
     assert_eq!(codes(&s), ["header.missing"]);
     assert_eq!(commands(&s), [Stitch, Stitch, End]);
     assert_eq!(s.records[1].x, 1.0);
@@ -340,22 +343,13 @@ fn m1_1_example_records_blocks_bounds() {
     assert!(s.warnings.is_empty(), "{:?}", s.warnings);
 }
 
-/// M1.1, trims. The example lists [13, 15], but records 13–16 are four
-/// consecutive jumps: by the rule of the brief and of L.7 they are one trim,
-/// [13, 16] (segments.json of the example also ends the run at 16). Question
-/// for the Architetto TIMEMACHINE in the PR.
+/// M1.1, trims: four consecutive jumps, 13–16, one trim (example fixed in
+/// contract draft 5).
 #[test]
-#[ignore = "esempio da correggere: trims [13,15] contro la regola di L.7, che dà [13,16]"]
 fn m1_1_example_trims() {
     let ex = example();
     let s = read(&example_description(&ex));
     assert_eq!(s.trims, ex.trims);
-}
-
-/// What the reader gives for the example's trims today.
-#[test]
-fn m1_1_example_trims_by_the_rule() {
-    let s = read(&example_description(&example()));
     assert_eq!(pairs(&s.trims), [(13, 16)]);
 }
 
@@ -367,4 +361,98 @@ fn m1_1_example_header_values() {
     let ours: Value = serde_json::to_value(&s.header).unwrap();
     let theirs: Value = serde_json::to_value(&ex.header).unwrap();
     assert_eq!(ours, theirs);
+}
+
+/// L.14: one 0x1A after the end is the DOS end-of-file mark, not data.
+#[test]
+fn l14_eof_mark_after_end() {
+    let one = read("header\nst 1 0\nend\nraw 1A");
+    assert!(one.warnings.is_empty(), "{:?}", one.warnings);
+    let two = read("header\nst 1 0\nend\nraw 1A 1A");
+    assert_eq!(codes(&two), ["end.trailing"]);
+    assert!(warning(&two, "end.trailing").message.contains('2'));
+    let record = read("header\nst 1 0\nend\nraw 1A 05 01 03");
+    assert_eq!(codes(&record), ["end.trailing"]);
+    assert!(warning(&record, "end.trailing").message.contains('4'));
+    let other = read("header\nst 1 0\nend\nraw 00");
+    assert_eq!(codes(&other), ["end.trailing"]);
+}
+
+/// 52 stitches + end = 53 records.
+fn fifty_three(st: u32) -> Stitches {
+    let mut desc = format!("header\nfield ST {st}\n");
+    for _ in 0..52 {
+        desc.push_str("st 1 0\n");
+    }
+    desc.push_str("end\n");
+    read(&desc)
+}
+
+/// L.15: ST = records or records − 1 are both normal.
+#[test]
+fn l15_st_conventions() {
+    assert!(fifty_three(53).warnings.is_empty());
+    assert!(fifty_three(52).warnings.is_empty());
+    assert_eq!(codes(&fifty_three(50)), ["header.stCount"]);
+}
+
+/// L.16: CO = colour changes or colour changes + 1 (number of colours).
+#[test]
+fn l16_co_conventions() {
+    let file = |co: u32| {
+        read(&format!(
+            "header\nfield CO {co}\nst 1 0\ncolor\nst 1 0\ncolor\nst 1 0\nend"
+        ))
+    };
+    assert!(file(2).warnings.is_empty(), "{:?}", file(2).warnings);
+    assert!(file(3).warnings.is_empty());
+    assert_eq!(codes(&file(5)), ["header.coCount"]);
+}
+
+/// L.17: a design going down 25.5 mm with `+Y 255 −Y 0`.
+#[test]
+fn l17_extents_swapped() {
+    let right = read("header\nst 0 0\nst 0 -121\nst 0 -121\nst 0 -13\nend");
+    assert!(right.warnings.is_empty(), "{:?}", right.warnings);
+    assert_eq!(right.bounds.max_y, 25.5);
+    let s = read("header\nfield +Y 255\nfield -Y 0\nst 0 0\nst 0 -121\nst 0 -121\nst 0 -13\nend");
+    assert_eq!(codes(&s), ["header.extentsSwapped"]);
+    let wrong =
+        read("header\nfield +Y 200\nfield -Y 0\nst 0 0\nst 0 -121\nst 0 -121\nst 0 -13\nend");
+    assert_eq!(codes(&wrong), ["header.extents"]);
+}
+
+/// L.18: `AX:- /..-` (−1223 with negative digits, Topwisdom firmware).
+#[test]
+fn l18_unreadable_field() {
+    let s = read("header\nfield AX - /..-\nst 1 0\nend");
+    let w = warning(&s, "header.unreadable");
+    assert!(
+        w.message.contains("AX") && w.message.contains("- /..-"),
+        "{}",
+        w.message
+    );
+    assert_eq!(s.header.fields["AX"], "- /..-");
+    assert_eq!(s.header.last, None);
+    assert_eq!(codes(&s), ["header.unreadable"]);
+    let st = read("header\nfield ST abc\nfield CO\nst 1 0\nend");
+    assert_eq!(codes(&st), ["header.unreadable", "header.unreadable"]);
+    assert_eq!(st.header.stitch_count, None);
+}
+
+/// L.19: esempio.dst of the contract gives examples/stitches.json, byte for
+/// byte, hash included. Only `engine.version` differs (the example says
+/// `0.0.0-esempio`): it is set to the example's before comparing.
+#[test]
+fn l19_contract_example_file() {
+    let dir = repo_root().join("spec/recognition/examples");
+    let bytes = std::fs::read(dir.join("esempio.dst")).unwrap();
+    let mut s = read_bytes_with(&bytes, "esempio.dst", &ReadConfig::default());
+    let expected = std::fs::read(dir.join("stitches.json")).unwrap();
+    let ex: Stitches = serde_json::from_slice(&expected).unwrap();
+    s.engine.version = ex.engine.version.clone();
+    assert_eq!(
+        String::from_utf8(nsd_rec_model::to_json_bytes(&s)).unwrap(),
+        String::from_utf8(expected).unwrap()
+    );
 }

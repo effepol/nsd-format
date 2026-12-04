@@ -161,6 +161,9 @@ pub struct HeaderThread {
 #[serde(rename_all = "camelCase")]
 pub struct Header {
     pub present: bool,
+    /// Byte where the records start: 512 with a header, 0 or 512 without.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body_start: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     /// Every header line, prefix -> value.

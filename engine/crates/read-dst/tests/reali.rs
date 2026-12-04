@@ -63,21 +63,14 @@ fn l12_real_files() {
         let name = dir.file_name().unwrap().to_string_lossy().into_owned();
         let s = common::read_bytes_with(&bytes, &name, &ReadConfig::default());
 
-        // Body start: 512 with a header; without, 0 or 512 (L.4).
-        let starts: &[usize] = if s.header.present { &[512] } else { &[0, 512] };
-        let expected = |start: usize| -> usize {
-            let body = bytes.get(start..).unwrap_or(&[]);
-            let full = body.len() / 3;
-            (0..full)
-                .position(|i| body[3 * i + 2] & 0xF3 == 0xF3)
-                .map_or(full, |i| i + 1)
-        };
-        assert!(
-            starts.iter().any(|&st| expected(st) == s.records.len()),
-            "{name}: {} record letti, attesi {:?}",
-            s.records.len(),
-            starts.iter().map(|&st| expected(st)).collect::<Vec<_>>()
-        );
+        // L.12: records = (bytes − body start) / 3 up to the end.
+        let start = s.header.body_start.expect("header.bodyStart") as usize;
+        let body = bytes.get(start..).unwrap_or(&[]);
+        let full = body.len() / 3;
+        let expected = (0..full)
+            .position(|i| body[3 * i + 2] & 0xF3 == 0xF3)
+            .map_or(full, |i| i + 1);
+        assert_eq!(s.records.len(), expected, "{name}: record persi");
 
         // A file whose writer does not compute AX/AY (some machines always
         // write 0) declares it in info.json: `"eccezioni": {"AX/AY": "why"}`.
@@ -112,6 +105,13 @@ fn l12_real_files() {
             } else {
                 assert_eq!((last.x, last.y), (x, y), "{name}: AX/AY");
             }
+        }
+        // L.17 on the files of NOVAstitch File Editor (+Y and −Y swapped).
+        let programma = info["programma"].as_str().unwrap_or("");
+        if programma.contains("NOVAstitch File Editor") {
+            let c = common::codes(&s);
+            assert!(c.contains(&"header.extentsSwapped"), "{name}: {c:?}");
+            assert!(!c.contains(&"header.extents"), "{name}: {c:?}");
         }
         println!(
             "{name}: {} record, {} blocchi, {} rasafili, avvisi {:?}",
