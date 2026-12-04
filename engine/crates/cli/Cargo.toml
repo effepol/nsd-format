@@ -23,7 +23,5 @@ serde_json.workspace = true
 clap.workspace = true
 
 [dev-dependencies]
-# The tests run the command line with --validate.
-nsd-rec-cli = { path = ".", features = ["validate"] }
 nsd-rec-testkit.workspace = true
 nsd-rec-read-dst.workspace = true

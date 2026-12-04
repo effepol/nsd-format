@@ -627,7 +627,6 @@ name = "nsd-rec-cli"
 version = "0.2.0"
 dependencies = [
  "clap",
- "nsd-rec-cli",
  "nsd-rec-model",
  "nsd-rec-read-dst",
  "nsd-rec-testkit",

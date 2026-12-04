@@ -41,6 +41,8 @@ jobs:
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: cargo test
         run: cargo test --locked
+      - name: cargo test con la funzione validate (dst2nsd --validate)
+        run: cargo test --locked -p nsd-rec-cli --features validate
       - name: G.2 lettura (release, soglia doppia in CI)
         run: cargo test --locked --release -p nsd-rec-read-dst --test prestazioni -- --nocapture
       - name: G.2 catena intera (release, soglia doppia in CI)

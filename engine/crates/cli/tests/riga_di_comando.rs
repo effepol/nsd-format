@@ -222,8 +222,16 @@ fn config_and_validate() {
     let cfg = dir.join("cfg.json");
     std::fs::write(&cfg, "{\"read\":{\"trimJumps\":4}}").unwrap();
     let out = dir.join("p.nsd");
+    // --validate needs the cargo feature `validate` (CI: --all-features).
     let o = dst2nsd(&[&input, &"-o", &out, &"--config", &cfg, &"--validate"]);
-    assert_eq!(code(&o), 0, "{}", String::from_utf8_lossy(&o.stderr));
+    if cfg!(feature = "validate") {
+        assert_eq!(code(&o), 0, "{}", String::from_utf8_lossy(&o.stderr));
+    } else {
+        assert_eq!(code(&o), 1);
+        assert!(!out.exists());
+        let o = dst2nsd(&[&input, &"-o", &out, &"--config", &cfg]);
+        assert_eq!(code(&o), 0, "{}", String::from_utf8_lossy(&o.stderr));
+    }
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
     assert_eq!(v["objects"][0]["link"], "jump");
 }
