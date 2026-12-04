@@ -1,6 +1,6 @@
 # TIMEMACHINE — motore di riconoscimento DST → NSD — Contratto dell'Architetto TIMEMACHINE
 
-Bozza 3 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE: nomi, riferimento unico a NOVAstitch Designer `b8c786a`, varietà nuove, L.12, rischio del CI) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
+Bozza 4 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
 Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
 
 Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
@@ -30,6 +30,10 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
 | 04/12 | **D3 → a:** paillettes conservate nella provenienza dell'oggetto, con avviso, finché `devices` non è definito |
 | 04/12 | **D4:** il Signor Poletti fornisce solo DST pubblicabili: la raccolta di prova sta nel repository pubblico; niente repository privato |
 | 04/12 | **D5:** colori dalle righe `TC` dell'intestazione quando ci sono; tavolozza fissa solo quando mancano |
+| 04/12 (risposta di NOVASTITCH a RD5) | Il disegno riconosciuto ha tessuto `cotton` e filo 40 (`options.threadWeight` e `threads[].weight`): densità 1,0 e nessun sottopunto forzato, così i punti rigenerati restano quelli del DST. Se l'utente cambia tessuto o filo, cambia di proposito tutto il disegno |
+| 04/12 (risposta a RD1) | Lo schema neutro lo porta nel repository l'Operaio TIMEMACHINE M0; NOVASTITCH poi cambia i suoi `$id` e i test |
+| 04/12 (risposta a RD3) | Il banco scarica il binario `novastitch` da una pre-release pubblica con tag proprio (`cli-v…`), senza token |
+| 04/12 (risposta a RD6) | «Cambio colore → stop» si fa insieme a «Importa e riconosci» (RD7), dopo la release 0.3 di NOVAstitch Designer |
 
 ### 0.2 Fonti
 
@@ -136,9 +140,10 @@ Il lettore lavora in **interi** (unità di 0,1 mm) e accumula le posizioni in `i
 |---|---|---|
 | `version` | — | `1` |
 | `name` | `LA` | Testo tagliato; se vuoto, nome del file |
-| `threads[]` | Blocchi di colore | Uno per blocco, `id` `t1…tn`, `name` «Colore n». Colore: dal `TC` n-esimo se c'è e `write.useHeaderColors` è attivo, altrimenti dalla tavolozza fissa `write.palette` (16 colori, poi si ricomincia). `brand`, `code` e `weight` assenti |
+| `threads[]` | Blocchi di colore | Uno per blocco, `id` `t1…tn`, `name` «Colore n», `weight: 40`. Colore: dal `TC` n-esimo se c'è e `write.useHeaderColors` è attivo, altrimenti dalla tavolozza fissa `write.palette` (16 colori, poi si ricomincia). `brand` e `code` assenti |
 | `hoop` | Ingombro | `{name: "Telaio N × N cm", width: N·10, height: N·10, shape: "rect"}` (§3.7) |
-| `fabric` | — | Assente: il DST non lo dice |
+| `fabric` | — | `"cotton"`: il DST non dice il tessuto, e il cotone ha densità 1,0 e nessun sottopunto forzato, quindi non cambia i punti (decisione del 04/12) |
+| `options.threadWeight` | — | `40`: densità del filo 1,0 (decisione del 04/12) |
 | `machine` | Fermature trovate | `ties: true`; `lockStart`/`lockEnd` = stile più frequente all'inizio e alla fine; `lockLength`/`lockScale` = mediana dei valori trovati (§2.6) |
 | `options.origin` | Punto d'inizio del DST | La sua posizione nel telaio, cioè la traslazione. Il Designer la usa come 0,0 quando esporta **[D]** (`DesignOptions.origin`): un DST importato e riesportato tiene lo stesso punto d'inizio sulla macchina, e il banco di prova confronta i punti senza ricentrare |
 | `objects[]` | Oggetti riconosciuti | In ordine di cucitura (§2.5) |
@@ -250,11 +255,11 @@ Ogni forma dichiara lo scarto (`deviation`) tra la geometria e le penetrazioni d
 
 Gli oggetti escono **nell'ordine di cucitura** della prima penetrazione della loro copertura. I valori sono **sempre parametri del motore di riferimento** (nomi dello schema attuale **[D]**). Le misure si arrotondano a `params.lengthStep` (0,01 mm), `params.angleStep` (1°) e `params.percentStep` (1%). Ogni interruttore del sottopunto si scrive in modo esplicito, perché nel motore di riferimento l'assenza non vuol dire «nessun sottopunto»: per esempio un riempimento ha `underlay: true` di default **[D]**.
 
-**Compensazione.** Forme e binari si ricavano dalle penetrazioni, quindi la compensazione d'origine è già dentro la forma: si scrive `pullComp = 0`, `pullCompPct = 0`, `expand = 0` e si dichiara l'approssimazione `compensation.inShape`. Perché un preset tessuto non aggiunga altra compensazione (D1 → a, 04/12), ogni oggetto riconosciuto ha in `nova.edited` i parametri di compensazione del suo tipo: satin `stitch.pullComp`, `stitch.pullCompPct`; riempimento `stitch.pullComp`, `stitch.expand` (nomi da confermare con RD5). Un `manual` non ne ha.
+**Compensazione.** Forme e binari si ricavano dalle penetrazioni, quindi la compensazione d'origine è già dentro la forma: si scrive `pullComp = 0`, `pullCompPct = 0`, `expand = 0` e si dichiara l'approssimazione `compensation.inShape`. Perché un preset tessuto non aggiunga altra compensazione (D1 → a, 04/12), ogni oggetto riconosciuto ha in `nova.edited` i parametri di compensazione del suo tipo: satin `stitch.pullComp`, `stitch.pullCompPct`; riempimento `stitch.pullComp`, `stitch.expand`; un satin a due binari con valori propri sul secondo binario anche `stitch.secondRail.pullComp`, `stitch.secondRail.pullCompPct` (nomi confermati da NOVASTITCH, RD5). Un `manual` non ne ha.
 
 ### 2.6 Tabella di corrispondenza
 
-Colonna «NSD»: nomi dello schema di NOVAstitch Designer al commit `b8c786a` **[D]**. Colonna «Conf.»: come si calcola la confidenza oltre ai criteri del §2.3.
+Colonna «NSD»: nomi dello schema di NOVAstitch Designer al commit `b8c786a` **[D]**. L'Architetto NOVASTITCH ha confermato i valori **[D]** il 04/12 (RD2), con tre correzioni già riportate qui: la distanza del satin si misura sul binario più lungo; lo zigzag di sottopunto ha in una passata una punta ogni `zigzagUnderlaySpacing` sullo stesso lato, e dopo andata e ritorno una ogni metà; l'ordine dei sottopunti dipende da `centerWalkRepeats`. Le distanze di satin e zigzag sono moltiplicate per la densità del tessuto e del filo: con `cotton` e filo 40 il fattore è 1 (§1.3). Colonna «Conf.»: come si calcola la confidenza oltre ai criteri del §2.3.
 
 **Fermature** (`locks.rs` **[D]**: la mezza fermatura va avanti e indietro di mezzo punto lungo il percorso, con la lunghezza presa dal primo punto e limitata a 0,5–1,5 mm; l'avanti-indietro usa `lockLength`, predefinito 0,7 mm; le altre sono figure scalate in percentuale e girate lungo il primo punto).
 
@@ -275,9 +280,9 @@ Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lo
 |---|---|---|
 | Punto steso lungo l'asse della colonna, n passate | `centerWalk: true`, `centerWalkRepeats: n`, `centerWalkPosition` = posizione media (0–1), `underlayStitchLength` | — |
 | Punto steso lungo i due bordi, rientrato di d | `contourUnderlay: true`, `contourInset: d`, `contourUnderlayRepeats` = coppie di passate, `underlayStitchLength` | Rientro diverso sui due lati → `secondRail.contourInset` |
-| Zigzag rado tra i bordi rientrati | `zigzagUnderlay: true`, `zigzagUnderlaySpacing` = distanza tra due punte sullo stesso bordo, `zigzagUnderlayInset` | — |
+| Zigzag rado tra i bordi rientrati | `zigzagUnderlay: true`, `zigzagUnderlaySpacing` = distanza tra due punte consecutive sullo stesso bordo **in una passata** (dopo andata e ritorno le punte sullo stesso bordo sono a metà di quella distanza), `zigzagUnderlayInset` | — |
 | Doppio zigzag (andata e ritorno sfalsato) | Come sopra: lo zigzag del Designer va e torna sfalsato, quindi è già doppio **[D]** | `underlay.doubleZigzagAsZigzag` se il passo dell'andata e quello del ritorno sono diversi |
-| Combinazioni (contorno + zigzag, centrale + zigzag) | Più interruttori accesi | `underlay.order` se l'ordine di cucitura è diverso da quello del motore |
+| Combinazioni (contorno + zigzag, centrale + zigzag) | Più interruttori accesi. Ordine del motore di riferimento: con `centerWalkRepeats` **pari** (predefinito 2) prima il centrale, poi contorno, poi zigzag; con **dispari** prima contorno e zigzag, il centrale per ultimo. Il numero di passate del centrale si sceglie anche per rispettare l'ordine trovato | `underlay.order` se nessuna scelta riproduce l'ordine trovato |
 | Sottopunto perpendicolare o di altro tipo | Il tipo NSD più vicino per copertura (per lo più `zigzagUnderlay`) | `underlay.nearestKind`, confidenza bassa |
 | Nessun sottopunto | `centerWalk`, `contourUnderlay`, `zigzagUnderlay` tutti `false`, `underlayAuto: false` | — |
 
@@ -285,7 +290,7 @@ Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lo
 
 | Nel DST | NSD | Approssimazione dichiarata |
 |---|---|---|
-| Distanza tra penetrazioni consecutive sullo stesso binario | `spacing` | Densità variabile lungo la colonna → mediana, `satin.variableSpacing` |
+| Distanza tra coppie di penetrazioni consecutive, misurata sul binario più lungo | `spacing` | Densità variabile lungo la colonna → mediana, `satin.variableSpacing` |
 | Traversate spezzate | `maxStitchLength` = lunghezza massima del pezzo; `splitStaggers` se lo sfalsamento si ripete | — |
 | Un punto sì e uno no accorciato nelle curve | `shortStitchInset` = accorciamento medio (0–1) | — |
 | Binari dalle penetrazioni | Satin tra due binari, `pullComp: 0` | `compensation.inShape` |
@@ -362,6 +367,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 | Modulo | Cartella | Passo | Tappa |
 |---|---|---|---|
 | model | `engine/crates/model` (`nsd-rec-model`) | Tipi, configurazione, numeri, impronta | M1 |
+| testkit | `engine/crates/testkit` (`nsd-rec-testkit`, `publish = false`) | Generatore di DST per i test, anche rovinati | M1 |
 | read | `engine/crates/read-dst` (`nsd-rec-read-dst`) | 1 | M1 |
 | segment | `engine/crates/segment` | 2 | M2 |
 | classify | `engine/crates/classify` | 3 | M2 (solo tratti e fermature) → M3 → M4 |
@@ -464,7 +470,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 
 - **Ingressi:**
   - file di verità `.nsd` fatti nel Designer;
-  - il loro DST, esportato con la riga di comando del Designer a **versione fissata** (RD3);
+  - il loro DST, esportato con la riga di comando `novastitch convert` di NOVAstitch Designer a **versione fissata**: binario Linux della pre-release pubblica con tag `cli-v…` di `effepol/novastitch-designer`, scaricato senza token (RD3, 04/12);
   - i DST reali del Signor Poletti con il file `verita.json` (appendice A).
 - **Procedura:**
   1. `dst2nsd` riconosce il DST;
@@ -497,7 +503,7 @@ Per stare nei tempi ogni passo deve essere O(n log n) e la ricerca dei vicini pa
 
 ## 4. Test di accettazione
 
-Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per l'NSD. I file sintetici li genera un aiuto di test (`engine/crates/model/tests/dstgen.rs`) a partire da una descrizione testuale dei record; i DST reali stanno nella raccolta (appendice A). Un modulo è finito quando i suoi test passano e, per ciò che tocca il ricamo, il Signor Poletti ha verificato il risultato.
+Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per l'NSD. I file sintetici li genera il crate di test `engine/crates/testkit` (`nsd-rec-testkit`, non pubblicato) a partire da una descrizione testuale dei record; i DST reali stanno nella raccolta (appendice A). Un modulo è finito quando i suoi test passano e, per ciò che tocca il ricamo, il Signor Poletti ha verificato il risultato.
 
 ### 4.1 L — Lettura
 
@@ -584,6 +590,7 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | W.7 | Ogni uscita | Nessun numero con più di 6 decimali, nessun `-0`; indentazione di 2 spazi; UTF-8 senza BOM |
 | W.8 | Ogni uscita | Nessuna chiave semplice fuori dallo schema dello standard; dati propri solo sotto `io.github.effepol.recognition` |
 | W.9 | Ogni file di prova | Ogni record `stitch` è nei `records` di un oggetto: **nessuna parte del ricamo manca** |
+| W.11 | Ogni uscita | `fabric: "cotton"`, `options.threadWeight: 40`, ogni filo con `weight: 40` |
 | W.10 | Uscita di M2 (tutto `manual`) | Si apre nel Designer come qualunque `.nsd` (verifica del Signor Poletti) |
 
 ### 4.7 G — Generali
@@ -650,7 +657,7 @@ Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di 
 | Troppi `manual` | Ricami fuori dagli schemi (punti a caso, motivi) | La scala del §3.4; indicatore B.5 per ogni tappa |
 | Ricami dei clienti in un repository pubblico | La raccolta di prova è pubblica | D4: il Signor Poletti fornisce solo file pubblicabili; `info.json` di ogni file dichiara autore e licenza, e un test rifiuta un file senza licenza |
 | Rapporto delle perdite troppo grande | Molti oggetti con molte note | Codici brevi; `alternatives` solo sotto `accept`; misura della dimensione nei test |
-| Binario del banco non scaricabile dal CI | Il CI pubblico di `nsd-format` scarica il rilascio fissato di NOVAstitch Designer; se `effepol/novastitch-designer` diventa privato (oggi è pubblico) non può farlo senza credenziali | Rilascio scaricato con un token di sola lettura tenuto nei segreti del repository; il banco è un job separato e non blocca le PR (§3.9) |
+| Binario del banco non scaricabile dal CI | Le build tecniche di NOVAstitch Designer sono bozze di release, che non si scaricano senza credenziali; un repository privato avrebbe lo stesso problema | Pre-release pubblica a parte, con tag `cli-v…` e il solo binario Linux (deciso il 04/12, RD3); se un giorno servisse, token di sola lettura nei segreti; il banco è un job separato e non blocca le PR (§3.9) |
 | NOVAstitch Designer cambia i parametri dopo il commit di riferimento | Il modello cresce di continuo (dal 25/11 al 04/12: varietà, bisatin, S/E interni) | Un solo commit di riferimento (`b8c786a`), aggiornato con una PR al contratto; test P.8 contro lo schema di quel commit |
 | Rischio legale sulla lettura del Designer | Il codice GPL è stato letto (decisione 5 → c) | Dal Designer si sono presi solo fatti (nomi dei campi, unità, valori predefiniti, convenzioni), citati con **[D]**; il lettore DST si scrive da zero partendo dalle fonti pubbliche e da pyembroidery (MIT) |
 
@@ -666,12 +673,12 @@ Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`; codice di
 
 | N. | Richiesta | Stato dopo la lettura del codice |
 |---|---|---|
-| **RD1** (A3) | Spostare lo schema nel repository dello standard con nomi neutri: `schema/core.schema.json` (`$id` `urn:nsd:schema:core`) e `schema/nsd.schema.json` (`$id` `urn:nsd:schema:nsd`). Il generatore resta nel Designer; il CI del Designer controlla che lo schema generato sia uguale a quello dello standard (moduli 0 e a, test a.8, a.17) | Da fare |
-| **RD2** (R1) | Confermare la tabella del §2.6, valori **[D]**. In particolare: `spacing` del satin = distanza tra penetrazioni consecutive sullo stesso binario; `zigzagUnderlaySpacing` misurato allo stesso modo; una passata di contorno = primo binario in avanti e secondo all'indietro; ordine dei sottopunti nel satin; regola della lunghezza di `halfStitch` (0,5–1,5 mm dal primo punto); `lockScale` come percentuale delle figure; varietà (`split…Pattern`/`…Range`, `lengthPattern`/`offsetPattern`), `bisatin`, festone (`eStitch`), S/E interni alla colonna | Ricavata dal codice, da confermare |
-| **RD3** (R2) | Riga di comando `.nsd` → DST | **Esiste già:** `novastitch convert disegno.nsd disegno.dst` (fino al 25/11 si chiamava `filum`) legge un JSON (qualunque estensione) e scrive il DST; il rifiuto del test a.12 riguarda solo l'**uscita** `.nsd`. Restano da fare: un rilascio con tag e il binario Linux, la conferma che il nome `novastitch` è definitivo e che i campi che conosce solo l'interfaccia (`group`, `groupNames`) non disturbano l'esportazione |
-| **RD4** (R3) | Convenzioni dell'esportazione DST | **Già vero** al commit `b8c786a`: rasafilo = 3 salti (+2,+2)(−4,−4)(+2,+2); salti oltre 12,1 mm spezzati in salti con punto d'ancoraggio; origine = `options.origin`, altrimenti il centro dell'ingombro; intestazione `LA` (16 caratteri), `ST`, `CO` (cambi colore + stop), `±X/±Y`, `AX/AY`, `MX/MY` = 0, `PD` = `******`. Basta che il Designer confermi che resta così nella versione fissata |
-| **RD5** | Accettare che un oggetto importato nasca con i parametri di compensazione in `nova.edited` (D1 → a, 04/12), e confermare i nomi dei parametri da mettere (§2.5) | Da fare |
-| **RD6** (facoltativa) | Comando «Cambio colore → stop» nella lista di sequenza (§2.6, correzione degli stop) | Da valutare |
+| **RD1** (A3) | Spostare lo schema nel repository dello standard con nomi neutri: `schema/core.schema.json` (`$id` `urn:nsd:schema:core`) e `schema/nsd.schema.json` (`$id` `urn:nsd:schema:nsd`). Il generatore resta nel Designer; il CI del Designer controlla che lo schema generato sia uguale a quello dello standard (moduli 0 e a, test a.8, a.17) | **Fattibile**: lo fa l'Operaio TIMEMACHINE M0 copiando i file; NOVASTITCH poi cambia `$id` e test (modulo a). `nsd.schema.json` è scritto a mano, solo `core` è generato |
+| **RD2** (R1) | Confermare la tabella del §2.6, valori **[D]**. In particolare: `spacing` del satin = distanza tra penetrazioni consecutive sullo stesso binario; `zigzagUnderlaySpacing` misurato allo stesso modo; una passata di contorno = primo binario in avanti e secondo all'indietro; ordine dei sottopunti nel satin; regola della lunghezza di `halfStitch` (0,5–1,5 mm dal primo punto); `lockScale` come percentuale delle figure; varietà (`split…Pattern`/`…Range`, `lengthPattern`/`offsetPattern`), `bisatin`, festone (`eStitch`), S/E interni alla colonna | **Confermata** il 04/12, con tre correzioni riportate al §2.6 |
+| **RD3** (R2) | Riga di comando `.nsd` → DST | **Esiste già:** `novastitch convert disegno.nsd disegno.dst` (fino al 25/11 si chiamava `filum`) legge un JSON (qualunque estensione) e scrive il DST; il rifiuto del test a.12 riguarda solo l'**uscita** `.nsd`. Il 04/12 NOVASTITCH conferma: nome `novastitch`; i campi sconosciuti non disturbano; il binario Linux arriva dalla build tecnica 0.3.0-4 in una pre-release pubblica con tag `cli-v…` |
+| **RD4** (R3) | Convenzioni dell'esportazione DST | **Già vero** al commit `b8c786a`: rasafilo = 3 salti (+2,+2)(−4,−4)(+2,+2); salti oltre 12,1 mm spezzati in salti con punto d'ancoraggio; origine = `options.origin`, altrimenti il centro dell'ingombro; intestazione `LA` (16 caratteri), `ST`, `CO` (cambi colore + stop), `±X/±Y`, `AX/AY`, `MX/MY` = 0, `PD` = `******`. **Confermato** il 04/12 sul `main` di quel giorno |
+| **RD5** | Accettare che un oggetto importato nasca con i parametri di compensazione in `nova.edited` (D1 → a, 04/12), e confermare i nomi dei parametri da mettere (§2.5) | **Confermato** il 04/12, più i nomi `secondRail.*`; deciso tessuto `cotton` e filo 40 (§1.3) |
+| **RD6** (facoltativa) | Comando «Cambio colore → stop» nella lista di sequenza (§2.6, correzione degli stop) | **Fattibile** (modulo b); si fa con RD7, dopo la release 0.3 |
 | **RD7** (dopo M3) | «Importa e riconosci»: usare il modulo WebAssembly; mostrare la confidenza e offrire le `alternatives` sugli oggetti incerti | Richiesta a parte, quando il motore ha i passi 1–3 |
 
 ## Appendice A — Raccolta dei DST di prova
