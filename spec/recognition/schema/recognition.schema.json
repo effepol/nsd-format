@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nsd:recognition:extension",
+  "title": "NSD extension io.github.effepol.recognition",
+  "description": "Provenance and loss report written by the recognition engine into an .nsd file. Document level: `nova.ext[\"io.github.effepol.recognition\"]`. Object level: the key `io.github.effepol.recognition` directly in the object (SPEC §9). Proposed for the standard under the reserved name `recognition` (PROPOSTA-recognition.md); until accepted it lives under this namespaced key.",
+  "$defs": {
+    "document": {
+      "type": "object",
+      "required": ["version", "engine", "source", "config", "hoop", "transform", "summary"],
+      "properties": {
+        "version": { "const": 1 },
+        "engine": { "$ref": "urn:nsd:recognition:common#/$defs/engine" },
+        "source": { "$ref": "urn:nsd:recognition:common#/$defs/source" },
+        "config": { "description": "The complete configuration used (config.default.json with the overrides applied).", "type": "object" },
+        "hoop": {
+          "type": "object",
+          "required": ["content", "margin", "size"],
+          "properties": {
+            "content": { "description": "Size of the stitched area (mm).", "type": "object", "required": ["width", "height"], "properties": { "width": { "type": "number", "minimum": 0 }, "height": { "type": "number", "minimum": 0 } } },
+            "margin": { "description": "Margin per side used to choose the hoop (mm).", "type": "number", "minimum": 0 },
+            "size": { "description": "Side of the square hoop chosen (mm).", "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "transform": {
+          "description": "From the machine file to the NSD plane: x_nsd = dx · unit + offset[0]; y_nsd = −dy_up · unit + offset[1], where (dx, dy_up) is the absolute position in file units (DST: 0.1 mm, y up) from the start point. offset is also the start point's position in the hoop (written as NSD `options.origin`).",
+          "type": "object",
+          "required": ["unit", "flipY", "offset"],
+          "properties": {
+            "unit": { "description": "mm per file unit.", "type": "number", "exclusiveMinimum": 0 },
+            "flipY": { "type": "boolean" },
+            "offset": { "$ref": "urn:nsd:recognition:common#/$defs/point" }
+          }
+        },
+        "summary": {
+          "type": "object",
+          "required": ["records", "stitches", "objects", "manualObjects", "manualStitches", "meanConfidence"],
+          "properties": {
+            "records": { "type": "integer", "minimum": 0 },
+            "stitches": { "description": "Needle penetrations in the file.", "type": "integer", "minimum": 0 },
+            "objects": { "type": "integer", "minimum": 0 },
+            "manualObjects": { "type": "integer", "minimum": 0 },
+            "manualStitches": { "description": "Penetrations that ended up in manual objects (target: as few as possible).", "type": "integer", "minimum": 0 },
+            "meanConfidence": { "$ref": "urn:nsd:recognition:common#/$defs/confidence" },
+            "deviation": { "description": "Filled by the test bench (M5), absent otherwise.", "type": "object", "properties": { "mean": { "type": "number" }, "max": { "type": "number" } } }
+          }
+        },
+        "warnings": { "$ref": "urn:nsd:recognition:common#/$defs/warnings" }
+      }
+    },
+    "object": {
+      "type": "object",
+      "required": ["confidence", "recognized", "equivalent", "records", "approximations"],
+      "properties": {
+        "confidence": { "$ref": "urn:nsd:recognition:common#/$defs/confidence" },
+        "recognized": { "description": "What was found in the machine file, e.g. `satin`, `satin.split`, `fill.tatami`, `running.triple`, `unknown`.", "type": "string" },
+        "equivalent": { "description": "The NSD translation chosen, e.g. `satin+contourUnderlay+zigzagUnderlay`, `fill.tatami+underlay90`, `manual`.", "type": "string" },
+        "records": { "description": "Records of the machine file covered by this object (cover and absorbed layers).", "$ref": "urn:nsd:recognition:common#/$defs/ranges" },
+        "absorbed": {
+          "description": "Parts translated into parameters instead of objects.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["class", "records", "as"],
+            "properties": {
+              "class": { "enum": ["tie", "underlay", "link"] },
+              "records": { "$ref": "urn:nsd:recognition:common#/$defs/range" },
+              "as": { "description": "The NSD field it became, e.g. `lock.start=halfStitch`, `stitch.zigzagUnderlay`, `link=join`.", "type": "string" },
+              "confidence": { "$ref": "urn:nsd:recognition:common#/$defs/confidence" }
+            }
+          }
+        },
+        "approximations": {
+          "description": "What the translation changed (the loss report). Empty: nothing known to differ.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "detail"],
+            "properties": {
+              "code": { "description": "Stable code (CONTRATTO.md §2.7), e.g. `underlay.doubleZigzagAsZigzag`, `tie.nearestShape`, `compensation.inShape`.", "type": "string" },
+              "detail": { "description": "Human-readable, Italian or English, with the measured values.", "type": "string" }
+            }
+          }
+        },
+        "deviation": {
+          "description": "Penetrations regenerated by the reference engine vs the original ones (test bench, M5). Absent when not measured.",
+          "type": "object",
+          "required": ["mean", "max"],
+          "properties": { "mean": { "type": "number", "minimum": 0 }, "max": { "type": "number", "minimum": 0 } }
+        },
+        "alternatives": {
+          "description": "Other translations the engine judged possible, best first, with their full NSD `stitch` (and `paths` when they differ): an editor can offer them (\"converti in satin\").",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["stitch", "confidence"],
+            "properties": {
+              "stitch": { "type": "object", "required": ["type"] },
+              "paths": { "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/subPath" } },
+              "confidence": { "$ref": "urn:nsd:recognition:common#/$defs/confidence" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

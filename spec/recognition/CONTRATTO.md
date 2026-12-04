@@ -1,0 +1,693 @@
+# TIMEMACHINE — motore di riconoscimento DST → NSD — Contratto dell'Architetto TIMEMACHINE
+
+Bozza 3 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE: nomi, riferimento unico a NOVAstitch Designer `b8c786a`, varietà nuove, L.12, rischio del CI) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
+Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
+
+Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
+
+## 0. Decisioni, fonti, principio
+
+### 0.1 Decisioni in vigore
+
+| Data | Decisione |
+|---|---|
+| 25/11 | Repository unico `effepol/nsd-format`. Codice in Rust con licenza MIT, compilato in libreria, WebAssembly e riga di comando `dst2nsd`; Python più avanti |
+| 25/11 | **Tradurre, non copiare.** Le perdite sono accettate: per ogni parte del DST si sceglie l'equivalente NSD più vicino e si dichiara cosa è stato approssimato. Il `manual` si usa solo come ultima risorsa |
+| 25/11 | Telaio quadrato della serie 5, 10, 15… cm, con 1 cm di agio per lato e il disegno al centro |
+| 25/11 | Rasafilo = da 3 salti consecutivi in su (soglia configurabile) |
+| 25/11 | Ogni cambio colore diventa un filo nuovo; gli stop voluti li corregge l'utente |
+| 25/11 | Fermature e sottopunti si riconoscono e si traducono nel valore NSD più vicino |
+| 25/11 | Dati del motore nell'estensione `io.github.effepol.recognition` finché il gruppo non approva `recognition` |
+| 25/11 | Banco di prova con il Designer come programma esterno |
+| 25/11 | «Importa e riconosci» nel Designer non è autodigitizing: è ammesso in Studio e in Assistito |
+| 25/11 (risposte del Signor Poletti all'Architetto TIMEMACHINE) | **1 → b:** un oggetto per colonna o forma, con un gruppo per tratto |
+| | **2:** lo scopo è ridurre al minimo il `manual`; la soluzione è al §3.4 |
+| | **3:** soglie di successo 0,3 mm / 90% / 90%, valide per cominciare. Si rivedono a M4 |
+| | **4:** tempi massimi approvati (§3.10) |
+| | **5 → c:** si può leggere tutto il codice del Designer per ricavare i parametri di arrivo; non si copia nulla |
+| 04/12 | **D1 → a:** compensazione a 0 negli oggetti importati e parametri di compensazione in `nova.edited`, così i preset non la raddoppiano (serve il sì del Designer, RD5) |
+| 04/12 | **D2:** il 5% di penetrazioni in `manual` è un'**indicazione**, non un limite: alcuni file reali possono averne di più |
+| 04/12 | **D3 → a:** paillettes conservate nella provenienza dell'oggetto, con avviso, finché `devices` non è definito |
+| 04/12 | **D4:** il Signor Poletti fornisce solo DST pubblicabili: la raccolta di prova sta nel repository pubblico; niente repository privato |
+| 04/12 | **D5:** colori dalle righe `TC` dell'intestazione quando ci sono; tavolozza fissa solo quando mancano |
+
+### 0.2 Fonti
+
+- **Formato DST:**
+  - EduTech Wiki, «Embroidery format DST»;
+  - KDE Liberty, «Tajima Ternary»;
+  - pyembroidery (EmbroidePy, **licenza MIT** verificata sul file `LICENSE`, commit `c16d1b4` del 27/03/2024), `DstReader.py` ed `EmbPattern.interpolate_trims`.
+
+  Il lettore si scrive da zero partendo da queste descrizioni. Consultare pyembroidery è permesso dalla regola sulle licenze, perché è MIT. Il lettore DST del Designer (`crates/formats/src/dst.rs`) è un port GPL di pystitch, che a sua volta deriva da pyembroidery: non si apre e non si copia.
+- **Parametri di arrivo e convenzioni di esportazione:** codice di NOVAstitch Designer, **commit `b8c786a` (`main` del 04/12)**: è il solo riferimento del contratto. Letto la prima volta al commit `feb4e14` (25/11) e ricontrollato su `b8c786a`: da allora sono cambiati solo `model.rs` (parametri nuovi delle varietà, aggiunti al §2.6), `satin.rs`, `assemble.rs` e il nome della riga di comando (`novastitch`, RD3); le regole usate dal contratto sono rimaste uguali. È stato letto per ricavare **nomi, unità e valori predefiniti**, senza copiare codice. File letti:
+  - `crates/core/src/model.rs`, `locks.rs`, `stitches/underlay.rs`, `stitches/satin.rs` (solo commenti e firme), `io.rs`, `plan.rs`;
+  - `crates/formats/src/dst.rs` (solo il commento iniziale e l'intestazione scritta, per R3);
+  - `crates/cli/src/main.rs`;
+  - `schema/` (CC0).
+
+  Ogni valore preso da qui è segnato **[D]** e va confermato dal Designer (richiesta RD2, §7.2).
+- **Licenze delle dipendenze**, verificate su crates.io il 25/11. Sono tutte compatibili con MIT e nessuna è GPL:
+
+  | Crate | Versione | Licenza | Uso |
+  |---|---|---|---|
+  | `serde`, `serde_json` | 1.0.229 / 1.0.154 | MIT o Apache-2.0 | lettura e scrittura JSON |
+  | `sha2` | 0.11.1 | MIT o Apache-2.0 | impronta del file |
+  | `libm` | 0.2.16 | MIT | trigonometria identica tra nativo e WebAssembly |
+  | `i_overlay` | 9.2.0 | MIT o Apache-2.0 | unione di poligoni (forma dei riempimenti) |
+  | `kurbo` | 0.13.1 | Apache-2.0 o MIT | curve di Bézier (M5) |
+  | `wasm-bindgen` | 0.2.130 | MIT o Apache-2.0 | WebAssembly |
+  | `clap` | 4.6.10 | MIT o Apache-2.0 | riga di comando |
+  | `jsonschema` (solo test) | 0.63.1 | MIT | validazione degli schemi |
+  | `proptest` (solo test) | 1.12.0 | MIT o Apache-2.0 | file danneggiati generati a caso |
+
+  Il CI fa girare `cargo deny check licenses`, che accetta solo MIT, Apache-2.0, BSD-2/3, ISC, Zlib e Unicode-3.0. Ogni dipendenza nuova passa da una PR che aggiorna questa tabella.
+
+### 0.3 Cosa vuol dire «tradurre» nel motore
+
+Ogni parte del DST cade in uno di quattro casi:
+
+1. **Coperture:** punto steso, satin, riempimento. Diventano oggetti NSD con forma e parametri.
+2. **Parti assorbite:** fermature, sottopunti, collegamenti. Non diventano oggetti: diventano **parametri** dell'oggetto a cui appartengono (`ties`/`lock`, campi del sottopunto, `link`, `underpath`).
+3. **Comandi:** salti, rasafili, cambi colore. Diventano `link`, `trimAfter` e fili.
+4. **Residui:** le parti che nessuna traduzione riproduce entro la tolleranza. Diventano `manual`, ma solo il tratto minimo (§3.4).
+
+Ogni traduzione dichiara le sue approssimazioni nel rapporto delle perdite (§2.7). Il successo si misura sull'equivalenza (§4.9), non sull'identità dei punti.
+
+## 1. Mappa
+
+### 1.1 Il file DST
+
+**Intestazione.** Sono i primi 512 byte del file. Contengono righe di testo ASCII `XX:valore`, separate da CR (0x0D, alcuni programmi usano LF). La sezione di testo finisce con 0x1A e il resto è riempito di spazi.
+
+| Campo | Larghezza | Significato | Uso nel motore |
+|---|---|---|---|
+| `LA` | 16 | Etichetta del disegno | NSD `name` (se vuota: nome del file senza estensione) |
+| `ST` | 7 | Numero di record | Controllo di coerenza (avviso `header.stCount`) |
+| `CO` | 3 | Cambi colore e stop | Controllo di coerenza (avviso `header.coCount`) |
+| `+X` `-X` `+Y` `-Y` | 5 | Ingombro in 0,1 mm dal punto d'inizio, valori assoluti, y verso l'alto | Controllo di coerenza (avviso `header.extents`) |
+| `AX` `AY` | segno + 5 | Posizione finale rispetto al punto d'inizio | Controllo di coerenza (avviso `header.last`) |
+| `MX` `MY` | segno + 5 | Spostamento per disegni a più parti; di solito 0 | Conservato in `header.fields` |
+| `PD` | 6 | Disegno precedente, di solito `******` | Conservato |
+| `AU`, `CP`, `TC` | — | Autore, copyright, fili (`TC:#rrggbb,descrizione,codice`). Li scrivono alcuni programmi, non tutti (fonte pyembroidery) | `TC` → colori dei fili (§1.3); gli altri si conservano |
+
+**Corpo.** Record di 3 byte (b0, b1, b2). Lo spostamento è in **ternario bilanciato**, in unità di 0,1 mm, con y verso l'alto, al massimo ±121 per asse:
+
+| Peso | dx: +/− | dy: +/− |
+|---|---|---|
+| ±1 | b0 bit 0 / bit 1 | b0 bit 7 / bit 6 |
+| ±3 | b1 bit 0 / bit 1 | b1 bit 7 / bit 6 |
+| ±9 | b0 bit 2 / bit 3 | b0 bit 5 / bit 4 |
+| ±27 | b1 bit 2 / bit 3 | b1 bit 5 / bit 4 |
+| ±81 | b2 bit 2 / bit 3 | b2 bit 5 / bit 4 |
+
+I bit 0 e 1 di b2 valgono sempre 1. Il comando si ricava da b2, **controllando le condizioni in quest'ordine**:
+
+1. `b2 & 0xF3 = 0xF3` → fine;
+2. `b2 & 0xC3 = 0xC3` → cambio colore o stop (un solo codice);
+3. `b2 & 0x43 = 0x43` → modalità paillettes, accesa o spenta;
+4. `b2 & 0x83 = 0x83` → salto (con la modalità paillettes accesa: lancio di una paillette);
+5. altrimenti → punto.
+
+Anche un cambio colore o un salto possono portare uno spostamento, e il lettore lo applica.
+
+**Convenzioni**, cioè regole non scritte nel formato:
+
+- **Rasafilo:** il DST non ha un codice di taglio. Molti programmi lo scrivono come più salti consecutivi; pyembroidery ne usa 3, (+2,+2), (−4,−4), (+2,+2), e il Designer fa lo stesso **[D]**.
+- **Salti lunghi:** un salto oltre 12,1 mm è spezzato in più salti.
+- **Punto d'ancoraggio:** dopo un salto alcuni programmi scrivono un punto di lunghezza 0 (il Designer sì **[D]**).
+- **Codice di fine:** di solito è preceduto da un cambio colore, e alcuni file non lo hanno.
+
+**Varianti da trattare** (avvisi al §1.5):
+
+- intestazione assente o illeggibile;
+- record troncato in fondo al file;
+- dati dopo la fine, oppure fine assente;
+- cambio colore come primo record (blocco vuoto);
+- paillettes;
+- intestazione in una codifica diversa da UTF-8 (i byte si leggono come Latin-1).
+
+### 1.2 Precisione
+
+Il lettore lavora in **interi** (unità di 0,1 mm) e accumula le posizioni in `i64`. La conversione in mm avviene una sola volta, `mm = unità / 10`, nel momento in cui scrive `stitches.json`. Così ogni coordinata ha al massimo un decimale e la somma di 100.000 spostamenti non accumula errore. I passi successivi calcolano in `f64` e scrivono al massimo 6 decimali (SPEC §3).
+
+### 1.3 Dal DST all'NSD, campo per campo
+
+| NSD | Da dove viene | Regola |
+|---|---|---|
+| `version` | — | `1` |
+| `name` | `LA` | Testo tagliato; se vuoto, nome del file |
+| `threads[]` | Blocchi di colore | Uno per blocco, `id` `t1…tn`, `name` «Colore n». Colore: dal `TC` n-esimo se c'è e `write.useHeaderColors` è attivo, altrimenti dalla tavolozza fissa `write.palette` (16 colori, poi si ricomincia). `brand`, `code` e `weight` assenti |
+| `hoop` | Ingombro | `{name: "Telaio N × N cm", width: N·10, height: N·10, shape: "rect"}` (§3.7) |
+| `fabric` | — | Assente: il DST non lo dice |
+| `machine` | Fermature trovate | `ties: true`; `lockStart`/`lockEnd` = stile più frequente all'inizio e alla fine; `lockLength`/`lockScale` = mediana dei valori trovati (§2.6) |
+| `options.origin` | Punto d'inizio del DST | La sua posizione nel telaio, cioè la traslazione. Il Designer la usa come 0,0 quando esporta **[D]** (`DesignOptions.origin`): un DST importato e riesportato tiene lo stesso punto d'inizio sulla macchina, e il banco di prova confronta i punti senza ricentrare |
+| `objects[]` | Oggetti riconosciuti | In ordine di cucitura (§2.5) |
+| `objects[].group`, `groupNames` | Tratti | Se un tratto dà più di un oggetto: `group` = id del tratto, `groupNames[id]` = «Colore 2 · tratto 3» (decisione 1 → b). Un tratto con un solo oggetto non ha gruppo |
+| `objects[].trimAfter` | Rasafilo dopo il tratto | `true` sull'ultimo oggetto del tratto |
+| `objects[].link` | Collegamento al successivo | 1–2 salti senza taglio → `"jump"`; continuità cucita (stesso tratto) → `"join"`; prima di un cambio colore → assente |
+| `objects[].ties`, `lock`, `forceLock` | Fermature | §2.6 |
+| `nova.app` | — | `{name: "dst2nsd", version}` |
+| `nova.ext["io.github.effepol.recognition"]` | Provenienza | Schema `recognition.schema.json`, `$defs/document` |
+| `objects[]["io.github.effepol.recognition"]` | Provenienza dell'oggetto | `$defs/object` |
+
+Il motore non scrive mai chiavi semplici (senza punto) che non siano nello schema dello standard (test W.8).
+
+### 1.4 Coordinate
+
+`stitches.json` usa il sistema **start-y-down**: (0, 0) è il punto d'inizio, la y va verso il basso e la y del DST si inverte **una volta sola**, nel lettore. I passi 2–5 lavorano in questo sistema. Solo lo scrittore (passo 6) sposta tutto nel telaio:
+
+`x_nsd = x + offset[0]`, `y_nsd = y + offset[1]`, con `offset = round_0,1(lato/2 − centro dell'ingombro)`.
+
+L'arrotondamento a 0,1 mm (`write.snapOffset`) tiene ogni nodo `manual` sulla griglia del DST; il disegno si sposta dal centro esatto al massimo di 0,05 mm. La trasformazione completa sta in `transform` (unità 0,1, y invertita, offset), quindi il percorso inverso è esatto (test W.2).
+
+### 1.5 Avvisi del lettore
+
+| Codice | Quando | Cosa fa il lettore |
+|---|---|---|
+| `header.missing` | Mancano i primi 512 byte con `LA:` | Prova il corpo a 512 e a 0 e prende la lettura con meno record non validi |
+| `header.stCount`, `header.coCount`, `header.extents`, `header.last` | Il valore dell'intestazione non corrisponde ai record | Vale ciò che dicono i record |
+| `header.encoding` | Riga non UTF-8 | Legge in Latin-1 |
+| `record.invalid` | Bit 0 e 1 di b2 non impostati | Decodifica comunque e segnala il primo indice e il conteggio |
+| `record.truncated` | Ultimo record più corto di 3 byte | Scarta solo quei byte |
+| `end.missing` | Nessun codice di fine | Il file finisce all'ultimo record |
+| `end.trailing` | Dati dopo la fine | Li ignora e segnala quanti byte |
+| `color.empty` | Cambio colore senza punti prima | Non crea un blocco vuoto |
+| `sequins.present` | Paillettes nel file | Le conserva in `records`. Nell'NSD non c'è un equivalente (nome riservato `devices`): vanno nella provenienza dell'oggetto, con l'approssimazione `sequins.notInNsd` (D3 → a, 04/12) |
+
+## 2. Formati intermedi e regole di traduzione
+
+### 2.1 La catena
+
+```
+file.dst ─1─▶ stitches.json ─2─▶ segments.json ─3─▶ classified.json ─4─▶ shapes.json ─5─▶ objects.json ─6─▶ file.nsd
+```
+
+Ogni passo legge `stitches.json` più il file del passo precedente. Gli intermedi **puntano ai record per indice e non li copiano**: un passo si può sostituire senza toccare gli altri. Ogni file ripete `source` (con lo SHA-256) e un passo rifiuta ingressi con impronte diverse (errore `source.mismatch`). Ogni file porta `engine`, la parte di configurazione usata e i suoi avvisi.
+
+| File | Schema | Esempio | Contenuto |
+|---|---|---|---|
+| `stitches.json` | `schema/stitches.schema.json` | `examples/stitches.json` | Tutti i record, in mm, con i comandi; blocchi; rasafili dedotti; intestazione |
+| `segments.json` | `schema/segments.schema.json` | `examples/segments.json` | Blocchi → tratti → strati, con le misure di ogni strato |
+| `classified.json` | `schema/classified.schema.json` | `examples/classified.json` | Classe, confidenza, dettagli e candidati di ogni strato |
+| `shapes.json` | `schema/shapes.schema.json` | `examples/shapes.json` | Forma ricostruita di ogni oggetto, con gli strati assorbiti |
+| `objects.json` | `schema/objects.schema.json` | `examples/objects.json` | Oggetti NSD con parametri e provenienza, ancora nel sistema start-y-down |
+| `.nsd` | schema dello standard + `schema/recognition.schema.json` | `examples/esempio.nsd` | Il risultato |
+
+Tutti gli schemi sono JSON Schema 2020-12 e fanno riferimento a `common.schema.json`; gli `$id` sono `urn:nsd:recognition:*`. Gli esempi descrivono un disegno minimo: un punto steso con fermature, un rasafilo, una colonna satin con sottopunto centrale. Sono validati contro gli schemi, ed `esempio.nsd` è validato anche contro lo schema di NOVAstitch Designer al commit `b8c786a`.
+
+### 2.2 Segmentazione (passo 2)
+
+1. **Blocchi:** si taglia a ogni record `color`.
+2. **Tratti:** dentro un blocco si taglia a ogni rasafilo e a ogni gruppo di 1–2 salti. `end` dice cosa segue il tratto.
+3. **Strati:** dentro un tratto si cercano, nell'ordine:
+   - **fermatura iniziale e finale:** al massimo `segment.tie.maxStitches` (8) punti entro `segment.tie.radius` (2,0 mm) dall'estremo del tratto;
+   - **punti di cambiamento:** su una finestra mobile di `changePoint.window` (8) punti si confrontano la lunghezza mediana (rapporto > 1,6), la distanza tra punti paralleli (rapporto > 1,6), l'orientamento (> 20°) e la quota di inversioni (salto > 0,5). Dove almeno uno supera la soglia, nasce uno strato nuovo;
+   - gli strati più corti di `minLayerStitches` (3) si uniscono a quello vicino che gli somiglia di più.
+4. Ogni strato porta le sue **misure** (`features`): lunghezze, quota di inversioni, angolo di svolta, orientamento e sua dispersione, distanza tra punti paralleli, larghezza, ingombro. I punti di lunghezza 0 si contano ma non entrano nelle misure.
+
+Ogni record `stitch` appartiene a uno e un solo strato (test S.7).
+
+### 2.3 Classificazione (passo 3) e ambiguità
+
+Per ogni strato si calcolano due numeri:
+
+- **confidenza:** quanto lo strato assomiglia alla classe. È il prodotto di funzioni a trapezio sui criteri della classe, con i bordi presi dalla configurazione; il risultato è deterministico e spiegabile;
+- **adattamento** (`fit`): quanto il tipo NSD corrispondente può **riprodurre** quei punti, misurato con una ricostruzione geometrica entro `classify.fitTolerance` (0,2 mm).
+
+Un tipo si sceglie solo se l'adattamento è almeno `classify.minFit` (0,7).
+
+| Classe | Criteri principali |
+|---|---|
+| `tie` | All'estremo del tratto o di uno strato; ≤ 8 punti; ampiezza ≤ `tie.maxAmplitude` (1,5 mm); ritorno al punto d'ancoraggio entro `tie.returnTolerance` (0,3 mm). Lo stile si sceglie per confronto (§2.6) |
+| `running` | Inversioni ≈ 0; variazione delle lunghezze sotto `running.lengthCv` (0,35). Indietro-avanti-indietro su ogni punto → `beanRepeats`; intero percorso ripetuto → `repeats` |
+| `satin` | Inversioni ≈ 1; punti che attraversano tra due bordi regolari; distanza tra punti paralleli ≤ `satin.maxSpacing` (1,0 mm); larghezza ≤ `satin.maxWidth` (15 mm) |
+| `fill` | Righe parallele, angolo costante entro `fill.angleTolerance` (2°), almeno `fill.minRows` (4) righe, penetrazioni sfalsate da una riga all'altra |
+| `underlay` | Strato rado prima di una copertura nello stesso tratto, con almeno `underlay.coveredShare` (90%) dei punti dentro l'area della copertura. Tipo: centrale, contorno, zigzag, righe di riempimento, bordo |
+| `link` | Punto steso corto (≤ `link.maxLength`, 15 mm) tra due coperture; dentro un riempimento = `travel`, scoperto = `join` |
+| `unknown` | Nessuna classe con confidenza ≥ `accept` (0,6) e adattamento ≥ `minFit`, anche dopo la nuova segmentazione (§3.4) |
+
+**Ambiguità** (punto 8 del prompt). Per ciascuna: criterio, soglia predefinita, test.
+
+| Ambiguità | Criterio | Soglia | Test |
+|---|---|---|---|
+| Sottopunto centrale o punto steso | È sottopunto se è seguito, nello stesso tratto, da un satin o da un riempimento la cui area contiene almeno il 90% delle sue penetrazioni; altrimenti è punto steso | `underlay.coveredShare` 0,9 | C.5 |
+| Zigzag di sottopunto o satin rado | È sottopunto se la distanza tra i punti paralleli è ≥ 1,0 mm, se è seguito da una copertura più fitta che lo contiene e se è rientrato di almeno 0,15 mm dai suoi bordi; altrimenti è satin rado | `underlay.minZigzagSpacing` 1,0; `underlay.minInset` 0,15 | C.6 |
+| Satin spezzato o riempimento | È satin se le traversate collegano due binari regolari, se l'orientamento varia lungo la forma di oltre 10° oppure la forma è allungata (lunghezza/larghezza ≥ 2), e se le traversate unite sono larghe ≤ 15 mm. È riempimento se l'angolo è costante entro 2° e le penetrazioni seguono uno sfalsamento regolare | `satin.rowAngleVariation` 10°; `satin.minAspect` 2; `satin.maxWidth` 15 mm | C.7 |
+| Satin e tatami nello stesso tratto senza salto | Punto di cambiamento sulla larghezza delle traversate e sullo sfalsamento (§2.2); il confine cade entro 2 punti da quello vero | `changePoint.*` | S.5 |
+| Fermatura o dettaglio piccolo | È fermatura solo all'estremo di un tratto o di uno strato, e se ritorna al punto d'ancoraggio | `tie.*` | C.2, C.3 |
+
+### 2.4 Forma (passo 4)
+
+- **Punto steso:** la polilinea delle penetrazioni, semplificata con Douglas–Peucker entro `shape.simplifyTolerance` (0,1 mm); gli spigoli restano nodi.
+- **Satin:** penetrazioni pari e dispari → due binari. I due binari si semplificano **insieme**: un nodo si tiene se serve a uno dei due, così hanno lo stesso numero di nodi e ogni coppia è un piolo (SPEC §6.2, satin tra due binari).
+- **Riempimento:** l'area coperta è l'**unione delle strisce** delle righe, ognuna larga una distanza tra le righe (`fillStripFactor` 1,0); l'unione si fa con `i_overlay`. I buchi escono da soli. Le sezioni di uno stesso riempimento cucite nello stesso tratto si uniscono.
+- **Manual:** le penetrazioni così come sono.
+- **Bézier (M5):** ogni polilinea si approssima con curve cubiche entro `shape.bezierTolerance` (0,1 mm), con il minimo numero di nodi (`kurbo`). Le polilinee restano in `geometry`, le curve vanno in `paths`.
+
+Ogni forma dichiara lo scarto (`deviation`) tra la geometria e le penetrazioni da cui nasce.
+
+### 2.5 Parametri (passo 5) e ordine
+
+Gli oggetti escono **nell'ordine di cucitura** della prima penetrazione della loro copertura. I valori sono **sempre parametri del motore di riferimento** (nomi dello schema attuale **[D]**). Le misure si arrotondano a `params.lengthStep` (0,01 mm), `params.angleStep` (1°) e `params.percentStep` (1%). Ogni interruttore del sottopunto si scrive in modo esplicito, perché nel motore di riferimento l'assenza non vuol dire «nessun sottopunto»: per esempio un riempimento ha `underlay: true` di default **[D]**.
+
+**Compensazione.** Forme e binari si ricavano dalle penetrazioni, quindi la compensazione d'origine è già dentro la forma: si scrive `pullComp = 0`, `pullCompPct = 0`, `expand = 0` e si dichiara l'approssimazione `compensation.inShape`. Perché un preset tessuto non aggiunga altra compensazione (D1 → a, 04/12), ogni oggetto riconosciuto ha in `nova.edited` i parametri di compensazione del suo tipo: satin `stitch.pullComp`, `stitch.pullCompPct`; riempimento `stitch.pullComp`, `stitch.expand` (nomi da confermare con RD5). Un `manual` non ne ha.
+
+### 2.6 Tabella di corrispondenza
+
+Colonna «NSD»: nomi dello schema di NOVAstitch Designer al commit `b8c786a` **[D]**. Colonna «Conf.»: come si calcola la confidenza oltre ai criteri del §2.3.
+
+**Fermature** (`locks.rs` **[D]**: la mezza fermatura va avanti e indietro di mezzo punto lungo il percorso, con la lunghezza presa dal primo punto e limitata a 0,5–1,5 mm; l'avanti-indietro usa `lockLength`, predefinito 0,7 mm; le altre sono figure scalate in percentuale e girate lungo il primo punto).
+
+| Nel DST | NSD | Approssimazione dichiarata | Conf. |
+|---|---|---|---|
+| Penetrazioni allineate al primo punto, profilo 0 · ½ · 1 · ½ · 0 di una lunghezza l | `halfStitch` | Se l non è quella che il motore ricaverebbe dal primo punto: `tie.lengthFromStitch` | Scarto dal profilo |
+| Profilo a · 2a · a · 0 lungo il percorso | `backForth` con `startLength`/`endLength` = a | — | Scarto dal profilo |
+| Piccola figura non allineata | Lo stile più vicino tra `arrow`, `bowtie`, `cross`, `star`, `simple`, `triangle`, `zigzag`: confronto delle penetrazioni con ogni figura, normalizzate in posizione, rotazione (sul primo punto) e scala. Distanza media sotto `tie.shapeMatch` (0,35, relativa alla dimensione). Scala → `startScale`/`endScale` | `tie.nearestShape` con la distanza | 1 − distanza |
+| Pochi punti avanti e indietro irregolari (per esempio «tre punti piccoli») | `halfStitch` o `backForth`, il più vicino | `tie.irregular` | Bassa |
+| Nessuna fermatura | `ties` senza quell'estremo | — | — |
+| Fermatura in mezzo a un tratto | `forceLock: true` sull'oggetto | — | — |
+
+Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lock` proprio solo dove lo stile è diverso. Nei `manual` le fermature restano dentro i nodi, perché il Designer non aggiunge fermature ai `manual` senza `forceLock` **[D]**.
+
+**Sottopunti del satin** (`SatinParams` **[D]**)
+
+| Nel DST | NSD | Approssimazione dichiarata |
+|---|---|---|
+| Punto steso lungo l'asse della colonna, n passate | `centerWalk: true`, `centerWalkRepeats: n`, `centerWalkPosition` = posizione media (0–1), `underlayStitchLength` | — |
+| Punto steso lungo i due bordi, rientrato di d | `contourUnderlay: true`, `contourInset: d`, `contourUnderlayRepeats` = coppie di passate, `underlayStitchLength` | Rientro diverso sui due lati → `secondRail.contourInset` |
+| Zigzag rado tra i bordi rientrati | `zigzagUnderlay: true`, `zigzagUnderlaySpacing` = distanza tra due punte sullo stesso bordo, `zigzagUnderlayInset` | — |
+| Doppio zigzag (andata e ritorno sfalsato) | Come sopra: lo zigzag del Designer va e torna sfalsato, quindi è già doppio **[D]** | `underlay.doubleZigzagAsZigzag` se il passo dell'andata e quello del ritorno sono diversi |
+| Combinazioni (contorno + zigzag, centrale + zigzag) | Più interruttori accesi | `underlay.order` se l'ordine di cucitura è diverso da quello del motore |
+| Sottopunto perpendicolare o di altro tipo | Il tipo NSD più vicino per copertura (per lo più `zigzagUnderlay`) | `underlay.nearestKind`, confidenza bassa |
+| Nessun sottopunto | `centerWalk`, `contourUnderlay`, `zigzagUnderlay` tutti `false`, `underlayAuto: false` | — |
+
+**Copertura satin**
+
+| Nel DST | NSD | Approssimazione dichiarata |
+|---|---|---|
+| Distanza tra penetrazioni consecutive sullo stesso binario | `spacing` | Densità variabile lungo la colonna → mediana, `satin.variableSpacing` |
+| Traversate spezzate | `maxStitchLength` = lunghezza massima del pezzo; `splitStaggers` se lo sfalsamento si ripete | — |
+| Un punto sì e uno no accorciato nelle curve | `shortStitchInset` = accorciamento medio (0–1) | — |
+| Binari dalle penetrazioni | Satin tra due binari, `pullComp: 0` | `compensation.inShape` |
+| Estremi accorciati | `pushComp: 0` | Inglobato nella forma |
+| Traversate spezzate con lunghezze o sfalsamenti che si ripetono in sequenza | `splitLengthPattern`, `splitOffsetPattern` **[D]** (varietà, dal 30/11) | Sequenza irregolare → `splitLengthRange`/`splitOffsetRange` con le misure trovate, `satin.irregularSplit` (M5) |
+| Due colonne larghe metà, la prima dall'inizio alla fine e la seconda all'indietro, sovrapposte al centro | `bisatin: true` **[D]** | — (M4+) |
+| Festone: punti che tornano sempre allo stesso binario | `method: "eStitch"` **[D]** (anche `sStitch`, `zigzag`) | Confidenza più bassa (M4+) |
+| Punti dritti sotto la colonna da un punto interno a un estremo, poi la copertura in due tratti che si incontrano in un punto interno | Satin, con `start`/`end` dell'oggetto in quei punti **[D]** (regola S/E interni, 01/12); i punti dritti sono assorbiti come `link` `travel` | `satin.internalStartEnd` se S o E non coincidono entro 0,5 mm |
+
+**Riempimento** (`FillParams` **[D]**)
+
+| Nel DST | NSD | Approssimazione dichiarata |
+|---|---|---|
+| Lunghezze dei punti o sfalsamenti tra righe che si ripetono in sequenza | `lengthPattern`, `offsetPattern` **[D]** (varietà, dal 30/11); sequenza irregolare → `lengthRange`/`offsetRange` | `fill.irregularPattern` (M5) |
+| Righe parallele | `method: "tatami"`, `angle` (antiorario sullo schermo, y verso il basso), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
+| Collegamenti interni tra sezioni | `underpath: true`; `travelLength` | `link.travel` |
+| Bordo cucito prima del sottopunto | `underlayEdge: true` | — |
+| Righe rade con un altro angolo | `underlay: true`, `underlayAngle` (relativo all'angolo del riempimento), `underlaySpacing`, `underlayStitchLength`, `underlayInset` | — |
+| Due passate incrociate a ±45° | `underlayCross: true` | — |
+| Più passate con altri angoli | `underlayAngles: [...]` | — |
+| Nessun sottopunto | `underlay: false`, `underlayEdge: false`, `underlayAuto: false` | — |
+| Anelli concentrici o spirale | `method: "contour"` / `"spiral"` (M4+) | Confidenza più bassa |
+| Altri riempimenti (motivi, meandri, punti a caso) | Il riempimento più vicino se l'adattamento è sufficiente; altrimenti la scala del §3.4 | `fill.otherMethod` |
+
+**Punto steso** (`RunningParams` **[D]**)
+
+| Nel DST | NSD |
+|---|---|
+| Lunghezza dei punti | `length` (mediana) |
+| Percorso ripetuto avanti e indietro | `repeats` = passate |
+| Punto triplo (ogni punto avanti-indietro-avanti) | `beanRepeats: 2` |
+| Lunghezze alterne regolari | `lengthPattern` |
+
+**Comandi**
+
+| Nel DST | NSD |
+|---|---|
+| Rasafilo (≥ 3 salti) | `trimAfter: true` sull'ultimo oggetto del tratto |
+| 1–2 salti | `link: "jump"` |
+| Collegamento cucito tra due oggetti | `link: "join"` (lo strato `link` diventa il collegamento) |
+| Cambio colore | Filo nuovo (§1.3) |
+
+**Correzione di uno stop voluto** (decisione: la fa l'utente). Se il cambio colore tra i blocchi n e n+1 era uno stop:
+
+1. `stopAfter: true` sull'ultimo oggetto del blocco n;
+2. gli oggetti del blocco n+1 prendono il filo `t<n>`;
+3. `t<n+1>` si toglie da `threads` se non è più usato.
+
+Nel Designer sono tre modifiche normali. Una scorciatoia «Cambio colore → stop» nella lista di sequenza è una richiesta facoltativa (RD6).
+
+### 2.7 Rapporto delle perdite
+
+Ogni oggetto porta, nella sua chiave `io.github.effepol.recognition`:
+
+- `recognized`: cosa si è trovato, per esempio `satin.split`;
+- `equivalent`: la traduzione scelta, per esempio `satin+contourUnderlay`;
+- `records`: i record d'origine coperti;
+- `absorbed`: fermature, sottopunti e collegamenti diventati parametri, ognuno con i suoi record, il campo NSD e la confidenza;
+- `approximations`: codice stabile e testo con i valori misurati;
+- `alternatives`: altre traduzioni possibili, con il loro `stitch` completo;
+- `deviation`: scarto dei punti rigenerati, dal banco di prova (M5).
+
+Il documento porta un riepilogo: record, penetrazioni, oggetti, oggetti e penetrazioni in `manual`, confidenza media.
+
+Codici delle approssimazioni (elenco aperto: ogni codice nuovo si aggiunge qui):
+`tie.lengthFromStitch`, `tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento).
+
+Nel `manual` il rapporto dice perché nessuna traduzione è bastata.
+
+## 3. Moduli
+
+Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è in `bench/`. Ogni crate scrive solo nella sua cartella. Il crate `nsd-rec-model` contiene i tipi degli intermedi (serde), la configurazione e la scrittura dei numeri. È il solo crate che tutti usano e lo cambia solo la PR del suo modulo (M1), con revisione dell'Architetto TIMEMACHINE.
+
+| Modulo | Cartella | Passo | Tappa |
+|---|---|---|---|
+| model | `engine/crates/model` (`nsd-rec-model`) | Tipi, configurazione, numeri, impronta | M1 |
+| read | `engine/crates/read-dst` (`nsd-rec-read-dst`) | 1 | M1 |
+| segment | `engine/crates/segment` | 2 | M2 |
+| classify | `engine/crates/classify` | 3 | M2 (solo tratti e fermature) → M3 → M4 |
+| shape | `engine/crates/shape` | 4 | M3, M4, M5 (Bézier) |
+| params | `engine/crates/params` | 5 | M2 (solo `manual`) → M3 → M4 → M5 |
+| write | `engine/crates/write-nsd` | 6 | M2 |
+| pipeline | `engine/crates/recognize` (`nsd-recognize`) | Catena intera | M2 |
+| cli | `engine/crates/cli` (binario `dst2nsd`) | — | M2 |
+| wasm | `engine/crates/wasm` (`nsd-recognize-wasm`) | — | M2 |
+| bench | `bench/` | Banco di prova | M5 |
+
+### 3.1 model
+
+- **Fa:**
+  - tipi Rust di ogni intermedio, uguali agli schemi, con lettura e scrittura serde; i campi sconosciuti si conservano (`#[serde(flatten)] extra: Map`);
+  - `Config`, letta da JSON e unita ai valori predefiniti (quelli di `config.default.json`, inclusi nel binario con `include_str!`);
+  - scrittura dei numeri secondo la SPEC: al massimo 6 decimali, niente zeri finali, niente `-0`, niente esponenti;
+  - JSON indentato di 2 spazi, UTF-8 senza BOM;
+  - funzioni di geometria che usano solo `libm`.
+- **Interfaccia:** `Config::from_json(&str) -> Result<Config, ConfigError>`, `Config::default()`, `to_json_bytes<T: Serialize>(&T) -> Vec<u8>`, i tipi `Stitches`, `Segments`, `Classified`, `Shapes`, `Objects`.
+- **Non fa:** riconoscimento.
+
+### 3.2 read (passo 1)
+
+- **Ingressi:** byte del file, nome del file, `config.read`.
+- **Uscite:** `Stitches` (§1, schema `stitches.schema.json`).
+- **Interfaccia:** `pub fn read_dst(bytes: &[u8], name: &str, cfg: &ReadConfig) -> Result<Stitches, ReadError>`. `ReadError` solo per file vuoti o senza nessun record decodificabile; il resto diventa avvisi.
+- **Configurazione:** `read.trimJumps` = 3.
+- **Confini:** non interpreta i punti; non sceglie il telaio; non scarta nessun record. Scritto da zero (§0.2).
+
+### 3.3 segment (passo 2)
+
+- **Ingressi:** `Stitches`, `config.segment`.
+- **Uscite:** `Segments`.
+- **Interfaccia:** `pub fn segment(st: &Stitches, cfg: &SegmentConfig) -> Segments`.
+- **Configurazione:** `segment.*` (§2.2).
+- **Confini:** taglia e misura, non classifica. Le fermature le isola come strati, ma il loro stile lo decide classify.
+
+### 3.4 classify (passo 3), con la scala che riduce il `manual`
+
+- **Ingressi:** `Stitches`, `Segments`, `config.classify`.
+- **Uscite:** `Classified`.
+- **Interfaccia:** `pub fn classify(st: &Stitches, seg: &Segments, cfg: &ClassifyConfig) -> Classified`. Il trait `pub trait LayerClassifier { fn classify(&self, ctx: &LayerContext) -> Vec<Candidate>; }` permette di mettere un classificatore diverso, anche ad apprendimento automatico.
+- **La scala** (decisione 2: il `manual` va ridotto al minimo). Per uno strato si scende un gradino solo se quello prima non basta:
+  1. **Classe migliore:** confidenza ≥ `accept` (0,6) e adattamento ≥ `minFit` (0,7).
+  2. **Nuova segmentazione:** lo strato si divide nel punto in cui l'adattamento peggiora di più, e si riprova su ogni parte. Al massimo `maxResplitDepth` (3) livelli. Così un tratto misto dà più oggetti riconosciuti invece di un solo `manual`.
+  3. **Tipo fattibile con confidenza bassa:** se un tipo ha adattamento ≥ `minFit` ma confidenza sotto `accept`, si sceglie lui con l'approssimazione `lowConfidence`. I punti si riproducono, è solo l'intenzione a essere incerta. Le altre ipotesi vanno in `alternatives`, così il Designer potrà proporre «converti in…».
+  4. **Mai `manual` per le parti assorbite:** un sottopunto o una fermatura incerti si traducono comunque nel valore NSD più vicino, con confidenza bassa e approssimazione dichiarata. Stanno sotto la copertura e un errore lì costa poco.
+  5. **Collegamenti:** un punto steso corto tra due coperture diventa `link: "join"` o `underpath`, non un oggetto.
+  6. **`manual`** solo per ciò che resta dopo i passi 2–5, e **solo per il tratto minimo**: le parti riconosciute vicine restano riconosciute.
+- **Misura:** il riepilogo dà le penetrazioni in `manual` sul totale. Indicazione: **≤ 5%** sul complesso dei file di prova (D2, 04/12). È un indicatore del banco, non un limite: un singolo file può superarlo senza che sia un errore del motore. Un aumento rispetto alla versione precedente sugli stessi file si segnala nel rapporto del banco.
+- **Confini:** non costruisce forme definitive. Usa ricostruzioni geometriche provvisorie per misurare l'adattamento, con lo stesso codice del modulo shape, che è una dipendenza.
+
+### 3.5 shape (passo 4)
+
+- **Ingressi:** `Stitches`, `Classified`, `config.shape`.
+- **Uscite:** `Shapes`.
+- **Interfaccia:**
+  - `pub fn shapes(st: &Stitches, cl: &Classified, cfg: &ShapeConfig) -> Shapes`;
+  - funzioni pubbliche per oggetto: `running_path`, `satin_rails`, `fill_areas`, `fit_bezier` (M5).
+- **Regole:** §2.4.
+- **Confini:** non stima parametri di cucitura.
+
+### 3.6 params (passo 5)
+
+- **Ingressi:** `Stitches`, `Classified`, `Shapes`, `config.params`.
+- **Uscite:** `Objects` con `machine`.
+- **Interfaccia:** `pub fn params(st: &Stitches, cl: &Classified, sh: &Shapes, cfg: &ParamsConfig) -> Objects`.
+- **Regole:** §2.5, §2.6, rapporto delle perdite §2.7.
+- **Confini:** solo parametri che esistono nello schema dello standard; si controlla con lo schema nel test P.8.
+
+### 3.7 write (passo 6)
+
+- **Ingressi:** `Stitches`, `Objects`, configurazione completa.
+- **Uscite:** byte del `.nsd`.
+- **Interfaccia:** `pub fn write_nsd(st: &Stitches, obj: &Objects, cfg: &Config) -> Result<Vec<u8>, WriteError>`.
+- **Telaio:**
+  1. si calcola l'ingombro delle penetrazioni in mm, larghezza L e altezza A;
+  2. il lato del telaio è il più piccolo valore di `write.hoopSizes` (50, 100… 500 mm, poi a passi di `hoopStepAfter` = 50) che sia ≥ max(L, A) + 2·`margin` (10 mm);
+  3. il disegno va al centro (§1.4).
+
+  Esempi: 92 mm → 112 → **150**; 30 mm → 50 → **50**; 31 mm → 51 → **100**; 120 × 40 mm → 140 → **150**.
+- **Altro:** fili, gruppi, `options.origin`, provenienza (§1.3).
+- **Prima di restituire i byte:** valida il risultato contro lo schema dello standard e quello dell'estensione. Un errore qui è un difetto del motore (`WriteError::Schema`), non un avviso.
+- **Confini:** non riconosce nulla; non legge file.
+
+### 3.8 pipeline, CLI, WebAssembly
+
+- **pipeline:** `pub fn recognize(bytes: &[u8], name: &str, cfg: &Config) -> Result<Recognition, Error>`. `Recognition` contiene tutti gli intermedi e `nsd: Vec<u8>`. Le funzioni `run_from(step, …)` ripartono da un intermedio scritto altrove, così un passo si sostituisce.
+- **CLI `dst2nsd`:**
+  - `dst2nsd input.dst -o output.nsd [--config cfg.json] [--dump cartella] [--stop-after read|segment|classify|shape|params] [--from file.json] [--force]`;
+  - non sovrascrive l'ingresso; un file d'uscita esistente si sovrascrive solo con `--force`; scrive prima un file temporaneo e poi lo rinomina;
+  - codici di uscita: 0 riuscito (anche con avvisi), 1 uso sbagliato, 2 file illeggibile, 3 difetto interno.
+- **WebAssembly:**
+  - `recognize(bytes: Uint8Array, name: string, config?: string): { nsd: string, warnings: Warning[], summary: Summary }`, più `recognizeWithIntermediates` per il debug;
+  - pensato per girare in un Web Worker; nessun thread, nessun accesso alla rete;
+  - dimensione proposta ≤ 1,5 MB compresso con gzip (test A.3).
+
+### 3.9 bench (M5)
+
+- **Ingressi:**
+  - file di verità `.nsd` fatti nel Designer;
+  - il loro DST, esportato con la riga di comando del Designer a **versione fissata** (RD3);
+  - i DST reali del Signor Poletti con il file `verita.json` (appendice A).
+- **Procedura:**
+  1. `dst2nsd` riconosce il DST;
+  2. il Designer riesporta il `.nsd` riconosciuto in DST (`options.origin` tiene lo stesso punto d'inizio);
+  3. il lettore del motore legge entrambi i DST;
+  4. per ogni oggetto si confrontano le penetrazioni dei suoi `records` con quelle rigenerate nella stessa zona: distanza di Chamfer simmetrica, media e massimo;
+  5. i tipi si confrontano con la verità, accoppiando gli oggetti per sovrapposizione delle aree (IoU ≥ 0,5).
+- **Uscite:** `bench/report.json` e `bench/report.md`; gli scarti si scrivono in `deviation` di ogni oggetto.
+- **Confini:** il codice del Designer non entra nel repository, entra solo il suo binario scaricato dal rilascio fissato. Il banco gira in un job CI separato e il suo esito non blocca le PR del motore (blocca la chiusura di M5).
+
+### 3.10 Determinismo e prestazioni
+
+**Determinismo** (stesso ingresso + stessa configurazione → stessi byte, anche tra nativo e WebAssembly):
+
+- niente `HashMap` nelle uscite: si usano `BTreeMap` o `Vec`;
+- niente ora, data o numeri casuali;
+- funzioni trigonometriche solo da `libm`;
+- ordinamenti con ordine totale (`f64::total_cmp`, e a parità di valore l'indice);
+- un solo modo di scrivere i numeri (§3.1).
+
+**Prestazioni** (approvate il 25/11), per un disegno di 100.000 punti su un portatile medio:
+
+| Passo | Nativo | WebAssembly |
+|---|---|---|
+| Lettura | < 0,2 s | — |
+| Segmentazione + classificazione | < 1 s | — |
+| Intero DST → NSD | < 3 s | < 8 s |
+
+Per stare nei tempi ogni passo deve essere O(n log n) e la ricerca dei vicini passa da una griglia spaziale. Il CI misura i tempi su un file sintetico da 100.000 punti e sul DST reale più grande della raccolta. Una macchina del CI è più lenta di un portatile, quindi lì la soglia è doppia e il test fallisce solo oltre quella.
+
+## 4. Test di accettazione
+
+Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per l'NSD. I file sintetici li genera un aiuto di test (`engine/crates/model/tests/dstgen.rs`) a partire da una descrizione testuale dei record; i DST reali stanno nella raccolta (appendice A). Un modulo è finito quando i suoi test passano e, per ciò che tocca il ricamo, il Signor Poletti ha verificato il risultato.
+
+### 4.1 L — Lettura
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| L.1 | Record `05 01 03`, `40 00 03`, `0A 0A 0B`, `00 00 83`, `00 00 C3`, `00 00 F3` | Punto dx = +1,3; punto dy = +0,1 (y verso il basso: è −1 nel DST); punto dx = −12,1; salto 0; `color`; `end` |
+| L.2 | 1.000 record casuali | Ultima coordinata = somma intera dei delta / 10, esatta; nessuna coordinata con più di un decimale |
+| L.3 | Intestazione con `LA:Logo prova`, `ST` sbagliato | `header.label = "Logo prova"`; avviso `header.stCount`; record letti tutti |
+| L.4 | Corpo senza intestazione (lunghezza multipla di 3) | Avviso `header.missing`; record letti dal byte 0 |
+| L.5 | Ultimo record di 2 byte | Avviso `record.truncated`; gli altri record intatti |
+| L.6 | Nessun `end`; poi un file con 9 byte dopo `end` | `end.missing`; poi `end.trailing` (9 byte) e i record dopo la fine ignorati |
+| L.7 | punto, 2 salti, punto · punto, 3 salti, punto · punto, 5 salti, punto | Nessun rasafilo · `trims` [[i, i+2]] · un solo rasafilo di 5 salti; con `trimJumps: 4` i 3 salti non sono un rasafilo |
+| L.8 | Spostamento di 30 mm scritto come 3 salti (12,1 + 12,1 + 5,8) | Un rasafilo (decisione del 25/11) |
+| L.9 | Cambio colore con dx = +5 unità | Posizione +0,5 mm; due blocchi |
+| L.10 | Modalità paillettes, 2 lanci, modalità spenta | Comandi `sequinMode`, `sequinEject`, `sequinEject`, `sequinMode`; avviso `sequins.present` |
+| L.11 | Intestazione con due righe `TC:#ff0000,Rosso,1747` | `header.threads` con i due colori |
+| L.12 | Ogni DST reale della raccolta | Numero di record = (byte − inizio del corpo) / 3 fino alla fine (inizio del corpo = 512, oppure 0 per i file senza intestazione, L.4); `AX`/`AY`, dove presenti, uguali all'ultima posizione; nessun panico |
+| L.13 | Primo record `color` | Nessun blocco vuoto; avviso `color.empty` |
+
+### 4.2 S — Segmentazione
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| S.1 | 2 cambi colore | 3 blocchi, `thread` 1, 2, 3 |
+| S.2 | Tratto · 2 salti · tratto · rasafilo · tratto | 3 tratti, `end` = `jump`, `trim`, `end` |
+| S.3 | Mezza fermatura (l = 1,0) + punto steso 2,5 mm + mezza fermatura | 3 strati: `start`, `middle`, `end`; confini esatti |
+| S.4 | Sottopunto centrale andata e ritorno + satin 40 × 4 mm + fermatura | 3 strati; confine tra sottopunto e satin entro 1 punto |
+| S.5 | Satin 30 × 4 mm seguito da tatami 30 × 30 mm nello stesso tratto | Strati separati, confine entro 2 punti da quello vero |
+| S.6 | Punti di lunghezza 0 dopo ogni salto | `zeroLength` contato; nessuno strato fatto solo di punti di lunghezza 0 |
+| S.7 | Ogni file di prova | Ogni record `stitch` è in uno e un solo strato |
+
+### 4.3 C — Classificazione
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| C.1 | Punto steso dritto 50 mm, punti 2,5 mm | `running`, confidenza ≥ 0,9 |
+| C.2 | Mezza fermatura con l = 1,0; avanti-indietro con a = 0,7 | `tie` `halfStitch` (≥ 0,8); `tie` `backForth`, `length` 0,7 ± 0,05 |
+| C.3 | Ognuna delle 7 figure di fermatura, al 100% e al 150%, girata di 30° | Lo stile giusto, `scale` 100 ± 10 e 150 ± 15 |
+| C.4 | Satin 40 × 4 mm, `spacing` 0,4 | `satin` ≥ 0,9 |
+| C.5 | Sottopunto centrale seguito dal suo satin; lo stesso punto steso senza satin dopo | `underlay` `centerWalk` con `of` = il satin; `running` |
+| C.6 | Zigzag con passo 3,0, rientrato di 0,6, sotto un satin; lo stesso zigzag senza satin | `underlay` `zigzag`; `satin` (rado) |
+| C.7 | Satin spezzato largo 12 mm (`maxStitchLength` 7) lungo una curva; tatami 12 × 40 mm a 0° | `satin` con `split: true`; `fill` |
+| C.8 | Tatami 30 × 30 mm a 45°, righe a 0,25 | `fill` `tatami` |
+| C.9 | Tatami con sottopunto a 90°; con bordo; con due passate incrociate | `underlay` `fillRows` ×1; `edgeRun` + `fillRows`; `fillRows` ×2 |
+| C.10 | Punto triplo | `running`, `beanRepeats` 2 |
+| C.11 | Collegamento interno tra due sezioni di un tatami | `link` `travel` |
+| C.12 | Tratto di punti sparsi a caso (100 punti entro 10 × 10 mm) | Dopo la scala: `manual` solo per quei punti; gli oggetti vicini restano riconosciuti |
+| C.13 | Tratto misto (satin + 20 punti irregolari + satin) | Due satin riconosciuti più un `manual` di ≤ 25 punti (nuova segmentazione, §3.4 punto 2) |
+
+### 4.4 F — Forma
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| F.1 | Quadrato di 20 mm a punto steso | 4 nodi, ognuno entro 0,1 mm dall'angolo vero, `closed: true` |
+| F.2 | Satin con binari y = 0 e y = 4, lungo 40 | Binari entro 0,1 mm; stesso numero di nodi sui due binari |
+| F.3 | Tatami quadrato 30 × 30 | Contorno entro 0,25 mm dal quadrato vero; area entro il 2% |
+| F.4 | Tatami ad anello, esterno Ø 30 e interno Ø 10 | Un'area con un buco; i diametri entro 0,3 mm |
+| F.5 | (M5) Cerchio Ø 20 a punto steso | ≤ 8 nodi Bézier; scarto massimo ≤ 0,1 mm |
+
+### 4.5 P — Parametri
+
+| ID | Ingresso (fatto nel Designer, poi esportato) | Uscita attesa |
+|---|---|---|
+| P.1 | Punto steso `length` 2,5 | `length` 2,5 ± 0,05 |
+| P.2 | Satin `spacing` 0,4 | `spacing` 0,4 ± 0,02 |
+| P.3 | Tatami `rowSpacing` 0,25, `maxStitchLength` 3,0, `angle` 45, `staggers` 4 | 0,25 ± 0,01; 3,0 ± 0,1; 45 ± 1; 4 |
+| P.4 | Satin con contorno (`contourInset` 0,4) e zigzag (`zigzagUnderlaySpacing` 3,0); tatami con sottopunto a 90°, `underlaySpacing` 0,75 | 0,4 ± 0,1; 3,0 ± 0,2; 90 ± 2; 0,75 ± 0,05 |
+| P.5 | Tatami senza sottopunto | `underlay: false`, `underlayEdge: false`, `underlayAuto: false` scritti |
+| P.6 | 10 oggetti con `halfStitch`, 2 con `triangle` | `machine.lockStart = halfStitch`; `lock` proprio solo sui 2 |
+| P.7 | Tre oggetti: rasafilo, 2 salti, unione cucita | `trimAfter: true`; `link: "jump"`; `link: "join"` |
+| P.8 | Ogni `objects.json` dei test | Ogni `stitch` valida contro lo schema dello standard |
+| P.9 | Un satin e un tatami riconosciuti; un `manual` | Compensazione 0 e i suoi parametri in `nova.edited` sui primi due; nessun `nova.edited` sul `manual` |
+
+### 4.6 W — Scrittura
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| W.1 | Ingombri 92 × 60, 30 × 30, 31 × 10, 120 × 40 | Telai 150, 50, 100, 150; disegno al centro entro 0,05 mm |
+| W.2 | Ogni file di prova | Applicando `transform` a ogni record si ottengono esattamente le coordinate NSD dei nodi `manual` corrispondenti |
+| W.3 | DST → NSD → DST con il Designer | Il punto d'inizio del secondo DST è lo stesso del primo (`options.origin`) |
+| W.4 | 3 blocchi senza `TC`; poi con `TC` | `t1–t3`, «Colore 1–3», colori della tavolozza; poi i colori del `TC` |
+| W.5 | Tratto con 3 colonne satin; tratto con un solo oggetto | Stesso `group` e `groupNames` = «Colore 1 · tratto 2»; nessun gruppo |
+| W.6 | Ogni uscita | Valida contro lo schema dello standard (da M0) e `recognition.schema.json` |
+| W.7 | Ogni uscita | Nessun numero con più di 6 decimali, nessun `-0`; indentazione di 2 spazi; UTF-8 senza BOM |
+| W.8 | Ogni uscita | Nessuna chiave semplice fuori dallo schema dello standard; dati propri solo sotto `io.github.effepol.recognition` |
+| W.9 | Ogni file di prova | Ogni record `stitch` è nei `records` di un oggetto: **nessuna parte del ricamo manca** |
+| W.10 | Uscita di M2 (tutto `manual`) | Si apre nel Designer come qualunque `.nsd` (verifica del Signor Poletti) |
+
+### 4.7 G — Generali
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| G.1 | Ogni file di prova, due esecuzioni; nativo e WebAssembly | Byte identici |
+| G.2 | File sintetico da 100.000 punti; DST reale più grande | Tempi del §3.10 |
+| G.3 | Ogni intermedio prodotto dai test | Valida contro il suo schema |
+| G.4 | Configurazione con una soglia cambiata | Il risultato cambia come previsto (L.7); la configurazione usata è nella provenienza |
+| G.5 | 10.000 file casuali (proptest) e i file danneggiati della raccolta | Nessun panico: errore o avvisi |
+| G.6 | `cargo deny check licenses` | Solo licenze ammesse (§0.2) |
+| G.7 | Intermedi con `source.sha256` diversi | Errore `source.mismatch` |
+
+### 4.8 X e A — Riga di comando e WebAssembly
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| X.1 | `dst2nsd a.dst -o a.nsd` | Codice 0; `a.nsd` scritto |
+| X.2 | `--dump out/` | I cinque intermedi in `out/`, validi |
+| X.3 | `--from out/classified.json` | Stessi byte dell'esecuzione intera |
+| X.4 | File illeggibile; `-o` uguale all'ingresso; uscita esistente senza `--force` | Codice 2; codice 1; codice 1, niente scritto |
+| A.1 | Stessi file della CLI | Stesso `.nsd` byte per byte |
+| A.2 | 100.000 punti in Chromium senza interfaccia, in un Web Worker | < 8 s |
+| A.3 | Pacchetto WebAssembly | ≤ 1,5 MB compresso con gzip |
+
+### 4.9 B — Banco di prova e soglie di successo
+
+Le soglie sono quelle approvate il 25/11 «per cominciare»; si rivedono a M4.
+
+| ID | Misura | Soglia |
+|---|---|---|
+| B.1 | Parti del ricamo mancanti nel file (anche come `manual`) | 0 (W.9) |
+| B.2 | Scarto medio dei punti rigenerati sugli oggetti riconosciuti | < 0,3 mm |
+| B.3 | Tipo giusto su quadrati, cerchi, lettere in satin, riempimenti semplici | ≥ 90% |
+| B.4 | Sottopunto e fermature del tipo giusto sugli oggetti riconosciuti | ≥ 90% |
+| B.5 | Penetrazioni in `manual`, sul complesso della raccolta | ≤ 5%, indicazione e non limite (D2): il banco la riporta, non fallisce |
+
+## 5. Ordine di lavoro e rilasci
+
+| Tappa | Contenuto | Test | Chi verifica |
+|---|---|---|---|
+| **M0** | Repository: README, SPEC, GOVERNANCE, licenze (`LICENSE` MIT per codice, schema ed esempi; `LICENSE-SPEC` CC BY 4.0 per i testi), `schema/` con nomi neutri (RD1), `examples/`; CI (fmt, clippy, test, schemi, `cargo deny`, build WebAssembly); protezione di `main` (niente unioni con il CI rosso) | G.3, G.6, esempi validi | Architetto TIMEMACHINE |
+| **M1** | model + read; `stitches.json` sui DST reali | L.1–L.13, G.1 (lettura), G.5 (lettura) | Architetto TIMEMACHINE; il Signor Poletti fornisce i file |
+| **M2** | segment, write, pipeline, CLI, WebAssembly; un `manual` per tratto, con rasafili e salti già tradotti in `trimAfter`/`link` e fili e telaio corretti. **Tappa tecnica** | S.1–S.3, S.6, S.7, W.1–W.10, X, A.1, G.1–G.4 | Signor Poletti: W.10 nel Designer |
+| **M3** | Fermature, punto steso, satin (con sottopunti del satin, che sono già nella tabella) | C.1–C.6, C.10, F.1, F.2, P.1, P.2, P.6, P.7 | Signor Poletti a occhio e a macchina |
+| **M4** | Tatami e sottopunti del riempimento, collegamenti, la scala completa del §3.4. **Primo rilascio utile** | Tutti i C, S.4, S.5, F.3, F.4, P.3–P.5, P.8, B.1, B.5 sui file reali | Signor Poletti; revisione delle soglie |
+| **M5** | Bézier, stima fine dei parametri, banco di prova col Designer, `deviation` | F.5, B.2–B.4, A.2, A.3, G.2 completo | Signor Poletti + banco |
+| **M6** | Altri lettori (PES, EXP, JEF…), con la stessa uscita `stitches.json` | Gli stessi L.* per ogni formato | Architetto TIMEMACHINE |
+
+Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di questo contratto. Ogni PR fa girare i test del suo modulo; nessuna PR si unisce con il CI rosso.
+
+## 6. Rischi
+
+| Rischio | Causa | Contromisura |
+|---|---|---|
+| Fermature scambiate per dettagli e viceversa | Fermature e piccoli dettagli sono entrambi pochi punti corti | Fermature solo agli estremi, con ritorno al punto d'ancoraggio (§2.3); test C.2, C.3 sui DST reali di programmi diversi |
+| Ogni programma ha convenzioni sue | Rasafili, fermature e sottopunti cambiano tra Wilcom, Tajima, Pulse… | Raccolta di prova con l'origine di ogni file (appendice A); soglie in configurazione |
+| Compensazione contata due volte | La forma ricostruita contiene già la compensazione; un preset del Designer ne aggiunge altra | D1 → a: compensazione 0 e parametri in `nova.edited` (§2.5, RD5); approssimazione `compensation.inShape` dichiarata; test P.9 |
+| Parametri di arrivo sbagliati | Valori letti dal codice del Designer **[D]**, che può cambiare | RD2: conferma del Designer; banco a versione fissata; test P.8 sullo schema |
+| Schema dello standard non ancora nel repository | Oggi sta nel Designer con nomi NOVAstitch | RD1 prima di M0; fino ad allora il CI usa una copia dello schema CC0 del Designer, al commit indicato |
+| Determinismo rotto tra nativo e WebAssembly | Funzioni matematiche o ordinamenti diversi | `libm`, ordine totale, test G.1 su ogni PR |
+| Tempi fuori soglia | Ricerche dei vicini quadratiche su 100.000 punti | Griglia spaziale; test G.2 su ogni PR che tocca segment, classify o shape |
+| Troppi `manual` | Ricami fuori dagli schemi (punti a caso, motivi) | La scala del §3.4; indicatore B.5 per ogni tappa |
+| Ricami dei clienti in un repository pubblico | La raccolta di prova è pubblica | D4: il Signor Poletti fornisce solo file pubblicabili; `info.json` di ogni file dichiara autore e licenza, e un test rifiuta un file senza licenza |
+| Rapporto delle perdite troppo grande | Molti oggetti con molte note | Codici brevi; `alternatives` solo sotto `accept`; misura della dimensione nei test |
+| Binario del banco non scaricabile dal CI | Il CI pubblico di `nsd-format` scarica il rilascio fissato di NOVAstitch Designer; se `effepol/novastitch-designer` diventa privato (oggi è pubblico) non può farlo senza credenziali | Rilascio scaricato con un token di sola lettura tenuto nei segreti del repository; il banco è un job separato e non blocca le PR (§3.9) |
+| NOVAstitch Designer cambia i parametri dopo il commit di riferimento | Il modello cresce di continuo (dal 25/11 al 04/12: varietà, bisatin, S/E interni) | Un solo commit di riferimento (`b8c786a`), aggiornato con una PR al contratto; test P.8 contro lo schema di quel commit |
+| Rischio legale sulla lettura del Designer | Il codice GPL è stato letto (decisione 5 → c) | Dal Designer si sono presi solo fatti (nomi dei campi, unità, valori predefiniti, convenzioni), citati con **[D]**; il lettore DST si scrive da zero partendo dalle fonti pubbliche e da pyembroidery (MIT) |
+
+## 7. Domande e richieste
+
+### 7.1 Domande per il Signor Poletti
+
+Tutte risposte il 04/12 (§0.1): D1 → a (compensazione protetta con `nova.edited`), D2 indicazione e non limite, D3 → a (paillettes nella provenienza), D4 solo file pubblicabili nel repository pubblico, D5 colori `TC` quando ci sono. Nessuna domanda aperta.
+
+### 7.2 Richieste per l'Architetto NOVASTITCH
+
+Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`; codice di NOVAstitch Designer al commit `b8c786a`. Il testo completo da incollare è in `claude/TIMEMACHINE-RICHIESTA-PER-ARCHITETTO-NOVASTITCH-RD1-RD6.md` (documento del progetto).
+
+| N. | Richiesta | Stato dopo la lettura del codice |
+|---|---|---|
+| **RD1** (A3) | Spostare lo schema nel repository dello standard con nomi neutri: `schema/core.schema.json` (`$id` `urn:nsd:schema:core`) e `schema/nsd.schema.json` (`$id` `urn:nsd:schema:nsd`). Il generatore resta nel Designer; il CI del Designer controlla che lo schema generato sia uguale a quello dello standard (moduli 0 e a, test a.8, a.17) | Da fare |
+| **RD2** (R1) | Confermare la tabella del §2.6, valori **[D]**. In particolare: `spacing` del satin = distanza tra penetrazioni consecutive sullo stesso binario; `zigzagUnderlaySpacing` misurato allo stesso modo; una passata di contorno = primo binario in avanti e secondo all'indietro; ordine dei sottopunti nel satin; regola della lunghezza di `halfStitch` (0,5–1,5 mm dal primo punto); `lockScale` come percentuale delle figure; varietà (`split…Pattern`/`…Range`, `lengthPattern`/`offsetPattern`), `bisatin`, festone (`eStitch`), S/E interni alla colonna | Ricavata dal codice, da confermare |
+| **RD3** (R2) | Riga di comando `.nsd` → DST | **Esiste già:** `novastitch convert disegno.nsd disegno.dst` (fino al 25/11 si chiamava `filum`) legge un JSON (qualunque estensione) e scrive il DST; il rifiuto del test a.12 riguarda solo l'**uscita** `.nsd`. Restano da fare: un rilascio con tag e il binario Linux, la conferma che il nome `novastitch` è definitivo e che i campi che conosce solo l'interfaccia (`group`, `groupNames`) non disturbano l'esportazione |
+| **RD4** (R3) | Convenzioni dell'esportazione DST | **Già vero** al commit `b8c786a`: rasafilo = 3 salti (+2,+2)(−4,−4)(+2,+2); salti oltre 12,1 mm spezzati in salti con punto d'ancoraggio; origine = `options.origin`, altrimenti il centro dell'ingombro; intestazione `LA` (16 caratteri), `ST`, `CO` (cambi colore + stop), `±X/±Y`, `AX/AY`, `MX/MY` = 0, `PD` = `******`. Basta che il Designer confermi che resta così nella versione fissata |
+| **RD5** | Accettare che un oggetto importato nasca con i parametri di compensazione in `nova.edited` (D1 → a, 04/12), e confermare i nomi dei parametri da mettere (§2.5) | Da fare |
+| **RD6** (facoltativa) | Comando «Cambio colore → stop» nella lista di sequenza (§2.6, correzione degli stop) | Da valutare |
+| **RD7** (dopo M3) | «Importa e riconosci»: usare il modulo WebAssembly; mostrare la confidenza e offrire le `alternatives` sugli oggetti incerti | Richiesta a parte, quando il motore ha i passi 1–3 |
+
+## Appendice A — Raccolta dei DST di prova
+
+Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Poletti fornisce solo file che chiunque può vedere (D4, 04/12). Ogni cartella contiene:
+
+- `disegno.dst`;
+- `info.json` (`{programma, versione, macchina, autore, licenza, note}`);
+- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo, il sottopunto, le fermature e la densità. Bastano anche solo le cose che lei sa.
+
+| Gruppo | Cosa | Quanti | Serve a | Quando |
+|---|---|---|---|---|
+| 1 | DST da programmi diversi (Wilcom, Tajima DG/ML, Pulse, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
+| 2 | DST salvati o modificati da una macchina (chiavetta, dischetto) | 2–3 | Intestazioni e varianti delle macchine | M1 |
+| 3 | File rovinati veri, se ne ha (troncati, intestazione strana) | quanti ne ha | L.4–L.6 | M1 |
+| 4 | Disegno grande, oltre 100.000 punti | 1–2 | Prestazioni | M1 |
+| 5 | Digitalizzati da lei, con `verita.json`: quadrato, cerchio e stella in tatami con e senza sottopunto; lettere in satin con sottopunto centrale, contorno e zigzag; punto steso dritto, curvo e triplo; fermature di stili diversi | 10–12 | Classificazione e parametri | **M3–M4** |
+| 6 | Loghi reali a più colori (20.000–60.000 punti) | 3–5 | Verifica complessiva, indicatore del `manual` | M4 |
+| 7 | Appliqué con stop; schiuma; paillettes se le usa | 1–2 ciascuno | Stop e cambi colore, paillettes | M4 |

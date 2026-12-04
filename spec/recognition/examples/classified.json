@@ -1,0 +1,167 @@
+{
+  "format": "nsd-recognition/classified",
+  "version": 1,
+  "source": {
+    "name": "esempio.dst",
+    "format": "dst",
+    "sha256": "75b70e70f3d3b6b476116a8185ab83d02e1550c9963cc2e4e36627c0f5cbbbaf",
+    "bytes": 671
+  },
+  "engine": {
+    "name": "dst2nsd",
+    "version": "0.0.0-esempio"
+  },
+  "config": {
+    "accept": 0.6,
+    "minFit": 0.7
+  },
+  "warnings": [],
+  "layers": [
+    {
+      "id": "b1.r1.l1",
+      "run": "b1.r1",
+      "records": [
+        0,
+        4
+      ],
+      "class": "tie",
+      "confidence": 0.92,
+      "fit": 0.95,
+      "tie": {
+        "at": "start",
+        "style": "halfStitch",
+        "length": 1.0
+      },
+      "candidates": [
+        {
+          "class": "tie",
+          "confidence": 0.92
+        },
+        {
+          "class": "running",
+          "confidence": 0.05
+        }
+      ]
+    },
+    {
+      "id": "b1.r1.l2",
+      "run": "b1.r1",
+      "records": [
+        5,
+        8
+      ],
+      "class": "running",
+      "confidence": 0.95,
+      "fit": 0.95,
+      "running": {
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "candidates": [
+        {
+          "class": "running",
+          "confidence": 0.95
+        },
+        {
+          "class": "link",
+          "confidence": 0.1
+        }
+      ]
+    },
+    {
+      "id": "b1.r1.l3",
+      "run": "b1.r1",
+      "records": [
+        9,
+        12
+      ],
+      "class": "tie",
+      "confidence": 0.9,
+      "fit": 0.95,
+      "tie": {
+        "at": "end",
+        "style": "halfStitch",
+        "length": 1.0
+      },
+      "candidates": [
+        {
+          "class": "tie",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "b1.r2.l1",
+      "run": "b1.r2",
+      "records": [
+        17,
+        25
+      ],
+      "class": "underlay",
+      "confidence": 0.88,
+      "fit": 0.95,
+      "underlay": {
+        "of": "b1.r2.l2",
+        "kind": "centerWalk",
+        "passes": 2
+      },
+      "candidates": [
+        {
+          "class": "underlay",
+          "confidence": 0.88
+        },
+        {
+          "class": "running",
+          "confidence": 0.2
+        }
+      ]
+    },
+    {
+      "id": "b1.r2.l2",
+      "run": "b1.r2",
+      "records": [
+        26,
+        47
+      ],
+      "class": "satin",
+      "confidence": 0.94,
+      "fit": 0.95,
+      "satin": {
+        "split": false,
+        "shortStitches": false
+      },
+      "candidates": [
+        {
+          "class": "satin",
+          "confidence": 0.94
+        },
+        {
+          "class": "fill",
+          "confidence": 0.08
+        }
+      ]
+    },
+    {
+      "id": "b1.r2.l3",
+      "run": "b1.r2",
+      "records": [
+        48,
+        51
+      ],
+      "class": "tie",
+      "confidence": 0.85,
+      "fit": 0.95,
+      "tie": {
+        "at": "end",
+        "style": "halfStitch",
+        "length": 1.0
+      },
+      "candidates": [
+        {
+          "class": "tie",
+          "confidence": 0.85
+        }
+      ]
+    }
+  ]
+}

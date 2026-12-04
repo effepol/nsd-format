@@ -1,0 +1,336 @@
+{
+  "format": "nsd-recognition/stitches",
+  "version": 1,
+  "source": {
+    "name": "esempio.dst",
+    "format": "dst",
+    "sha256": "75b70e70f3d3b6b476116a8185ab83d02e1550c9963cc2e4e36627c0f5cbbbaf",
+    "bytes": 671
+  },
+  "engine": {
+    "name": "dst2nsd",
+    "version": "0.0.0-esempio"
+  },
+  "config": {
+    "trimJumps": 3
+  },
+  "warnings": [],
+  "unit": "mm",
+  "frame": "start-y-down",
+  "header": {
+    "present": true,
+    "label": "Esempio",
+    "fields": {
+      "LA": "Esempio",
+      "ST": "53",
+      "CO": "0",
+      "+X": "300",
+      "-X": "0",
+      "+Y": "0",
+      "-Y": "30",
+      "AX": "+  300",
+      "AY": "-   30",
+      "MX": "+    0",
+      "MY": "+    0",
+      "PD": "******"
+    },
+    "stitchCount": 53,
+    "colorChanges": 0,
+    "extents": {
+      "plusX": 30,
+      "minusX": 0,
+      "plusY": 0,
+      "minusY": 3
+    },
+    "last": [
+      30,
+      3
+    ],
+    "threads": []
+  },
+  "records": [
+    [
+      0,
+      0,
+      "stitch"
+    ],
+    [
+      0.5,
+      0,
+      "stitch"
+    ],
+    [
+      1.0,
+      0,
+      "stitch"
+    ],
+    [
+      0.5,
+      0,
+      "stitch"
+    ],
+    [
+      0,
+      0,
+      "stitch"
+    ],
+    [
+      2.5,
+      0,
+      "stitch"
+    ],
+    [
+      5,
+      0,
+      "stitch"
+    ],
+    [
+      7.5,
+      0,
+      "stitch"
+    ],
+    [
+      10,
+      0,
+      "stitch"
+    ],
+    [
+      9.5,
+      0,
+      "stitch"
+    ],
+    [
+      9.0,
+      0,
+      "stitch"
+    ],
+    [
+      9.5,
+      0,
+      "stitch"
+    ],
+    [
+      10,
+      0,
+      "stitch"
+    ],
+    [
+      10.2,
+      0.2,
+      "jump"
+    ],
+    [
+      9.8,
+      -0.2,
+      "jump"
+    ],
+    [
+      10.0,
+      0.0,
+      "jump"
+    ],
+    [
+      20.0,
+      1.5,
+      "jump"
+    ],
+    [
+      20.0,
+      1.5,
+      "stitch"
+    ],
+    [
+      22.5,
+      1.5,
+      "stitch"
+    ],
+    [
+      25,
+      1.5,
+      "stitch"
+    ],
+    [
+      27.5,
+      1.5,
+      "stitch"
+    ],
+    [
+      30,
+      1.5,
+      "stitch"
+    ],
+    [
+      27.5,
+      1.5,
+      "stitch"
+    ],
+    [
+      25,
+      1.5,
+      "stitch"
+    ],
+    [
+      22.5,
+      1.5,
+      "stitch"
+    ],
+    [
+      20,
+      1.5,
+      "stitch"
+    ],
+    [
+      20,
+      0,
+      "stitch"
+    ],
+    [
+      20,
+      3,
+      "stitch"
+    ],
+    [
+      21,
+      0,
+      "stitch"
+    ],
+    [
+      21,
+      3,
+      "stitch"
+    ],
+    [
+      22,
+      0,
+      "stitch"
+    ],
+    [
+      22,
+      3,
+      "stitch"
+    ],
+    [
+      23,
+      0,
+      "stitch"
+    ],
+    [
+      23,
+      3,
+      "stitch"
+    ],
+    [
+      24,
+      0,
+      "stitch"
+    ],
+    [
+      24,
+      3,
+      "stitch"
+    ],
+    [
+      25,
+      0,
+      "stitch"
+    ],
+    [
+      25,
+      3,
+      "stitch"
+    ],
+    [
+      26,
+      0,
+      "stitch"
+    ],
+    [
+      26,
+      3,
+      "stitch"
+    ],
+    [
+      27,
+      0,
+      "stitch"
+    ],
+    [
+      27,
+      3,
+      "stitch"
+    ],
+    [
+      28,
+      0,
+      "stitch"
+    ],
+    [
+      28,
+      3,
+      "stitch"
+    ],
+    [
+      29,
+      0,
+      "stitch"
+    ],
+    [
+      29,
+      3,
+      "stitch"
+    ],
+    [
+      30,
+      0,
+      "stitch"
+    ],
+    [
+      30,
+      3,
+      "stitch"
+    ],
+    [
+      30,
+      2.5,
+      "stitch"
+    ],
+    [
+      30,
+      2.0,
+      "stitch"
+    ],
+    [
+      30,
+      2.5,
+      "stitch"
+    ],
+    [
+      30,
+      3.0,
+      "stitch"
+    ],
+    [
+      30,
+      3,
+      "end"
+    ]
+  ],
+  "blocks": [
+    [
+      0,
+      52
+    ]
+  ],
+  "trims": [
+    [
+      13,
+      15
+    ]
+  ],
+  "bounds": {
+    "minX": 0,
+    "minY": 0,
+    "maxX": 30,
+    "maxY": 3
+  }
+}

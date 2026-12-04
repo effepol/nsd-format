@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nsd:recognition:objects",
+  "title": "objects.json — step 5 (parameter estimation)",
+  "description": "The NSD objects in sewing order, with paths still in the start-y-down frame of stitches.json (the writer moves them into the hoop), stitch parameters, ties, links and the per-object recognition data. `stitch` and `lock` follow the standard's core schema; they are checked against it by the writer (step 6).",
+  "allOf": [
+    {
+      "$ref": "urn:nsd:recognition:common#/$defs/fileHead"
+    }
+  ],
+  "type": "object",
+  "required": [
+    "machine",
+    "objects"
+  ],
+  "properties": {
+    "format": {
+      "const": "nsd-recognition/objects"
+    },
+    "machine": {
+      "description": "Design-wide lock settings: the most frequent lock found (objects with another one get their own `lock`).",
+      "type": "object",
+      "required": [
+        "ties",
+        "lockStart",
+        "lockEnd"
+      ],
+      "properties": {
+        "ties": {
+          "type": "boolean"
+        },
+        "lockStart": {
+          "$ref": "urn:nsd:recognition:common#/$defs/lockStyle"
+        },
+        "lockEnd": {
+          "$ref": "urn:nsd:recognition:common#/$defs/lockStyle"
+        },
+        "lockLength": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "lockScale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "shape",
+          "thread",
+          "paths",
+          "stitch",
+          "ties",
+          "recognition"
+        ],
+        "properties": {
+          "id": {
+            "description": "`o1`, `o2`… in sewing order; kept in the .nsd.",
+            "$ref": "urn:nsd:recognition:common#/$defs/id"
+          },
+          "shape": {
+            "$ref": "urn:nsd:recognition:common#/$defs/id"
+          },
+          "thread": {
+            "description": "Thread number, 1-based (the colour block).",
+            "type": "integer",
+            "minimum": 1
+          },
+          "group": {
+            "description": "Run id when the run gave more than one object (decision of 25/11: one group per run).",
+            "$ref": "urn:nsd:recognition:common#/$defs/id"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "$ref": "urn:nsd:recognition:common#/$defs/subPath"
+            },
+            "minItems": 1
+          },
+          "stitch": {
+            "description": "NSD `stitch` (SPEC §7). Only parameters the reference engine knows; every underlay switch written explicitly (the engine's defaults are not the absence of underlay).",
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "running",
+                  "satin",
+                  "fill",
+                  "manual"
+                ]
+              }
+            }
+          },
+          "ties": {
+            "enum": [
+              "both",
+              "start",
+              "end",
+              "none"
+            ]
+          },
+          "lock": {
+            "description": "NSD object `lock` (start, end, startScale, endScale, startLength, endLength), only where it differs from `machine`.",
+            "type": "object"
+          },
+          "forceLock": {
+            "type": "boolean"
+          },
+          "trimAfter": {
+            "type": "boolean"
+          },
+          "link": {
+            "enum": [
+              "join",
+              "jump"
+            ]
+          },
+          "nova": {
+            "description": "NSD object `nova` block. The engine writes only `edited`: the compensation parameters of recognised satins and fills (decision D1, 04/12), so a fabric preset does not add compensation to a shape that already contains it.",
+            "type": "object",
+            "properties": {
+              "edited": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "recognition": {
+            "$ref": "urn:nsd:recognition:extension#/$defs/object"
+          }
+        }
+      }
+    }
+  }
+}
