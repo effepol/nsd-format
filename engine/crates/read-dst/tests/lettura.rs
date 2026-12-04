@@ -151,7 +151,16 @@ fn l10_sequins() {
     let s = read("st 1 0\nseqmode\neject 20 0\neject 20 0\nseqmode\njump -50 0\nst 1 0\nend");
     assert_eq!(
         commands(&s),
-        [Stitch, SequinMode, SequinEject, SequinEject, SequinMode, Jump, Stitch, End]
+        [
+            Stitch,
+            SequinMode,
+            SequinEject,
+            SequinEject,
+            SequinMode,
+            Jump,
+            Stitch,
+            End
+        ]
     );
     assert_eq!(codes(&s), ["header.missing", "sequins.present"]);
     // Penetrations: stitches and ejects.
@@ -199,7 +208,7 @@ fn invalid_control_bits() {
 
 #[test]
 fn latin1_header() {
-    let s = read("label Caf\\xe8\nst 1 0\nend");
+    let s = read("field LA Caf\\xe8\nst 1 0\nend");
     assert_eq!(s.header.label.as_deref(), Some("Cafè"));
     assert_eq!(codes(&s), ["header.encoding"]);
 }
@@ -208,7 +217,10 @@ fn latin1_header() {
 fn header_checks() {
     let s = read("header\nfield CO 4\nfield +X 99\nfield AY +  700\nst 10 10\nend");
     assert_eq!(s.header.color_changes, Some(4));
-    assert_eq!(codes(&s), ["header.coCount", "header.extents", "header.last"]);
+    assert_eq!(
+        codes(&s),
+        ["header.coCount", "header.extents", "header.last"]
+    );
     assert_eq!(s.header.last, Some([1.0, -70.0]));
     assert_eq!(s.header.extents.unwrap().plus_x, Some(9.9));
 }
@@ -234,7 +246,10 @@ fn header_values() {
 fn bounds_count_only_penetrations() {
     let s = read("jump 100 100\nst 0 0\nst 10 -10\njump 100 100\nend");
     let b = s.bounds;
-    assert_eq!((b.min_x, b.min_y, b.max_x, b.max_y), (10.0, -10.0, 11.0, -9.0));
+    assert_eq!(
+        (b.min_x, b.min_y, b.max_x, b.max_y),
+        (10.0, -10.0, 11.0, -9.0)
+    );
     let none = read("jump 100 100\nend");
     let b = none.bounds;
     assert_eq!((b.min_x, b.min_y, b.max_x, b.max_y), (0.0, 0.0, 0.0, 0.0));

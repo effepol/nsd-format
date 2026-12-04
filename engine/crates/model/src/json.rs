@@ -26,7 +26,20 @@ pub fn to_json_bytes<T: Serialize + ?Sized>(value: &T) -> Vec<u8> {
 /// Text of a floating value: at most 6 decimals, no trailing zeros, no `-0`,
 /// no exponent. Integral values have no decimal point.
 pub fn format_number(value: f64) -> String {
-    todo!("{value}")
+    if !value.is_finite() {
+        // serde_json writes non-finite values as null before reaching here.
+        return "null".to_owned();
+    }
+    // `{:.6}` rounds the exact binary value and never uses an exponent.
+    let mut text = format!("{value:.6}");
+    if text.contains('.') {
+        let trimmed = text.trim_end_matches('0').trim_end_matches('.').len();
+        text.truncate(trimmed);
+    }
+    if text == "-0" {
+        text = "0".to_owned();
+    }
+    text
 }
 
 /// `PrettyFormatter` with two spaces, except for floating numbers.
@@ -122,7 +135,9 @@ mod tests {
     fn numbers_at_the_edges() {
         assert_eq!(format_number(-1e-7), "0");
         assert_eq!(format_number(-12.1), "-12.1");
-        assert_eq!(format_number(0.0000005), "0.000001");
+        assert_eq!(format_number(0.0000006), "0.000001");
+        // 5e-7 is a little below one half of the last digit in binary.
+        assert_eq!(format_number(0.0000005), "0");
         assert_eq!(format_number(1.234_567_4), "1.234567");
         assert_eq!(format_number(1e21), "1000000000000000000000");
         assert_eq!(format_number(-3.0), "-3");

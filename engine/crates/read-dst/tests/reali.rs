@@ -31,13 +31,24 @@ fn folders() -> Vec<PathBuf> {
 #[test]
 fn m1_4_every_file_has_a_licence() {
     for dir in folders() {
-        assert!(dir.join("disegno.dst").is_file(), "{}: manca disegno.dst", dir.display());
+        assert!(
+            dir.join("disegno.dst").is_file(),
+            "{}: manca disegno.dst",
+            dir.display()
+        );
         let info: Value = serde_json::from_slice(
             &std::fs::read(dir.join("info.json"))
                 .unwrap_or_else(|_| panic!("{}: manca info.json", dir.display())),
         )
         .unwrap_or_else(|e| panic!("{}: info.json non è JSON: {e}", dir.display()));
-        for key in ["programma", "versione", "macchina", "autore", "licenza", "note"] {
+        for key in [
+            "programma",
+            "versione",
+            "macchina",
+            "autore",
+            "licenza",
+            "note",
+        ] {
             assert!(info.get(key).is_some(), "{}: manca «{key}»", dir.display());
         }
         let licence = info["licenza"].as_str().unwrap_or("").trim();

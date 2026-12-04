@@ -94,7 +94,8 @@ pub fn number_tokens(text: &str) -> Vec<&str> {
             i += 1;
         } else if c == b'-' || c.is_ascii_digit() {
             let start = i;
-            while i < bytes.len() && matches!(bytes[i], b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9')
+            while i < bytes.len()
+                && matches!(bytes[i], b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9')
             {
                 i += 1;
             }

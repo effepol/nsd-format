@@ -27,14 +27,12 @@ proptest! {
     #[test]
     fn g5_random_files_never_panic(bytes in any_file()) {
         let cfg = ReadConfig::default();
-        match read_dst(&bytes, "casuale.dst", &cfg) {
-            Ok(s) => {
-                let a = to_json_bytes(&s);
-                let b = to_json_bytes(&read_dst(&bytes, "casuale.dst", &cfg).unwrap());
-                prop_assert_eq!(&a, &b);
-                prop_assert_eq!(s.source.bytes, bytes.len() as u64);
-            }
-            Err(_) => {}
+        // Err is a ReadError: allowed. Ok must be deterministic.
+        if let Ok(s) = read_dst(&bytes, "casuale.dst", &cfg) {
+            let a = to_json_bytes(&s);
+            let b = to_json_bytes(&read_dst(&bytes, "casuale.dst", &cfg).unwrap());
+            prop_assert_eq!(&a, &b);
+            prop_assert_eq!(s.source.bytes, bytes.len() as u64);
         }
     }
 }

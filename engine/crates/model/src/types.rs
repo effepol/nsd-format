@@ -226,13 +226,25 @@ mod tests {
         assert_eq!(s.header.last, Some([30.0, 3.0]));
     }
 
+    /// Every number as f64: `1.0` and `1` are the same value.
+    fn numbers_as_f64(v: Value) -> Value {
+        match v {
+            Value::Number(n) => Value::from(n.as_f64().unwrap()),
+            Value::Array(a) => Value::Array(a.into_iter().map(numbers_as_f64).collect()),
+            Value::Object(o) => {
+                Value::Object(o.into_iter().map(|(k, v)| (k, numbers_as_f64(v))).collect())
+            }
+            other => other,
+        }
+    }
+
     /// Read and written again, the example keeps every value.
     #[test]
     fn the_example_round_trips() {
         let s: Stitches = serde_json::from_str(EXAMPLE).unwrap();
         let again: Value = serde_json::from_slice(&to_json_bytes(&s)).unwrap();
         let original: Value = serde_json::from_str(EXAMPLE).unwrap();
-        assert_eq!(again, original);
+        assert_eq!(numbers_as_f64(again), numbers_as_f64(original));
     }
 
     #[test]
@@ -243,6 +255,6 @@ mod tests {
         v["header"]["campo"] = Value::Bool(true);
         let s: Stitches = serde_json::from_value(v.clone()).unwrap();
         let again: Value = serde_json::from_slice(&to_json_bytes(&s)).unwrap();
-        assert_eq!(again, v);
+        assert_eq!(numbers_as_f64(again), numbers_as_f64(v));
     }
 }

@@ -374,11 +374,16 @@ mod tests {
 
     #[test]
     fn broken_files() {
-        let b = build("header\nfield ST 999\ntc #ff0000,Rosso,1747\nfield LA Caf\\xe8\nst 1 0\nraw 05 01").unwrap();
+        let b = build(
+            "header\nfield ST 999\ntc #ff0000,Rosso,1747\nfield LA Caf\\xe8\nst 1 0\nraw 05 01",
+        )
+        .unwrap();
         let head = &b[..HEADER_LEN];
         assert!(head.windows(7).any(|w| w == b"ST:999\r"));
         assert!(head.windows(8).any(|w| w == b"LA:Caf\xe8\r"));
-        assert!(head.windows(24).any(|w| w == b"TC:#ff0000,Rosso,1747\r\x1a "));
+        assert!(head
+            .windows(24)
+            .any(|w| w == b"TC:#ff0000,Rosso,1747\r\x1a "));
         assert_eq!(&b[HEADER_LEN..], [0x01, 0x00, 0x03, 0x05, 0x01]);
         assert_eq!(build("badbits 1 0").unwrap(), [0x01, 0x00, 0x00]);
         assert_eq!(build("junkheader\nend").unwrap().len(), HEADER_LEN + 3);

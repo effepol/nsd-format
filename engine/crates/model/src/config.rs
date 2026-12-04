@@ -59,7 +59,39 @@ impl std::error::Error for ConfigError {}
 impl Config {
     /// Reads a configuration and merges it over the defaults.
     pub fn from_json(text: &str) -> Result<Config, ConfigError> {
-        todo!("{text}")
+        let given: Value =
+            serde_json::from_str(text).map_err(|e| ConfigError::Syntax(e.to_string()))?;
+        if !given.is_object() {
+            return Err(ConfigError::Syntax("non è un oggetto JSON".to_owned()));
+        }
+        let mut merged: Value =
+            serde_json::from_str(DEFAULT_CONFIG_JSON).expect("config.default.json is valid JSON");
+        merge(&mut merged, given);
+        let cfg: Config =
+            serde_json::from_value(merged).map_err(|e| ConfigError::Invalid(e.to_string()))?;
+        if cfg.read.trim_jumps == 0 {
+            return Err(ConfigError::Invalid(
+                "read.trimJumps deve essere almeno 1".to_owned(),
+            ));
+        }
+        Ok(cfg)
+    }
+}
+
+/// Merges `given` over `base`: objects field by field, other values replaced.
+fn merge(base: &mut Value, given: Value) {
+    match (base, given) {
+        (Value::Object(base), Value::Object(given)) => {
+            for (key, value) in given {
+                match base.get_mut(&key) {
+                    Some(slot) => merge(slot, value),
+                    None => {
+                        base.insert(key, value);
+                    }
+                }
+            }
+        }
+        (slot, value) => *slot = value,
     }
 }
 
@@ -115,8 +147,14 @@ mod tests {
 
     #[test]
     fn errors() {
-        assert!(matches!(Config::from_json("nope"), Err(ConfigError::Syntax(_))));
-        assert!(matches!(Config::from_json("[]"), Err(ConfigError::Syntax(_))));
+        assert!(matches!(
+            Config::from_json("nope"),
+            Err(ConfigError::Syntax(_))
+        ));
+        assert!(matches!(
+            Config::from_json("[]"),
+            Err(ConfigError::Syntax(_))
+        ));
         assert!(matches!(
             Config::from_json("{\"read\":{\"trimJumps\":\"3\"}}"),
             Err(ConfigError::Invalid(_))
