@@ -706,7 +706,7 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 
 - `disegno.dst`;
 - `info.json` (`{programma, versione, macchina, autore, licenza, note}`, più il facoltativo `eccezioni`: `{"<controllo>": "motivo"}` per un difetto noto del file, per esempio `{"AX/AY": "la macchina scrive 0 per un disegno che non torna all'inizio"}`; con un'eccezione il test pretende l'avviso corrispondente invece di fallire);
-- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo, il sottopunto, le fermature e la densità. Bastano anche solo le cose che lei sa.
+- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo e ciò che si sa (forma, sottopunto, fermature, densità, lunghezza, angolo, larghezza, rasafilo, stop). Formato: `schema/verita.schema.json`, esempio `examples/verita.json` (il disegno di `esempio.dst`). Bastano anche solo le cose che lei sa: obbligatori sono solo `n` e `tipo`.
 
 | Gruppo | Cosa | Quanti | Serve a | Quando |
 |---|---|---|---|---|
@@ -717,3 +717,41 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 | 5 | Digitalizzati da lei, con `verita.json`: quadrato, cerchio e stella in tatami con e senza sottopunto; lettere in satin con sottopunto centrale, contorno e zigzag; punto steso dritto, curvo e triplo; fermature di stili diversi | 10–12 | Classificazione e parametri | **M3–M4** |
 | 6 | Loghi reali a più colori (20.000–60.000 punti) | 3–5 | Verifica complessiva, indicatore del `manual` | M4 |
 | 7 | Appliqué con stop; schiuma; paillettes se le usa | 1–2 ciascuno | Stop e cambi colore, paillettes | M4 |
+
+### A.1 Gruppi 5–7, file per file
+
+Un DST per voce, digitalizzato da lei con il programma che usa di solito (meglio lo stesso per tutto il gruppo 5), con `info.json` e `verita.json`. Le misure sono indicative: conta che lei sappia cosa ha messo.
+
+**Gruppo 5 — risposta giusta nota (`verita.json` obbligatorio), per M3–M4**
+
+| N. | Disegno | Tipo | Sottopunto | Serve ai test |
+|---|---|---|---|---|
+| 5.01 | Quadrato 30 × 30 mm, angolo 45° | Tatami | Nessuno | C.8, F.3, P.3, P.5 |
+| 5.02 | Lo stesso quadrato | Tatami | Perpendicolare | C.9, P.4 |
+| 5.03 | Cerchio Ø 40 mm, angolo 0° | Tatami | Bordo + perpendicolare | C.9, F.3 |
+| 5.04 | Stella a 5 punte, 50 mm | Tatami | Incrociato (due passate) | C.9 |
+| 5.05 | Anello Ø 40 mm con buco Ø 15 mm | Tatami | Bordo | F.4, C.11 |
+| 5.06 | Colonna dritta 40 × 4 mm | Satin | Nessuno | C.4, F.2, P.2 |
+| 5.07 | Lettera «L» o «I», 25 mm | Satin | Centrale | C.5, S.4 |
+| 5.08 | Lettere «ABC», 25 mm | Satin | Contorno | C.5, P.4 |
+| 5.09 | Lettere «ABC», 25 mm | Satin | Contorno + zigzag | C.6, P.4 |
+| 5.10 | Colonna curva larga 10–12 mm | Satin spezzato | Zigzag | C.7 |
+| 5.11 | Linea dritta 50 mm, punto 2,5 mm | Punto steso | — | C.1, P.1 |
+| 5.12 | Onda o spirale | Punto steso | — | F.1, C.1 |
+| 5.13 | Linea dritta 50 mm | Punto triplo | — | C.10 |
+| 5.14 | Sei piccoli quadrati 10 mm a punto steso, separati da rasafilo, ognuno con uno stile di fermatura diverso del suo programma | Punto steso | — | C.2, C.3, P.6 |
+| 5.15 | Satin seguito da tatami nello stesso tratto, senza rasafilo | Satin + tatami | A piacere | S.5 |
+
+**Gruppo 6 — loghi reali (`verita.json` facoltativo, basta il tipo per oggetto), per M4**
+
+| N. | Disegno |
+|---|---|
+| 6.01–6.05 | 3–5 loghi a più colori, 20.000–60.000 punti, con lettering, riempimenti e contorni; meglio se di programmi diversi |
+
+**Gruppo 7 — stop e casi speciali (`verita.json` con `stop_dopo` dove c'è uno stop), per M4**
+
+| N. | Disegno |
+|---|---|
+| 7.01 | Appliqué: linea di posizionamento, stop, fissaggio, stop, copertura satin |
+| 7.02 | Schiuma 3D: stop prima della schiuma, satin fitto sopra |
+| 7.03 | Paillettes, solo se ha una macchina che le fa |
