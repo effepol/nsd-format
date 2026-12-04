@@ -36,6 +36,7 @@
     "hoopStepAfter": 50,
     "margin": 10,
     "snapOffset": 0.1,
+    "placeholderLabels": ["Untitled"],
     "groupRuns": true,
     "useHeaderColors": true,
     "palette": ["#1f3a93", "#cc1219", "#2e8b57", "#f2b705", "#6a1b9a", "#e67e22", "#00838f", "#5d4037", "#c2185b", "#7cb342", "#455a64", "#f06292", "#3949ab", "#8d6e63", "#26a69a", "#212121"],

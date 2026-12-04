@@ -74,6 +74,24 @@ class ValidatorTest(unittest.TestCase):
         self.assertIn("examples/minimal.nsd", err)
         self.assertIn("$.version", err)
 
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_rejects_nsd_without_required_fields(self):
+        # SPEC §5: version (always 1), nova, threads and objects are required.
+        cases = {
+            "{}": "$",
+            '{"version": 2, "threads": [], "objects": [], "nova": {"schemaVersion": 1}}': "$.version",
+            '{"version": 1, "objects": [], "nova": {"schemaVersion": 1}}': "$",
+            '{"version": 1, "threads": [], "objects": []}': "$",
+            '{"version": 1, "threads": [], "objects": [], "nova": {}}': "$.nova",
+        }
+        for text, path in cases.items():
+            with self.subTest(text=text):
+                (self.root / "examples/minimal.nsd").write_text(text + "\n", encoding="utf-8")
+                code, err = self.run_validator()
+                self.assertEqual(code, 1, text)
+                self.assertIn("examples/minimal.nsd", err)
+                self.assertIn(path, err)
+
     def test_rejects_invalid_schema(self):
         (self.root / "spec/recognition/schema/broken.schema.json").write_text(
             '{"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:test:broken", "type": 12}\n',
