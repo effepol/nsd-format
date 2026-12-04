@@ -1,0 +1,8 @@
+{
+  "programma": "Wings My Editor",
+  "versione": "non nota",
+  "macchina": "nessuna",
+  "autore": "EmbroidePy",
+  "licenza": "MIT",
+  "note": "Campione di embroidery-ksy (broideryfab/embroidery-ksy, commit 6e7c33e, formats/tajima_dst/samples), da EmbroidePy/samples; nome originale conservato nel MANIFEST di embroidery-ksy. Licenza e attribuzione nel file NOTICE della cartella. Stesso disegno di random1-wilcom. Numeri allineati a destra con il segno accanto alle cifre («    +0»), 0x00 dopo il 0x1A dell'intestazione, trailer 1A 00 00 dopo la fine."
+}

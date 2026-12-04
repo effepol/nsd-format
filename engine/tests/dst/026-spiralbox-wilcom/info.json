@@ -1,0 +1,8 @@
+{
+  "programma": "Wilcom",
+  "versione": "non nota",
+  "macchina": "nessuna",
+  "autore": "EmbroidePy",
+  "licenza": "MIT",
+  "note": "Campione di embroidery-ksy (broideryfab/embroidery-ksy, commit 6e7c33e, formats/tajima_dst/samples), da EmbroidePy/samples; nome originale conservato nel MANIFEST di embroidery-ksy. Licenza e attribuzione nel file NOTICE della cartella. Quadrato di 10 mm seguito da copie ruotate, un colore ciascuna; i primi record sono spostamenti singoli di 100 unità in ogni direzione; 15 cambi colore, ognuno seguito da un salto."
+}

@@ -1,0 +1,8 @@
+{
+  "programma": "Premier+ (VSM)",
+  "versione": "non nota",
+  "macchina": "nessuna",
+  "autore": "EmbroidePy",
+  "licenza": "MIT",
+  "note": "Campione di embroidery-ksy (broideryfab/embroidery-ksy, commit 6e7c33e, formats/tajima_dst/samples), da EmbroidePy/samples; nome originale conservato nel MANIFEST di embroidery-ksy. Licenza e attribuzione nel file NOTICE della cartella. Stesso disegno di random1-wilcom. LA «H», ST 245 per 248 record (motivo sconosciuto), CO = colori (10) e non cambi (9), AX/AY lasciati a zero, un byte 0x1A dopo la fine."
+}
