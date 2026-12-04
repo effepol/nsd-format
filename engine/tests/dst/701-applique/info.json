@@ -4,5 +4,5 @@
   "macchina": "nessuna (salvato dal programma)",
   "autore": "fp",
   "licenza": "MIT",
-  "note": "File originale «701.DST». 7.01: appliqué fatto con lo strumento appliqué di Pulse. Nel file c'è una sola sosta (C3): dopo la linea di posizionamento; fissaggio e copertura satin seguono senza sosta. CO = 0: Pulse non conta la sosta come cambio colore."
+  "note": "File originale «701.DST». 7.01: appliqué fatto con lo strumento appliqué di Pulse. Nel file c'è una sola sosta (C3): dopo la linea di posizionamento; fissaggio e copertura satin seguono senza sosta. CO = 0: Pulse non conta la sosta come cambio colore. Lo stop non è obbligatorio: molti digitalizzatori, e alcuni programmi che non hanno lo stop, fanno contorno, cambio colore, pezzo invece di contorno, stop, pezzo."
 }
