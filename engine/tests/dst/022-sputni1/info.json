@@ -1,0 +1,8 @@
+{
+  "programma": "salvato dalla macchina (pannello Topwisdom)",
+  "versione": "non nota",
+  "macchina": "monotesta generica cinese, pannello Topwisdom",
+  "autore": "fp",
+  "licenza": "MIT",
+  "note": "File originale «SPUTNI~1.DST» (nome 8.3 di un nome lungo), salvato su chiavetta dalla macchina e rinominato SPUTNI1.DST. Intestazione scritta dalla macchina: LA vuoto, ST = tutti i record (fine compresa), CO = numero dei colori (cambi colore + 1). Data del file 28/02/2014: orologio della macchina non impostato. Nessun 0x1A dopo la fine. AX illeggibile: «- /..-» è −1223 scritto con cifre negative ('0' − 1 = '/', '0' − 2 = '.', '0' − 3 = '-'), errore del firmware; AY = +1223 è giusto."
+}
