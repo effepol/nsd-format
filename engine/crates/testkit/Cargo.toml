@@ -1,0 +1,11 @@
+[package]
+name = "nsd-rec-testkit"
+version = "0.1.0"
+description = "DST file generator for the tests of the NSD recognition engine"
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]

@@ -3,10 +3,21 @@
 
 [workspace]
 resolver = "2"
-members = ["crates/model"]
+members = ["crates/model", "crates/testkit", "crates/read-dst"]
 
 [workspace.package]
 edition = "2021"
 license = "MIT"
 rust-version = "1.100"
 repository = "https://github.com/effepol/nsd-format"
+
+# Dependencies allowed by spec/recognition/CONTRATTO.md, section 0.2.
+[workspace.dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+libm = "0.2.16"
+jsonschema = { version = "0.63.1", default-features = false }
+proptest = "1.12.0"
+nsd-rec-model = { path = "crates/model" }
+nsd-rec-testkit = { path = "crates/testkit" }
