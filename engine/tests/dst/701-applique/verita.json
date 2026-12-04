@@ -1,16 +1,11 @@
 {
+  "verso_angolo": "orario",
   "oggetti": [
     {
       "n": 1,
       "tipo": "appliqué",
-      "forma": "linea di posizionamento",
-      "stop_dopo": true
-    },
-    {
-      "n": 2,
-      "tipo": "appliqué",
-      "forma": "fissaggio e copertura satin",
-      "note": "nessuna sosta tra fissaggio e copertura"
+      "forma": "posizionamento, fissaggio e copertura satin",
+      "note": "strumento appliqué di Pulse; una sola sosta, dopo la linea di posizionamento"
     }
   ]
 }
