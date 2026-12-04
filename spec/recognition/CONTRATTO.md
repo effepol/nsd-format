@@ -1,6 +1,6 @@
 # Motore di riconoscimento DST → NSD — Contratto dell'Architetto
 
-Bozza 1 · 25/11/2026 · Architetto del motore, per il Signor Poletti (approvazione) e il manager del progetto NSD (revisione).
+Bozza 2 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5) · Architetto del motore, per il Signor Poletti (approvazione) e il manager del progetto NSD (revisione).
 Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
 
 Questo documento è il contratto per le sessioni che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
@@ -25,6 +25,11 @@ Questo documento è il contratto per le sessioni che scriveranno il motore. Le s
 | | **3:** soglie di successo 0,3 mm / 90% / 90%, valide per cominciare. Si rivedono a M4 |
 | | **4:** tempi massimi approvati (§3.10) |
 | | **5 → c:** si può leggere tutto il codice del Designer per ricavare i parametri di arrivo; non si copia nulla |
+| 04/12 | **D1 → a:** compensazione a 0 negli oggetti importati e parametri di compensazione in `nova.edited`, così i preset non la raddoppiano (serve il sì del Designer, RD5) |
+| 04/12 | **D2:** il 5% di penetrazioni in `manual` è un'**indicazione**, non un limite: alcuni file reali possono averne di più |
+| 04/12 | **D3 → a:** paillettes conservate nella provenienza dell'oggetto, con avviso, finché `devices` non è definito |
+| 04/12 | **D4:** il Signor Poletti fornisce solo DST pubblicabili: la raccolta di prova sta nel repository pubblico; niente repository privato |
+| 04/12 | **D5:** colori dalle righe `TC` dell'intestazione quando ci sono; tavolozza fissa solo quando mancano |
 
 ### 0.2 Fonti
 
@@ -167,7 +172,7 @@ L'arrotondamento a 0,1 mm (`write.snapOffset`) tiene ogni nodo `manual` sulla gr
 | `end.missing` | Nessun codice di fine | Il file finisce all'ultimo record |
 | `end.trailing` | Dati dopo la fine | Li ignora e segnala quanti byte |
 | `color.empty` | Cambio colore senza punti prima | Non crea un blocco vuoto |
-| `sequins.present` | Paillettes nel file | Le conserva in `records`. Nell'NSD non c'è un equivalente (nome riservato `devices`): vanno nella provenienza dell'oggetto, con l'approssimazione `sequins.notInNsd` (domanda D3) |
+| `sequins.present` | Paillettes nel file | Le conserva in `records`. Nell'NSD non c'è un equivalente (nome riservato `devices`): vanno nella provenienza dell'oggetto, con l'approssimazione `sequins.notInNsd` (D3 → a, 04/12) |
 
 ## 2. Formati intermedi e regole di traduzione
 
@@ -245,7 +250,7 @@ Ogni forma dichiara lo scarto (`deviation`) tra la geometria e le penetrazioni d
 
 Gli oggetti escono **nell'ordine di cucitura** della prima penetrazione della loro copertura. I valori sono **sempre parametri del motore di riferimento** (nomi dello schema attuale **[D]**). Le misure si arrotondano a `params.lengthStep` (0,01 mm), `params.angleStep` (1°) e `params.percentStep` (1%). Ogni interruttore del sottopunto si scrive in modo esplicito, perché nel motore di riferimento l'assenza non vuol dire «nessun sottopunto»: per esempio un riempimento ha `underlay: true` di default **[D]**.
 
-**Compensazione.** Forme e binari si ricavano dalle penetrazioni, quindi la compensazione d'origine è già dentro la forma: si scrive `pullComp = 0`, `pullCompPct = 0`, `expand = 0` e si dichiara l'approssimazione `compensation.inShape`. Questo ha una conseguenza sui preset del Designer: domanda D1.
+**Compensazione.** Forme e binari si ricavano dalle penetrazioni, quindi la compensazione d'origine è già dentro la forma: si scrive `pullComp = 0`, `pullCompPct = 0`, `expand = 0` e si dichiara l'approssimazione `compensation.inShape`. Perché un preset tessuto non aggiunga altra compensazione (D1 → a, 04/12), ogni oggetto riconosciuto ha in `nova.edited` i parametri di compensazione del suo tipo: satin `stitch.pullComp`, `stitch.pullCompPct`; riempimento `stitch.pullComp`, `stitch.expand` (nomi da confermare con RD5). Un `manual` non ne ha.
 
 ### 2.6 Tabella di corrispondenza
 
@@ -402,7 +407,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
   4. **Mai `manual` per le parti assorbite:** un sottopunto o una fermatura incerti si traducono comunque nel valore NSD più vicino, con confidenza bassa e approssimazione dichiarata. Stanno sotto la copertura e un errore lì costa poco.
   5. **Collegamenti:** un punto steso corto tra due coperture diventa `link: "join"` o `underpath`, non un oggetto.
   6. **`manual`** solo per ciò che resta dopo i passi 2–5, e **solo per il tratto minimo**: le parti riconosciute vicine restano riconosciute.
-- **Misura:** il riepilogo dà le penetrazioni in `manual` sul totale. Obiettivo proposto: **≤ 5%** sui file di prova (domanda D2). È un indicatore del banco, non un errore del motore.
+- **Misura:** il riepilogo dà le penetrazioni in `manual` sul totale. Indicazione: **≤ 5%** sul complesso dei file di prova (D2, 04/12). È un indicatore del banco, non un limite: un singolo file può superarlo senza che sia un errore del motore. Un aumento rispetto alla versione precedente sugli stessi file si segnala nel rapporto del banco.
 - **Confini:** non costruisce forme definitive. Usa ricostruzioni geometriche provvisorie per misurare l'adattamento, con lo stesso codice del modulo shape, che è una dipendenza.
 
 ### 3.5 shape (passo 4)
@@ -559,6 +564,7 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | P.6 | 10 oggetti con `halfStitch`, 2 con `triangle` | `machine.lockStart = halfStitch`; `lock` proprio solo sui 2 |
 | P.7 | Tre oggetti: rasafilo, 2 salti, unione cucita | `trimAfter: true`; `link: "jump"`; `link: "join"` |
 | P.8 | Ogni `objects.json` dei test | Ogni `stitch` valida contro lo schema dello standard |
+| P.9 | Un satin e un tatami riconosciuti; un `manual` | Compensazione 0 e i suoi parametri in `nova.edited` sui primi due; nessun `nova.edited` sul `manual` |
 
 ### 4.6 W — Scrittura
 
@@ -609,7 +615,7 @@ Le soglie sono quelle approvate il 25/11 «per cominciare»; si rivedono a M4.
 | B.2 | Scarto medio dei punti rigenerati sugli oggetti riconosciuti | < 0,3 mm |
 | B.3 | Tipo giusto su quadrati, cerchi, lettere in satin, riempimenti semplici | ≥ 90% |
 | B.4 | Sottopunto e fermature del tipo giusto sugli oggetti riconosciuti | ≥ 90% |
-| B.5 | Penetrazioni in `manual` | ≤ 5% (proposta, domanda D2) |
+| B.5 | Penetrazioni in `manual`, sul complesso della raccolta | ≤ 5%, indicazione e non limite (D2): il banco la riporta, non fallisce |
 
 ## 5. Ordine di lavoro e rilasci
 
@@ -631,48 +637,21 @@ Le sessioni di implementazione ricevono un brief per tappa (A5), dopo l'approvaz
 |---|---|---|
 | Fermature scambiate per dettagli e viceversa | Fermature e piccoli dettagli sono entrambi pochi punti corti | Fermature solo agli estremi, con ritorno al punto d'ancoraggio (§2.3); test C.2, C.3 sui DST reali di programmi diversi |
 | Ogni programma ha convenzioni sue | Rasafili, fermature e sottopunti cambiano tra Wilcom, Tajima, Pulse… | Raccolta di prova con l'origine di ogni file (appendice A); soglie in configurazione |
-| Compensazione contata due volte | La forma ricostruita contiene già la compensazione; un preset del Designer ne aggiunge altra | Domanda D1; approssimazione `compensation.inShape` dichiarata |
+| Compensazione contata due volte | La forma ricostruita contiene già la compensazione; un preset del Designer ne aggiunge altra | D1 → a: compensazione 0 e parametri in `nova.edited` (§2.5, RD5); approssimazione `compensation.inShape` dichiarata; test P.9 |
 | Parametri di arrivo sbagliati | Valori letti dal codice del Designer **[D]**, che può cambiare | RD2: conferma del Designer; banco a versione fissata; test P.8 sullo schema |
 | Schema dello standard non ancora nel repository | Oggi sta nel Designer con nomi NOVAstitch | RD1 prima di M0; fino ad allora il CI usa una copia dello schema CC0 del Designer, al commit indicato |
 | Determinismo rotto tra nativo e WebAssembly | Funzioni matematiche o ordinamenti diversi | `libm`, ordine totale, test G.1 su ogni PR |
 | Tempi fuori soglia | Ricerche dei vicini quadratiche su 100.000 punti | Griglia spaziale; test G.2 su ogni PR che tocca segment, classify o shape |
 | Troppi `manual` | Ricami fuori dagli schemi (punti a caso, motivi) | La scala del §3.4; indicatore B.5 per ogni tappa |
-| Ricami dei clienti in un repository pubblico | La raccolta di prova contiene disegni di terzi | Domanda D4: raccolta privata separata |
+| Ricami dei clienti in un repository pubblico | La raccolta di prova è pubblica | D4: il Signor Poletti fornisce solo file pubblicabili; `info.json` di ogni file dichiara autore e licenza, e un test rifiuta un file senza licenza |
 | Rapporto delle perdite troppo grande | Molti oggetti con molte note | Codici brevi; `alternatives` solo sotto `accept`; misura della dimensione nei test |
 | Rischio legale sulla lettura del Designer | Il codice GPL è stato letto (decisione 5 → c) | Dal Designer si sono presi solo fatti (nomi dei campi, unità, valori predefiniti, convenzioni), citati con **[D]**; il lettore DST si scrive da zero partendo dalle fonti pubbliche e da pyembroidery (MIT) |
 
 ## 7. Domande e richieste
 
-### 7.1 Domande per il Signor Poletti (non bloccano l'inizio di M0 e M1)
+### 7.1 Domande per il Signor Poletti
 
-**D1. Compensazione negli oggetti importati.**
-*Causa:* la forma ricostruita è quella cucita, quindi contiene già la compensazione d'origine. Se nel Designer si applica un preset tessuto, il preset scrive `pullComp`/`expand` negli oggetti che non sono in `nova.edited` e la compensazione raddoppia.
-*Opzioni:*
-- (a) il motore scrive `compensation = 0` e mette i parametri di compensazione in `nova.edited` di ogni oggetto, così i preset non li toccano; serve il sì del Designer (RD5);
-- (b) lasciare così e avvisare l'utente;
-- (c) stimare la compensazione e toglierla dalla forma: è poco affidabile senza il disegno originale.
-
-*Consiglio:* (a).
-
-**D2. Indicatore del `manual`.** Le propongo come obiettivo del banco: penetrazioni in `manual` ≤ 5% sui file di prova (B.5). Lo conferma o lo cambia?
-
-**D3. Paillettes.** L'NSD non ha ancora un equivalente: il nome `devices` è riservato ma non definito.
-*Opzioni:*
-- (a) conservarle nella provenienza dell'oggetto, con l'avviso, finché `devices` non esiste;
-- (b) proporre subito al gruppo un'estensione per le paillettes.
-
-*Consiglio:* (a). Se lei usa macchine con paillettes, (b) diventa utile.
-
-**D4. Dove stanno i DST di prova.**
-*Causa:* il repository è pubblico, e i DST dei clienti sono disegni di terzi.
-*Opzioni:*
-- (a) nel repository pubblico solo disegni suoi, pubblicabili con licenza CC0 o MIT; gli altri in un repository **privato** `effepol/nsd-testdata`, usato da un job CI con un token;
-- (b) tutto privato;
-- (c) tutto pubblico (solo se ha il permesso di ogni autore).
-
-*Consiglio:* (a).
-
-**D5. Colori dall'intestazione.** Alcuni programmi scrivono i colori dei fili nel DST (righe `TC`). Propongo di usarli quando ci sono e di usare la tavolozza fissa solo quando mancano: è una traduzione più vicina all'originale. Va bene?
+Tutte risposte il 04/12 (§0.1): D1 → a (compensazione protetta con `nova.edited`), D2 indicazione e non limite, D3 → a (paillettes nella provenienza), D4 solo file pubblicabili nel repository pubblico, D5 colori `TC` quando ci sono. Nessuna domanda aperta.
 
 ### 7.2 Richieste per l'Architetto di NOVAstitch Designer
 
@@ -684,13 +663,13 @@ Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`; codice le
 | **RD2** (R1) | Confermare la tabella del §2.6, valori **[D]**. In particolare: `spacing` del satin = distanza tra penetrazioni consecutive sullo stesso binario; `zigzagUnderlaySpacing` misurato allo stesso modo; una passata di contorno = primo binario in avanti e secondo all'indietro; ordine dei sottopunti nel satin; regola della lunghezza di `halfStitch` (0,5–1,5 mm dal primo punto); `lockScale` come percentuale delle figure | Ricavata dal codice, da confermare |
 | **RD3** (R2) | Riga di comando `.nsd` → DST | **Esiste già:** `filum convert disegno.nsd disegno.dst` legge un JSON (qualunque estensione) e scrive il DST; il rifiuto del test a.12 riguarda solo l'**uscita** `.nsd`. Restano da fare: un rilascio con tag e il binario Linux, il nome definitivo del binario (oggi `filum`) e la conferma che i campi che conosce solo l'interfaccia (`group`, `groupNames`) non disturbano l'esportazione |
 | **RD4** (R3) | Convenzioni dell'esportazione DST | **Già vero** al commit `feb4e14`: rasafilo = 3 salti (+2,+2)(−4,−4)(+2,+2); salti oltre 12,1 mm spezzati in salti con punto d'ancoraggio; origine = `options.origin`, altrimenti il centro dell'ingombro; intestazione `LA` (16 caratteri), `ST`, `CO` (cambi colore + stop), `±X/±Y`, `AX/AY`, `MX/MY` = 0, `PD` = `******`. Basta che il Designer confermi che resta così nella versione fissata |
-| **RD5** | Se D1 → (a): accettare che un oggetto importato nasca con i parametri di compensazione in `nova.edited` | Dipende da D1 |
+| **RD5** | Accettare che un oggetto importato nasca con i parametri di compensazione in `nova.edited` (D1 → a, 04/12), e confermare i nomi dei parametri da mettere (§2.5) | Da fare |
 | **RD6** (facoltativa) | Comando «Cambio colore → stop» nella lista di sequenza (§2.6, correzione degli stop) | Da valutare |
 | **RD7** (dopo M3) | «Importa e riconosci»: usare il modulo WebAssembly; mostrare la confidenza e offrire le `alternatives` sugli oggetti incerti | Richiesta a parte, quando il motore ha i passi 1–3 |
 
 ## Appendice A — Raccolta dei DST di prova
 
-Cartella `engine/tests/dst/<NNN>-<nome>/` (o il repository privato, secondo D4). Ogni cartella contiene:
+Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Poletti fornisce solo file che chiunque può vedere (D4, 04/12). Ogni cartella contiene:
 
 - `disegno.dst`;
 - `info.json` (`{programma, versione, macchina, autore, licenza, note}`);

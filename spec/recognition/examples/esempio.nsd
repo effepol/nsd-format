@@ -151,6 +151,12 @@
         "shortStitchInset": 0
       },
       "ties": "end",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
       "io.github.effepol.recognition": {
         "confidence": 0.94,
         "recognized": "satin",

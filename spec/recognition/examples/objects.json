@@ -131,6 +131,12 @@
           ]
         }
       ],
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
       "stitch": {
         "type": "satin",
         "spacing": 1.0,
