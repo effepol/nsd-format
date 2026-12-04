@@ -1,0 +1,16 @@
+{
+  "verso_angolo": "orario",
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "tatami",
+      "forma": "quadrato 30 × 30 mm",
+      "sottopunto": [
+        "nessuno"
+      ],
+      "note": "partenza e arrivo modificati rispetto a 501",
+      "angolo": 45
+    }
+  ]
+}

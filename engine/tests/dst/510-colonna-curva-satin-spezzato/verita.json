@@ -1,0 +1,15 @@
+{
+  "verso_angolo": "orario",
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "satin spezzato",
+      "forma": "colonna curva larga",
+      "sottopunto": [
+        "zigzag"
+      ],
+      "note": "varietà satin di Pulse"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "verso_angolo": "orario",
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "satin",
+      "forma": "colonna dritta 40 × 4 mm",
+      "sottopunto": [
+        "nessuno"
+      ],
+      "larghezza": 4,
+      "note": "partenza e arrivo a metà colonna"
+    }
+  ]
+}

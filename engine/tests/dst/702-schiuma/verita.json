@@ -1,0 +1,11 @@
+{
+  "verso_angolo": "orario",
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "schiuma",
+      "note": "file di prova, non di produzione: cappucci e pezzo principale in satin fitto, senza contorno; rasafilo tra i primi due cappucci per scelta, non per regola"
+    }
+  ]
+}

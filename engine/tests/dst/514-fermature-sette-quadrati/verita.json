@@ -1,0 +1,75 @@
+{
+  "verso_angolo": "orario",
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "punto steso",
+      "forma": "quadrato 10 mm",
+      "lunghezza": 2.5,
+      "fermatura_inizio": "NO",
+      "fermatura_fine": "NO",
+      "rasafilo_dopo": true
+    },
+    {
+      "n": 2,
+      "colore": 1,
+      "tipo": "punto steso",
+      "forma": "quadrato 10 mm",
+      "lunghezza": 2.5,
+      "fermatura_inizio": "BASIC",
+      "fermatura_fine": "BASIC",
+      "rasafilo_dopo": true
+    },
+    {
+      "n": 3,
+      "colore": 1,
+      "tipo": "punto steso",
+      "forma": "quadrato 10 mm",
+      "lunghezza": 2.5,
+      "fermatura_inizio": "LINE",
+      "fermatura_fine": "LINE",
+      "rasafilo_dopo": true
+    },
+    {
+      "n": 4,
+      "colore": 1,
+      "tipo": "punto steso",
+      "forma": "quadrato 10 mm",
+      "lunghezza": 2.5,
+      "fermatura_inizio": "TRIANGLE",
+      "fermatura_fine": "TRIANGLE",
+      "rasafilo_dopo": true
+    },
+    {
+      "n": 5,
+      "colore": 1,
+      "tipo": "punto steso",
+      "forma": "quadrato 10 mm",
+      "lunghezza": 2.5,
+      "fermatura_inizio": "VLOCK",
+      "fermatura_fine": "VLOCK",
+      "rasafilo_dopo": true
+    },
+    {
+      "n": 6,
+      "colore": 1,
+      "tipo": "punto steso",
+      "forma": "quadrato 10 mm",
+      "lunghezza": 2.5,
+      "fermatura_inizio": "ZLOCK",
+      "fermatura_fine": "ZLOCK",
+      "rasafilo_dopo": true
+    },
+    {
+      "n": 7,
+      "colore": 1,
+      "tipo": "punto steso",
+      "forma": "quadrato 10 mm",
+      "lunghezza": 2.5,
+      "fermatura_inizio": "WLOCK",
+      "fermatura_fine": "WLOCK",
+      "rasafilo_dopo": true
+    }
+  ]
+}

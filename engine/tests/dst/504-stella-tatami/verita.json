@@ -1,0 +1,16 @@
+{
+  "verso_angolo": "orario",
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "tatami",
+      "forma": "stella a 5 punte 50 mm",
+      "sottopunto": [
+        "incrociato"
+      ],
+      "angolo": 0,
+      "note": "incrociato = perpendicolare + parallela, in quest'ordine (Pulse)"
+    }
+  ]
+}
