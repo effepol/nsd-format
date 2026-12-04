@@ -1,4 +1,6 @@
-//! DST generator for the tests of the recognition engine.
+//! DST generator for the tests of the recognition engine, and the checks
+//! shared by the tests of steps 2–6 ([`check`]: the test files, schema
+//! validation, JSON layout).
 //!
 //! [`build`] turns a description, one record per line, into the bytes of a
 //! DST file, with or without header. It can also write files that are broken
@@ -35,6 +37,8 @@
 //! them.
 
 use std::fmt;
+
+pub mod check;
 
 /// b2 of a stitch (bits 0 and 1 set, no command bits).
 pub const B2_STITCH: u8 = 0x03;

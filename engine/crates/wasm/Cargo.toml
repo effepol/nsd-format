@@ -1,0 +1,23 @@
+[package]
+name = "nsd-recognize-wasm"
+version = "0.1.0"
+description = "WebAssembly module of the NSD recognition engine"
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+nsd-rec-model.workspace = true
+serde.workspace = true
+nsd-recognize.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+
+[dev-dependencies]
+sha2.workspace = true
+wasm-bindgen-test.workspace = true

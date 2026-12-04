@@ -1,0 +1,30 @@
+[package]
+name = "nsd-rec-write-nsd"
+version = "0.1.0"
+description = "NSD writer of the NSD recognition engine: objects.json -> .nsd (step 6)"
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[features]
+# Validation of the .nsd against the standard's schema and the extension's
+# (CONTRATTO.md §3.7): always in the tests, on request in the command line.
+validate = ["dep:jsonschema"]
+
+[dependencies]
+nsd-rec-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jsonschema = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The tests always validate (decision of M2).
+nsd-rec-write-nsd = { path = ".", features = ["validate"] }
+nsd-rec-testkit.workspace = true
+nsd-rec-read-dst.workspace = true
+nsd-rec-segment.workspace = true
+nsd-rec-classify.workspace = true
+nsd-rec-shape.workspace = true
+nsd-rec-params.workspace = true

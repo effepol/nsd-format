@@ -22,3 +22,13 @@ unused-allowed-license = "allow"
 # The workspace crates are not published (publish = false): cargo deny still
 # checks their licence, they are not skipped.
 ignore = false
+
+# M2: `jsonschema` is no longer a test-only dependency: the cargo feature
+# `validate` of nsd-rec-write-nsd (dst2nsd --validate, decision of the
+# Architetto TIMEMACHINE for M2) makes it a normal one. Through
+# fluent-uri it brings borrow-or-share, licensed MIT-0 (MIT without the
+# attribution clause, OSI approved). Exception for that crate only, pending
+# approval in the PR of M2 (question for the Architetto TIMEMACHINE).
+[[licenses.exceptions]]
+allow = ["MIT-0"]
+crate = "borrow-or-share"

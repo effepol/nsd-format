@@ -43,6 +43,10 @@ jobs:
         run: cargo test --locked
       - name: G.2 lettura (release, soglia doppia in CI)
         run: cargo test --locked --release -p nsd-rec-read-dst --test prestazioni -- --nocapture
+      - name: G.2 catena intera (release, soglia doppia in CI)
+        run: cargo test --locked --release -p nsd-recognize --test prestazioni -- --nocapture
+      - name: dst2nsd senza la funzione validate
+        run: cargo build --locked --release -p nsd-rec-cli --bin dst2nsd
 
   wasm:
     runs-on: ubuntu-latest
@@ -54,7 +58,33 @@ jobs:
       - name: Toolchain (engine/rust-toolchain.toml)
         run: rustup toolchain install && rustup show active-toolchain
       - name: Build for wasm32-unknown-unknown
-        run: cargo build --locked --target wasm32-unknown-unknown -p nsd-rec-model -p nsd-rec-read-dst
+        run: cargo build --locked --target wasm32-unknown-unknown -p nsd-rec-model -p nsd-rec-read-dst -p nsd-recognize-wasm
+      - name: Dimensione del modulo (A.3 si misura a M5; qui solo il valore)
+        run: |
+          cargo build --locked --release --target wasm32-unknown-unknown -p nsd-recognize-wasm
+          f=target/wasm32-unknown-unknown/release/nsd_recognize_wasm.wasm
+          echo "nsd_recognize_wasm.wasm: $(stat -c %s "$f") byte, gzip $(gzip -9 -c "$f" | wc -c) byte"
+
+  # A.1: the chain in Node (wasm-bindgen-test) on every test file gives the
+  # same .nsd as the native build (SHA-256 in crates/wasm/tests/attesi.txt).
+  wasm-a1:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Toolchain (engine/rust-toolchain.toml)
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Install wasm-bindgen-cli (same version as wasm-bindgen in Cargo.lock)
+        run: |
+          v=$(awk '/^name = "wasm-bindgen"$/ {getline; gsub(/"/, "", $3); print $3}' Cargo.lock)
+          echo "wasm-bindgen $v"
+          cargo install --locked "wasm-bindgen-cli@$v"
+      - name: A.1 in Node
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+        run: cargo test --locked --target wasm32-unknown-unknown -p nsd-recognize-wasm --test a1_wasm
 
   licenses:
     runs-on: ubuntu-latest
