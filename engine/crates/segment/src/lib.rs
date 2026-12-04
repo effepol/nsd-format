@@ -282,8 +282,7 @@ fn body_layers(st: &Stitches, body: Range, cfg: &SegmentConfig) -> Vec<Range> {
     // not measured). `idx[k]` is the record of `pts[k]`.
     let mut idx: Vec<usize> = Vec::new();
     let mut pts: Vec<nsd_rec_model::Point> = Vec::new();
-    for i in body.0..=body.1 {
-        let r = &st.records[i];
+    for (i, r) in st.records.iter().enumerate().take(body.1 + 1).skip(body.0) {
         if !r.command.is_penetration() {
             continue;
         }
