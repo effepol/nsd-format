@@ -60,9 +60,10 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
   | `libm` | 0.2.16 | MIT | trigonometria identica tra nativo e WebAssembly |
   | `i_overlay` | 9.2.0 | MIT o Apache-2.0 | unione di poligoni (forma dei riempimenti) |
   | `kurbo` | 0.13.1 | Apache-2.0 o MIT | curve di Bézier (M5) |
-  | `wasm-bindgen` | 0.2.130 | MIT o Apache-2.0 | WebAssembly |
+  | `wasm-bindgen` (con la funzione `serde-serialize`) | 0.2.130 | MIT o Apache-2.0 | WebAssembly |
   | `clap` | 4.6.10 | MIT o Apache-2.0 | riga di comando |
-  | `jsonschema` (solo test) | 0.63.1 | MIT | validazione degli schemi |
+  | `jsonschema` (test e funzione `validate` della CLI, mai nel WebAssembly) | 0.63.1 | MIT; porta `borrow-or-share` con licenza **MIT-0** (approvata OSI, permissiva), ammessa in `deny.toml` solo per quel crate (04/12) | validazione degli schemi |
+  | `wasm-bindgen-test` (solo test) | 0.3.80 | MIT o Apache-2.0 | test A.1 in Node |
   | `proptest` (solo test) | 1.12.0 | MIT o Apache-2.0 | file danneggiati generati a caso |
 
   Il CI fa girare `cargo deny check licenses`, che accetta solo MIT, Apache-2.0, BSD-2/3, ISC, Zlib e Unicode-3.0. Ogni dipendenza nuova passa da una PR che aggiorna questa tabella.
@@ -506,7 +507,8 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 - niente ora, data o numeri casuali;
 - funzioni trigonometriche solo da `libm`;
 - ordinamenti con ordine totale (`f64::total_cmp`, e a parità di valore l'indice);
-- un solo modo di scrivere i numeri (§3.1).
+- un solo modo di scrivere i numeri (§3.1);
+- `serde_json` con la funzione `float_roundtrip` sempre accesa in tutto il workspace, così la lettura dei decimali è identica nel binario, nei test e nel WebAssembly (04/12, M2).
 
 **Prestazioni** (approvate il 25/11), per un disegno di 100.000 punti su un portatile medio:
 
@@ -558,7 +560,7 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | S.3 | Mezza fermatura (l = 1,0) + punto steso 2,5 mm + mezza fermatura | 3 strati: `start`, `middle`, `end`; confini esatti |
 | S.4 | Sottopunto centrale andata e ritorno + satin 40 × 4 mm + fermatura | 3 strati; confine tra sottopunto e satin entro 1 punto |
 | S.5 | Satin 30 × 4 mm seguito da tatami 30 × 30 mm nello stesso tratto | Strati separati, confine entro 2 punti da quello vero |
-| S.6 | Punti di lunghezza 0 dopo ogni salto | `zeroLength` contato; nessuno strato fatto solo di punti di lunghezza 0 |
+| S.6 | Punti di lunghezza 0 dopo ogni salto | `zeroLength` contato (penetrazioni nella stessa posizione del record precedente); nessuno strato fatto solo di punti di lunghezza 0, **tranne** un tratto fatto soltanto di un ancoraggio isolato tra due salti: resta un tratto, perché W.9 viene prima (04/12, M2) |
 | S.7 | Ogni file di prova | Ogni record `stitch` è in uno e un solo strato |
 
 ### 4.3 C — Classificazione
