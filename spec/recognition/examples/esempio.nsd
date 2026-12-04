@@ -5,9 +5,11 @@
     {
       "id": "t1",
       "name": "Colore 1",
-      "color": "#1f3a93"
+      "color": "#1f3a93",
+      "weight": 40
     }
   ],
+  "fabric": "cotton",
   "hoop": {
     "name": "Telaio 5 × 5 cm",
     "width": 50,
@@ -24,7 +26,8 @@
     "origin": [
       10,
       23.5
-    ]
+    ],
+    "threadWeight": 40
   },
   "objects": [
     {
