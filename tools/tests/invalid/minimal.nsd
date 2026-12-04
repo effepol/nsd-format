@@ -1,0 +1,112 @@
+{
+  "version": 2,
+  "name": "Minimal example",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Red",
+      "color": "#cc1219",
+      "brand": "Madeira Polyneon",
+      "code": "1747",
+      "weight": 40
+    }
+  ],
+  "hoop": {
+    "name": "Hoop 100 × 100",
+    "width": 100,
+    "height": 100,
+    "shape": "rect"
+  },
+  "fabric": "cotton",
+  "objects": [
+    {
+      "id": "o1",
+      "name": "Square",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                30,
+                30
+              ]
+            },
+            {
+              "p": [
+                70,
+                30
+              ]
+            },
+            {
+              "p": [
+                70,
+                70
+              ]
+            },
+            {
+              "p": [
+                30,
+                70
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill"
+      }
+    },
+    {
+      "id": "o2",
+      "name": "Outline",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                30,
+                30
+              ]
+            },
+            {
+              "p": [
+                70,
+                30
+              ]
+            },
+            {
+              "p": [
+                70,
+                70
+              ]
+            },
+            {
+              "p": [
+                30,
+                70
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5
+      }
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1,
+    "app": {
+      "name": "Hand-written example",
+      "version": "1.0"
+    },
+    "ext": {
+      "org.example.note": "data of another program: readers keep it"
+    }
+  }
+}
