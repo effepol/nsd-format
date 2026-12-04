@@ -1,0 +1,11 @@
+[package]
+name = "nsd-rec-model"
+version = "0.0.0"
+description = "Types, configuration and number writing shared by the NSD recognition engine"
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
