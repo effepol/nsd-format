@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nsd:recognition:verita",
+  "title": "verita.json — the known answer of a test DST",
+  "description": "Written by hand by whoever digitized the test file: what each object really is, in sewing order. Only what is known goes in: every field except `n` and `tipo` is optional. The test bench (M3–M5) compares it with what the engine recognizes. Field names are Italian, like `info.json`.",
+  "type": "object",
+  "required": ["oggetti"],
+  "properties": {
+    "programma": { "description": "Program and version the design was digitized with, if different from `info.json`.", "type": "string" },
+    "verso_angolo": { "description": "Direction in which the digitizing program counts `angolo`, as seen on screen. NSD counts counter-clockwise (`antiorario`); Pulse counts clockwise (`orario`). The test bench converts: NSD = −angolo (mod 180) when `orario`.", "enum": ["antiorario", "orario"], "default": "antiorario" },
+    "oggetti": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["n", "tipo"],
+        "properties": {
+          "n": { "description": "Position in the sewing order, from 1.", "type": "integer", "minimum": 1 },
+          "colore": { "description": "Colour block, from 1.", "type": "integer", "minimum": 1 },
+          "tipo": { "description": "An appliqué is ONE object (placement, tack-down and cover together), like the NSD `applique` type, whatever stops or colour changes it has inside.", "enum": ["punto steso", "punto triplo", "satin", "satin spezzato", "tatami", "riempimento altro", "appliqué", "schiuma", "paillettes", "manual"] },
+          "forma": { "description": "Free text: \"quadrato 30 mm\", \"lettera A 25 mm\".", "type": "string" },
+          "sottopunto": {
+            "type": "array",
+            "items": { "enum": ["nessuno", "centrale", "contorno", "zigzag", "doppio zigzag", "perpendicolare", "bordo", "incrociato", "altro"] },
+            "description": "Underlays in the order they are sewn."
+          },
+          "fermatura_inizio": { "description": "Tie-in as the digitizing program calls it, or \"nessuna\".", "type": "string" },
+          "fermatura_fine": { "description": "Tie-off as the digitizing program calls it, or \"nessuna\".", "type": "string" },
+          "densita": { "description": "mm between rows (tatami) or stitches (satin).", "type": "number", "exclusiveMinimum": 0 },
+          "lunghezza": { "description": "Stitch length in mm (running, tatami).", "type": "number", "exclusiveMinimum": 0 },
+          "angolo": { "description": "Tatami angle in degrees, as in the digitizing program.", "type": "number" },
+          "larghezza": { "description": "Satin width in mm.", "type": "number", "exclusiveMinimum": 0 },
+          "rasafilo_dopo": { "type": "boolean" },
+          "stop_dopo": { "description": "A machine stop (not a colour change) after this object.", "type": "boolean" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -6,7 +6,7 @@ Checks, in this order:
 
 1. every ``*.schema.json`` in ``schema/`` and ``spec/recognition/schema/`` is a
    valid JSON Schema draft 2020-12;
-2. the five intermediate examples in ``spec/recognition/examples/`` validate
+2. the five intermediate examples and ``verita.json`` in ``spec/recognition/examples/`` validate
    against their schema;
 3. every ``.nsd`` in ``examples/`` and ``spec/recognition/examples/esempio.nsd``
    validate against ``schema/nsd.schema.json``;
@@ -51,6 +51,7 @@ RECOGNITION_EXTENSION_ID = "urn:nsd:recognition:extension"
 # Intermediate example -> schema file (CONTRATTO.md, section 2.1).
 INTERMEDIATES = {
     "stitches.json": "stitches.schema.json",
+    "verita.json": "verita.schema.json",
     "segments.json": "segments.schema.json",
     "classified.json": "classified.schema.json",
     "shapes.json": "shapes.schema.json",
