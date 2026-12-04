@@ -124,7 +124,7 @@ pub fn read_dst(bytes: &[u8], name: &str, cfg: &ReadConfig) -> Result<Stitches, 
     }
     match body.end {
         Some(end) => {
-            // One 0x1A after the end is the DOS end-of-file mark (§1.5).
+            // `1A` and `1A 00 00` after the end are known trailers (§1.5).
             if body.trailing > 0 && !body.eof_mark {
                 warnings.push(
                     Warning::new(
@@ -383,9 +383,10 @@ fn check_header(
             ));
         }
     }
-    // CO: colour changes, or number of colours (changes + 1).
+    // CO: anything up to colour changes + 1 is normal; less happens when a
+    // program does not count stops, which are the same C3 (§1.5, draft 6).
     if let Some(co) = h.color_changes {
-        if co != totals.colors && co != totals.colors + 1 {
+        if co > totals.colors + 1 {
             warnings.push(Warning::new(
                 "header.coCount",
                 format!("CO dice {co}, i cambi colore sono {}", totals.colors),
@@ -444,8 +445,9 @@ fn check_header(
             ));
         }
     }
+    // AX = AY = 0 is what many writers leave: not a warning (draft 6).
     if let Some((ax, ay)) = parsed.last_units {
-        if (ax, ay) != (totals.last_x, totals.last_up) {
+        if (ax, ay) != (0, 0) && (ax, ay) != (totals.last_x, totals.last_up) {
             warnings.push(Warning::new(
                 "header.last",
                 format!(
