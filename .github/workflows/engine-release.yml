@@ -13,6 +13,10 @@ name: engine-release
 on:
   push:
     tags: ["engine-v*"]
+  # A release published from the GitHub page also creates its tag: the job then
+  # attaches the package to that release instead of creating a new one.
+  release:
+    types: [published]
   pull_request:
     paths:
       - "engine/**"
@@ -94,5 +98,10 @@ jobs:
           - SHA-256: \`${{ steps.pack.outputs.sha }}\`
           - Interfaccia / interface: \`spec/recognition/CONTRATTO.md\` §3.8 e il README del pacchetto.
           NOTES
-          gh release create "$GITHUB_REF_NAME" "$tgz" --repo "$GITHUB_REPOSITORY" \
-            --title "Motore DST → NSD ${{ steps.version.outputs.version }}" --notes-file notes.md
+          title="Motore DST → NSD ${{ steps.version.outputs.version }}"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$tgz" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" "$tgz" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file notes.md
+          fi
