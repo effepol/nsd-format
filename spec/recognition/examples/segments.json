@@ -141,7 +141,7 @@
               "position": "start",
               "features": {
                 "stitches": 9,
-                "zeroLength": 0,
+                "zeroLength": 1,
                 "length": {
                   "median": 2.5,
                   "mean": 2.5,

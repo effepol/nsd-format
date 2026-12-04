@@ -33,7 +33,7 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
 | 04/12 (risposta di NOVASTITCH a RD5) | Il disegno riconosciuto ha tessuto `cotton` e filo 40 (`options.threadWeight` e `threads[].weight`): densità 1,0 e nessun sottopunto forzato, così i punti rigenerati restano quelli del DST. Se l'utente cambia tessuto o filo, cambia di proposito tutto il disegno |
 | 04/12 (risposta a RD1) | Lo schema neutro lo porta nel repository l'Operaio TIMEMACHINE M0; NOVASTITCH poi cambia i suoi `$id` e i test |
 | 04/12 (risposta a RD3) | Il banco scarica il binario `novastitch` da una pre-release pubblica con tag proprio (`cli-v…`), senza token |
-| 04/12 (risposta a RD6) | «Cambio colore → stop» si fa insieme a «Importa e riconosci» (RD7), dopo la release 0.3 di NOVAstitch Designer |
+| 04/12 (risposta a RD6) | «Cambio colore → stop» si fa insieme a «Importa e riconosci» (RD7), dopo la release **0.5.0** di NOVAstitch Designer (la release pubblica è uscita come 0.5.0 e non come 0.3: decisione del Signor Poletti, 04/12) |
 
 ### 0.2 Fonti
 
@@ -60,9 +60,10 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
   | `libm` | 0.2.16 | MIT | trigonometria identica tra nativo e WebAssembly |
   | `i_overlay` | 9.2.0 | MIT o Apache-2.0 | unione di poligoni (forma dei riempimenti) |
   | `kurbo` | 0.13.1 | Apache-2.0 o MIT | curve di Bézier (M5) |
-  | `wasm-bindgen` | 0.2.130 | MIT o Apache-2.0 | WebAssembly |
+  | `wasm-bindgen` (con la funzione `serde-serialize`) | 0.2.130 | MIT o Apache-2.0 | WebAssembly |
   | `clap` | 4.6.10 | MIT o Apache-2.0 | riga di comando |
-  | `jsonschema` (solo test) | 0.63.1 | MIT | validazione degli schemi |
+  | `jsonschema` (test e funzione `validate` della CLI, mai nel WebAssembly) | 0.63.1 | MIT; porta `borrow-or-share` con licenza **MIT-0** (approvata OSI, permissiva), ammessa in `deny.toml` solo per quel crate (04/12) | validazione degli schemi |
+  | `wasm-bindgen-test` (solo test) | 0.3.80 | MIT o Apache-2.0 | test A.1 in Node |
   | `proptest` (solo test) | 1.12.0 | MIT o Apache-2.0 | file danneggiati generati a caso |
 
   Il CI fa girare `cargo deny check licenses`, che accetta solo MIT, Apache-2.0, BSD-2/3, ISC, Zlib e Unicode-3.0. Ogni dipendenza nuova passa da una PR che aggiorna questa tabella.
@@ -492,7 +493,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 
 - **Ingressi:**
   - file di verità `.nsd` fatti nel Designer;
-  - il loro DST, esportato con la riga di comando `novastitch convert` di NOVAstitch Designer a **versione fissata**: binario Linux della pre-release pubblica con tag `cli-v…` di `effepol/novastitch-designer`, scaricato senza token (RD3, 04/12);
+  - il loro DST, esportato con la riga di comando `novastitch convert` di NOVAstitch Designer a **versione fissata**: binario Linux `novastitch` della pre-release pubblica **`cli-v0.5.0`** di `effepol/novastitch-designer` (tag al commit `0d78c03`), scaricato senza token (RD3, 04/12). Lo schema di quella release è quello dello standard al commit `d3b4e77`;
   - i DST reali del Signor Poletti con il file `verita.json` (appendice A).
 - **Procedura:**
   1. `dst2nsd` riconosce il DST;
@@ -511,7 +512,8 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 - niente ora, data o numeri casuali;
 - funzioni trigonometriche solo da `libm`;
 - ordinamenti con ordine totale (`f64::total_cmp`, e a parità di valore l'indice);
-- un solo modo di scrivere i numeri (§3.1).
+- un solo modo di scrivere i numeri (§3.1);
+- `serde_json` con la funzione `float_roundtrip` sempre accesa in tutto il workspace, così la lettura dei decimali è identica nel binario, nei test e nel WebAssembly (04/12, M2).
 
 **Prestazioni** (approvate il 25/11), per un disegno di 100.000 punti su un portatile medio:
 
@@ -563,7 +565,7 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | S.3 | Mezza fermatura (l = 1,0) + punto steso 2,5 mm + mezza fermatura | 3 strati: `start`, `middle`, `end`; confini esatti |
 | S.4 | Sottopunto centrale andata e ritorno + satin 40 × 4 mm + fermatura | 3 strati; confine tra sottopunto e satin entro 1 punto |
 | S.5 | Satin 30 × 4 mm seguito da tatami 30 × 30 mm nello stesso tratto | Strati separati, confine entro 2 punti da quello vero |
-| S.6 | Punti di lunghezza 0 dopo ogni salto | `zeroLength` contato; nessuno strato fatto solo di punti di lunghezza 0 |
+| S.6 | Punti di lunghezza 0 dopo ogni salto | `zeroLength` contato (penetrazioni nella stessa posizione del record precedente); nessuno strato fatto solo di punti di lunghezza 0, **tranne** un tratto fatto soltanto di un ancoraggio isolato tra due salti: resta un tratto, perché W.9 viene prima (04/12, M2) |
 | S.7 | Ogni file di prova | Ogni record `stitch` è in uno e un solo strato |
 
 ### 4.3 C — Classificazione
@@ -709,8 +711,8 @@ Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`; codice di
 | **RD3** (R2) | Riga di comando `.nsd` → DST | **Esiste già:** `novastitch convert disegno.nsd disegno.dst` (fino al 25/11 si chiamava `filum`) legge un JSON (qualunque estensione) e scrive il DST; il rifiuto del test a.12 riguarda solo l'**uscita** `.nsd`. Il 04/12 NOVASTITCH conferma: nome `novastitch`; i campi sconosciuti non disturbano; il binario Linux arriva dalla build tecnica 0.3.0-4 in una pre-release pubblica con tag `cli-v…` |
 | **RD4** (R3) | Convenzioni dell'esportazione DST | **Già vero** al commit `b8c786a`: rasafilo = 3 salti (+2,+2)(−4,−4)(+2,+2); salti oltre 12,1 mm spezzati in salti con punto d'ancoraggio; origine = `options.origin`, altrimenti il centro dell'ingombro; intestazione `LA` (16 caratteri), `ST`, `CO` (cambi colore + stop), `±X/±Y`, `AX/AY`, `MX/MY` = 0, `PD` = `******`. **Confermato** il 04/12 sul `main` di quel giorno |
 | **RD5** | Accettare che un oggetto importato nasca con i parametri di compensazione in `nova.edited` (D1 → a, 04/12), e confermare i nomi dei parametri da mettere (§2.5) | **Confermato** il 04/12, più i nomi `secondRail.*`; deciso tessuto `cotton` e filo 40 (§1.3) |
-| **RD6** (facoltativa) | Comando «Cambio colore → stop» nella lista di sequenza (§2.6, correzione degli stop) | **Fattibile** (modulo b); si fa con RD7, dopo la release 0.3 |
-| **RD7** (dopo M3) | «Importa e riconosci»: usare il modulo WebAssembly; mostrare la confidenza e offrire le `alternatives` sugli oggetti incerti | Richiesta a parte, quando il motore ha i passi 1–3 |
+| **RD6** (facoltativa) | Comando «Cambio colore → stop» nella lista di sequenza (§2.6, correzione degli stop) | **Fattibile** (modulo b); parte dopo la release 0.5.0, cioè adesso |
+| **RD7** | «Importa e riconosci»: usare il modulo WebAssembly; mostrare la confidenza e offrire le `alternatives` sugli oggetti incerti | **Fattibile**, risposta del 04/12 (NOVAstitch Designer `fc05e149`, release 0.5.0): comando in Studio (Assistito quando esisterà), avvisi in una finestra e nel pannello Problemi, segno sulla confidenza sotto 0,6 nella Sequenza, «Converti in…» da M3, test sulla provenienza; RD6 nello stesso lavoro. Ramo a parte, entra nella **release 1.0** di NOVAstitch Designer. **Distribuzione:** un file `.tgz` di `nsd-recognize-wasm` allegato a una release di `nsd-format` con tag `engine-v…` (creata da M2 in poi), fissato per versione esatta nel `package.json` di NOVAstitch Designer; niente npm |
 
 ## Appendice A — Raccolta dei DST di prova
 
