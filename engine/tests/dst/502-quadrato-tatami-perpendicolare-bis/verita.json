@@ -1,0 +1,15 @@
+{
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "tatami",
+      "forma": "quadrato 30 × 30 mm",
+      "sottopunto": [
+        "perpendicolare"
+      ],
+      "note": "partenza e arrivo modificati rispetto a 502",
+      "angolo": 45
+    }
+  ]
+}

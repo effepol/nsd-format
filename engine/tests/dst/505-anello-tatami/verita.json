@@ -1,0 +1,14 @@
+{
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "tatami",
+      "forma": "anello Ø 40 mm, buco Ø 15 mm",
+      "sottopunto": [
+        "bordo"
+      ],
+      "angolo": 0
+    }
+  ]
+}

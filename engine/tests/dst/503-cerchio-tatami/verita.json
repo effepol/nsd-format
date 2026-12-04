@@ -1,0 +1,15 @@
+{
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "tatami",
+      "forma": "cerchio Ø 40 mm",
+      "sottopunto": [
+        "bordo",
+        "perpendicolare"
+      ],
+      "angolo": 0
+    }
+  ]
+}

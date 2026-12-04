@@ -1,0 +1,14 @@
+{
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "tatami",
+      "forma": "quadrato 30 × 30 mm",
+      "sottopunto": [
+        "perpendicolare"
+      ],
+      "angolo": 45
+    }
+  ]
+}
