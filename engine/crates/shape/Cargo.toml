@@ -1,6 +1,6 @@
 [package]
 name = "nsd-rec-shape"
-version = "0.1.0"
+version.workspace = true
 description = "Shape reconstruction of the NSD recognition engine: classified.json -> shapes.json (step 4)"
 publish = false
 edition.workspace = true

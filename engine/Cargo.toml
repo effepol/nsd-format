@@ -18,6 +18,9 @@ members = [
 ]
 
 [workspace.package]
+# One version for the whole engine: written in `engine.version` of every file
+# and in the tag `engine-v<version>` of the WebAssembly package (M2.5).
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.100"

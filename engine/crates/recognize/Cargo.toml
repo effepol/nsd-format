@@ -1,6 +1,6 @@
 [package]
 name = "nsd-recognize"
-version = "0.1.0"
+version.workspace = true
 description = "The whole DST -> NSD recognition chain (steps 1-6) and restarts from an intermediate file"
 publish = false
 edition.workspace = true

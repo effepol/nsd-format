@@ -1,6 +1,6 @@
 [package]
 name = "nsd-rec-cli"
-version = "0.1.0"
+version.workspace = true
 description = "dst2nsd: command line of the NSD recognition engine"
 publish = false
 edition.workspace = true
@@ -26,3 +26,4 @@ clap.workspace = true
 # The tests run the command line with --validate.
 nsd-rec-cli = { path = ".", features = ["validate"] }
 nsd-rec-testkit.workspace = true
+nsd-rec-read-dst.workspace = true

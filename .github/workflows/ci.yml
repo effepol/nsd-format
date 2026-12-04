@@ -99,3 +99,38 @@ jobs:
         run: cargo install --locked "cargo-deny@${CARGO_DENY_VERSION}"
       - name: cargo deny check licenses
         run: cargo deny --locked check licenses
+
+  # W.3: DST -> .nsd (dst2nsd) -> DST (novastitch convert, NOVAstitch Designer
+  # cli-v0.5.0). The binary is public, downloaded without a token and checked
+  # against its SHA-256. If it cannot be downloaded the job says so and
+  # passes: it does not block the PRs. If the test fails, the job fails.
+  w3-novastitch:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    env:
+      NOVASTITCH_URL: https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.5.0/novastitch
+      NOVASTITCH_SHA256: df9961bc97b07da1c80196270219079afe1f484cbd224e7bc92ac9e41f86cc22
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Download novastitch (cli-v0.5.0)
+        id: download
+        run: |
+          bin="$RUNNER_TEMP/novastitch"
+          if curl -sSfL --retry 3 -o "$bin" "$NOVASTITCH_URL" \
+             && echo "$NOVASTITCH_SHA256  $bin" | sha256sum -c --quiet; then
+            chmod +x "$bin"
+            "$bin" --help | head -1
+            echo "bin=$bin" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=W.3 non eseguito::impossibile scaricare novastitch cli-v0.5.0 o SHA-256 diverso ($NOVASTITCH_URL)"
+          fi
+      - name: Toolchain (engine/rust-toolchain.toml)
+        if: steps.download.outputs.bin != ''
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: W.3
+        if: steps.download.outputs.bin != ''
+        env:
+          NOVASTITCH: ${{ steps.download.outputs.bin }}
+        run: cargo test --locked -p nsd-rec-cli --test w3_novastitch -- --nocapture

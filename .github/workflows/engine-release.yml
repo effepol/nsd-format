@@ -1,0 +1,98 @@
+# M2.5: the WebAssembly package for NOVAstitch Designer (RD7).
+#
+# On a tag `engine-v<version>`: builds nsd-recognize-wasm with
+# `wasm-pack build --target web`, packs it with `npm pack` and attaches the
+# .tgz to a GitHub release of nsd-format with the same tag, with its SHA-256
+# in the notes. The version of the tag must be the engine's
+# (engine/Cargo.toml, `workspace.package.version`).
+#
+# On pull requests that touch the engine it builds and checks the package
+# without publishing anything.
+name: engine-release
+
+on:
+  push:
+    tags: ["engine-v*"]
+  pull_request:
+    paths:
+      - "engine/**"
+      - ".github/workflows/engine-release.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: engine
+    env:
+      WASM_PACK_VERSION: 0.15.1
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Toolchain (engine/rust-toolchain.toml)
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Engine version
+        id: version
+        run: |
+          v=$(awk '/^\[workspace.package\]/{p=1} p && /^version = /{gsub(/"/, "", $3); print $3; exit}' Cargo.toml)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "engine $v"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "engine-v$v" ]; then
+            echo "::error::il tag ${GITHUB_REF_NAME} non corrisponde alla versione del motore ($v)"
+            exit 1
+          fi
+      - name: Install wasm-pack
+        run: cargo install --locked "wasm-pack@$WASM_PACK_VERSION"
+      - name: wasm-pack build --target web
+        run: wasm-pack build crates/wasm --release --target web --out-dir pkg
+      - name: npm pack
+        id: pack
+        working-directory: engine/crates/wasm/pkg
+        run: |
+          tgz=$(npm pack --silent | tail -1)
+          sha=$(sha256sum "$tgz" | cut -d' ' -f1)
+          echo "tgz=$tgz" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "$tgz $sha"
+      - name: Check the package
+        working-directory: engine/crates/wasm/pkg
+        run: |
+          tgz="${{ steps.pack.outputs.tgz }}"
+          tar -tzf "$tgz" | sort | tee contents.txt
+          for f in package/package.json package/LICENSE package/README.md \
+                   package/nsd_recognize_wasm.js package/nsd_recognize_wasm_bg.wasm \
+                   package/nsd_recognize_wasm.d.ts; do
+            grep -qx "$f" contents.txt || { echo "::error::manca $f nel pacchetto"; exit 1; }
+          done
+          tar -xzf "$tgz" package/package.json
+          node -e '
+            const p = require("./package/package.json");
+            const v = process.argv[1];
+            if (p.name !== "nsd-recognize-wasm" || p.version !== v || p.license !== "MIT") {
+              console.error(p); process.exit(1);
+            }' "${{ steps.version.outputs.version }}"
+          grep -q "recognizeWithIntermediates" nsd_recognize_wasm.d.ts
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: ${{ steps.pack.outputs.tgz }}
+          path: engine/crates/wasm/pkg/${{ steps.pack.outputs.tgz }}
+      - name: Release
+        if: github.ref_type == 'tag'
+        working-directory: engine/crates/wasm/pkg
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tgz="${{ steps.pack.outputs.tgz }}"
+          cat > notes.md <<NOTES
+          Modulo WebAssembly del motore di riconoscimento DST → NSD, versione ${{ steps.version.outputs.version }}, per NOVAstitch Designer (RD7). / WebAssembly module of the DST → NSD recognition engine.
+
+          - \`$tgz\` — \`wasm-pack build --target web\`, \`npm pack\`
+          - SHA-256: \`${{ steps.pack.outputs.sha }}\`
+          - Interfaccia / interface: \`spec/recognition/CONTRATTO.md\` §3.8 e il README del pacchetto.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" "$tgz" --repo "$GITHUB_REPOSITORY" \
+            --title "Motore DST → NSD ${{ steps.version.outputs.version }}" --notes-file notes.md

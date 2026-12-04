@@ -1,6 +1,6 @@
 [package]
 name = "nsd-rec-write-nsd"
-version = "0.1.0"
+version.workspace = true
 description = "NSD writer of the NSD recognition engine: objects.json -> .nsd (step 6)"
 publish = false
 edition.workspace = true

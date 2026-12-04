@@ -1,6 +1,6 @@
 [package]
 name = "nsd-rec-segment"
-version = "0.1.0"
+version.workspace = true
 description = "Segmentation of the NSD recognition engine: stitches.json -> segments.json (step 2)"
 publish = false
 edition.workspace = true

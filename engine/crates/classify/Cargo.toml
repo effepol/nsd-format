@@ -1,6 +1,6 @@
 [package]
 name = "nsd-rec-classify"
-version = "0.1.0"
+version.workspace = true
 description = "Classification of the NSD recognition engine: segments.json -> classified.json (step 3)"
 publish = false
 edition.workspace = true

@@ -265,3 +265,55 @@ fn s7_every_file() {
         assert_eq!(s.source, st.source, "{}", f.name);
     }
 }
+
+/// esempio.dst against examples/segments.json (corrected by #14): the
+/// layers of the first run are the same, with the same measurements;
+/// `zeroLength` per run is the same in both runs (the anchor after the jump,
+/// record 17, counts 1). The other layer boundaries of the second run come
+/// with the change points of M3.
+#[test]
+fn example_zero_length() {
+    let root = check::repo_root().join("spec/recognition/examples");
+    let bytes = std::fs::read(root.join("esempio.dst")).unwrap();
+    let st = read_dst(&bytes, "esempio.dst", &ReadConfig::default()).unwrap();
+    // As written (6 decimals), like the example.
+    let ours: Segments = serde_json::from_slice(&to_json_bytes(&seg(&st))).unwrap();
+    let text = std::fs::read_to_string(root.join("segments.json")).unwrap();
+    let example: Segments = serde_json::from_str(&text).unwrap();
+
+    let (a, b) = (&ours.blocks[0].runs[0], &example.blocks[0].runs[0]);
+    assert_eq!(a.layers.len(), b.layers.len());
+    for (x, y) in a.layers.iter().zip(&b.layers) {
+        assert_eq!(x.records, y.records, "{}", x.id);
+        assert_eq!(x.position, y.position, "{}", x.id);
+        let (f, g) = (&x.features, &y.features);
+        assert_eq!(
+            (
+                f.stitches,
+                f.zero_length,
+                f.length,
+                f.reversal_rate,
+                f.turn_median,
+                f.extent
+            ),
+            (
+                g.stitches,
+                g.zero_length,
+                g.length,
+                g.reversal_rate,
+                g.turn_median,
+                g.extent
+            ),
+            "{}",
+            x.id
+        );
+    }
+    for (x, y) in ours.blocks[0].runs.iter().zip(&example.blocks[0].runs) {
+        let zero = |r: &nsd_rec_model::Run| -> u64 {
+            r.layers.iter().map(|l| l.features.zero_length).sum()
+        };
+        assert_eq!(zero(x), zero(y), "{}", x.id);
+    }
+    assert_eq!(ours.blocks[0].runs[1].layers[0].features.zero_length, 1);
+    assert_eq!(example.blocks[0].runs[1].layers[0].features.zero_length, 1);
+}

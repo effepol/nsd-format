@@ -1,6 +1,6 @@
 [package]
 name = "nsd-rec-params"
-version = "0.1.0"
+version.workspace = true
 description = "Parameters of the NSD recognition engine: shapes.json -> objects.json (step 5)"
 publish = false
 edition.workspace = true
