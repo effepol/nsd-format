@@ -58,8 +58,8 @@ impl Body {
             truncated: body.len() % 3,
         };
         let mut sequin_mode = false;
-        for (i, chunk) in body.chunks_exact(3).enumerate() {
-            let b = [chunk[0], chunk[1], chunk[2]];
+        let (chunks, _) = body.as_chunks::<3>();
+        for (i, &b) in chunks.iter().enumerate() {
             let b2 = b[2];
             if b2 & 0x03 != 0x03 {
                 out.invalid += 1;
