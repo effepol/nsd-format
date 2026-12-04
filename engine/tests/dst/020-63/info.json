@@ -1,0 +1,11 @@
+{
+  "programma": "salvato dalla macchina (pannello Topwisdom)",
+  "versione": "non nota",
+  "macchina": "monotesta generica cinese, pannello Topwisdom",
+  "autore": "fp",
+  "licenza": "MIT",
+  "note": "File originale «63.DST», salvato su chiavetta dalla macchina. Intestazione scritta dalla macchina: LA vuoto, ST = tutti i record (fine compresa), CO = numero dei colori (cambi colore + 1), AX/AY sempre 0, un byte 0x1A dopo il codice di fine. Data del file 28/02/2014: orologio della macchina non impostato. Il disegno finisce lontano dal punto d'inizio, quindi AX/AY non corrispondono.",
+  "eccezioni": {
+    "AX/AY": "la macchina scrive sempre AX = AY = 0, anche quando il disegno non torna al punto d'inizio"
+  }
+}

@@ -79,9 +79,39 @@ fn l12_real_files() {
             starts.iter().map(|&st| expected(st)).collect::<Vec<_>>()
         );
 
+        // A file whose writer does not compute AX/AY (some machines always
+        // write 0) declares it in info.json: `"eccezioni": {"AX/AY": "why"}`.
+        // Then the reader must warn `header.last`, and the extents of the
+        // header must match the records: they check the decoding instead.
+        let info: Value =
+            serde_json::from_slice(&std::fs::read(dir.join("info.json")).unwrap()).unwrap();
+        let ax_exception = info.pointer("/eccezioni/AX~1AY").is_some();
         if let Some([x, y]) = s.header.last {
             let last = s.records.last().unwrap();
-            assert_eq!((last.x, last.y), (x, y), "{name}: AX/AY");
+            if ax_exception {
+                assert!(
+                    common::codes(&s).contains(&"header.last"),
+                    "{name}: eccezione AX/AY inutile"
+                );
+                assert!(
+                    !common::codes(&s).contains(&"header.extents"),
+                    "{name}: ingombro"
+                );
+                let e = s.header.extents.expect("ingombro nell'intestazione");
+                let b = s.bounds;
+                assert_eq!(
+                    (e.plus_x, e.minus_x, e.plus_y, e.minus_y),
+                    (
+                        Some(b.max_x.abs()),
+                        Some(b.min_x.abs()),
+                        Some(b.min_y.abs()),
+                        Some(b.max_y.abs())
+                    ),
+                    "{name}: ingombro e record"
+                );
+            } else {
+                assert_eq!((last.x, last.y), (x, y), "{name}: AX/AY");
+            }
         }
         println!(
             "{name}: {} record, {} blocchi, {} rasafili, avvisi {:?}",
