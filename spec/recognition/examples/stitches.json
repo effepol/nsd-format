@@ -4,7 +4,7 @@
   "source": {
     "name": "esempio.dst",
     "format": "dst",
-    "sha256": "75b70e70f3d3b6b476116a8185ab83d02e1550c9963cc2e4e36627c0f5cbbbaf",
+    "sha256": "0aff1d816392f5db13c01d2c6264f32b66ad04aaa393baeff2f763d9ff0f7cea",
     "bytes": 671
   },
   "engine": {
@@ -19,6 +19,7 @@
   "frame": "start-y-down",
   "header": {
     "present": true,
+    "bodyStart": 512,
     "label": "Esempio",
     "fields": {
       "LA": "Esempio",
@@ -60,7 +61,7 @@
       "stitch"
     ],
     [
-      1.0,
+      1,
       0,
       "stitch"
     ],
@@ -100,7 +101,7 @@
       "stitch"
     ],
     [
-      9.0,
+      9,
       0,
       "stitch"
     ],
@@ -125,17 +126,17 @@
       "jump"
     ],
     [
-      10.0,
-      0.0,
+      10,
+      0,
       "jump"
     ],
     [
-      20.0,
+      20,
       1.5,
       "jump"
     ],
     [
-      20.0,
+      20,
       1.5,
       "stitch"
     ],
@@ -296,7 +297,7 @@
     ],
     [
       30,
-      2.0,
+      2,
       "stitch"
     ],
     [
@@ -306,7 +307,7 @@
     ],
     [
       30,
-      3.0,
+      3,
       "stitch"
     ],
     [
@@ -324,7 +325,7 @@
   "trims": [
     [
       13,
-      15
+      16
     ]
   ],
   "bounds": {

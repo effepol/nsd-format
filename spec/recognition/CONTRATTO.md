@@ -1,6 +1,6 @@
 # TIMEMACHINE — motore di riconoscimento DST → NSD — Contratto dell'Architetto TIMEMACHINE
 
-Bozza 4 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
+Bozza 5 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
 Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
 
 Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
@@ -120,6 +120,13 @@ Anche un cambio colore o un salto possono portare uno spostamento, e il lettore 
 - **Salti lunghi:** un salto oltre 12,1 mm è spezzato in più salti.
 - **Punto d'ancoraggio:** dopo un salto alcuni programmi scrivono un punto di lunghezza 0 (il Designer sì **[D]**).
 - **Codice di fine:** di solito è preceduto da un cambio colore, e alcuni file non lo hanno.
+- **Convenzioni trovate nei DST reali** (raccolta di M1, `engine/tests/dst/`):
+  - un byte `0x1A` (fine file DOS) dopo il codice di fine: Pulse DG/ML 15 (019) e i file 001–008, la monotesta Topwisdom (020, 021);
+  - `ST` = record **meno uno** (la fine non è contata): Pulse (019) e 001–008; `ST` = tutti i record, fine compresa: Topwisdom (020–022) e l'esempio del contratto;
+  - `CO` = numero dei **colori**, cioè cambi colore + 1: Topwisdom (020–022);
+  - salti iniziali fino al primo punto (spesso 3 o più) e salti finali che tornano al punto d'inizio;
+  - `AX` scritto con «cifre negative» dal firmware Topwisdom (022: `- /..-` per −1223);
+  - intestazioni sbagliate di NOVAstitch File Editor (009–018): `LA:Untitled`, `ST` senza una regola, `+Y`/`−Y` scambiati (`AX`/`AY` invece giusti).
 
 **Varianti da trattare** (avvisi al §1.5):
 
@@ -139,7 +146,7 @@ Il lettore lavora in **interi** (unità di 0,1 mm) e accumula le posizioni in `i
 | NSD | Da dove viene | Regola |
 |---|---|---|
 | `version` | — | `1` |
-| `name` | `LA` | Testo tagliato; se vuoto, nome del file |
+| `name` | `LA` | Testo tagliato; se vuoto o segnaposto (`write.placeholderLabels`, predefinito `["Untitled"]`), nome del file senza estensione |
 | `threads[]` | Blocchi di colore | Uno per blocco, `id` `t1…tn`, `name` «Colore n», `weight: 40`. Colore: dal `TC` n-esimo se c'è e `write.useHeaderColors` è attivo, altrimenti dalla tavolozza fissa `write.palette` (16 colori, poi si ricomincia). `brand` e `code` assenti |
 | `hoop` | Ingombro | `{name: "Telaio N × N cm", width: N·10, height: N·10, shape: "rect"}` (§3.7) |
 | `fabric` | — | `"cotton"`: il DST non dice il tessuto, e il cotone ha densità 1,0 e nessun sottopunto forzato, quindi non cambia i punti (decisione del 04/12) |
@@ -148,7 +155,7 @@ Il lettore lavora in **interi** (unità di 0,1 mm) e accumula le posizioni in `i
 | `options.origin` | Punto d'inizio del DST | La sua posizione nel telaio, cioè la traslazione. Il Designer la usa come 0,0 quando esporta **[D]** (`DesignOptions.origin`): un DST importato e riesportato tiene lo stesso punto d'inizio sulla macchina, e il banco di prova confronta i punti senza ricentrare |
 | `objects[]` | Oggetti riconosciuti | In ordine di cucitura (§2.5) |
 | `objects[].group`, `groupNames` | Tratti | Se un tratto dà più di un oggetto: `group` = id del tratto, `groupNames[id]` = «Colore 2 · tratto 3» (decisione 1 → b). Un tratto con un solo oggetto non ha gruppo |
-| `objects[].trimAfter` | Rasafilo dopo il tratto | `true` sull'ultimo oggetto del tratto |
+| `objects[].trimAfter` | Rasafilo dopo il tratto | `true` sull'ultimo oggetto del tratto. Un rasafilo **prima del primo punto** del file (salti iniziali) non diventa nulla: non c'è un oggetto prima |
 | `objects[].link` | Collegamento al successivo | 1–2 salti senza taglio → `"jump"`; continuità cucita (stesso tratto) → `"join"`; prima di un cambio colore → assente |
 | `objects[].ties`, `lock`, `forceLock` | Fermature | §2.6 |
 | `nova.app` | — | `{name: "dst2nsd", version}` |
@@ -169,13 +176,18 @@ L'arrotondamento a 0,1 mm (`write.snapOffset`) tiene ogni nodo `manual` sulla gr
 
 | Codice | Quando | Cosa fa il lettore |
 |---|---|---|
-| `header.missing` | Mancano i primi 512 byte con `LA:` | Prova il corpo a 512 e a 0 e prende la lettura con meno record non validi |
-| `header.stCount`, `header.coCount`, `header.extents`, `header.last` | Il valore dell'intestazione non corrisponde ai record | Vale ciò che dicono i record |
-| `header.encoding` | Riga non UTF-8 | Legge in Latin-1 |
+| `header.missing` | Mancano i primi 512 byte con `LA:` | Prova il corpo a 512 e a 0 e prende la lettura con meno record non validi (a parità, 0). L'inizio scelto va in `header.bodyStart` |
+| `header.stCount` | `ST` diverso **sia** dal numero dei record (fine compresa) **sia** da quel numero meno uno | Vale ciò che dicono i record. `ST` = record o record − 1 sono normali, senza avviso |
+| `header.coCount` | `CO` diverso sia dai cambi colore sia dai cambi colore + 1 | Come sopra; cambi colore + 1 (numero dei colori) è normale |
+| `header.extents` | `+X −X +Y −Y` diversi sia dall'ingombro delle penetrazioni sia da quello di tutti i record | Come sopra |
+| `header.extentsSwapped` | `+Y` e `−Y` corrispondono ai record solo scambiati (NOVAstitch File Editor, 009–018) | Al posto di `header.extents`, così il difetto del programma si riconosce |
+| `header.last` | `AX`/`AY` diversi dall'ultima posizione | Come sopra |
+| `header.unreadable` | Un campo numerico (`ST`, `CO`, `±X`, `±Y`, `AX`, `AY`) non si legge come numero | Conserva il testo in `fields`, salta quel controllo e dice prefisso e testo. Le «cifre negative» del firmware Topwisdom **non** si decodificano: i record bastano |
+| `header.encoding` | Righe non UTF-8 | Legge in Latin-1; un solo avviso con il numero di righe |
 | `record.invalid` | Bit 0 e 1 di b2 non impostati | Decodifica comunque e segnala il primo indice e il conteggio |
 | `record.truncated` | Ultimo record più corto di 3 byte | Scarta solo quei byte |
 | `end.missing` | Nessun codice di fine | Il file finisce all'ultimo record |
-| `end.trailing` | Dati dopo la fine | Li ignora e segnala quanti byte |
+| `end.trailing` | Dati dopo la fine, **escluso un solo byte `0x1A`**, che è il marcatore di fine file e non dà avviso | Li ignora e segnala quanti byte |
 | `color.empty` | Cambio colore senza punti prima | Non crea un blocco vuoto |
 | `sequins.present` | Paillettes nel file | Le conserva in `records`. Nell'NSD non c'è un equivalente (nome riservato `devices`): vanno nella provenienza dell'oggetto, con l'approssimazione `sequins.notInNsd` (D3 → a, 04/12) |
 
@@ -191,7 +203,7 @@ Ogni passo legge `stitches.json` più il file del passo precedente. Gli intermed
 
 | File | Schema | Esempio | Contenuto |
 |---|---|---|---|
-| `stitches.json` | `schema/stitches.schema.json` | `examples/stitches.json` | Tutti i record, in mm, con i comandi; blocchi; rasafili dedotti; intestazione |
+| `stitches.json` | `schema/stitches.schema.json` | `examples/stitches.json` (da `examples/esempio.dst`) | Tutti i record, in mm, con i comandi; blocchi; rasafili dedotti; intestazione |
 | `segments.json` | `schema/segments.schema.json` | `examples/segments.json` | Blocchi → tratti → strati, con le misure di ogni strato |
 | `classified.json` | `schema/classified.schema.json` | `examples/classified.json` | Classe, confidenza, dettagli e candidati di ogni strato |
 | `shapes.json` | `schema/shapes.schema.json` | `examples/shapes.json` | Forma ricostruita di ogni oggetto, con gli strati assorbiti |
@@ -397,6 +409,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 - **Interfaccia:** `pub fn read_dst(bytes: &[u8], name: &str, cfg: &ReadConfig) -> Result<Stitches, ReadError>`. `ReadError` solo per file vuoti o senza nessun record decodificabile; il resto diventa avvisi.
 - **Configurazione:** `read.trimJumps` = 3.
 - **Confini:** non interpreta i punti; non sceglie il telaio; non scarta nessun record. Scritto da zero (§0.2).
+- **Scelte di M1 approvate (04/12):** in `fields` i valori sono tolti di spazi e NUL solo ai due estremi; se un prefisso si ripete vale la prima riga, mentre le righe `TC` vanno tutte in `threads` (solo quelle con colore `#rrggbb`); lo spostamento di un record si applica a ogni comando, anche `sequinMode` ed `end`; il blocco vuoto dopo l'ultimo cambio colore («colore, fine») non si elenca e non dà avviso; `read.trimJumps` deve essere ≥ 1.
 
 ### 3.3 segment (passo 2)
 
@@ -522,6 +535,12 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | L.11 | Intestazione con due righe `TC:#ff0000,Rosso,1747` | `header.threads` con i due colori |
 | L.12 | Ogni DST reale della raccolta | Numero di record = (byte − inizio del corpo) / 3 fino alla fine (inizio del corpo = 512, oppure 0 per i file senza intestazione, L.4); `AX`/`AY`, dove presenti, uguali all'ultima posizione; nessun panico |
 | L.13 | Primo record `color` | Nessun blocco vuoto; avviso `color.empty` |
+| L.14 | Fine seguita da un solo `0x1A`; poi da `0x1A 0x1A`; poi da `0x1A` più un record | Nessun avviso; poi `end.trailing` (2 byte); poi `end.trailing` (4 byte) |
+| L.15 | 53 record con `ST` 53, 52, 50 | Nessun avviso, nessun avviso, `header.stCount` |
+| L.16 | 2 cambi colore con `CO` 2, 3, 5 | Nessun avviso, nessun avviso, `header.coCount` |
+| L.17 | Disegno che scende di 25,5 mm, intestazione `+Y 255 −Y 0` | `header.extentsSwapped`, non `header.extents` |
+| L.18 | `AX:- /..-` | `header.unreadable` con `AX` e il testo; `last` assente; nessun panico |
+| L.19 | `spec/recognition/examples/esempio.dst` | `stitches.json` uguale a `examples/stitches.json`, impronta compresa |
 
 ### 4.2 S — Segmentazione
 
@@ -686,7 +705,7 @@ Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`; codice di
 Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Poletti fornisce solo file che chiunque può vedere (D4, 04/12). Ogni cartella contiene:
 
 - `disegno.dst`;
-- `info.json` (`{programma, versione, macchina, autore, licenza, note}`);
+- `info.json` (`{programma, versione, macchina, autore, licenza, note}`, più il facoltativo `eccezioni`: `{"<controllo>": "motivo"}` per un difetto noto del file, per esempio `{"AX/AY": "la macchina scrive 0 per un disegno che non torna all'inizio"}`; con un'eccezione il test pretende l'avviso corrispondente invece di fallire);
 - se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo, il sottopunto, le fermature e la densità. Bastano anche solo le cose che lei sa.
 
 | Gruppo | Cosa | Quanti | Serve a | Quando |

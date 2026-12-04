@@ -18,7 +18,8 @@
       "required": ["present", "fields"],
       "properties": {
         "present": { "description": "False when the file has no readable header (warning `header.missing`).", "type": "boolean" },
-        "label": { "description": "`LA` field, trimmed. Becomes the NSD `name`.", "type": "string" },
+        "bodyStart": { "description": "Byte where the records start: 512 with a header, 0 without (or 512 when a foreign header is skipped, warning `header.missing`).", "type": "integer", "minimum": 0 },
+        "label": { "description": "`LA` field, trimmed. Becomes the NSD `name` unless it is a placeholder (`write.placeholderLabels`, e.g. `Untitled`).", "type": "string" },
         "fields": { "description": "Every header line as prefix → raw value (LA, ST, CO, +X, -X, +Y, -Y, AX, AY, MX, MY, PD, AU, CP, …), kept as read.", "type": "object", "additionalProperties": { "type": "string" } },
         "stitchCount": { "description": "`ST` as a number, when it parses.", "type": "integer", "minimum": 0 },
         "colorChanges": { "description": "`CO` as a number, when it parses.", "type": "integer", "minimum": 0 },

@@ -4,7 +4,7 @@
   "source": {
     "name": "esempio.dst",
     "format": "dst",
-    "sha256": "75b70e70f3d3b6b476116a8185ab83d02e1550c9963cc2e4e36627c0f5cbbbaf",
+    "sha256": "0aff1d816392f5db13c01d2c6264f32b66ad04aaa393baeff2f763d9ff0f7cea",
     "bytes": 671
   },
   "engine": {
@@ -30,7 +30,7 @@
       "tie": {
         "at": "start",
         "style": "halfStitch",
-        "length": 1.0
+        "length": 1
       },
       "candidates": [
         {
@@ -81,7 +81,7 @@
       "tie": {
         "at": "end",
         "style": "halfStitch",
-        "length": 1.0
+        "length": 1
       },
       "candidates": [
         {
@@ -154,7 +154,7 @@
       "tie": {
         "at": "end",
         "style": "halfStitch",
-        "length": 1.0
+        "length": 1
       },
       "candidates": [
         {

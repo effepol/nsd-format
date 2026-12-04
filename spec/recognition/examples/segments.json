@@ -4,7 +4,7 @@
   "source": {
     "name": "esempio.dst",
     "format": "dst",
-    "sha256": "75b70e70f3d3b6b476116a8185ab83d02e1550c9963cc2e4e36627c0f5cbbbaf",
+    "sha256": "0aff1d816392f5db13c01d2c6264f32b66ad04aaa393baeff2f763d9ff0f7cea",
     "bytes": 671
   },
   "engine": {
@@ -15,7 +15,7 @@
     "reversalAngle": 150,
     "tie": {
       "maxStitches": 8,
-      "radius": 2.0
+      "radius": 2
     }
   },
   "warnings": [],
@@ -57,11 +57,11 @@
                   "max": 0.5
                 },
                 "reversalRate": 0.333333,
-                "turnMedian": 0.0,
+                "turnMedian": 0,
                 "extent": {
                   "minX": 0,
                   "minY": 0,
-                  "maxX": 1.0,
+                  "maxX": 1,
                   "maxY": 0
                 }
               }
@@ -82,8 +82,8 @@
                   "min": 2.5,
                   "max": 2.5
                 },
-                "reversalRate": 0.0,
-                "turnMedian": 0.0,
+                "reversalRate": 0,
+                "turnMedian": 0,
                 "extent": {
                   "minX": 2.5,
                   "minY": 0,
@@ -109,9 +109,9 @@
                   "max": 0.5
                 },
                 "reversalRate": 0.5,
-                "turnMedian": 90.0,
+                "turnMedian": 90,
                 "extent": {
-                  "minX": 9.0,
+                  "minX": 9,
                   "minY": 0,
                   "maxX": 10,
                   "maxY": 0
@@ -149,9 +149,9 @@
                   "max": 2.5
                 },
                 "reversalRate": 0.142857,
-                "turnMedian": 0.0,
+                "turnMedian": 0,
                 "extent": {
-                  "minX": 20.0,
+                  "minX": 20,
                   "minY": 1.5,
                   "maxX": 30,
                   "maxY": 1.5
@@ -169,12 +169,12 @@
                 "stitches": 22,
                 "zeroLength": 0,
                 "length": {
-                  "median": 3.0,
+                  "median": 3,
                   "mean": 3.077275,
-                  "min": 3.0,
+                  "min": 3,
                   "max": 3.162278
                 },
-                "reversalRate": 1.0,
+                "reversalRate": 1,
                 "turnMedian": 161.565051,
                 "extent": {
                   "minX": 20,
@@ -184,8 +184,8 @@
                 },
                 "angle": 90,
                 "angleSpread": 0,
-                "spacing": 1.0,
-                "width": 3.0
+                "spacing": 1,
+                "width": 3
               }
             },
             {
@@ -205,12 +205,12 @@
                   "max": 0.5
                 },
                 "reversalRate": 0.5,
-                "turnMedian": 90.0,
+                "turnMedian": 90,
                 "extent": {
                   "minX": 30,
-                  "minY": 2.0,
+                  "minY": 2,
                   "maxX": 30,
-                  "maxY": 3.0
+                  "maxY": 3
                 }
               }
             }
