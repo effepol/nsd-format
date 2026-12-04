@@ -102,7 +102,8 @@ fn l12_real_files() {
                     ),
                     "{name}: ingombro e record"
                 );
-            } else {
+            } else if (x, y) != (0.0, 0.0) {
+                // AX = AY = 0 is not a check: many writers leave them at zero (L.20).
                 assert_eq!((last.x, last.y), (x, y), "{name}: AX/AY");
             }
         }
@@ -119,6 +120,28 @@ fn l12_real_files() {
             s.blocks.len(),
             s.trims.len(),
             common::codes(&s)
+        );
+    }
+}
+
+/// L.22: the four samples of embroidery-ksy (group 1b): no warning except
+/// `header.stCount` in random1-premier (245 for 248 records).
+#[test]
+fn l22_embroidery_ksy_samples() {
+    let dir = common::repo_root().join("engine/tests/dst");
+    let expected: [(&str, &[&str]); 4] = [
+        ("023-random1-wilcom", &[]),
+        ("024-random1-premier", &["header.stCount"]),
+        ("025-random1-me", &[]),
+        ("026-spiralbox-wilcom", &[]),
+    ];
+    for (folder, codes) in expected {
+        let bytes = std::fs::read(dir.join(folder).join("disegno.dst")).unwrap();
+        let s = common::read_bytes_with(&bytes, folder, &ReadConfig::default());
+        assert_eq!(common::codes(&s), codes, "{folder}");
+        assert!(
+            dir.join(folder).join("NOTICE").is_file(),
+            "{folder}: manca NOTICE"
         );
     }
 }

@@ -1,0 +1,8 @@
+{
+  "programma": "Wilcom",
+  "versione": "non nota",
+  "macchina": "nessuna",
+  "autore": "EmbroidePy",
+  "licenza": "MIT",
+  "note": "Campione di embroidery-ksy (broideryfab/embroidery-ksy, commit 6e7c33e, formats/tajima_dst/samples), da EmbroidePy/samples; nome originale conservato nel MANIFEST di embroidery-ksy. Licenza e attribuzione nel file NOTICE della cartella. Random design: 30 punti in 10 colori. LA troncata a 8 caratteri, ST conta tutti i record compresa la fine, AX/AY compilati, un byte 0x1A dopo la fine."
+}

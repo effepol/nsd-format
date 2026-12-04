@@ -20,7 +20,8 @@ pub(crate) struct Body {
     pub end: Option<usize>,
     /// Bytes after the `end` record.
     pub trailing: usize,
-    /// The only byte after the `end` record is 0x1A, the DOS end-of-file mark.
+    /// The bytes after the `end` record are a known trailer: `1A` (DOS
+    /// end-of-file mark) or `1A 00 00` (Wings My Editor).
     pub eof_mark: bool,
     /// Bytes of an incomplete last record (only without `end`).
     pub truncated: usize,
@@ -93,7 +94,8 @@ impl Body {
             if command == Command::End {
                 out.end = Some(i);
                 out.trailing = body.len() - 3 * (i + 1);
-                out.eof_mark = out.trailing == 1 && body[body.len() - 1] == 0x1A;
+                let rest = &body[3 * (i + 1)..];
+                out.eof_mark = rest == [0x1A] || rest == [0x1A, 0x00, 0x00];
                 out.truncated = 0;
                 break;
             }

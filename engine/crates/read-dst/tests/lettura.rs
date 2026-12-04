@@ -368,6 +368,9 @@ fn m1_1_example_header_values() {
 fn l14_eof_mark_after_end() {
     let one = read("header\nst 1 0\nend\nraw 1A");
     assert!(one.warnings.is_empty(), "{:?}", one.warnings);
+    // Wings My Editor writes 1A 00 00 (draft 6).
+    let my_editor = read("header\nst 1 0\nend\nraw 1A 00 00");
+    assert!(my_editor.warnings.is_empty(), "{:?}", my_editor.warnings);
     let two = read("header\nst 1 0\nend\nraw 1A 1A");
     assert_eq!(codes(&two), ["end.trailing"]);
     assert!(warning(&two, "end.trailing").message.contains('2'));
@@ -396,7 +399,8 @@ fn l15_st_conventions() {
     assert_eq!(codes(&fifty_three(50)), ["header.stCount"]);
 }
 
-/// L.16: CO = colour changes or colour changes + 1 (number of colours).
+/// L.16: CO up to colour changes + 1 is normal (programs that do not count
+/// stops write less); more is `header.coCount` (draft 6).
 #[test]
 fn l16_co_conventions() {
     let file = |co: u32| {
@@ -404,6 +408,7 @@ fn l16_co_conventions() {
             "header\nfield CO {co}\nst 1 0\ncolor\nst 1 0\ncolor\nst 1 0\nend"
         ))
     };
+    assert!(file(0).warnings.is_empty(), "{:?}", file(0).warnings);
     assert!(file(2).warnings.is_empty(), "{:?}", file(2).warnings);
     assert!(file(3).warnings.is_empty());
     assert_eq!(codes(&file(5)), ["header.coCount"]);
@@ -455,4 +460,27 @@ fn l19_contract_example_file() {
         String::from_utf8(nsd_rec_model::to_json_bytes(&s)).unwrap(),
         String::from_utf8(expected).unwrap()
     );
+}
+
+/// L.20: a design that does not go back to the start, with AX = AY = 0.
+#[test]
+fn l20_ax_ay_zero() {
+    let s = read("header\nfield AX +    0\nfield AY +    0\nst 50 30\nst 10 0\nend");
+    assert!(s.warnings.is_empty(), "{:?}", s.warnings);
+    assert_eq!(s.header.last, Some([0.0, 0.0]));
+    let wrong = read("header\nfield AX +   10\nst 50 30\nend");
+    assert_eq!(codes(&wrong), ["header.last"]);
+}
+
+/// L.21: `     0`, `    +0`, `+    0` all read as 0.
+#[test]
+fn l21_number_layouts() {
+    for ay in ["     0", "    +0", "+    0"] {
+        let s = read(&format!("header\nfield AY {ay}\nst 5 0\nst -5 0\nend"));
+        assert!(s.warnings.is_empty(), "«{ay}»: {:?}", s.warnings);
+        assert_eq!(s.header.last, Some([0.0, 0.0]), "«{ay}»");
+    }
+    let minus = read("header\nfield AX     -5\nst -5 0\nend");
+    assert!(minus.warnings.is_empty(), "{:?}", minus.warnings);
+    assert_eq!(minus.header.last, Some([-0.5, 0.0]));
 }
