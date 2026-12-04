@@ -1,0 +1,11 @@
+{
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "punto steso",
+      "forma": "linea dritta 50 mm",
+      "lunghezza": 2.5
+    }
+  ]
+}

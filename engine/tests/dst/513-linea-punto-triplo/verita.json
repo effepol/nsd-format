@@ -1,0 +1,10 @@
+{
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "punto triplo",
+      "forma": "linea dritta 50 mm"
+    }
+  ]
+}

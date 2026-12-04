@@ -1,0 +1,14 @@
+{
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "satin"
+    },
+    {
+      "n": 2,
+      "colore": 1,
+      "tipo": "tatami"
+    }
+  ]
+}

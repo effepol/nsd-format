@@ -1,0 +1,31 @@
+{
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "satin",
+      "forma": "lettera A 25 mm",
+      "sottopunto": [
+        "contorno"
+      ]
+    },
+    {
+      "n": 2,
+      "colore": 1,
+      "tipo": "satin",
+      "forma": "lettera B 25 mm",
+      "sottopunto": [
+        "contorno"
+      ]
+    },
+    {
+      "n": 3,
+      "colore": 1,
+      "tipo": "satin",
+      "forma": "lettera C 25 mm",
+      "sottopunto": [
+        "contorno"
+      ]
+    }
+  ]
+}

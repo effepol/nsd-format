@@ -1,0 +1,10 @@
+{
+  "oggetti": [
+    {
+      "n": 1,
+      "colore": 1,
+      "tipo": "manual",
+      "note": "paillettes: lo schema di verita.json non ha un tipo per le paillettes"
+    }
+  ]
+}

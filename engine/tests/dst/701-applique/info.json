@@ -1,0 +1,8 @@
+{
+  "programma": "Pulse DG/ML",
+  "versione": "15",
+  "macchina": "nessuna (salvato dal programma)",
+  "autore": "fp",
+  "licenza": "MIT",
+  "note": "File originale «701.DST». 7.01: appliqué fatto con lo strumento appliqué di Pulse. Nel file c'è una sola sosta (C3): dopo la linea di posizionamento; fissaggio e copertura satin seguono senza sosta. CO = 0: Pulse non conta la sosta come cambio colore."
+}
