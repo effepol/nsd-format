@@ -1,0 +1,814 @@
+//! The rails of a satin as a designer draws them (CONTRATTO.md §2.4):
+//! few rungs, each a direction line, and the rails between two rungs as one
+//! cubic Bézier curve (or a straight line).
+//!
+//! 1. **Short stitches out.** An end of a rung inside the column sewn by the
+//!    rungs around it (more than `shape.bezierTolerance` from its edge) is
+//!    the end of a short stitch of the original, not a point of the rail:
+//!    its rungs are left out. Then each rung becomes the middle of two
+//!    consecutive crossings, square to the column.
+//! 2. **Rungs.** From the first rung, the next one is the farthest that
+//!    still gives, between the two: both rails as one curve within
+//!    `shape.bezierTolerance`; the stitch direction of every rung in
+//!    between within `shape.lineAngleTolerance` of the one the reference
+//!    engine makes there (same fraction of length on both rails); a turn of
+//!    the stitches up to `shape.lineMaxTurn`. A corner of a rail ends the
+//!    curve, so the rung through it is kept, with the last straight rung
+//!    before it and the first one after it.
+//! 3. **Curves.** Each piece of rail between two rungs is a straight line
+//!    when its points are within the tolerance of the chord, otherwise a
+//!    cubic with the end tangents of the rail; where the rail goes on
+//!    smoothly the two curves share the tangent (`shape.cornerAngle`).
+
+use nsd_rec_model::{Node, Point, SubPath};
+use serde_json::Map;
+
+use crate::geom::{dist, orientation_diff, point_polyline};
+
+/// Thresholds of the fit (`config.shape`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FitConfig {
+    /// Mean distance of the points from a piece (`shape.bezierTolerance`).
+    pub tolerance: f64,
+    /// Largest distance of a point from a piece (`shape.bezierMaxDeviation`):
+    /// the penetrations of a rail scatter by a step of the DST and by the
+    /// short stitches left.
+    pub max_deviation: f64,
+    pub angle_tolerance: f64,
+    pub max_turn: f64,
+    pub corner_angle: f64,
+}
+
+impl FitConfig {
+    fn tolerances(&self) -> (f64, f64) {
+        (self.tolerance, self.max_deviation)
+    }
+}
+
+impl Default for FitConfig {
+    fn default() -> Self {
+        FitConfig {
+            tolerance: 0.1,
+            max_deviation: 0.3,
+            angle_tolerance: 20.0,
+            max_turn: 150.0,
+            corner_angle: 30.0,
+        }
+    }
+}
+
+/// The fitted rails: the rungs kept (indices into the cleaned rails), the
+/// two rails as sub-paths with handles, the cleaned points and the distance
+/// of these from the curves.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SatinFit {
+    pub a: Vec<Point>,
+    pub b: Vec<Point>,
+    pub rungs: Vec<usize>,
+    pub paths: [SubPath; 2],
+    pub mean: f64,
+    pub max: f64,
+}
+
+/// Each end of a rung on the rail it continues: the crossings alternate
+/// sides, but a stitch along an edge (at a sharp turn of the column) shifts
+/// the alternation by one and would swap the rails from there on.
+pub fn sides(a: &[Point], b: &[Point]) -> (Vec<Point>, Vec<Point>) {
+    let n = a.len().min(b.len());
+    let (mut na, mut nb) = (Vec::with_capacity(n), Vec::with_capacity(n));
+    for i in 0..n {
+        let (p, q) = (a[i], b[i]);
+        if i == 0 {
+            na.push(p);
+            nb.push(q);
+            continue;
+        }
+        let (pa, pb) = (na[i - 1], nb[i - 1]);
+        if dist(q, pa) + dist(p, pb) < dist(p, pa) + dist(q, pb) {
+            na.push(q);
+            nb.push(p);
+        } else {
+            na.push(p);
+            nb.push(q);
+        }
+    }
+    (na, nb)
+}
+
+/// The rungs across the column, without the lean of the zig-zag: each
+/// crossing shares one end with the next, so it leans by half a step one way
+/// and the next the other way; the middle of two consecutive crossings is
+/// square to the column. The first and the last crossing stay too: they
+/// are the cut of the column.
+pub fn balanced(a: &[Point], b: &[Point]) -> (Vec<Point>, Vec<Point>) {
+    let n = a.len().min(b.len());
+    if n < 3 {
+        return (a[..n].to_vec(), b[..n].to_vec());
+    }
+    let mut na = Vec::with_capacity(n + 1);
+    let mut nb = Vec::with_capacity(n + 1);
+    for i in 0..n - 1 {
+        na.push(mul(add(a[i], a[i + 1]), 0.5));
+        nb.push(mul(add(b[i], b[i + 1]), 0.5));
+    }
+    // The ends stay the first and the last crossing: the cut of the column.
+    na.insert(0, a[0]);
+    nb.insert(0, b[0]);
+    na.push(a[n - 1]);
+    nb.push(b[n - 1]);
+    (na, nb)
+}
+
+/// Rungs at the ends that are not part of the column (a travel or a tie
+/// that stayed in the cover): the middles of consecutive rungs of a satin
+/// move by about one spacing; a jump of more than four median steps (and
+/// 0.3 mm) near an end cuts what lies beyond it. Returns the first and the
+/// last rung kept.
+pub fn trim_ends(a: &[Point], b: &[Point]) -> (usize, usize) {
+    let n = a.len().min(b.len());
+    if n < 12 {
+        return (0, n.saturating_sub(1));
+    }
+    let mid: Vec<Point> = (0..n).map(|i| mul(add(a[i], b[i]), 0.5)).collect();
+    let step: Vec<f64> = (1..n).map(|i| dist(mid[i - 1], mid[i])).collect();
+    let med = crate::geom::median(&step).unwrap_or(0.0);
+    let jump = 4.0 * med + 0.3;
+    // step[i-1] is between rung i-1 and rung i.
+    let mut last = n - 1;
+    let mut calm = 0;
+    for i in (1..n).rev() {
+        if step[i - 1] > jump {
+            last = i - 1;
+            calm = 0;
+        } else {
+            calm += 1;
+            if calm >= 5 {
+                break;
+            }
+        }
+    }
+    let mut first = 0;
+    calm = 0;
+    for i in 1..n {
+        if step[i - 1] > jump {
+            first = i;
+            calm = 0;
+        } else {
+            calm += 1;
+            if calm >= 5 {
+                break;
+            }
+        }
+    }
+    if first >= last || last - first < n / 2 {
+        return (0, n - 1);
+    }
+    (first, last)
+}
+
+/// Rungs left after the short stitches are taken out (step 1): an end of a
+/// rung that lies inside the column sewn by the rungs around it, more than
+/// `margin` from its edge, is the end of a short stitch, not a point of the
+/// rail. Every rung that ends there goes. The first and the last rung stay.
+pub fn clean(a: &[Point], b: &[Point], margin: f64) -> Vec<usize> {
+    let n = a.len().min(b.len());
+    const WINDOW: usize = 6;
+    let covered = |q: Point, i: usize| -> bool {
+        let lo = i.saturating_sub(WINDOW);
+        let hi = (i + WINDOW).min(n - 1);
+        let others: Vec<usize> = (lo..=hi)
+            .filter(|&t| a[t] != q && b[t] != q && dist(a[t], b[t]) > 1e-9)
+            .collect();
+        others.windows(2).any(|w| {
+            let ring = [a[w[0]], b[w[0]], b[w[1]], a[w[1]]];
+            crate::geom::inside(q, &ring)
+                && point_polyline(q, &crate::geom::close(&ring)).0 > margin
+        })
+    };
+    // Depth of an end: its distance from the other rail (near it). A short
+    // stitch ends less deep than the rungs on both sides of it.
+    let depth = |own: &[Point], other: &[Point], i: usize| -> f64 {
+        let lo = i.saturating_sub(20);
+        let hi = (i + 20).min(n - 1);
+        point_polyline(own[i], &other[lo..=hi]).0
+    };
+    let da: Vec<f64> = (0..n).map(|i| depth(a, b, i)).collect();
+    let db: Vec<f64> = (0..n).map(|i| depth(b, a, i)).collect();
+    let shallow = |d: &[f64], i: usize| -> bool {
+        let left = d[i.saturating_sub(3)..i].iter().copied().fold(0.0, f64::max);
+        let right = d[i + 1..(i + 4).min(n)].iter().copied().fold(0.0, f64::max);
+        d[i] < left.min(right) - 2.5 * margin
+    };
+    (0..n)
+        .filter(|&i| {
+            i == 0
+                || i + 1 == n
+                || !(covered(a[i], i) || covered(b[i], i) || shallow(&da, i) || shallow(&db, i))
+        })
+        .collect()
+}
+
+fn sub(p: Point, q: Point) -> Point {
+    [p[0] - q[0], p[1] - q[1]]
+}
+fn add(p: Point, q: Point) -> Point {
+    [p[0] + q[0], p[1] + q[1]]
+}
+fn mul(p: Point, k: f64) -> Point {
+    [p[0] * k, p[1] * k]
+}
+fn dot(p: Point, q: Point) -> f64 {
+    p[0] * q[0] + p[1] * q[1]
+}
+fn norm(p: Point) -> f64 {
+    libm::sqrt(dot(p, p))
+}
+fn unit(p: Point) -> Option<Point> {
+    let n = norm(p);
+    (n > 1e-9).then(|| [p[0] / n, p[1] / n])
+}
+
+/// A piece of rail: straight, or a cubic with its two inner handles.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Piece {
+    Line,
+    Cubic(Point, Point),
+}
+
+fn bez(p0: Point, p1: Point, p2: Point, p3: Point, u: f64) -> Point {
+    let v = 1.0 - u;
+    let (c0, c1, c2, c3) = (v * v * v, 3.0 * v * v * u, 3.0 * v * u * u, u * u * u);
+    [
+        c0 * p0[0] + c1 * p1[0] + c2 * p2[0] + c3 * p3[0],
+        c0 * p0[1] + c1 * p1[1] + c2 * p2[1] + c3 * p3[1],
+    ]
+}
+
+/// Cumulative chord length of `pts`.
+fn chords(pts: &[Point]) -> Vec<f64> {
+    let mut out = vec![0.0; pts.len()];
+    for i in 1..pts.len() {
+        out[i] = out[i - 1] + dist(pts[i - 1], pts[i]);
+    }
+    out
+}
+
+/// Distances of the points from the sampled curve: (mean, max).
+fn curve_error(pts: &[Point], p0: Point, p1: Point, p2: Point, p3: Point) -> (f64, f64) {
+    const SAMPLES: usize = 48;
+    let line: Vec<Point> = (0..=SAMPLES)
+        .map(|k| bez(p0, p1, p2, p3, k as f64 / SAMPLES as f64))
+        .collect();
+    let mut sum = 0.0;
+    let mut max: f64 = 0.0;
+    for p in pts {
+        let d = point_polyline(*p, &line).0;
+        sum += d;
+        max = max.max(d);
+    }
+    // Both ways: the curve must not leave the points either (no loop, no
+    // bulge past a corner).
+    for q in &line {
+        max = max.max(point_polyline(*q, pts).0);
+    }
+    (sum / pts.len().max(1) as f64, max)
+}
+
+fn line_error(pts: &[Point]) -> (f64, f64) {
+    let (p, q) = (pts[0], pts[pts.len() - 1]);
+    let mut sum = 0.0;
+    let mut max: f64 = 0.0;
+    for x in pts {
+        let d = point_polyline(*x, &[p, q]).0;
+        sum += d;
+        max = max.max(d);
+    }
+    (sum / pts.len() as f64, max)
+}
+
+/// One-sided tangent at the start of `pts` (pointing into the piece). The
+/// chord to a point at distance r leans from the tangent by about half the
+/// turn over r; with the chords to r and 2r the lean cancels (2·θ(r) −
+/// θ(2r)). Short pieces: the chord to the farthest point.
+fn start_tangent(pts: &[Point], reach: f64) -> Option<Point> {
+    let p = pts[0];
+    let at = |r: f64| pts.iter().skip(1).find(|q| dist(p, **q) >= r).copied();
+    let angle = |q: Point| libm::atan2(q[1] - p[1], q[0] - p[0]);
+    match (at(reach), at(2.0 * reach)) {
+        (Some(q1), Some(q2)) => {
+            let (a1, a2) = (angle(q1), angle(q2));
+            let mut d = a2 - a1;
+            while d > std::f64::consts::PI {
+                d -= 2.0 * std::f64::consts::PI;
+            }
+            while d < -std::f64::consts::PI {
+                d += 2.0 * std::f64::consts::PI;
+            }
+            let a0 = a1 - d;
+            Some([libm::cos(a0), libm::sin(a0)])
+        }
+        (Some(q), None) => unit(sub(q, p)),
+        _ => unit(sub(*pts.last()?, p)),
+    }
+}
+
+/// Best cubic through the ends of `pts` with the given end tangents
+/// (`t0` leaving the start, `t3` leaving the end backwards).
+fn cubic(pts: &[Point], t0: Point, t3: Point) -> (Point, Point, f64, f64) {
+    let (p0, p3) = (pts[0], pts[pts.len() - 1]);
+    let total = dist(p0, p3);
+    let c = chords(pts);
+    let len = c[c.len() - 1].max(1e-12);
+    let mut u: Vec<f64> = c.iter().map(|x| x / len).collect();
+    let mut handles = (add(p0, mul(t0, total / 3.0)), add(p3, mul(t3, total / 3.0)));
+    for _ in 0..4 {
+        // Least squares on the two handle lengths (Schneider).
+        let (mut c00, mut c01, mut c11, mut x0, mut x1) = (0.0, 0.0, 0.0, 0.0, 0.0);
+        for (p, &t) in pts.iter().zip(&u) {
+            let v = 1.0 - t;
+            let a1 = mul(t0, 3.0 * v * v * t);
+            let a2 = mul(t3, 3.0 * v * t * t);
+            c00 += dot(a1, a1);
+            c01 += dot(a1, a2);
+            c11 += dot(a2, a2);
+            let base = bez(p0, p0, p3, p3, t);
+            let r = sub(*p, base);
+            x0 += dot(a1, r);
+            x1 += dot(a2, r);
+        }
+        let det = c00 * c11 - c01 * c01;
+        let (mut l0, mut l1) = if det.abs() > 1e-12 {
+            ((x0 * c11 - x1 * c01) / det, (c00 * x1 - c01 * x0) / det)
+        } else {
+            (total / 3.0, total / 3.0)
+        };
+        if l0 <= 1e-6 * total || l1 <= 1e-6 * total || !l0.is_finite() || !l1.is_finite() {
+            l0 = total / 3.0;
+            l1 = total / 3.0;
+        }
+        handles = (add(p0, mul(t0, l0)), add(p3, mul(t3, l1)));
+        // Newton step on the parameters.
+        let (p1, p2) = handles;
+        for (k, p) in pts.iter().enumerate() {
+            if k == 0 || k + 1 == pts.len() {
+                continue;
+            }
+            let t = u[k];
+            let q = bez(p0, p1, p2, p3, t);
+            let v = 1.0 - t;
+            let d1 = add(
+                add(mul(sub(p1, p0), 3.0 * v * v), mul(sub(p2, p1), 6.0 * v * t)),
+                mul(sub(p3, p2), 3.0 * t * t),
+            );
+            let d2 = add(mul(sub(add(p2, p0), mul(p1, 2.0)), 6.0 * v), mul(sub(add(p3, p1), mul(p2, 2.0)), 6.0 * t));
+            let diff = sub(q, *p);
+            let den = dot(d1, d1) + dot(diff, d2);
+            if den.abs() > 1e-12 {
+                u[k] = (t - dot(diff, d1) / den).clamp(0.0, 1.0);
+            }
+        }
+    }
+    let (mean, max) = curve_error(pts, p0, handles.0, handles.1, p3);
+    (handles.0, handles.1, mean, max)
+}
+
+/// A piece of rail between two rungs within `tol`: a line when the chord
+/// is enough, a cubic with the given (or one-sided) tangents otherwise.
+fn piece(pts: &[Point], tol: (f64, f64), t0: Option<Point>, t3: Option<Point>) -> Option<(Piece, f64, f64)> {
+    let ok = |m: f64, x: f64| m <= tol.0 && x <= tol.1;
+    if pts.len() <= 2 || dist(pts[0], pts[pts.len() - 1]) < 1e-9 {
+        let (m, x) = if pts.len() > 2 { spread(pts) } else { (0.0, 0.0) };
+        return ok(m, x).then_some((Piece::Line, m, x));
+    }
+    let (m, x) = line_error(pts);
+    if ok(m, x) {
+        return Some((Piece::Line, m, x));
+    }
+    let reach = 1.5_f64.min(chords(pts)[pts.len() - 1] / 4.0);
+    let t0 = t0.or_else(|| start_tangent(pts, reach))?;
+    let rev: Vec<Point> = pts.iter().rev().copied().collect();
+    let t3 = t3.or_else(|| start_tangent(&rev, reach))?;
+    let (p1, p2, m, x) = cubic(pts, t0, t3);
+    ok(m, x).then_some((Piece::Cubic(p1, p2), m, x))
+}
+
+/// The closer of the line and the cubic, whatever the distance (a piece
+/// that no tolerance holds: it should not happen).
+fn best_piece(pts: &[Point]) -> Option<(Piece, f64, f64)> {
+    let line = if pts.len() > 2 { line_error(pts) } else { (0.0, 0.0) };
+    let inf = (f64::INFINITY, f64::INFINITY);
+    match piece(pts, inf, None, None) {
+        Some((Piece::Line, ..)) if pts.len() > 2 && dist(pts[0], pts[pts.len() - 1]) > 1e-9 => {
+            let reach = 1.5_f64.min(chords(pts)[pts.len() - 1] / 4.0);
+            let rev: Vec<Point> = pts.iter().rev().copied().collect();
+            match (start_tangent(pts, reach), start_tangent(&rev, reach)) {
+                (Some(t0), Some(t3)) => {
+                    let (p1, p2, m, x) = cubic(pts, t0, t3);
+                    if x < line.1 {
+                        Some((Piece::Cubic(p1, p2), m, x))
+                    } else {
+                        Some((Piece::Line, line.0, line.1))
+                    }
+                }
+                _ => Some((Piece::Line, line.0, line.1)),
+            }
+        }
+        other => other,
+    }
+}
+
+/// Distance of the points from the first one (a rail that stays on one
+/// point, the inner corner of a fan).
+fn spread(pts: &[Point]) -> (f64, f64) {
+    let d: Vec<f64> = pts.iter().map(|p| dist(*p, pts[0])).collect();
+    (d.iter().sum::<f64>() / d.len() as f64, d.iter().copied().fold(0.0, f64::max))
+}
+
+/// Orientation of a rung in degrees, 0..180.
+fn rung_angle(p: Point, q: Point) -> f64 {
+    let a = libm::atan2(q[1] - p[1], q[0] - p[0]).to_degrees();
+    a.rem_euclid(180.0)
+}
+
+/// The stitch directions between rungs `s` and `e` are the ones the
+/// reference engine makes (same fraction of length on both rails), and the
+/// stitches turn by at most `max_turn`.
+fn directions_ok(a: &[Point], b: &[Point], s: usize, e: usize, cfg: &FitConfig) -> bool {
+    let mut turn = 0.0;
+    for j in s + 1..=e {
+        turn += orientation_diff(rung_angle(a[j - 1], b[j - 1]), rung_angle(a[j], b[j]));
+    }
+    if turn > cfg.max_turn {
+        return false;
+    }
+    let (ra, rb) = (&a[s..=e], &b[s..=e]);
+    let (ca, cb) = (chords(ra), chords(rb));
+    let (la, lb) = (ca[ca.len() - 1], cb[cb.len() - 1]);
+    // The longer rail leads; the point at the same fraction of the other is
+    // found with a cursor (the fractions only grow).
+    let (lead, lc, ll, other, oc, ol) = if la >= lb {
+        (ra, &ca, la, rb, &cb, lb)
+    } else {
+        (rb, &cb, lb, ra, &ca, la)
+    };
+    let mut j = 1;
+    for (k, (&p, &c)) in lead.iter().zip(lc.iter()).enumerate().take(lead.len() - 1).skip(1) {
+        let target = if ll > 0.0 { c / ll * ol } else { 0.0 };
+        while j + 1 < other.len() && oc[j] < target {
+            j += 1;
+        }
+        let seg = oc[j] - oc[j - 1];
+        let f = if seg > 0.0 { ((target - oc[j - 1]) / seg).clamp(0.0, 1.0) } else { 0.0 };
+        let q = add(other[j - 1], mul(sub(other[j], other[j - 1]), f));
+        if dist(p, q) < 1e-9 {
+            continue;
+        }
+        let want = rung_angle(ra[k], rb[k]);
+        let made = if la >= lb { rung_angle(p, q) } else { rung_angle(q, p) };
+        if orientation_diff(made, want) > cfg.angle_tolerance {
+            return false;
+        }
+    }
+    true
+}
+
+/// Indices of the sharp corners of a rail: where its Douglas–Peucker
+/// polyline turns by `corner_angle` or more between two pieces at least
+/// 0.5 mm long.
+fn corner_points(pts: &[Point], tol: f64, corner_angle: f64) -> Vec<usize> {
+    if pts.len() < 3 {
+        return Vec::new();
+    }
+    let keep = crate::geom::douglas_peucker(pts, tol);
+    keep.windows(3)
+        .filter(|w| {
+            let (p, q, r) = (pts[w[0]], pts[w[1]], pts[w[2]]);
+            dist(p, q) >= 0.5
+                && dist(q, r) >= 0.5
+                && crate::geom::turn(p, q, r) >= corner_angle
+        })
+        .map(|w| w[1])
+        .collect()
+}
+
+/// The rail moves on both sides of corner `c` inside the piece s..=e: the
+/// piece would go round the corner.
+fn rounds(pts: &[Point], s: usize, e: usize, c: usize) -> bool {
+    if c <= s || c >= e {
+        return false;
+    }
+    let q = pts[c];
+    pts[s..c].iter().any(|p| dist(*p, q) > 1e-6) && pts[c + 1..=e].iter().any(|p| dist(*p, q) > 1e-6)
+}
+
+/// Corners of rail A, of rail B, and the square rungs of the bands: no
+/// piece goes past one of them.
+type Stops = (Vec<usize>, Vec<usize>, Vec<usize>);
+
+fn piece_ok(a: &[Point], b: &[Point], s: usize, e: usize, cfg: &FitConfig, corners: &Stops) -> bool {
+    !corners.2.iter().any(|&c| c > s && c < e)
+        && !corners.0.iter().any(|&c| rounds(a, s, e, c))
+        && !corners.1.iter().any(|&c| rounds(b, s, e, c))
+        && directions_ok(a, b, s, e, cfg)
+        && piece(&a[s..=e], cfg.tolerances(), None, None).is_some()
+        && piece(&b[s..=e], cfg.tolerances(), None, None).is_some()
+}
+
+/// The rungs to keep (step 6 of §2.4): greedy, each piece as long as it
+/// can be.
+pub fn rungs(a: &[Point], b: &[Point], fixed: &[bool], cfg: &FitConfig) -> Vec<usize> {
+    let n = a.len().min(b.len());
+    if n <= 2 {
+        return (0..n).collect();
+    }
+    let corners = (
+        corner_points(a, cfg.tolerance, cfg.corner_angle),
+        corner_points(b, cfg.tolerance, cfg.corner_angle),
+        (0..n).filter(|&i| fixed.get(i).copied().unwrap_or(false)).collect::<Vec<usize>>(),
+    );
+    let mut out = vec![0];
+    let mut s = 0;
+    while s + 1 < n {
+        // Doubling, then halving: a piece that holds up to e almost always
+        // holds up to any rung before e.
+        let mut best = s + 1;
+        let mut step = 2;
+        let mut failed = None;
+        loop {
+            let e = (s + step).min(n - 1);
+            if e <= best {
+                break;
+            }
+            if piece_ok(a, b, s, e, cfg, &corners) {
+                best = e;
+                if e == n - 1 {
+                    break;
+                }
+                step *= 2;
+            } else {
+                failed = Some(e);
+                break;
+            }
+        }
+        if let Some(mut hi) = failed {
+            while hi - best > 1 {
+                let mid = best + (hi - best) / 2;
+                if piece_ok(a, b, s, mid, cfg, &corners) {
+                    best = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+        }
+        out.push(best);
+        s = best;
+    }
+    // A rung within half a millimetre of the next on both rails says
+    // nothing more: it goes when the piece without it still holds.
+    let mut k = 1;
+    while k + 1 < out.len() {
+        let (i, j) = (out[k], out[k + 1]);
+        let (h, l) = (out[k - 1], out[k + 1]);
+        let near = |p: usize, q: usize| dist(a[p], a[q]) < 0.5 && dist(b[p], b[q]) < 0.5;
+        if (near(i, j) || near(h, i)) && piece_ok(a, b, h, l, cfg, &corners) {
+            out.remove(k);
+        } else {
+            k += 1;
+        }
+    }
+    // Next to an end it goes anyway: the piece only gets longer by less than
+    // half a millimetre.
+    let near = |p: usize, q: usize| dist(a[p], a[q]) < 0.5 && dist(b[p], b[q]) < 0.5;
+    if out.len() > 2 && near(out[out.len() - 2], out[out.len() - 1]) {
+        out.remove(out.len() - 2);
+    }
+    if out.len() > 2 && near(out[0], out[1]) {
+        out.remove(1);
+    }
+    out
+}
+
+/// Straight stretches of a rail: the pieces of its Douglas–Peucker
+/// simplification within `tol` that are at least `min_len` long: (first,
+/// last) indices.
+fn stretches(pts: &[Point], tol: f64, min_len: f64) -> Vec<(usize, usize)> {
+    if pts.len() < 2 {
+        return Vec::new();
+    }
+    crate::geom::douglas_peucker(pts, tol)
+        .windows(2)
+        .filter(|w| dist(pts[w[0]], pts[w[1]]) >= min_len)
+        .map(|w| (w[0], w[1]))
+        .collect()
+}
+
+/// Sharp corners of a rail rebuilt: where two straight stretches meet at
+/// `corner_angle` or more, and the needle went within `3·tol` of the point
+/// where their lines cross, the points between the two stretches (ends of
+/// short stitches around an inner corner) become that point. A rounded
+/// corner, with no penetration near the crossing, stays as it is.
+pub fn sharp_corners(pts: &mut [Point], tol: f64, corner_angle: f64, max_gap: f64) {
+    let st = stretches(pts, tol, max_gap.max(1.0));
+    for w in st.windows(2) {
+        let ((i1, j1), (i2, j2)) = (w[0], w[1]);
+        if i2 < j1 {
+            continue;
+        }
+        let (Some(d1), Some(d2)) = (unit(sub(pts[j1], pts[i1])), unit(sub(pts[j2], pts[i2]))) else {
+            continue;
+        };
+        let cross = d1[0] * d2[1] - d1[1] * d2[0];
+        if libm::acos(dot(d1, d2).clamp(-1.0, 1.0)).to_degrees() < corner_angle || cross.abs() < 1e-9 {
+            continue;
+        }
+        // Lines p1 + s·d1 and p2 + t·d2.
+        let (p1, p2) = (pts[i1], pts[i2]);
+        let r = sub(p2, p1);
+        let sp = (r[0] * d2[1] - r[1] * d2[0]) / cross;
+        let x = add(p1, mul(d1, sp));
+        if dist(x, pts[j1]) > max_gap || dist(x, pts[i2]) > max_gap {
+            continue;
+        }
+        if !pts[j1..=i2].iter().any(|p| dist(*p, x) <= 3.0 * tol) {
+            continue;
+        }
+        for p in &mut pts[j1..=i2] {
+            *p = x;
+        }
+    }
+}
+
+/// Where both rails run straight and parallel for at least a column width,
+/// the stitches are square to them (a designer draws them so; the original
+/// program may lean them, CONTRATTO.md §2.4): the rungs inside such a band
+/// go, and a square rung goes at each end of it, from the end of the rail
+/// that ends later (the inner corner) to its foot on the other rail. A band
+/// that reaches an end of the column keeps the cut of the column there.
+pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Point>, Vec<bool>) {
+    let n = a.len().min(b.len());
+    if n < 3 {
+        return (a[..n].to_vec(), b[..n].to_vec(), vec![false; n]);
+    }
+    let widths: Vec<f64> = (0..n).map(|i| dist(a[i], b[i])).collect();
+    let width = crate::geom::median(&widths).unwrap_or(0.0);
+    let min_len = width.max(2.0);
+    let (ca, cb) = (chords(&a[..n]), chords(&b[..n]));
+    // Rungs as (position on A, position on B, A, B).
+    let mut rungs: Vec<(f64, f64, Point, Point)> = (0..n).map(|i| (ca[i], cb[i], a[i], b[i])).collect();
+    let mut bands: Vec<[(f64, f64, Point, Point); 2]> = Vec::new();
+    let sa = stretches(&a[..n], tol, min_len);
+    let sb = stretches(&b[..n], tol, min_len);
+    for &(ia, ja) in &sa {
+        let Some(da) = unit(sub(a[ja], a[ia])) else { continue };
+        for &(ib, jb) in &sb {
+            let Some(db) = unit(sub(b[jb], b[ib])) else { continue };
+            if libm::acos(dot(da, db).clamp(-1.0, 1.0)).to_degrees() > 5.0 {
+                continue;
+            }
+            // Positions along the band direction (A's), from A's start.
+            let t = |p: Point| dot(sub(p, a[ia]), da);
+            let (t0, t1) = (t(a[ia]).max(t(b[ib])), t(a[ja]).min(t(b[jb])));
+            if t1 - t0 < min_len {
+                continue;
+            }
+            let on_a = |tt: f64| add(a[ia], mul(da, tt));
+            let foot_b = |p: Point| add(b[ib], mul(db, dot(sub(p, b[ib]), db)));
+            let end = |tt: f64| {
+                let pa = on_a(tt);
+                let pb = foot_b(pa);
+                (ca[ia] + dist(a[ia], pa), cb[ib] + dist(b[ib], pb), pa, pb)
+            };
+            let mut ends = [end(t0), end(t1)];
+            // A band reaching an end of the column keeps its cut.
+            if ia == 0 && ib == 0 {
+                ends[0] = rungs[0];
+            }
+            if ja == n - 1 && jb == n - 1 {
+                ends[1] = rungs[n - 1];
+            }
+            bands.push(ends);
+        }
+    }
+    if bands.is_empty() {
+        return (a[..n].to_vec(), b[..n].to_vec(), vec![false; n]);
+    }
+    const EPS: f64 = 1e-6;
+    rungs.retain(|r| {
+        !bands.iter().any(|[s, e]| {
+            (r.0 > s.0 + EPS && r.0 < e.0 - EPS) || (r.1 > s.1 + EPS && r.1 < e.1 - EPS)
+        })
+    });
+    for [s, e] in &bands {
+        for x in [s, e] {
+            if !rungs.iter().any(|r| dist(r.2, x.2) < EPS && dist(r.3, x.3) < EPS) {
+                rungs.push(*x);
+            }
+        }
+    }
+    rungs.sort_by(|x, y| (x.0 + x.1).total_cmp(&(y.0 + y.1)));
+    let fixed = rungs
+        .iter()
+        .map(|r| {
+            bands.iter().flatten().any(|x| dist(r.2, x.2) < EPS && dist(r.3, x.3) < EPS)
+        })
+        .collect();
+    (rungs.iter().map(|r| r.2).collect(), rungs.iter().map(|r| r.3).collect(), fixed)
+}
+
+/// The tangents of a rail at the kept rungs: one-sided on each side, shared
+/// where the rail turns by less than `corner_angle` there.
+fn tangents(pts: &[Point], keep: &[usize], corner: f64) -> Vec<(Option<Point>, Option<Point>)> {
+    let mut out: Vec<(Option<Point>, Option<Point>)> = vec![(None, None); keep.len()];
+    for (k, &i) in keep.iter().enumerate() {
+        let before = (k > 0).then(|| {
+            let seg: Vec<Point> = pts[keep[k - 1]..=i].iter().rev().copied().collect();
+            let reach = 1.5_f64.min(chords(&seg)[seg.len() - 1] / 4.0);
+            start_tangent(&seg, reach).map(|t| mul(t, -1.0))
+        });
+        let after = (k + 1 < keep.len()).then(|| {
+            let seg = &pts[i..=keep[k + 1]];
+            let reach = 1.5_f64.min(chords(seg)[seg.len() - 1] / 4.0);
+            start_tangent(seg, reach)
+        });
+        let (tin, tout) = (before.flatten(), after.flatten());
+        out[k] = match (tin, tout) {
+            (Some(p), Some(q)) => {
+                let ang = libm::acos(dot(p, q).clamp(-1.0, 1.0)).to_degrees();
+                if ang < corner {
+                    let m = unit(add(p, q));
+                    (m, m)
+                } else {
+                    (Some(p), Some(q))
+                }
+            }
+            other => other,
+        };
+    }
+    out
+}
+
+/// One rail through the kept rungs (step 3).
+fn rail(pts: &[Point], keep: &[usize], cfg: &FitConfig) -> (SubPath, f64, f64, usize) {
+    let tan = tangents(pts, keep, cfg.corner_angle);
+    let mut nodes: Vec<Node> = keep.iter().map(|&i| Node::at(pts[i])).collect();
+    let (mut sum, mut max, mut count) = (0.0, 0.0_f64, 0usize);
+    for k in 0..keep.len().saturating_sub(1) {
+        let seg = &pts[keep[k]..=keep[k + 1]];
+        // The tangent leaving node k forward, and the one leaving node k+1
+        // backwards.
+        let t0 = tan[k].1;
+        let t3 = tan[k + 1].0.map(|t| mul(t, -1.0));
+        let fitted = piece(seg, cfg.tolerances(), t0, t3)
+            .or_else(|| piece(seg, cfg.tolerances(), None, None))
+            .or_else(|| best_piece(seg));
+        let (pc, m, x) = fitted.unwrap_or((Piece::Line, 0.0, 0.0));
+        if let Piece::Cubic(p1, p2) = pc {
+            nodes[k].o = Some(p1);
+            nodes[k + 1].i = Some(p2);
+        }
+        sum += m * seg.len() as f64;
+        count += seg.len();
+        max = max.max(x);
+    }
+    (
+        SubPath {
+            closed: false,
+            nodes,
+            extra: Map::new(),
+        },
+        sum,
+        max,
+        count,
+    )
+}
+
+/// Steps 1–3 on the raw rails (one point per crossing on each).
+pub fn fit_satin(a: &[Point], b: &[Point], cfg: &FitConfig) -> SatinFit {
+    let (a, b) = sides(a, b);
+    let (a, b) = (&a[..], &b[..]);
+    let (first, last) = trim_ends(a, b);
+    let (a, b) = (&a[first..=last], &b[first..=last]);
+    let kept = clean(a, b, cfg.tolerance);
+    let mut a: Vec<Point> = kept.iter().map(|&i| a[i]).collect();
+    let mut b: Vec<Point> = kept.iter().map(|&i| b[i]).collect();
+    let widths: Vec<f64> = a.iter().zip(&b).map(|(p, q)| dist(*p, *q)).collect();
+    let gap = 0.5 * crate::geom::median(&widths).unwrap_or(0.0);
+    sharp_corners(&mut a, cfg.tolerance, cfg.corner_angle, gap);
+    sharp_corners(&mut b, cfg.tolerance, cfg.corner_angle, gap);
+    let (mut a, mut b) = balanced(&a, &b);
+    // Again on the middles: a corner penetration can fall between two.
+    sharp_corners(&mut a, cfg.tolerance, cfg.corner_angle, gap);
+    sharp_corners(&mut b, cfg.tolerance, cfg.corner_angle, gap);
+    let (a, b, fixed) = square_bands(&a, &b, cfg.tolerance);
+    let keep = rungs(&a, &b, &fixed, cfg);
+    let (pa, sa, xa, na) = rail(&a, &keep, cfg);
+    let (pb, sb, xb, nb) = rail(&b, &keep, cfg);
+    SatinFit {
+        rungs: keep,
+        mean: (sa + sb) / (na + nb).max(1) as f64,
+        max: xa.max(xb),
+        paths: [pa, pb],
+        a,
+        b,
+    }
+}

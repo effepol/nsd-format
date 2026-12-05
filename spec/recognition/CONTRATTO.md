@@ -262,10 +262,19 @@ Un tipo si sceglie solo se l'adattamento è almeno `classify.minFit` (0,7).
 ### 2.4 Forma (passo 4)
 
 - **Punto steso:** la polilinea delle penetrazioni, semplificata con Douglas–Peucker entro `shape.simplifyTolerance` (0,1 mm); gli spigoli restano nodi.
-- **Satin:** penetrazioni pari e dispari → due binari. I due binari si semplificano **insieme**: un nodo si tiene se serve a uno dei due, così hanno lo stesso numero di nodi e ogni coppia è un piolo (SPEC §6.2, satin tra due binari).
+- **Satin** (rivisto in M3 su decisione del Signor Poletti, 05/12: binari come li disegna un digitalizzatore, poche linee di direzione). Ogni coppia di nodi dei due binari è un piolo, cioè una linea di direzione (SPEC §6.2, satin tra due binari); tra due pioli ogni binario è un tratto dritto o una curva di Bézier cubica.
+  1. **Pioli grezzi:** gli estremi delle traversate, su un binario o sull'altro secondo la continuità (una traversata lungo il bordo, in una svolta stretta, non scambia i binari).
+  2. **Estremi spuri:** in testa e in coda si tolgono i pioli oltre un salto del loro punto medio di più di quattro passi mediani (un tragitto rimasto nella copertura).
+  3. **Punti corti fuori:** l'estremo di un piolo che sta dentro la colonna cucita dai pioli vicini, o meno profondo (distanza dall'altro binario) dei pioli da entrambe le parti di oltre 2,5 × `shape.bezierTolerance`, è la fine di un punto corto dell'originale e non un punto del binario: i suoi pioli si tolgono. Il motore di riferimento fa i suoi punti corti.
+  4. **Spigoli netti:** dove due tratti dritti di un binario (Douglas–Peucker, lunghi almeno mezza larghezza) si incontrano ad almeno `shape.cornerAngle` e l'ago è passato entro 3 × `shape.bezierTolerance` dal punto in cui le loro rette si tagliano, i punti in mezzo diventano quel punto.
+  5. **Pioli in squadra:** ogni piolo diventa il medio di due traversate consecutive, così non pende come lo zigzag; il primo e l'ultimo restano il taglio della colonna. Dove i due binari corrono dritti e paralleli per almeno una larghezza, i punti sono in squadra: i pioli dentro la fascia si tolgono e a ogni suo capo va un piolo in squadra dallo spigolo del binario che finisce dopo; un capo che è il taglio della colonna resta il taglio.
+  6. **Pioli tenuti:** da ogni piolo il successivo è il più lontano per cui, tra i due, ciascun binario è un solo tratto (dritto o cubica) con scarto medio ≤ `shape.bezierTolerance` e massimo ≤ `shape.bezierMaxDeviation`, misurato nei due versi (la curva non deve uscire dai punti); la direzione dei punti che il motore di riferimento farebbe (stessa frazione di lunghezza sui due binari) resta entro `shape.lineAngleTolerance` da quella dell'originale; i punti girano al massimo di `shape.lineMaxTurn`. Nessun tratto gira attorno a uno spigolo né passa un piolo in squadra. Un piolo a meno di 0,5 mm dal vicino su entrambi i binari si toglie.
+  7. **Curve:** tra due pioli un tratto dritto se basta, altrimenti la cubica con le tangenti del binario; dove il binario prosegue liscio (meno di `shape.cornerAngle`) le due curve hanno la stessa tangente.
+
+  I pioli tenuti vanno in `geometry.rails`, i binari con le maniglie in `paths` (anticipato da M5 per il satin), e il `.nsd` li scrive così. Lo scarto dichiarato è quello delle penetrazioni dei binari dalle curve.
 - **Riempimento:** l'area coperta è l'**unione delle strisce** delle righe, ognuna larga una distanza tra le righe (`fillStripFactor` 1,0); l'unione si fa con `i_overlay`. I buchi escono da soli. Le sezioni di uno stesso riempimento cucite nello stesso tratto si uniscono.
 - **Manual:** le penetrazioni così come sono.
-- **Bézier (M5):** ogni polilinea si approssima con curve cubiche entro `shape.bezierTolerance` (0,1 mm), con il minimo numero di nodi (`kurbo`). Le polilinee restano in `geometry`, le curve vanno in `paths`.
+- **Bézier (M5) per il punto steso e il riempimento:** ogni polilinea si approssima con curve cubiche entro `shape.bezierTolerance` (0,1 mm), con il minimo numero di nodi (`kurbo`). Le polilinee restano in `geometry`, le curve vanno in `paths`. Il satin le ha già da M3 (sopra), con un adattamento proprio perché i due binari devono avere gli stessi pioli.
 
 Ogni forma dichiara lo scarto (`deviation`) tra la geometria e le penetrazioni da cui nasce.
 
@@ -440,6 +449,11 @@ Tutte in `config.default.json` (PR di M3):
 | `classify.running.maxTurn` | 45° | Svolta mediana oltre la quale la confidenza del punto steso cala (a 0 al doppio) |
 | `classify.running.maxReversal` | 0,1 | Quota di inversioni (oltre `segment.reversalAngle`) oltre la quale la confidenza del punto steso cala (a 0 al doppio) |
 | `params.maxStitch` | `above` 12,1, `step` 0,1, `cap` 17,2 | Regola di `machine.maxStitch` (§1.3) |
+| `shape.bezierTolerance` | 0,1 mm | Satin: scarto medio delle penetrazioni di un binario dal suo tratto tra due pioli (§2.4) |
+| `shape.bezierMaxDeviation` | 0,3 mm | Satin: scarto massimo, nei due versi; le penetrazioni di un binario si spargono di un passo del DST e dei punti corti rimasti |
+| `shape.lineAngleTolerance` | 20° | Satin: tra due pioli la direzione dei punti dell'originale resta entro questo angolo da quella che farebbe il motore di riferimento |
+| `shape.lineMaxTurn` | 150° | Satin: rotazione massima dei punti tra due pioli |
+| `shape.cornerAngle` | 30° | Satin: svolta da cui un binario ha uno spigolo (nodo senza maniglie, piolo che lo tocca) |
 
 ### 3.4 classify (passo 3), con la scala che riduce il `manual`
 
@@ -612,6 +626,9 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | F.3 | Tatami quadrato 30 × 30 | Contorno entro 0,25 mm dal quadrato vero; area entro il 2% |
 | F.4 | Tatami ad anello, esterno Ø 30 e interno Ø 10 | Un'area con un buco; i diametri entro 0,3 mm |
 | F.5 | (M5) Cerchio Ø 20 a punto steso | ≤ 8 nodi Bézier; scarto massimo ≤ 0,1 mm |
+| F.6 | L in satin disegnata con 5 linee (taglio, squadra all'angolo interno, diagonale, squadra, taglio) | Le stesse 5 linee: angoli entro 3°, lunghezze entro 0,3 mm; binari dritti senza maniglie |
+| F.7 | C in satin disegnata con 3 linee e binari a curva | 3 linee; binari con maniglie; scarto medio ≤ 0,1 mm, massimo ≤ 0,3 mm |
+| F.8 | L di Pulse con punti corti nell'angolo interno (`507-lettera-l-satin`) | 5 linee; quella all'angolo interno e quella del piede in squadra con i binari entro 2° |
 
 ### 4.5 P — Parametri
 

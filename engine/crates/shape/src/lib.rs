@@ -16,13 +16,15 @@
 //!   the cover, once (a bean stitch's forward path, a repeated path's first
 //!   pass), simplified with Douglas–Peucker within `shape.simplifyTolerance`;
 //!   `closed` when it ends where it starts;
-//! - **satin**: the ends of the crossings, alternately on rail A and rail B,
-//!   simplified **together** (each pair of nodes is a rung);
+//! - **satin**: the rails as a designer draws them, few rungs (direction
+//!   lines) and a straight line or a cubic Bézier between two ([`fit`]);
+//!   the rungs in `geometry`, the curves in `paths`;
 //! - **manual**: every penetration of the cover and of what it absorbs, in
 //!   order and as it is (ties stay among the nodes, CONTRATTO.md §2.6).
 //!
 //! Every shape declares its `deviation` from the penetrations it comes from.
 
+pub mod fit;
 pub mod geom;
 
 use nsd_rec_model::{
@@ -41,14 +43,29 @@ pub fn simplify_tolerance(cfg: &ShapeConfig) -> f64 {
         .unwrap_or(0.1)
 }
 
+/// The thresholds of the satin rails (`shape.*`, defaults of
+/// `config.default.json` if missing).
+pub fn fit_config(cfg: &ShapeConfig) -> fit::FitConfig {
+    let d = fit::FitConfig::default();
+    let get = |k: &str, v: f64| cfg.extra.get(k).and_then(Value::as_f64).unwrap_or(v);
+    fit::FitConfig {
+        tolerance: get("bezierTolerance", d.tolerance),
+        max_deviation: get("bezierMaxDeviation", d.max_deviation),
+        angle_tolerance: get("lineAngleTolerance", d.angle_tolerance),
+        max_turn: get("lineMaxTurn", d.max_turn),
+        corner_angle: get("cornerAngle", d.corner_angle),
+    }
+}
+
 /// The shapes of `cl`, in sewing order of their covers.
 pub fn shapes(st: &Stitches, cl: &Classified, cfg: &ShapeConfig) -> Shapes {
     let tol = simplify_tolerance(cfg);
+    let fc = fit_config(cfg);
     let mut out = Vec::new();
     for run in runs(&cl.layers) {
         for (cover, absorbed) in assign(run) {
             let id = format!("s{}", out.len() + 1);
-            out.push(build(st, id, cover, &absorbed, run, tol));
+            out.push(build(st, id, cover, &absorbed, run, tol, &fc));
         }
     }
     Shapes {
@@ -281,7 +298,10 @@ fn build(
     absorbed: &[&ClassifiedLayer],
     run: &[ClassifiedLayer],
     tol: f64,
+    fc: &fit::FitConfig,
 ) -> Shape {
+    let mut paths = None;
+    let mut used_tol = tol;
     let manual = |records: Vec<Range>| {
         let mut ranges = records;
         ranges.sort();
@@ -322,16 +342,19 @@ fn build(
                 )
             }
         }
-        LayerClass::Satin => match satin_rails(&satin_points(st, run, cover), tol) {
-            Some((r, a, b)) => {
-                let (ma, xa) = geom::deviation(&r.a, &a);
-                let (mb, xb) = geom::deviation(&r.b, &b);
+        LayerClass::Satin => match Rails::from_points(&moving(&satin_points(st, run, cover))) {
+            Some(r) => {
+                let f = fit::fit_satin(&r.a, &r.b, fc);
+                let a = f.rungs.iter().map(|&i| f.a[i]).collect();
+                let b = f.rungs.iter().map(|&i| f.b[i]).collect();
+                paths = Some(f.paths.to_vec());
+                used_tol = fc.tolerance;
                 (
                     ShapeKind::Satin,
                     Geometry::Satin { rails: vec![a, b] },
                     Deviation {
-                        mean: (ma + mb) / 2.0,
-                        max: xa.max(xb),
+                        mean: f.mean,
+                        max: f.max,
                     },
                 )
             }
@@ -347,8 +370,8 @@ fn build(
         cover: vec![cover.id.clone()],
         absorbed: absorbed.iter().map(|l| l.id.clone()).collect(),
         geometry,
-        paths: None,
-        tolerance: (kind != ShapeKind::Manual).then_some(tol),
+        paths,
+        tolerance: (kind != ShapeKind::Manual).then_some(used_tol),
         deviation: Some(Deviation {
             mean: r6(deviation.mean),
             max: r6(deviation.max),

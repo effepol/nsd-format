@@ -437,7 +437,10 @@ fn object(
                 recognized = "satin.split".to_owned();
             }
             nova = Some(json!({"edited": ["stitch.pullComp", "stitch.pullCompPct"]}));
-            paths = rails.iter().map(|r| subpath(r, false)).collect();
+            paths = match &shape.paths {
+                Some(p) if p.len() == 2 => p.clone(),
+                _ => rails.iter().map(|r| subpath(r, false)).collect(),
+            };
         }
         (Geometry::Manual { points }, _) => {
             stitch.insert("type".into(), "manual".into());

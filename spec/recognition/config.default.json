@@ -24,6 +24,10 @@
   "shape": {
     "simplifyTolerance": 0.1,
     "bezierTolerance": 0.1,
+    "bezierMaxDeviation": 0.3,
+    "lineAngleTolerance": 20,
+    "lineMaxTurn": 150,
+    "cornerAngle": 30,
     "fillStripFactor": 1.0
   },
   "params": {
