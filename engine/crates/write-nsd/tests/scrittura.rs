@@ -202,13 +202,12 @@ fn w5_groups() {
     let st = read_dst(&bytes, "prova.dst", &cfg.read).unwrap();
     let mut ob = objects(&st, &cfg);
     assert_eq!(ob.objects.len(), 2);
-    // Split the second run in three objects of the same group, as M3 will.
+    // Split the second run in three objects of the same group.
     let second = ob.objects.pop().unwrap();
     for (k, range) in [(3usize, 4usize), (5, 6), (7, 8)].into_iter().enumerate() {
         let mut o = second.clone();
         o.id = format!("o{}", k + 2);
         o.group = Some("b1.r2".to_owned());
-        o.paths[0].nodes = o.paths[0].nodes[range.0 - 3..=range.1 - 3].to_vec();
         o.recognition.records = vec![nsd_rec_model::Range(range.0, range.1)];
         o.link = (k < 2).then(|| "join".to_owned());
         ob.objects.push(o);
@@ -225,7 +224,7 @@ fn w5_groups() {
     assert_eq!(groups, [None, Some("b1.r2"), Some("b1.r2"), Some("b1.r2")]);
     assert_eq!(v["groupNames"]["b1.r2"], "Colore 1 · tratto 2");
 
-    // In M2 no object has a group.
+    // Two runs of one object each: no group.
     let v = nsd_of(&bytes, "prova.dst", &cfg);
     assert!(v.get("groupNames").is_none());
     assert!(v["objects"]
@@ -235,8 +234,9 @@ fn w5_groups() {
         .all(|o| o.get("group").is_none()));
 }
 
-/// M2.1: esempio.dst → two `manual` objects, the first with `trimAfter`,
-/// hoop 50, `options.origin` = [10, 23.5] (the offset of esempio.nsd).
+/// M2.1, with M3: esempio.dst → a running line with ties and a trim, then
+/// a satin with its centre walk; hoop 50, `options.origin` = [10, 23.5]
+/// (the offset of esempio.nsd).
 #[test]
 fn m2_1_example() {
     let bytes =
@@ -244,9 +244,14 @@ fn m2_1_example() {
     let v = nsd_of(&bytes, "esempio.dst", &Config::default());
     let objects = v["objects"].as_array().unwrap();
     assert_eq!(objects.len(), 2);
+    assert_eq!(objects[0]["stitch"]["type"], "running");
+    assert_eq!(objects[1]["stitch"]["type"], "satin");
+    assert_eq!(objects[1]["stitch"]["centerWalk"], true);
+    assert_eq!(
+        (objects[0]["ties"].as_str(), objects[1]["ties"].as_str()),
+        (Some("both"), Some("end"))
+    );
     for o in objects {
-        assert_eq!(o["stitch"]["type"], "manual");
-        assert_eq!(o["ties"], "none");
         assert_eq!(o["thread"], "t1");
         assert!(o.get("link").is_none());
     }
@@ -270,10 +275,13 @@ fn m2_1_example() {
     );
     assert_eq!(v["name"], "Esempio");
     assert_eq!(v["machine"]["ties"], true);
-    assert_eq!(v["machine"]["lockStart"], "halfStitch");
-    assert_eq!(v["machine"]["lockEnd"], "halfStitch");
+    // The ties of esempio.dst go 0.5 mm out and back with a first stitch of
+    // 2.5 mm: the reference engine would make a half stitch of 1.5 mm, so
+    // they are a back and forth of 0.5 mm (see the PR).
+    assert_eq!(v["machine"]["lockStart"], "backForth");
+    assert_eq!(v["machine"]["lockLength"], 0.5);
     assert_eq!(v["nova"]["app"]["name"], "dst2nsd");
-    // The first node is the start point, at the origin.
+    // The running line starts at the start point, at the origin.
     assert_eq!(
         objects[0]["paths"][0]["nodes"][0]["p"],
         v["options"]["origin"]

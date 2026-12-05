@@ -1,0 +1,428 @@
+{
+  "version": 1,
+  "name": "fermature-miste",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                50
+              ]
+            },
+            {
+              "p": [
+                80,
+                50
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    },
+    {
+      "id": "o2",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                54
+              ]
+            },
+            {
+              "p": [
+                80,
+                54
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    },
+    {
+      "id": "o3",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                58
+              ]
+            },
+            {
+              "p": [
+                80,
+                58
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    },
+    {
+      "id": "o4",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                62
+              ]
+            },
+            {
+              "p": [
+                80,
+                62
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    },
+    {
+      "id": "o5",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                66
+              ]
+            },
+            {
+              "p": [
+                80,
+                66
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true,
+      "lock": {
+        "start": "triangle",
+        "end": "triangle"
+      }
+    },
+    {
+      "id": "o6",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                70
+              ]
+            },
+            {
+              "p": [
+                80,
+                70
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    },
+    {
+      "id": "o7",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                74
+              ]
+            },
+            {
+              "p": [
+                80,
+                74
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    },
+    {
+      "id": "o8",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                78
+              ]
+            },
+            {
+              "p": [
+                80,
+                78
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    },
+    {
+      "id": "o9",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                82
+              ]
+            },
+            {
+              "p": [
+                80,
+                82
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    },
+    {
+      "id": "o10",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                86
+              ]
+            },
+            {
+              "p": [
+                80,
+                86
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true,
+      "lock": {
+        "start": "triangle",
+        "end": "triangle"
+      }
+    },
+    {
+      "id": "o11",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                90
+              ]
+            },
+            {
+              "p": [
+                80,
+                90
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    },
+    {
+      "id": "o12",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                94
+              ]
+            },
+            {
+              "p": [
+                80,
+                94
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

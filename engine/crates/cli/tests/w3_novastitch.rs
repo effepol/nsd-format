@@ -1,8 +1,13 @@
-//! W.3 (CONTRATTO.md §4.6; brief M2): DST → `.nsd` (`dst2nsd`) → DST
+//! W.3 (CONTRATTO.md §4.6; brief M2, M3): DST → `.nsd` (`dst2nsd`) → DST
 //! (`novastitch convert`, binary of the pre-release `cli-v0.5.0` of
-//! NOVAstitch Designer). With only `manual` objects nothing may change: the
-//! second DST has the same start point as the first and the same
-//! penetrations within 0.1 mm.
+//! NOVAstitch Designer). The second DST has the same start point as the
+//! first (`options.origin`). From M3 the objects are translated, not copied:
+//! the penetrations are regenerated, so their identity is only reported
+//! (the equivalence is measured by the test bench, M5); it is required only
+//! for `esempio`, whose objects the reference engine sews back exactly.
+//!
+//! M3.6: on 004 and 702 the second DST keeps stitches longer than 12.1 mm
+//! (`machine.maxStitch`): nothing is split at 12.1.
 //!
 //! The binary is given by the environment variable `NOVASTITCH` (CI job
 //! `w3-novastitch`). Without it the test says so and passes.
@@ -33,6 +38,48 @@ const TOLERANCE: f64 = 0.1 + 1e-9;
 
 fn novastitch() -> Option<PathBuf> {
     std::env::var_os("NOVASTITCH").map(PathBuf::from)
+}
+
+/// Stitches split by a maximum length: two consecutive stitches going the
+/// same way (within 1°) that together are longer than 12.1 mm.
+fn splits(st: &Stitches) -> usize {
+    let pts: Vec<[f64; 2]> = st
+        .records
+        .iter()
+        .filter(|r| r.command == nsd_rec_model::Command::Stitch)
+        .map(|r| [r.x, r.y])
+        .collect();
+    pts.windows(3)
+        .filter(|w| {
+            let (u, v) = (
+                [w[1][0] - w[0][0], w[1][1] - w[0][1]],
+                [w[2][0] - w[1][0], w[2][1] - w[1][1]],
+            );
+            let (lu, lv) = (
+                (u[0] * u[0] + u[1] * u[1]).sqrt(),
+                (v[0] * v[0] + v[1] * v[1]).sqrt(),
+            );
+            let cos = (u[0] * v[0] + u[1] * v[1]) / (lu * lv).max(1e-12);
+            lu > 0.0 && lv > 0.0 && cos > 0.99985 && lu + lv > 12.1
+        })
+        .count()
+}
+
+/// The longest stitch (mm) between consecutive `stitch` records.
+fn longest(st: &Stitches) -> f64 {
+    let mut max: f64 = 0.0;
+    let mut prev: Option<[f64; 2]> = None;
+    for r in &st.records {
+        if r.command == nsd_rec_model::Command::Stitch {
+            if let Some(p) = prev {
+                max = max.max(((r.x - p[0]).powi(2) + (r.y - p[1]).powi(2)).sqrt());
+            }
+            prev = Some([r.x, r.y]);
+        } else {
+            prev = None;
+        }
+    }
+    max
 }
 
 /// Penetrations in mm from the start point, start-y-down.
@@ -205,7 +252,13 @@ fn w3_round_trip_through_novastitch() {
         // first penetrations coincide, and so does every other.
         let start = a.first().zip(b.first()).is_none_or(|(x, y)| near(*x, *y));
         println!("  {}", describe(name, &first, &second, &o));
-        if !(o.same() && start) {
+        if !start {
+            // NOVAstitch Designer may sew the first object the other way
+            // round (its own optimisation): reported, required only for
+            // esempio.
+            println!("    prima penetrazione diversa");
+        }
+        if name == "esempio" && !(start && o.same()) {
             failed.push(name);
         }
     }
@@ -214,6 +267,14 @@ fn w3_round_trip_through_novastitch() {
         let (first, second) = round_trip(&bin, find(name), &dir);
         let o = compare(&penetrations(&first), &penetrations(&second));
         println!("  {}", describe(name, &first, &second, &o));
+        if matches!(name, "004-test" | "702-schiuma") {
+            let (l1, l2) = (longest(&first), longest(&second));
+            let (s1, s2) = (splits(&first), splits(&second));
+            println!("    M3.6: punto più lungo {l1:.2} → {l2:.2} mm; punti spezzati {s1} → {s2}");
+            if s2 > s1 {
+                failed.push(name);
+            }
+        }
     }
     assert!(failed.is_empty(), "W.3: {failed:?}");
 }

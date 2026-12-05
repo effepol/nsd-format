@@ -11,6 +11,7 @@ repository.workspace = true
 [dependencies]
 nsd-rec-model.workspace = true
 serde_json.workspace = true
+libm.workspace = true
 
 [dev-dependencies]
 nsd-rec-testkit.workspace = true
