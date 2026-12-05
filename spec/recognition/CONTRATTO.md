@@ -704,7 +704,7 @@ Le soglie sono quelle approvate il 25/11 «per cominciare»; si rivedono a M4.
 | **M1** | model + read; `stitches.json` sui DST reali | L.1–L.13, G.1 (lettura), G.5 (lettura) | Architetto TIMEMACHINE; il Signor Poletti fornisce i file |
 | **M2** | segment, write, pipeline, CLI, WebAssembly; un `manual` per tratto, con rasafili e salti già tradotti in `trimAfter`/`link` e fili e telaio corretti. **Tappa tecnica** | S.1–S.3, S.6, S.7, W.1–W.10, X, A.1, G.1–G.4 | Signor Poletti: W.10 nel Designer |
 | **M3** | Fermature, punto steso, satin (con sottopunti del satin, che sono già nella tabella) | C.1–C.6, C.10, F.1, F.2, P.1, P.2, P.6, P.7 | Signor Poletti a occhio e a macchina |
-| **M4** | Tatami e sottopunti del riempimento, collegamenti, la scala completa del §3.4. **Primo rilascio utile** | Tutti i C, S.4, S.5, F.3, F.4, P.3–P.5, P.8, B.1, B.5 sui file reali | Signor Poletti; revisione delle soglie |
+| **M4** | Tatami e sottopunti del riempimento, collegamenti, la scala completa del §3.4. Le colonne di satin di una stessa lettera (stesso filo, unite senza taglio, bordi che si toccano) in **un solo oggetto** `objects[].nova.split` (sagoma, tagli, linee di direzione, una partenza e un arrivo), quando il Designer lo cuce (RD8, decisione del Signor Poletti del 05/12). **Primo rilascio utile** | Tutti i C, S.4, S.5, F.3, F.4, P.3–P.5, P.8, B.1, B.5 sui file reali | Signor Poletti; revisione delle soglie |
 | **M5** | Bézier, stima fine dei parametri, banco di prova col Designer, `deviation` | F.5, B.2–B.4, A.2, A.3, G.2 completo | Signor Poletti + banco |
 | **M6** | Altri lettori (PES, EXP, JEF…), con la stessa uscita `stitches.json` | Gli stessi L.* per ogni formato | Architetto TIMEMACHINE |
 
