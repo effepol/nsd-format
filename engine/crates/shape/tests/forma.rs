@@ -173,7 +173,10 @@ fn satin_of(sh: &Shapes) -> (Vec<Vec<Point>>, &nsd_rec_model::Shape) {
 
 /// The orientation of a rung, 0–180°.
 fn rung(p: Point, q: Point) -> f64 {
-    (q[1] - p[1]).atan2(q[0] - p[0]).to_degrees().rem_euclid(180.0)
+    (q[1] - p[1])
+        .atan2(q[0] - p[0])
+        .to_degrees()
+        .rem_euclid(180.0)
 }
 
 /// F.6: an L drawn with five direction lines (cut, square at the inner
@@ -196,7 +199,10 @@ fn f6_l_five_rungs() {
         );
         let d = (got - want).rem_euclid(180.0);
         assert!(d.min(180.0 - d) <= 3.0, "linea {k}: {got} invece di {want}");
-        let (lg, lw) = (dist(rails[0][k], rails[1][k]), dist(truth[0][k], truth[1][k]));
+        let (lg, lw) = (
+            dist(rails[0][k], rails[1][k]),
+            dist(truth[0][k], truth[1][k]),
+        );
         assert!((lg - lw).abs() <= 0.3, "linea {k}: {lg} invece di {lw}");
     }
     // Straight rails: no handles.
@@ -218,7 +224,10 @@ fn f7_c_three_rungs() {
     let paths = shape.paths.as_ref().expect("binari come curve");
     assert_eq!(paths.len(), 2);
     assert!(paths.iter().all(|p| p.nodes.len() == 3));
-    assert!(paths[0].nodes.iter().any(|n| n.o.is_some()), "curve senza maniglie");
+    assert!(
+        paths[0].nodes.iter().any(|n| n.o.is_some()),
+        "curve senza maniglie"
+    );
     let dev = shape.deviation.unwrap();
     assert!(dev.mean <= 0.1 && dev.max <= 0.3, "{dev:?}");
 }

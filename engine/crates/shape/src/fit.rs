@@ -195,7 +195,10 @@ pub fn clean(a: &[Point], b: &[Point], margin: f64) -> Vec<usize> {
     let da: Vec<f64> = (0..n).map(|i| depth(a, b, i)).collect();
     let db: Vec<f64> = (0..n).map(|i| depth(b, a, i)).collect();
     let shallow = |d: &[f64], i: usize| -> bool {
-        let left = d[i.saturating_sub(3)..i].iter().copied().fold(0.0, f64::max);
+        let left = d[i.saturating_sub(3)..i]
+            .iter()
+            .copied()
+            .fold(0.0, f64::max);
         let right = d[i + 1..(i + 4).min(n)].iter().copied().fold(0.0, f64::max);
         d[i] < left.min(right) - 2.5 * margin
     };
@@ -360,7 +363,10 @@ fn cubic(pts: &[Point], t0: Point, t3: Point) -> (Point, Point, f64, f64) {
                 add(mul(sub(p1, p0), 3.0 * v * v), mul(sub(p2, p1), 6.0 * v * t)),
                 mul(sub(p3, p2), 3.0 * t * t),
             );
-            let d2 = add(mul(sub(add(p2, p0), mul(p1, 2.0)), 6.0 * v), mul(sub(add(p3, p1), mul(p2, 2.0)), 6.0 * t));
+            let d2 = add(
+                mul(sub(add(p2, p0), mul(p1, 2.0)), 6.0 * v),
+                mul(sub(add(p3, p1), mul(p2, 2.0)), 6.0 * t),
+            );
             let diff = sub(q, *p);
             let den = dot(d1, d1) + dot(diff, d2);
             if den.abs() > 1e-12 {
@@ -374,10 +380,19 @@ fn cubic(pts: &[Point], t0: Point, t3: Point) -> (Point, Point, f64, f64) {
 
 /// A piece of rail between two rungs within `tol`: a line when the chord
 /// is enough, a cubic with the given (or one-sided) tangents otherwise.
-fn piece(pts: &[Point], tol: (f64, f64), t0: Option<Point>, t3: Option<Point>) -> Option<(Piece, f64, f64)> {
+fn piece(
+    pts: &[Point],
+    tol: (f64, f64),
+    t0: Option<Point>,
+    t3: Option<Point>,
+) -> Option<(Piece, f64, f64)> {
     let ok = |m: f64, x: f64| m <= tol.0 && x <= tol.1;
     if pts.len() <= 2 || dist(pts[0], pts[pts.len() - 1]) < 1e-9 {
-        let (m, x) = if pts.len() > 2 { spread(pts) } else { (0.0, 0.0) };
+        let (m, x) = if pts.len() > 2 {
+            spread(pts)
+        } else {
+            (0.0, 0.0)
+        };
         return ok(m, x).then_some((Piece::Line, m, x));
     }
     let (m, x) = line_error(pts);
@@ -395,7 +410,11 @@ fn piece(pts: &[Point], tol: (f64, f64), t0: Option<Point>, t3: Option<Point>) -
 /// The closer of the line and the cubic, whatever the distance (a piece
 /// that no tolerance holds: it should not happen).
 fn best_piece(pts: &[Point]) -> Option<(Piece, f64, f64)> {
-    let line = if pts.len() > 2 { line_error(pts) } else { (0.0, 0.0) };
+    let line = if pts.len() > 2 {
+        line_error(pts)
+    } else {
+        (0.0, 0.0)
+    };
     let inf = (f64::INFINITY, f64::INFINITY);
     match piece(pts, inf, None, None) {
         Some((Piece::Line, ..)) if pts.len() > 2 && dist(pts[0], pts[pts.len() - 1]) > 1e-9 => {
@@ -421,7 +440,10 @@ fn best_piece(pts: &[Point]) -> Option<(Piece, f64, f64)> {
 /// point, the inner corner of a fan).
 fn spread(pts: &[Point]) -> (f64, f64) {
     let d: Vec<f64> = pts.iter().map(|p| dist(*p, pts[0])).collect();
-    (d.iter().sum::<f64>() / d.len() as f64, d.iter().copied().fold(0.0, f64::max))
+    (
+        d.iter().sum::<f64>() / d.len() as f64,
+        d.iter().copied().fold(0.0, f64::max),
+    )
 }
 
 /// Orientation of a rung in degrees, 0..180.
@@ -452,19 +474,33 @@ fn directions_ok(a: &[Point], b: &[Point], s: usize, e: usize, cfg: &FitConfig) 
         (rb, &cb, lb, ra, &ca, la)
     };
     let mut j = 1;
-    for (k, (&p, &c)) in lead.iter().zip(lc.iter()).enumerate().take(lead.len() - 1).skip(1) {
+    for (k, (&p, &c)) in lead
+        .iter()
+        .zip(lc.iter())
+        .enumerate()
+        .take(lead.len() - 1)
+        .skip(1)
+    {
         let target = if ll > 0.0 { c / ll * ol } else { 0.0 };
         while j + 1 < other.len() && oc[j] < target {
             j += 1;
         }
         let seg = oc[j] - oc[j - 1];
-        let f = if seg > 0.0 { ((target - oc[j - 1]) / seg).clamp(0.0, 1.0) } else { 0.0 };
+        let f = if seg > 0.0 {
+            ((target - oc[j - 1]) / seg).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         let q = add(other[j - 1], mul(sub(other[j], other[j - 1]), f));
         if dist(p, q) < 1e-9 {
             continue;
         }
         let want = rung_angle(ra[k], rb[k]);
-        let made = if la >= lb { rung_angle(p, q) } else { rung_angle(q, p) };
+        let made = if la >= lb {
+            rung_angle(p, q)
+        } else {
+            rung_angle(q, p)
+        };
         if orientation_diff(made, want) > cfg.angle_tolerance {
             return false;
         }
@@ -483,9 +519,7 @@ fn corner_points(pts: &[Point], tol: f64, corner_angle: f64) -> Vec<usize> {
     keep.windows(3)
         .filter(|w| {
             let (p, q, r) = (pts[w[0]], pts[w[1]], pts[w[2]]);
-            dist(p, q) >= 0.5
-                && dist(q, r) >= 0.5
-                && crate::geom::turn(p, q, r) >= corner_angle
+            dist(p, q) >= 0.5 && dist(q, r) >= 0.5 && crate::geom::turn(p, q, r) >= corner_angle
         })
         .map(|w| w[1])
         .collect()
@@ -498,14 +532,22 @@ fn rounds(pts: &[Point], s: usize, e: usize, c: usize) -> bool {
         return false;
     }
     let q = pts[c];
-    pts[s..c].iter().any(|p| dist(*p, q) > 1e-6) && pts[c + 1..=e].iter().any(|p| dist(*p, q) > 1e-6)
+    pts[s..c].iter().any(|p| dist(*p, q) > 1e-6)
+        && pts[c + 1..=e].iter().any(|p| dist(*p, q) > 1e-6)
 }
 
 /// Corners of rail A, of rail B, and the square rungs of the bands: no
 /// piece goes past one of them.
 type Stops = (Vec<usize>, Vec<usize>, Vec<usize>);
 
-fn piece_ok(a: &[Point], b: &[Point], s: usize, e: usize, cfg: &FitConfig, corners: &Stops) -> bool {
+fn piece_ok(
+    a: &[Point],
+    b: &[Point],
+    s: usize,
+    e: usize,
+    cfg: &FitConfig,
+    corners: &Stops,
+) -> bool {
     !corners.2.iter().any(|&c| c > s && c < e)
         && !corners.0.iter().any(|&c| rounds(a, s, e, c))
         && !corners.1.iter().any(|&c| rounds(b, s, e, c))
@@ -524,7 +566,9 @@ pub fn rungs(a: &[Point], b: &[Point], fixed: &[bool], cfg: &FitConfig) -> Vec<u
     let corners = (
         corner_points(a, cfg.tolerance, cfg.corner_angle),
         corner_points(b, cfg.tolerance, cfg.corner_angle),
-        (0..n).filter(|&i| fixed.get(i).copied().unwrap_or(false)).collect::<Vec<usize>>(),
+        (0..n)
+            .filter(|&i| fixed.get(i).copied().unwrap_or(false))
+            .collect::<Vec<usize>>(),
     );
     let mut out = vec![0];
     let mut s = 0;
@@ -614,11 +658,14 @@ pub fn sharp_corners(pts: &mut [Point], tol: f64, corner_angle: f64, max_gap: f6
         if i2 < j1 {
             continue;
         }
-        let (Some(d1), Some(d2)) = (unit(sub(pts[j1], pts[i1])), unit(sub(pts[j2], pts[i2]))) else {
+        let (Some(d1), Some(d2)) = (unit(sub(pts[j1], pts[i1])), unit(sub(pts[j2], pts[i2])))
+        else {
             continue;
         };
         let cross = d1[0] * d2[1] - d1[1] * d2[0];
-        if libm::acos(dot(d1, d2).clamp(-1.0, 1.0)).to_degrees() < corner_angle || cross.abs() < 1e-9 {
+        if libm::acos(dot(d1, d2).clamp(-1.0, 1.0)).to_degrees() < corner_angle
+            || cross.abs() < 1e-9
+        {
             continue;
         }
         // Lines p1 + s·d1 and p2 + t·d2.
@@ -654,14 +701,19 @@ pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Poin
     let min_len = width.max(2.0);
     let (ca, cb) = (chords(&a[..n]), chords(&b[..n]));
     // Rungs as (position on A, position on B, A, B).
-    let mut rungs: Vec<(f64, f64, Point, Point)> = (0..n).map(|i| (ca[i], cb[i], a[i], b[i])).collect();
+    let mut rungs: Vec<(f64, f64, Point, Point)> =
+        (0..n).map(|i| (ca[i], cb[i], a[i], b[i])).collect();
     let mut bands: Vec<[(f64, f64, Point, Point); 2]> = Vec::new();
     let sa = stretches(&a[..n], tol, min_len);
     let sb = stretches(&b[..n], tol, min_len);
     for &(ia, ja) in &sa {
-        let Some(da) = unit(sub(a[ja], a[ia])) else { continue };
+        let Some(da) = unit(sub(a[ja], a[ia])) else {
+            continue;
+        };
         for &(ib, jb) in &sb {
-            let Some(db) = unit(sub(b[jb], b[ib])) else { continue };
+            let Some(db) = unit(sub(b[jb], b[ib])) else {
+                continue;
+            };
             if libm::acos(dot(da, db).clamp(-1.0, 1.0)).to_degrees() > 5.0 {
                 continue;
             }
@@ -700,7 +752,10 @@ pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Poin
     });
     for [s, e] in &bands {
         for x in [s, e] {
-            if !rungs.iter().any(|r| dist(r.2, x.2) < EPS && dist(r.3, x.3) < EPS) {
+            if !rungs
+                .iter()
+                .any(|r| dist(r.2, x.2) < EPS && dist(r.3, x.3) < EPS)
+            {
                 rungs.push(*x);
             }
         }
@@ -709,10 +764,17 @@ pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Poin
     let fixed = rungs
         .iter()
         .map(|r| {
-            bands.iter().flatten().any(|x| dist(r.2, x.2) < EPS && dist(r.3, x.3) < EPS)
+            bands
+                .iter()
+                .flatten()
+                .any(|x| dist(r.2, x.2) < EPS && dist(r.3, x.3) < EPS)
         })
         .collect();
-    (rungs.iter().map(|r| r.2).collect(), rungs.iter().map(|r| r.3).collect(), fixed)
+    (
+        rungs.iter().map(|r| r.2).collect(),
+        rungs.iter().map(|r| r.3).collect(),
+        fixed,
+    )
 }
 
 /// The tangents of a rail at the kept rungs: one-sided on each side, shared
