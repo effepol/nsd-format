@@ -29,8 +29,8 @@
       "fit": 0.95,
       "tie": {
         "at": "start",
-        "style": "halfStitch",
-        "length": 1
+        "style": "backForth",
+        "length": 0.5
       },
       "candidates": [
         {
@@ -80,8 +80,8 @@
       "fit": 0.95,
       "tie": {
         "at": "end",
-        "style": "halfStitch",
-        "length": 1
+        "style": "backForth",
+        "length": 0.5
       },
       "candidates": [
         {
@@ -153,8 +153,8 @@
       "fit": 0.95,
       "tie": {
         "at": "end",
-        "style": "halfStitch",
-        "length": 1
+        "style": "backForth",
+        "length": 0.5
       },
       "candidates": [
         {
