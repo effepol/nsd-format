@@ -38,6 +38,10 @@ Designer, alignment rule below):
   objects. Every field is optional with a default, so `nova.schemaVersion`
   stays 1. They only serve to regenerate the lettering in a program; the file
   already holds the final objects, and readers keep fields they do not know.
+- 06/12/2026: `TextSpec.letter` counts from 1, once through the whole text
+  (all its lines), only stitched letters (no number for spaces and characters
+  the font does not have), as NOVAstitch Designer numbers them; the keys of
+  `nova.manual` use the same number. No file with `letter` existed yet.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
