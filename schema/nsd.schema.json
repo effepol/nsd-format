@@ -167,7 +167,7 @@
         "trims": { "enum": ["never", "letter", "word", "line"] },
         "colorSort": { "enum": ["off", "all", "line", "word"] },
         "crossScale": { "type": "boolean" },
-        "letter": { "description": "The number of the letter in the text this object belongs to (each letter is a branched group; the same number keys nova.manual). Only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know this field keeps it (unknown fields rule).", "type": "integer", "minimum": 0 },
+        "letter": { "description": "The number of the letter in the text this object belongs to (each letter is a branched group). Letters count from 1, once through the whole text, over all its lines; only stitched letters are counted: spaces and characters the font does not have get no number. The keys of nova.manual use the same number. Only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know this field keeps it (unknown fields rule).", "type": "integer", "minimum": 1 },
         "glyph": { "description": "The name of the glyph in the font this object comes from. Only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know this field keeps it (unknown fields rule).", "type": "string" },
         "nova": { "$ref": "#/$defs/TextNova" }
       }
@@ -179,12 +179,13 @@
         "ends": { "description": "Where each letter starts and ends: as the font says, the ends nearest to the neighbouring letters, or the farthest. Default \"font\".", "enum": ["font", "near", "far"], "default": "font" },
         "link": { "description": "From one letter to the next: a trim, a jump or a joining run. Absent: the font or the program decides, as before.", "enum": ["trim", "jump", "join"] },
         "manual": {
-          "description": "Starts and ends set by hand, by letter number (text.letter): the character, and where it starts and ends as a piece of the letter and a position t along it, from 0 to 1.",
+          "description": "Starts and ends set by hand, by letter number (text.letter): the character, and where it starts and ends as a piece of the letter and a position t along it, from 0 to 1. Start and end are each optional, at least one of them is there: the one that is missing is the default one, the font's or the ends rule's.",
           "type": "object",
           "propertyNames": { "pattern": "^[0-9]+$" },
           "additionalProperties": {
             "type": "object",
-            "required": ["char", "start", "end"],
+            "required": ["char"],
+            "anyOf": [{ "required": ["start"] }, { "required": ["end"] }],
             "properties": {
               "char": { "type": "string" },
               "start": { "$ref": "#/$defs/LetterPoint" },

@@ -108,12 +108,12 @@ class ValidatorTest(unittest.TestCase):
                     "content": "AB",
                     "font": "block",
                     "size": 10,
-                    "letter": 0,
+                    "letter": 1,
                     "glyph": "A",
                     "nova": {
                         "ends": "near",
                         "link": "trim",
-                        "manual": {"0": {"char": "A", "start": {"piece": 0, "t": 0}, "end": {"piece": 2, "t": 1}}},
+                        "manual": {"1": {"char": "A", "start": {"piece": 0, "t": 0}, "end": {"piece": 2, "t": 1}}},
                         "split": True,
                     },
                 },
@@ -146,9 +146,17 @@ class ValidatorTest(unittest.TestCase):
         del no_link["objects"][0]["text"]["nova"]["link"]
         code, err = check(no_link)
         self.assertEqual(code, 0, err)
+        # manual: start and end each optional, at least one of them; the missing one is the default
+        for ends in ({"start": {"piece": 0, "t": 0.5}}, {"end": {"piece": 1, "t": 1}}, {"start": {"piece": 0, "t": 0}, "end": {"piece": 2, "t": 1}}):
+            with self.subTest(manual=ends):
+                doc = copy.deepcopy(self.LETTERING)
+                doc["objects"][0]["text"]["nova"]["manual"] = {"1": {"char": "A", **ends}}
+                code, err = check(doc)
+                self.assertEqual(code, 0, err)
 
         text = "$.objects[0].text"
         cases = [
+            ("letter", 0, f"{text}.letter"),
             ("letter", -1, f"{text}.letter"),
             ("letter", 1.5, f"{text}.letter"),
             ("glyph", 3, f"{text}.glyph"),
@@ -158,7 +166,8 @@ class ValidatorTest(unittest.TestCase):
             ("nova.manual", {"first": {"char": "A", "start": {"piece": 0, "t": 0}, "end": {"piece": 0, "t": 1}}}, f"{text}.nova.manual"),
             ("nova.manual", {"0": {"char": "A", "start": {"piece": 0, "t": 1.5}, "end": {"piece": 0, "t": 1}}}, f"{text}.nova.manual.0.start.t"),
             ("nova.manual", {"0": {"char": "A", "start": {"piece": -1, "t": 0}, "end": {"piece": 0, "t": 1}}}, f"{text}.nova.manual.0.start.piece"),
-            ("nova.manual", {"0": {"char": "A", "start": {"piece": 0, "t": 0}}}, f"{text}.nova.manual.0"),
+            ("nova.manual", {"1": {"char": "A"}}, f"{text}.nova.manual.1"),
+            ("nova.manual", {"1": {"start": {"piece": 0, "t": 0}}}, f"{text}.nova.manual.1"),
         ]
         for field, value, path in cases:
             with self.subTest(field=field, value=value):
