@@ -1,0 +1,65 @@
+% TIMEMACHINE technical report -- main file.
+% Text: CC BY 4.0 (see LICENSE-SPEC at the repository root). Scripts: MIT.
+% Build: latexmk -pdf main.tex   (or: tectonic main.tex)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\setlist{nosep}
+\setlength{\LTcapwidth}{\textwidth}
+\setlength{\emergencystretch}{3em}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% Numbers in the text come from the scripts, never typed by hand.
+\input{figures/numbers.tex}
+\input{figures/satin_rungs.tex}
+
+% Repository references: a pull request, a section of the contract.
+\newcommand{\pr}[1]{PR~\##1}
+\newcommand{\contract}[1]{contract~\S#1}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Recognising design intent in machine embroidery files:\\
+an open source format and a DST-to-NSD translation engine\\[0.5em]
+\large Technical report, living document --- milestones M0--M3}
+\author{Federico Poletti\\ \small Independent researcher}
+\date{Version of 6 December 2026\\ \small engine \EngineThreeVersion{} (\EngineThreeRef), collection at \CollectionCommit}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+
+\tableofcontents
+
+\input{sections/introduction}
+\input{sections/background}
+\input{sections/format}
+\input{sections/recognition}
+\input{sections/method}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/future}
+\input{sections/statements}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\input{sections/reproducibility}
+
+\end{document}

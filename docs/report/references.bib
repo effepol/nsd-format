@@ -1,0 +1,289 @@
+% references.bib -- every entry checked against the source on 2026-12-06
+% (see the PR "report/m0-m3", section "Fonti nuove", for where each was checked).
+% Licence of this file: CC BY 4.0, like the text.
+
+% ---------------------------------------------------------------------------
+% Project sources (repository effepol/nsd-format)
+% ---------------------------------------------------------------------------
+
+@misc{nsd-spec,
+  author       = {Poletti, Federico},
+  title        = {{NSD} -- Needlework Source Design. Specification 1.0 (draft)},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/blob/fa0e02d/SPEC.md}},
+  note         = {Repository \texttt{effepol/nsd-format}, commit \texttt{fa0e02d}. CC BY 4.0}
+}
+
+@misc{nsd-governance,
+  author       = {Poletti, Federico},
+  title        = {{NSD} governance},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/blob/fa0e02d/GOVERNANCE.md}},
+  note         = {Commit \texttt{fa0e02d}}
+}
+
+@misc{nsd-readme,
+  author       = {Poletti, Federico},
+  title        = {{NSD} -- Needlework Source Design: an open format for editable embroidery designs ({README})},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/blob/fa0e02d/README.md}},
+  note         = {Commit \texttt{fa0e02d}}
+}
+
+@misc{tm-contract,
+  author       = {{TIMEMACHINE project}},
+  title        = {{TIMEMACHINE} -- recognition engine {DST} $\rightarrow$ {NSD}: contract (draft~6, in Italian)},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/blob/fa0e02d/spec/recognition/CONTRATTO.md}},
+  note         = {\texttt{spec/recognition/CONTRATTO.md} at commit \texttt{fa0e02d}; changes proposed in PR~\#16 and PR~\#20 are cited separately}
+}
+
+@misc{tm-pr2,
+  author       = {{TIMEMACHINE project}},
+  title        = {{M0} -- repository, licences, neutral schema, {CI} (pull request \#2)},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/pull/2}},
+  note         = {Merged 2026-12-04}
+}
+
+@misc{tm-pr5,
+  author       = {{TIMEMACHINE project}},
+  title        = {{M1} -- types, {DST} reader and \texttt{stitches.json} (pull request \#5)},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/pull/5}},
+  note         = {Merged 2026-12-04}
+}
+
+@misc{tm-pr11,
+  author       = {{TIMEMACHINE project}},
+  title        = {{M1b} -- draft-6 rules in the reader and the embroidery-ksy samples (pull request \#11)},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/pull/11}},
+  note         = {Merged 2026-12-04}
+}
+
+@misc{tm-pr12,
+  author       = {{TIMEMACHINE project}},
+  title        = {{M2} -- complete {DST} $\rightarrow$ {NSD} chain, one manual object per run (pull request \#12)},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/pull/12}},
+  note         = {Merged 2026-12-04; engine 0.2.0, tag \texttt{engine-v0.2.0}}
+}
+
+@misc{tm-pr16,
+  author       = {{TIMEMACHINE project}},
+  title        = {{M3} -- ties, running stitch, satin (pull request \#16)},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/pull/16}},
+  note         = {Open at the time of writing; head \texttt{827b467}, engine 0.3.0}
+}
+
+@misc{tm-pr20,
+  author       = {{TIMEMACHINE project}},
+  title        = {Contract: decision {D6}, recognise first, measure later (pull request \#20)},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/pull/20}},
+  note         = {Open at the time of writing; head \texttt{90c428b}}
+}
+
+@misc{tm-pr21,
+  author       = {{TIMEMACHINE project}},
+  title        = {Schema: {SplitGroup.underlay} (\texttt{perPart} $\mid$ \texttt{first}) (pull request \#21)},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/pull/21}},
+  note         = {Merged 2026-12-06}
+}
+
+@misc{tm-release-020,
+  author       = {{TIMEMACHINE project}},
+  title        = {Release \texttt{engine-v0.2.0}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/nsd-format/releases/tag/engine-v0.2.0}},
+  note         = {WebAssembly package \texttt{nsd-recognize-wasm-0.2.0.tgz}}
+}
+
+@misc{novastitch-designer,
+  author       = {Poletti, Federico},
+  title        = {{NOVAstitch Designer}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/effepol/NOVAstitch-designer}},
+  note         = {GPL-3.0, derived from Filum; reference implementation of {NSD}; command line \texttt{novastitch}, pre-release \texttt{cli-v0.5.0}}
+}
+
+% ---------------------------------------------------------------------------
+% Embroidery formats and open-source tools
+% ---------------------------------------------------------------------------
+
+@misc{edutech-dst,
+  author       = {{EduTech Wiki}},
+  title        = {Embroidery format {DST}},
+  url          = {https://edutechwiki.unige.ch/en/Embroidery_format_DST},
+  note         = {University of Geneva. Accessed 2026-12-06}
+}
+
+@misc{edutech-software,
+  author       = {{EduTech Wiki}},
+  title        = {Embroidery software},
+  url          = {https://edutechwiki.unige.ch/en/Embroidery_software},
+  note         = {University of Geneva. Accessed 2026-12-06}
+}
+
+@misc{pyembroidery,
+  author       = {{EmbroidePy}},
+  title        = {pyembroidery: library for reading and writing a variety of embroidery formats},
+  url          = {https://github.com/EmbroidePy/pyembroidery},
+  note         = {MIT licence; commit \texttt{c16d1b4} read for the contract. Accessed 2026-12-06}
+}
+
+@misc{inkstitch,
+  author       = {{Ink/Stitch project}},
+  title        = {Ink/Stitch: an {Inkscape} extension for machine embroidery design},
+  url          = {https://github.com/inkstitch/inkstitch},
+  note         = {GPL-3.0. Import of embroidery files: \url{https://inkstitch.org/docs/import-export}. Accessed 2026-12-06}
+}
+
+@misc{embroidery-ksy,
+  author       = {{BroideryFab}},
+  title        = {embroidery-ksy: {Kaitai Struct} specifications of machine embroidery file formats},
+  url          = {https://github.com/broideryfab/embroidery-ksy},
+  note         = {MIT licence; commit \texttt{6e7c33e} read for the contract. Accessed 2026-12-06}
+}
+
+@misc{wilcom-stitches-to-objects,
+  author       = {{Wilcom}},
+  title        = {{EmbroideryStudio} online help: Converting stitches to objects},
+  url          = {https://docs.wilcom.com/embroiderystudio/28/en/OnlineHelp/Quality/functions/functions-9.htm},
+  note         = {See also ``Recognize object outlines'' (\texttt{functions-10.htm}) and ``Process manual stitches'' (\texttt{functions-11.htm}). Accessed 2026-12-06}
+}
+
+@misc{chan2001outline,
+  author       = {Chan, Tik Yuan and Leung, King Wa and Wang, Wei},
+  title        = {Method of recognizing embroidery outline and conversion to a different data format},
+  year         = {2001},
+  howpublished = {US Patent 6,247,420 B1},
+  note         = {Filed 1999-09-08, granted 2001-06-19; assignee Capital Automation Information Systems Inc.\ \url{https://patents.google.com/patent/US6247420B1/en}}
+}
+
+% ---------------------------------------------------------------------------
+% Research on machine embroidery and textile fabrication
+% ---------------------------------------------------------------------------
+
+@article{sofronova2021classification,
+  author  = {Sofronova, Daniela A. and Angelova, Radostina A.},
+  title   = {Classification of digital stitch lines in machine embroidery},
+  journal = {Industria Textila},
+  year    = {2021},
+  volume  = {72},
+  number  = {5},
+  pages   = {538--544},
+  doi     = {10.35530/IT.072.05.202017}
+}
+
+@inproceedings{grow2017cooperative,
+  author    = {Grow, April},
+  title     = {Cooperative Creativity Support Tools for Computational Crafting},
+  booktitle = {Proceedings of the Thirteenth {AAAI} Conference on Artificial Intelligence and Interactive Digital Entertainment ({AIIDE-17})},
+  year      = {2017},
+  pages     = {289--291}
+}
+
+@article{guan2021embroidery,
+  author  = {Guan, Xinyang and Luo, Likang and Li, Honglin and Wang, He and Liu, Chen and Wang, Su and Jin, Xiaogang},
+  title   = {Automatic embroidery texture synthesis for garment design and online display},
+  journal = {The Visual Computer},
+  year    = {2021},
+  volume  = {37},
+  number  = {9--11},
+  pages   = {2553--2565},
+  doi     = {10.1007/s00371-021-02216-0}
+}
+
+@misc{chang2026stitchover,
+  author        = {Chang, Zekun and Yu, Tianhong Catherine and Gao, Yixuan and Roumen, Thijs},
+  title         = {{StitchOver}: Technical Embroidery on Seamed Fabrics},
+  year          = {2026},
+  eprint        = {2609.08311},
+  archivePrefix = {arXiv}
+}
+
+@article{mccann2016knitting,
+  author  = {McCann, James and Albaugh, Lea and Narayanan, Vidya and Grow, April and Matusik, Wojciech and Mankoff, Jennifer and Hodgins, Jessica K.},
+  title   = {A Compiler for {3D} Machine Knitting},
+  journal = {ACM Transactions on Graphics},
+  year    = {2016},
+  volume  = {35},
+  number  = {4},
+  doi     = {10.1145/2897824.2925940}
+}
+
+% ---------------------------------------------------------------------------
+% CAD/CAM: feature recognition and toolpath reverse engineering
+% ---------------------------------------------------------------------------
+
+@article{han2000feature,
+  author  = {Han, JungHyun and Pratt, Mike and Regli, William C.},
+  title   = {Manufacturing feature recognition from solid models: a status report},
+  journal = {IEEE Transactions on Robotics and Automation},
+  year    = {2000},
+  volume  = {16},
+  number  = {6},
+  pages   = {782--796}
+}
+
+@misc{xu2014gcode,
+  author        = {X\'{u}, Shixin and Anwer, Nabil and Lavernhe, Sylvain},
+  title         = {Conversion of {G}-code programs for milling into {STEP-NC}},
+  year          = {2014},
+  eprint        = {1412.5496},
+  archivePrefix = {arXiv},
+  note          = {Joint Conference on Mechanical, Design Engineering \& Advanced Manufacturing, Toulouse, June 2014}
+}
+
+@inproceedings{tsoutsos2017secure,
+  author    = {Tsoutsos, Nektarios Georgios and Gamil, Homer and Maniatakos, Michail},
+  title     = {Secure {3D} Printing: Reconstructing and Validating Solid Geometries using Toolpath Reverse Engineering},
+  booktitle = {Proceedings of the 3rd ACM Workshop on Cyber-Physical System Security ({CPSS@AsiaCCS})},
+  year      = {2017},
+  pages     = {15--20}
+}
+
+% ---------------------------------------------------------------------------
+% Geometry
+% ---------------------------------------------------------------------------
+
+@article{douglas1973reduction,
+  author  = {Douglas, David H. and Peucker, Thomas K.},
+  title   = {Algorithms for the reduction of the number of points required to represent a digitized line or its caricature},
+  journal = {Cartographica: The International Journal for Geographic Information and Geovisualization},
+  year    = {1973},
+  volume  = {10},
+  number  = {2},
+  pages   = {112--122},
+  doi     = {10.3138/fm57-6770-u75u-7727}
+}
+
+@inproceedings{barrow1977chamfer,
+  author    = {Barrow, Harry G. and Tenenbaum, Jay M. and Bolles, Robert C. and Wolf, Helen C.},
+  title     = {Parametric Correspondence and Chamfer Matching: Two New Techniques for Image Matching},
+  booktitle = {Proceedings of the Fifth International Joint Conference on Artificial Intelligence ({IJCAI})},
+  year      = {1977},
+  pages     = {659--663}
+}
+
+% ---------------------------------------------------------------------------
+% Standards used by the format
+% ---------------------------------------------------------------------------
+
+@misc{rfc2119,
+  author       = {Bradner, Scott},
+  title        = {Key words for use in {RFCs} to Indicate Requirement Levels},
+  year         = {1997},
+  howpublished = {RFC 2119, \url{https://www.rfc-editor.org/rfc/rfc2119}}
+}
+
+@misc{jsonschema2020,
+  author       = {Wright, Austin and Andrews, Henry and Hutton, Ben and Dennis, Greg},
+  title        = {{JSON Schema}: A Media Type for Describing {JSON} Documents (draft 2020-12)},
+  year         = {2022},
+  howpublished = {\url{https://json-schema.org/draft/2020-12/json-schema-core}}
+}

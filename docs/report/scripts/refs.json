@@ -1,0 +1,28 @@
+{
+  "comment": "Engine references the report's tables are generated from. One entry per milestone. Replace a commit with its engine-v... tag as soon as the tag exists.",
+  "engines": [
+    {
+      "milestone": "M2",
+      "ref": "engine-v0.2.0",
+      "version": "0.2.0",
+      "source": "PR #12, tag engine-v0.2.0",
+      "tables": true
+    },
+    {
+      "milestone": "M3pre",
+      "ref": "350794de8d45ae4fa7cb894011c645c44cdd5b7b",
+      "version": "0.3.0",
+      "tables": false,
+      "source": "PR #16, branch m3/steso-satin at 350794d: the last commit before the satin shape rule of 05/12 (c061085); used only for the before/after figure"
+    },
+    {
+      "milestone": "M3",
+      "ref": "827b467c9e3f811b296be1d9ce3381286087af4d",
+      "version": "0.3.0",
+      "source": "PR #16, branch m3/steso-satin at 827b467 (not yet tagged)",
+      "tables": true
+    }
+  ],
+  "collection_ref": "827b467c9e3f811b296be1d9ce3381286087af4d",
+  "collection_dir": "engine/tests/dst"
+}
