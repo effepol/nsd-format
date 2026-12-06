@@ -49,6 +49,13 @@ Designer, alignment rule below):
   field it requires (`"properties": { "start": true }`, `{ "end": true }`), so
   strict validators (Ajv's `strictRequired`) accept the schema; what a file may
   hold does not change.
+- 06/12/2026: `SplitGroup.underlay` (RD8): `"perPart"` (each piece's underlay
+  just before its satin, the default) or `"first"` (all the group's underlays,
+  in the order of the pieces, then all the satins). Optional with a default:
+  `nova.schemaVersion` stays 1.
+- 06/12/2026: `TextSpec.font` has a description: the font's key, `"user:<folder>"`
+  for the user's fonts in the FONT folder, the font's id for the bundled ones;
+  not the `name` in `font.json`. Description only: validity does not change.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
