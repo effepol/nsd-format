@@ -167,6 +167,8 @@ class ValidatorTest(unittest.TestCase):
             ("nova.manual", {"0": {"char": "A", "start": {"piece": 0, "t": 1.5}, "end": {"piece": 0, "t": 1}}}, f"{text}.nova.manual.0.start.t"),
             ("nova.manual", {"0": {"char": "A", "start": {"piece": -1, "t": 0}, "end": {"piece": 0, "t": 1}}}, f"{text}.nova.manual.0.start.piece"),
             ("nova.manual", {"1": {"char": "A"}}, f"{text}.nova.manual.1"),
+            ("nova.manual", {"1": {"char": "A", "start": {"piece": 0, "t": 2}}}, f"{text}.nova.manual.1.start.t"),
+            ("nova.manual", {"1": {"char": "A", "end": {"piece": -1, "t": 0}}}, f"{text}.nova.manual.1.end.piece"),
             ("nova.manual", {"1": {"start": {"piece": 0, "t": 0}}}, f"{text}.nova.manual.1"),
         ]
         for field, value, path in cases:
@@ -181,6 +183,34 @@ class ValidatorTest(unittest.TestCase):
                 self.assertEqual(code, 1, f"{field} = {value!r} must be refused")
                 self.assertIn("examples/minimal.nsd", err)
                 self.assertIn(path, err)
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_required_names_declared_fields(self):
+        # Strict validators (Ajv's strictRequired) refuse a "required" whose fields
+        # are not declared in "properties" of the same schema object: in every
+        # anyOf / oneOf / allOf alternative, each required field is declared there.
+        import json
+
+        problems = []
+
+        def walk(node, where):
+            if isinstance(node, dict):
+                for key in ("anyOf", "oneOf", "allOf"):
+                    for i, alt in enumerate(node.get(key, []) if isinstance(node.get(key), list) else []):
+                        if isinstance(alt, dict) and "required" in alt:
+                            declared = alt.get("properties", {})
+                            for field in alt["required"]:
+                                if field not in declared:
+                                    problems.append(f"{where}/{key}/{i}: required {field!r} not in its properties")
+                for k, v in node.items():
+                    walk(v, f"{where}/{k}")
+            elif isinstance(node, list):
+                for i, v in enumerate(node):
+                    walk(v, f"{where}/{i}")
+
+        for name in ("nsd.schema.json", "core.schema.json"):
+            walk(json.loads((ROOT / "schema" / name).read_text(encoding="utf-8")), name + "#")
+        self.assertEqual(problems, [])
 
     def test_rejects_invalid_schema(self):
         (self.root / "spec/recognition/schema/broken.schema.json").write_text(
