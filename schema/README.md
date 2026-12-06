@@ -32,6 +32,23 @@ Designer, alignment rule below):
   `nova`, and fixes `version` to `1`, as SPEC.md section 5 already says.
 - 04/12/2026: the three descriptions in `nsd.schema.json` that named
   `filum-core` now name `core.schema.json`, the file of this repository.
+- 06/12/2026: lettering, every letter as a branched group (NSD 1.0):
+  `TextSpec` gets `letter` and `glyph` on every object of a lettering, and
+  `nova` (`TextNova`: `ends`, `link`, `manual`, `split`), the same on all its
+  objects. Every field is optional with a default, so `nova.schemaVersion`
+  stays 1. They only serve to regenerate the lettering in a program; the file
+  already holds the final objects, and readers keep fields they do not know.
+- 06/12/2026: `TextSpec.letter` counts from 1, once through the whole text
+  (all its lines), only stitched letters (no number for spaces and characters
+  the font does not have), as NOVAstitch Designer numbers them; the keys of
+  `nova.manual` use the same number. No file with `letter` existed yet.
+- 06/12/2026: in `TextNova.manual` the start and the end of a letter are each
+  optional, at least one of them is there (`char` stays required); a missing
+  one is the default one (the font's, or the `ends` rule's).
+- 06/12/2026: in `TextNova.manual` each `anyOf` alternative also declares the
+  field it requires (`"properties": { "start": true }`, `{ "end": true }`), so
+  strict validators (Ajv's `strictRequired`) accept the schema; what a file may
+  hold does not change.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.

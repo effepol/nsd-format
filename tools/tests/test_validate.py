@@ -92,6 +92,126 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn("examples/minimal.nsd", err)
                 self.assertIn(path, err)
 
+    # Lettering, every letter as a branched group (decision of 06/12): the
+    # fields that only regenerate the lettering in a program; optional.
+    LETTERING = {
+        "version": 1,
+        "threads": [{"id": "t1", "name": "Black", "color": "#000000", "brand": "", "code": ""}],
+        "objects": [
+            {
+                "id": "o1",
+                "thread": "t1",
+                "paths": [],
+                "stitch": {"type": "satin"},
+                "text": {
+                    "group": "g1",
+                    "content": "AB",
+                    "font": "block",
+                    "size": 10,
+                    "letter": 1,
+                    "glyph": "A",
+                    "nova": {
+                        "ends": "near",
+                        "link": "trim",
+                        "manual": {"1": {"char": "A", "start": {"piece": 0, "t": 0}, "end": {"piece": 2, "t": 1}}},
+                        "split": True,
+                    },
+                },
+            }
+        ],
+        "nova": {"schemaVersion": 1},
+    }
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_lettering_fields(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(doc):
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        code, err = check(self.LETTERING)
+        self.assertEqual(code, 0, err)
+        # every field is optional: a lettering without them stays valid
+        bare = copy.deepcopy(self.LETTERING)
+        for k in ("letter", "glyph", "nova"):
+            del bare["objects"][0]["text"][k]
+        code, err = check(bare)
+        self.assertEqual(code, 0, err)
+        # link may be left out: the font or the program decides
+        no_link = copy.deepcopy(self.LETTERING)
+        del no_link["objects"][0]["text"]["nova"]["link"]
+        code, err = check(no_link)
+        self.assertEqual(code, 0, err)
+        # manual: start and end each optional, at least one of them; the missing one is the default
+        for ends in ({"start": {"piece": 0, "t": 0.5}}, {"end": {"piece": 1, "t": 1}}, {"start": {"piece": 0, "t": 0}, "end": {"piece": 2, "t": 1}}):
+            with self.subTest(manual=ends):
+                doc = copy.deepcopy(self.LETTERING)
+                doc["objects"][0]["text"]["nova"]["manual"] = {"1": {"char": "A", **ends}}
+                code, err = check(doc)
+                self.assertEqual(code, 0, err)
+
+        text = "$.objects[0].text"
+        cases = [
+            ("letter", 0, f"{text}.letter"),
+            ("letter", -1, f"{text}.letter"),
+            ("letter", 1.5, f"{text}.letter"),
+            ("glyph", 3, f"{text}.glyph"),
+            ("nova.ends", "middle", f"{text}.nova.ends"),
+            ("nova.link", "stop", f"{text}.nova.link"),
+            ("nova.split", "yes", f"{text}.nova.split"),
+            ("nova.manual", {"first": {"char": "A", "start": {"piece": 0, "t": 0}, "end": {"piece": 0, "t": 1}}}, f"{text}.nova.manual"),
+            ("nova.manual", {"0": {"char": "A", "start": {"piece": 0, "t": 1.5}, "end": {"piece": 0, "t": 1}}}, f"{text}.nova.manual.0.start.t"),
+            ("nova.manual", {"0": {"char": "A", "start": {"piece": -1, "t": 0}, "end": {"piece": 0, "t": 1}}}, f"{text}.nova.manual.0.start.piece"),
+            ("nova.manual", {"1": {"char": "A"}}, f"{text}.nova.manual.1"),
+            ("nova.manual", {"1": {"char": "A", "start": {"piece": 0, "t": 2}}}, f"{text}.nova.manual.1.start.t"),
+            ("nova.manual", {"1": {"char": "A", "end": {"piece": -1, "t": 0}}}, f"{text}.nova.manual.1.end.piece"),
+            ("nova.manual", {"1": {"start": {"piece": 0, "t": 0}}}, f"{text}.nova.manual.1"),
+        ]
+        for field, value, path in cases:
+            with self.subTest(field=field, value=value):
+                doc = copy.deepcopy(self.LETTERING)
+                where = doc["objects"][0]["text"]
+                *parents, last = field.split(".")
+                for p in parents:
+                    where = where[p]
+                where[last] = value
+                code, err = check(doc)
+                self.assertEqual(code, 1, f"{field} = {value!r} must be refused")
+                self.assertIn("examples/minimal.nsd", err)
+                self.assertIn(path, err)
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_required_names_declared_fields(self):
+        # Strict validators (Ajv's strictRequired) refuse a "required" whose fields
+        # are not declared in "properties" of the same schema object: in every
+        # anyOf / oneOf / allOf alternative, each required field is declared there.
+        import json
+
+        problems = []
+
+        def walk(node, where):
+            if isinstance(node, dict):
+                for key in ("anyOf", "oneOf", "allOf"):
+                    for i, alt in enumerate(node.get(key, []) if isinstance(node.get(key), list) else []):
+                        if isinstance(alt, dict) and "required" in alt:
+                            declared = alt.get("properties", {})
+                            for field in alt["required"]:
+                                if field not in declared:
+                                    problems.append(f"{where}/{key}/{i}: required {field!r} not in its properties")
+                for k, v in node.items():
+                    walk(v, f"{where}/{k}")
+            elif isinstance(node, list):
+                for i, v in enumerate(node):
+                    walk(v, f"{where}/{i}")
+
+        for name in ("nsd.schema.json", "core.schema.json"):
+            walk(json.loads((ROOT / "schema" / name).read_text(encoding="utf-8")), name + "#")
+        self.assertEqual(problems, [])
+
     def test_rejects_invalid_schema(self):
         (self.root / "spec/recognition/schema/broken.schema.json").write_text(
             '{"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:test:broken", "type": 12}\n',
