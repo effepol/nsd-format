@@ -768,6 +768,9 @@ Un DST per voce, digitalizzato da lei con il programma che usa di solito (meglio
 | 5.13 | Linea dritta 50 mm | Punto triplo | — | C.10 |
 | 5.14 | Sei piccoli quadrati 10 mm a punto steso, separati da rasafilo, ognuno con uno stile di fermatura diverso del suo programma | Punto steso | — | C.2, C.3, P.6 |
 | 5.15 | Satin seguito da tatami nello stesso tratto, senza rasafilo | Satin + tatami | A piacere | S.5 |
+| 5.16–5.19 | Alfabeti completi di Pulse, 25 mm: maiuscole e minuscole, senza grazie (5.16, 5.17) e con grazie (5.18, 5.19), un rasafilo tra le lettere. `verita.json` con tipo e sottopunto per lettera. L'uscita DST di Pulse è usabile liberamente (Signor Poletti, 06/12) | Satin | Lo stesso in tutto il file | M3.7, M4.3 |
+
+Accanto agli alfabeti di Pulse, l'Operaio prepara file di verità dai font inclusi in NOVAstitch Designer, uno senza e uno con grazie, convertiti con `novastitch convert` (decisione del 06/12: entrambe le fonti).
 
 **Gruppo 6 — loghi reali (`verita.json` facoltativo, basta il tipo per oggetto), per M4**
 
