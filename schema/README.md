@@ -45,6 +45,10 @@ Designer, alignment rule below):
 - 06/12/2026: in `TextNova.manual` the start and the end of a letter are each
   optional, at least one of them is there (`char` stays required); a missing
   one is the default one (the font's, or the `ends` rule's).
+- 06/12/2026: in `TextNova.manual` each `anyOf` alternative also declares the
+  field it requires (`"properties": { "start": true }`, `{ "end": true }`), so
+  strict validators (Ajv's `strictRequired`) accept the schema; what a file may
+  hold does not change.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
