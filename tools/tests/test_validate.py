@@ -108,12 +108,12 @@ class ValidatorTest(unittest.TestCase):
                     "content": "AB",
                     "font": "block",
                     "size": 10,
-                    "letter": 0,
+                    "letter": 1,
                     "glyph": "A",
                     "nova": {
                         "ends": "near",
                         "link": "trim",
-                        "manual": {"0": {"char": "A", "start": {"piece": 0, "t": 0}, "end": {"piece": 2, "t": 1}}},
+                        "manual": {"1": {"char": "A", "start": {"piece": 0, "t": 0}, "end": {"piece": 2, "t": 1}}},
                         "split": True,
                     },
                 },
@@ -149,6 +149,7 @@ class ValidatorTest(unittest.TestCase):
 
         text = "$.objects[0].text"
         cases = [
+            ("letter", 0, f"{text}.letter"),
             ("letter", -1, f"{text}.letter"),
             ("letter", 1.5, f"{text}.letter"),
             ("glyph", 3, f"{text}.glyph"),
