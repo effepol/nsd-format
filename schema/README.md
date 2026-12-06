@@ -49,6 +49,10 @@ Designer, alignment rule below):
   field it requires (`"properties": { "start": true }`, `{ "end": true }`), so
   strict validators (Ajv's `strictRequired`) accept the schema; what a file may
   hold does not change.
+- 06/12/2026: `SplitGroup.underlay` (RD8): `"perPart"` (each piece's underlay
+  just before its satin, the default) or `"first"` (all the group's underlays,
+  in the order of the pieces, then all the satins). Optional with a default:
+  `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
