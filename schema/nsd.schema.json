@@ -185,7 +185,7 @@
           "additionalProperties": {
             "type": "object",
             "required": ["char"],
-            "anyOf": [{ "required": ["start"] }, { "required": ["end"] }],
+            "anyOf": [{ "required": ["start"], "properties": { "start": true } }, { "required": ["end"], "properties": { "end": true } }],
             "properties": {
               "char": { "type": "string" },
               "start": { "$ref": "#/$defs/LetterPoint" },
