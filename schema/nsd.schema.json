@@ -166,7 +166,42 @@
         "pathFlip": { "type": "boolean" },
         "trims": { "enum": ["never", "letter", "word", "line"] },
         "colorSort": { "enum": ["off", "all", "line", "word"] },
-        "crossScale": { "type": "boolean" }
+        "crossScale": { "type": "boolean" },
+        "letter": { "description": "The number of the letter in the text this object belongs to (each letter is a branched group; the same number keys nova.manual). Only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know this field keeps it (unknown fields rule).", "type": "integer", "minimum": 0 },
+        "glyph": { "description": "The name of the glyph in the font this object comes from. Only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know this field keeps it (unknown fields rule).", "type": "string" },
+        "nova": { "$ref": "#/$defs/TextNova" }
+      }
+    },
+    "TextNova": {
+      "description": "How the lettering is built letter by letter, the same on every object of the lettering. Only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know these fields keeps them (unknown fields rule). Every field is optional and has a default, so nova.schemaVersion stays the same.",
+      "type": "object",
+      "properties": {
+        "ends": { "description": "Where each letter starts and ends: as the font says, the ends nearest to the neighbouring letters, or the farthest. Default \"font\".", "enum": ["font", "near", "far"], "default": "font" },
+        "link": { "description": "From one letter to the next: a trim, a jump or a joining run. Absent: the font or the program decides, as before.", "enum": ["trim", "jump", "join"] },
+        "manual": {
+          "description": "Starts and ends set by hand, by letter number (text.letter): the character, and where it starts and ends as a piece of the letter and a position t along it, from 0 to 1.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[0-9]+$" },
+          "additionalProperties": {
+            "type": "object",
+            "required": ["char", "start", "end"],
+            "properties": {
+              "char": { "type": "string" },
+              "start": { "$ref": "#/$defs/LetterPoint" },
+              "end": { "$ref": "#/$defs/LetterPoint" }
+            }
+          }
+        },
+        "split": { "description": "The letters were split into their own objects. Default false; once true it stays true.", "type": "boolean", "default": false }
+      }
+    },
+    "LetterPoint": {
+      "description": "A point on a letter: a piece of the letter (its number) and the position t along it, from 0 (its start) to 1 (its end).",
+      "type": "object",
+      "required": ["piece", "t"],
+      "properties": {
+        "piece": { "type": "integer", "minimum": 0 },
+        "t": { "type": "number", "minimum": 0, "maximum": 1 }
       }
     },
     "ReferenceImage": {
