@@ -316,6 +316,43 @@ pub fn recognise(pts: &[Point], max_count: usize, cfg: &TieConfig) -> Option<Tie
             consider(m, &mut best);
             continue;
         }
+        // Back and forth on one line that is not the path (in place, or
+        // across it), at least twice and small: no figure has all its points
+        // on a line, so this is an irregular back and forth, not the nearest
+        // figure.
+        // The way the path goes on, seen from farther away (at least 1 mm):
+        // the first stitch after an in-place tie may still be on its line.
+        let far_dir = pts[count..]
+            .iter()
+            .find(|p| norm(sub(**p, anchor)) >= 1.0)
+            .map_or(dir, |p| sub(*p, anchor));
+        let q_far = dedup(&to_frame(tie, anchor, far_dir));
+        if let Some(extent) =
+            on_a_line(&q_far, cfg).filter(|e| q_far.len() >= 4 && *e <= 2.0 * cfg.max_amplitude)
+        {
+            let conf_size =
+                trapezoid_down(extent, 2.0 * cfg.max_amplitude, 3.0 * cfg.max_amplitude);
+            consider(
+                TieMatch {
+                    style: "backForth",
+                    count,
+                    scale: None,
+                    length: Some(extent / 2.0),
+                    confidence: 0.7 * conf_size,
+                    approximation: Some((
+                        "tie.irregular",
+                        format!(
+                            "Fermatura avanti e indietro su una linea fuori dal percorso \
+                             ({} punti, {:.2} mm): tradotta come avanti e indietro",
+                            q_far.len(),
+                            extent
+                        ),
+                    )),
+                },
+                &mut best,
+            );
+            continue;
+        }
         // Figures.
         if let Some((name, s, d)) = best_figure(&q) {
             if d <= cfg.shape_match && s > 0.0 {
@@ -376,6 +413,31 @@ pub fn recognise(pts: &[Point], max_count: usize, cfg: &TieConfig) -> Option<Tie
         }
     }
     best
+}
+
+/// All the points of the tie (in the frame of the path) on one line turned
+/// away from the path: the
+/// largest distance from the line through the anchor and the farthest point
+/// is within `profileTolerance` of the extent (at least 0.1 mm, a step of the
+/// DST). Returns the extent.
+fn on_a_line(q: &[Point], cfg: &TieConfig) -> Option<f64> {
+    let far = q
+        .iter()
+        .copied()
+        .max_by(|a, b| norm(*a).total_cmp(&norm(*b)))?;
+    let extent = norm(far);
+    if extent < 1e-9 {
+        return None;
+    }
+    let d = [far[0] / extent, far[1] / extent];
+    let off = q
+        .iter()
+        .map(|p| (p[0] * d[1] - p[1] * d[0]).abs())
+        .fold(0.0, f64::max);
+    // Along the path it is a profile or the figure «simple»: only a line
+    // turned away from the path (more than 20°) counts here.
+    let across = d[1].abs() > libm::sin(20f64.to_radians());
+    (across && off <= (cfg.profile_tolerance * extent).max(0.1)).then_some(extent)
 }
 
 /// The profile 0 · ½ · 1 · ½ · 0 of length `e`: five points, the middle ones

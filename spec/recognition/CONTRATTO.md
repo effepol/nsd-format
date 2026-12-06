@@ -271,6 +271,8 @@ Un tipo si sceglie solo se l'adattamento è almeno `classify.minFit` (0,7).
   6. **Pioli tenuti:** da ogni piolo il successivo è il più lontano per cui, tra i due, ciascun binario è un solo tratto (dritto o cubica) con scarto medio ≤ `shape.bezierTolerance` e massimo ≤ `shape.bezierMaxDeviation`, misurato nei due versi (la curva non deve uscire dai punti); la direzione dei punti che il motore di riferimento farebbe (stessa frazione di lunghezza sui due binari) resta entro `shape.lineAngleTolerance` da quella dell'originale; i punti girano al massimo di `shape.lineMaxTurn`. Nessun tratto gira attorno a uno spigolo né passa un piolo in squadra. Un piolo a meno di 0,5 mm dal vicino su entrambi i binari si toglie.
   7. **Curve:** tra due pioli un tratto dritto se basta, altrimenti la cubica con le tangenti del binario; dove il binario prosegue liscio (meno di `shape.cornerAngle`) le due curve hanno la stessa tangente.
 
+  8. **Giunzioni tra colonne** (Signor Poletti, 06/12: la B va riconosciuta «pulita»). Tra le colonne di satin di uno stesso tratto: due estremi a meno di `shape.joinDistance` l'uno dall'altro (su entrambi i binari) prendono **lo stesso taglio**, il medio dei due; un estremo che sta lungo un binario di un'altra colonna (la traversa contro l'asta) va **su quel binario**. La colonna si riadatta dai suoi pioli con l'estremo dato.
+
   I pioli tenuti vanno in `geometry.rails`, i binari con le maniglie in `paths` (anticipato da M5 per il satin), e il `.nsd` li scrive così. Lo scarto dichiarato è quello delle penetrazioni dei binari dalle curve.
 - **Riempimento:** l'area coperta è l'**unione delle strisce** delle righe, ognuna larga una distanza tra le righe (`fillStripFactor` 1,0); l'unione si fa con `i_overlay`. I buchi escono da soli. Le sezioni di uno stesso riempimento cucite nello stesso tratto si uniscono.
 - **Manual:** le penetrazioni così come sono.
@@ -296,6 +298,7 @@ Colonna «NSD»: nomi dello schema di NOVAstitch Designer al commit `b8c786a` **
 | Profilo a · 2a · a · 0 lungo il percorso | `backForth` con `startLength`/`endLength` = a | — | Scarto dal profilo |
 | Piccola figura non allineata | Lo stile più vicino tra `arrow`, `bowtie`, `cross`, `star`, `simple`, `triangle`, `zigzag`: confronto delle penetrazioni con ogni figura, normalizzate in posizione, rotazione (sul primo punto) e scala. Distanza media sotto `tie.shapeMatch` (0,35, relativa alla dimensione). Scala → `startScale`/`endScale` | `tie.nearestShape` con la distanza | 1 − distanza |
 | Pochi punti avanti e indietro irregolari (per esempio «tre punti piccoli») | `halfStitch` o `backForth`, il più vicino | `tie.irregular` | Bassa |
+| Avanti e indietro su una linea girata di oltre 20° dal percorso (sul posto o di traverso), almeno quattro penetrazioni, entro due volte `tie.maxAmplitude` | `backForth`, `lockLength` = metà dell'estensione; non è una figura, perché nessuna figura ha tutti i punti su una linea (Signor Poletti, 06/12) | `tie.irregular` | 0,7 |
 | Nessuna fermatura | `ties` senza quell'estremo | — | — |
 | Fermatura in mezzo a un tratto | `forceLock: true` sull'oggetto | — | — |
 
@@ -454,6 +457,7 @@ Tutte in `config.default.json` (PR di M3):
 | `shape.lineAngleTolerance` | 20° | Satin: tra due pioli la direzione dei punti dell'originale resta entro questo angolo da quella che farebbe il motore di riferimento |
 | `shape.lineMaxTurn` | 150° | Satin: rotazione massima dei punti tra due pioli |
 | `shape.cornerAngle` | 30° | Satin: svolta da cui un binario ha uno spigolo (nodo senza maniglie, piolo che lo tocca) |
+| `shape.joinDistance` | 1,5 mm | Satin: due estremi di colonne a meno di questa distanza prendono lo stesso taglio; un estremo a meno di questa distanza da un binario di un'altra colonna va su quel binario |
 
 ### 3.4 classify (passo 3), con la scala che riduce il `manual`
 

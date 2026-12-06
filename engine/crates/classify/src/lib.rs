@@ -756,14 +756,16 @@ fn classify_run(
     }
     // A start tie is rare before an underlay (Pulse leaves it off,
     // 05/12): a figure only roughly matched there is the start of the
-    // underlay's travel, a link.
+    // underlay's travel, a link. A back and forth, even irregular, locks
+    // the thread: it stays a tie.
     if parts.len() > 1
         && parts[0].class == LayerClass::Tie
         && parts[1].class == LayerClass::Underlay
-        && parts[0]
-            .tie
-            .as_ref()
-            .is_some_and(|t| t.at == TieAt::Start && t.extra.contains_key("approximation"))
+        && parts[0].tie.as_ref().is_some_and(|t| {
+            t.at == TieAt::Start
+                && t.extra.get("approximation").and_then(|a| a.get("code"))
+                    == Some(&json!("tie.nearestShape"))
+        })
     {
         let p = &mut parts[0];
         p.class = LayerClass::Link;

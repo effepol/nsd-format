@@ -37,6 +37,9 @@ pub struct FitConfig {
     pub angle_tolerance: f64,
     pub max_turn: f64,
     pub corner_angle: f64,
+    /// Distance within which two column ends share one cut, or an end goes
+    /// onto the rail of another column (`shape.joinDistance`).
+    pub join: f64,
 }
 
 impl FitConfig {
@@ -53,6 +56,7 @@ impl Default for FitConfig {
             angle_tolerance: 20.0,
             max_turn: 150.0,
             corner_angle: 30.0,
+            join: 1.5,
         }
     }
 }
@@ -620,8 +624,8 @@ pub fn rungs(a: &[Point], b: &[Point], fixed: &[bool], cfg: &FitConfig) -> Vec<u
             k += 1;
         }
     }
-    // Next to an end it goes anyway: the piece only gets longer by less than
-    // half a millimetre.
+    // Next to an end a rung within half a millimetre of it on both rails
+    // goes anyway: the piece only gets that much longer.
     let near = |p: usize, q: usize| dist(a[p], a[q]) < 0.5 && dist(b[p], b[q]) < 0.5;
     if out.len() > 2 && near(out[out.len() - 2], out[out.len() - 1]) {
         out.remove(out.len() - 2);
@@ -846,6 +850,17 @@ fn rail(pts: &[Point], keep: &[usize], cfg: &FitConfig) -> (SubPath, f64, f64, u
 
 /// Steps 1–3 on the raw rails (one point per crossing on each).
 pub fn fit_satin(a: &[Point], b: &[Point], cfg: &FitConfig) -> SatinFit {
+    fit_satin_with(a, b, cfg, [None, None])
+}
+
+/// [`fit_satin`] with the first and/or the last rung given (a cut shared
+/// with another column, [`join_columns`]).
+pub fn fit_satin_with(
+    a: &[Point],
+    b: &[Point],
+    cfg: &FitConfig,
+    ends: [Option<(Point, Point)>; 2],
+) -> SatinFit {
     let (a, b) = sides(a, b);
     let (a, b) = (&a[..], &b[..]);
     let (first, last) = trim_ends(a, b);
@@ -861,6 +876,16 @@ pub fn fit_satin(a: &[Point], b: &[Point], cfg: &FitConfig) -> SatinFit {
     // Again on the middles: a corner penetration can fall between two.
     sharp_corners(&mut a, cfg.tolerance, cfg.corner_angle, gap);
     sharp_corners(&mut b, cfg.tolerance, cfg.corner_angle, gap);
+    let (mut a, mut b) = (a, b);
+    if let (Some((p, q)), false) = (ends[0], a.is_empty()) {
+        a[0] = p;
+        b[0] = q;
+    }
+    if let (Some((p, q)), false) = (ends[1], a.is_empty()) {
+        let l = a.len() - 1;
+        a[l] = p;
+        b[l] = q;
+    }
     let (a, b, fixed) = square_bands(&a, &b, cfg.tolerance);
     let keep = rungs(&a, &b, &fixed, cfg);
     let (pa, sa, xa, na) = rail(&a, &keep, cfg);
@@ -873,4 +898,149 @@ pub fn fit_satin(a: &[Point], b: &[Point], cfg: &FitConfig) -> SatinFit {
         a,
         b,
     }
+}
+
+/// One end of a satin column: which shape, first (`false`) or last
+/// (`true`) rung.
+type End = (usize, bool);
+
+/// The points of a column end: (rail A, rail B).
+fn end_points(rails: &[Vec<Point>], last: bool) -> Option<(Point, Point)> {
+    let (a, b) = (rails.first()?, rails.get(1)?);
+    Some(if last {
+        (*a.last()?, *b.last()?)
+    } else {
+        (*a.first()?, *b.first()?)
+    })
+}
+
+/// Joins between the satin columns of one run (CONTRATTO.md §2.4, step 8):
+/// where two column ends meet within `join` (an end of the upper bowl of a
+/// B against the start of its stem), both take the same cut, the middle of
+/// the two; where an end lies along a rail of another column (the middle
+/// bar of a B against the stem), its two points go onto that rail.
+/// `columns`: for each column its two rails (rung points) and its two
+/// sub-paths. Returns the new ends: (column, last end?, point on A, on B).
+pub fn join_columns(
+    columns: &[(Vec<Vec<Point>>, Vec<SubPath>)],
+    join: f64,
+) -> Vec<(usize, bool, Point, Point)> {
+    let n = columns.len();
+    let mut moves: Vec<(usize, bool, Point, Point)> = Vec::new();
+    let mut done: Vec<End> = Vec::new();
+    // 1. End against end, closest first.
+    let mut pairs: Vec<(f64, End, End, bool)> = Vec::new();
+    for s in 0..n {
+        for t in s + 1..n {
+            for es in [false, true] {
+                for et in [false, true] {
+                    let (Some((sa, sb)), Some((ta, tb))) =
+                        (end_points(&columns[s].0, es), end_points(&columns[t].0, et))
+                    else {
+                        continue;
+                    };
+                    let straight = dist(sa, ta).max(dist(sb, tb));
+                    let crossed = dist(sa, tb).max(dist(sb, ta));
+                    let (d, cross) = if straight <= crossed {
+                        (straight, false)
+                    } else {
+                        (crossed, true)
+                    };
+                    if d <= join {
+                        pairs.push((d, (s, es), (t, et), cross));
+                    }
+                }
+            }
+        }
+    }
+    pairs.sort_by(|x, y| x.0.total_cmp(&y.0));
+    for (_, e, f, cross) in pairs {
+        if done.contains(&e) || done.contains(&f) {
+            continue;
+        }
+        let (ea, eb) = end_points(&columns[e.0].0, e.1).expect("end");
+        let (fa, fb) = end_points(&columns[f.0].0, f.1).expect("end");
+        let (fa, fb) = if cross { (fb, fa) } else { (fa, fb) };
+        let (ma, mb) = (mul(add(ea, fa), 0.5), mul(add(eb, fb), 0.5));
+        moves.push((e.0, e.1, ma, mb));
+        let (ta, tb) = if cross { (mb, ma) } else { (ma, mb) };
+        moves.push((f.0, f.1, ta, tb));
+        done.push(e);
+        done.push(f);
+    }
+    // 2. End along a rail of another column.
+    for s in 0..n {
+        for es in [false, true] {
+            if done.contains(&(s, es)) {
+                continue;
+            }
+            let Some((sa, sb)) = end_points(&columns[s].0, es) else {
+                continue;
+            };
+            let mut best: Option<(f64, Point, Point)> = None;
+            for (t, col) in columns.iter().enumerate() {
+                if t == s {
+                    continue;
+                }
+                for path in &col.1 {
+                    let line = sampled(path);
+                    if line.len() < 2 {
+                        continue;
+                    }
+                    let (da, ta) = nearest_on(sa, &line);
+                    let (db, tb) = nearest_on(sb, &line);
+                    let d = da.max(db);
+                    if d <= join
+                        && dist(ta, tb) > 0.5 * dist(sa, sb)
+                        && best.as_ref().is_none_or(|b| d < b.0)
+                    {
+                        best = Some((d, ta, tb));
+                    }
+                }
+            }
+            if let Some((_, ta, tb)) = best {
+                moves.push((s, es, ta, tb));
+                done.push((s, es));
+            }
+        }
+    }
+    moves
+}
+
+/// The curve of a sub-path, sampled.
+fn sampled(path: &SubPath) -> Vec<Point> {
+    let nodes = &path.nodes;
+    let mut out = Vec::new();
+    if let Some(n0) = nodes.first() {
+        out.push(n0.p);
+    }
+    for w in nodes.windows(2) {
+        let (p0, p3) = (w[0].p, w[1].p);
+        let p1 = w[0].o.unwrap_or(p0);
+        let p2 = w[1].i.unwrap_or(p3);
+        for k in 1..=16 {
+            out.push(bez(p0, p1, p2, p3, k as f64 / 16.0));
+        }
+    }
+    out
+}
+
+/// Nearest point of a polyline: (distance, point).
+fn nearest_on(p: Point, line: &[Point]) -> (f64, Point) {
+    let mut best = (f64::INFINITY, line[0]);
+    for w in line.windows(2) {
+        let d = sub(w[1], w[0]);
+        let l2 = dot(d, d);
+        let t = if l2 > 0.0 {
+            (dot(sub(p, w[0]), d) / l2).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let q = add(w[0], mul(d, t));
+        let dd = dist(p, q);
+        if dd < best.0 {
+            best = (dd, q);
+        }
+    }
+    best
 }

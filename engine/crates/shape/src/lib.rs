@@ -54,6 +54,62 @@ pub fn fit_config(cfg: &ShapeConfig) -> fit::FitConfig {
         angle_tolerance: get("lineAngleTolerance", d.angle_tolerance),
         max_turn: get("lineMaxTurn", d.max_turn),
         corner_angle: get("cornerAngle", d.corner_angle),
+        join: get("joinDistance", d.join),
+    }
+}
+
+/// The satin columns of each run joined at their ends ([`fit::join_columns`]):
+/// a column with a moved end is fitted again from its crossings with that
+/// end given.
+fn join_runs(out: &mut [Shape], raw: &[Option<(Vec<Point>, Vec<Point>)>], fc: &fit::FitConfig) {
+    let mut runs: Vec<String> = out.iter().map(|s| s.run.clone()).collect();
+    runs.dedup();
+    for run in runs {
+        let idx: Vec<usize> = (0..out.len())
+            .filter(|&i| {
+                out[i].run == run
+                    && out[i].kind == ShapeKind::Satin
+                    && out[i].paths.is_some()
+                    && raw[i].is_some()
+            })
+            .collect();
+        if idx.len() < 2 {
+            continue;
+        }
+        let cols: Vec<(Vec<Vec<Point>>, Vec<nsd_rec_model::SubPath>)> = idx
+            .iter()
+            .map(|&i| {
+                let Geometry::Satin { rails } = &out[i].geometry else {
+                    unreachable!("satin")
+                };
+                (rails.clone(), out[i].paths.clone().unwrap_or_default())
+            })
+            .collect();
+        let moves = fit::join_columns(&cols, fc.join);
+        for (k, &i) in idx.iter().enumerate() {
+            let mut ends = [None, None];
+            for &(c, last, a, b) in &moves {
+                if c == k {
+                    ends[usize::from(last)] = Some((a, b));
+                }
+            }
+            if ends == [None, None] {
+                continue;
+            }
+            let (ra, rb) = raw[i].as_ref().expect("raw rails");
+            let f = fit::fit_satin_with(ra, rb, fc, ends);
+            out[i].geometry = Geometry::Satin {
+                rails: vec![
+                    f.rungs.iter().map(|&r| f.a[r]).collect(),
+                    f.rungs.iter().map(|&r| f.b[r]).collect(),
+                ],
+            };
+            out[i].paths = Some(f.paths.to_vec());
+            out[i].deviation = Some(Deviation {
+                mean: f.mean,
+                max: f.max,
+            });
+        }
     }
 }
 
@@ -62,12 +118,20 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &ShapeConfig) -> Shapes {
     let tol = simplify_tolerance(cfg);
     let fc = fit_config(cfg);
     let mut out = Vec::new();
+    let mut raw = Vec::new();
     for run in runs(&cl.layers) {
         for (cover, absorbed) in assign(run) {
             let id = format!("s{}", out.len() + 1);
             out.push(build(st, id, cover, &absorbed, run, tol, &fc));
+            raw.push(
+                (cover.class == LayerClass::Satin)
+                    .then(|| Rails::from_points(&moving(&satin_points(st, run, cover))))
+                    .flatten()
+                    .map(|r| (r.a, r.b)),
+            );
         }
     }
+    join_runs(&mut out, &raw, &fc);
     Shapes {
         format: SHAPES_FORMAT.to_owned(),
         version: FORMAT_VERSION,

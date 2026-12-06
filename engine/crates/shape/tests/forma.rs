@@ -3,8 +3,8 @@
 
 use nsd_rec_classify::classify;
 use nsd_rec_model::{
-    to_json_bytes, Classified, ClassifyConfig, Geometry, Point, ReadConfig, SegmentConfig,
-    ShapeConfig, ShapeKind, Shapes, Stitches,
+    to_json_bytes, Classified, ClassifyConfig, Geometry, LayerClass, Point, ReadConfig,
+    SegmentConfig, ShapeConfig, ShapeKind, Shapes, Stitches,
 };
 use nsd_rec_read_dst::read_dst;
 use nsd_rec_segment::segment;
@@ -254,4 +254,72 @@ fn f8_short_stitches_out() {
     let foot = rung(rails[0][3], rails[0][4]);
     let d = (rung(rails[0][3], rails[1][3]) - foot).rem_euclid(180.0);
     assert!((d - 90.0).abs() <= 2.0, "{d}");
+}
+
+fn real(prefix: &str) -> Stitches {
+    let f = check::dst_files()
+        .into_iter()
+        .find(|f| f.name.starts_with(prefix))
+        .expect(prefix);
+    read_dst(&f.bytes(), &f.file_name(), &ReadConfig::default()).unwrap()
+}
+
+/// The rails of every satin column, with their two ends.
+fn columns(sh: &Shapes) -> Vec<Vec<Vec<Point>>> {
+    sh.shapes
+        .iter()
+        .filter_map(|s| match &s.geometry {
+            Geometry::Satin { rails } if s.kind == ShapeKind::Satin => Some(rails.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// F.9: the columns of a letter meet on one cut (`tests/dst/509`, Pulse): the
+/// upper bowl of the B ends where its stem starts, the two bowls end on the
+/// same cut, and each end shared by two columns is the same pair of points.
+/// Structure, not distance (D6): the test asks that the ends coincide.
+#[test]
+fn f9_columns_share_their_cuts() {
+    let st = real("509");
+    let (_, sh) = chain(&st);
+    let cols = columns(&sh);
+    let ends: Vec<(Point, Point)> = cols
+        .iter()
+        .flat_map(|r| {
+            let (a, b) = (&r[0], &r[1]);
+            [(a[0], b[0]), (a[a.len() - 1], b[b.len() - 1])]
+        })
+        .collect();
+    let same = |x: (Point, Point), y: (Point, Point)| {
+        (dist(x.0, y.0) < 1e-9 && dist(x.1, y.1) < 1e-9)
+            || (dist(x.0, y.1) < 1e-9 && dist(x.1, y.0) < 1e-9)
+    };
+    let mut shared = 0;
+    for i in 0..ends.len() {
+        for j in i + 1..ends.len() {
+            if i / 2 != j / 2 && same(ends[i], ends[j]) {
+                shared += 1;
+            }
+        }
+    }
+    // B: upper bowl and stem at the top, the two bowls at the waist.
+    assert!(shared >= 2, "tagli in comune: {shared}");
+}
+
+/// F.10: a back and forth in place at the start of a file (`509`, Pulse:
+/// five penetrations between two points 0,6 mm apart, across the path) is
+/// a back and forth tie, declared irregular, not the nearest figure.
+#[test]
+fn f10_back_and_forth_in_place_is_a_tie() {
+    let st = real("509");
+    let (cl, _) = chain(&st);
+    let first = &cl.layers[0];
+    assert_eq!(first.class, LayerClass::Tie, "{first:?}");
+    let tie = first.tie.as_ref().unwrap();
+    assert_eq!(tie.style, "backForth");
+    assert_eq!(
+        tie.extra["approximation"]["code"],
+        serde_json::json!("tie.irregular")
+    );
 }

@@ -28,6 +28,7 @@
     "lineAngleTolerance": 20,
     "lineMaxTurn": 150,
     "cornerAngle": 30,
+    "joinDistance": 1.5,
     "fillStripFactor": 1.0
   },
   "params": {
