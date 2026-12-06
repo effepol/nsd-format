@@ -179,12 +179,13 @@
         "ends": { "description": "Where each letter starts and ends: as the font says, the ends nearest to the neighbouring letters, or the farthest. Default \"font\".", "enum": ["font", "near", "far"], "default": "font" },
         "link": { "description": "From one letter to the next: a trim, a jump or a joining run. Absent: the font or the program decides, as before.", "enum": ["trim", "jump", "join"] },
         "manual": {
-          "description": "Starts and ends set by hand, by letter number (text.letter): the character, and where it starts and ends as a piece of the letter and a position t along it, from 0 to 1.",
+          "description": "Starts and ends set by hand, by letter number (text.letter): the character, and where it starts and ends as a piece of the letter and a position t along it, from 0 to 1. Start and end are each optional, at least one of them is there: the one that is missing is the default one, the font's or the ends rule's.",
           "type": "object",
           "propertyNames": { "pattern": "^[0-9]+$" },
           "additionalProperties": {
             "type": "object",
-            "required": ["char", "start", "end"],
+            "required": ["char"],
+            "anyOf": [{ "required": ["start"] }, { "required": ["end"] }],
             "properties": {
               "char": { "type": "string" },
               "start": { "$ref": "#/$defs/LetterPoint" },
