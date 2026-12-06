@@ -34,6 +34,7 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
 | 04/12 (risposta a RD1) | Lo schema neutro lo porta nel repository l'Operaio TIMEMACHINE M0; NOVASTITCH poi cambia i suoi `$id` e i test |
 | 04/12 (risposta a RD3) | Il banco scarica il binario `novastitch` da una pre-release pubblica con tag proprio (`cli-v…`), senza token |
 | 04/12 (risposta a RD6) | «Cambio colore → stop» si fa insieme a «Importa e riconosci» (RD7), dopo la release **0.5.0** di NOVAstitch Designer (la release pubblica è uscita come 0.5.0 e non come 0.3: decisione del Signor Poletti, 04/12) |
+| 06/12 | **D6: prima riconoscere, poi misurare.** La traduzione perde per definizione. Conta di più riconoscere che cosa è ogni parte (tipo, sottopunto, fermature, parametri) e come si dice in NSD, che l'esattezza della forma o l'uguaglianza dei punti tra il DST d'origine e quello rigenerato dall'NSD. Le tolleranze geometriche servono a trovare errori di calcolo, non a giudicare la traduzione (§0.3, §4, §4.9) |
 
 ### 0.2 Fonti
 
@@ -78,6 +79,15 @@ Ogni parte del DST cade in uno di quattro casi:
 4. **Residui:** le parti che nessuna traduzione riproduce entro la tolleranza. Diventano `manual`, ma solo il tratto minimo (§3.4).
 
 Ogni traduzione dichiara le sue approssimazioni nel rapporto delle perdite (§2.7). Il successo si misura sull'equivalenza (§4.9), non sull'identità dei punti.
+
+**Che cosa conta di più (D6, 06/12).** In ordine:
+
+1. il **tipo** giusto di ogni parte: copertura, sottopunto, fermatura, collegamento;
+2. i **parametri** che dicono come è fatta: angolo e distanza delle righe, densità del satin, tipo di sottopunto, stile di fermatura;
+3. una **forma** che un digitalizzatore riconosce e modifica volentieri: pochi nodi, spigoli netti, poche linee di direzione;
+4. solo per ultima, la **vicinanza dei punti** rigenerati a quelli d'origine.
+
+Nelle scelte in dubbio vince il punto più alto della lista. Un oggetto con tipo e parametri giusti e forma un po' diversa è meglio di uno che rifà i punti esatti senza dire che cosa sono. Per questo il gradino 3 della scala (§3.4) preferisce un tipo con confidenza bassa a un `manual`, e la forma del satin (§2.4) toglie pioli anche a costo di allontanarsi dalle penetrazioni.
 
 ## 1. Mappa
 
@@ -529,6 +539,8 @@ Per stare nei tempi ogni passo deve essere O(n log n) e la ricerca dei vicini pa
 
 Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per l'NSD. I file sintetici li genera il crate di test `engine/crates/testkit` (`nsd-rec-testkit`, non pubblicato) a partire da una descrizione testuale dei record; i DST reali stanno nella raccolta (appendice A). Un modulo è finito quando i suoi test passano e, per ciò che tocca il ricamo, il Signor Poletti ha verificato il risultato.
 
+**Tolleranze e D6.** Le tolleranze di forma e di misura (F, P) sono limiti solo sui file di cui si conosce la risposta esatta: i file di verità scritti a mano e convertiti con NOVAstitch Designer, e i file sintetici del `testkit`. Lì un errore oltre la tolleranza è un errore di calcolo. Sui DST reali un test chiede il **tipo** e i **parametri** dichiarati in `verita.json`; gli scarti geometrici si riportano, ma non fanno fallire il test. Per controllare il riconoscimento sui file reali, ogni Operaio prepara le **tavole** (punti d'origine accanto agli oggetti riconosciuti, colorati per tipo) e il Signor Poletti le corregge.
+
 ### 4.1 L — Lettura
 
 | ID | Ingresso | Uscita attesa |
@@ -652,12 +664,12 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 
 ### 4.9 B — Banco di prova e soglie di successo
 
-Le soglie sono quelle approvate il 25/11 «per cominciare»; si rivedono a M4.
+Le soglie sono quelle approvate il 25/11 «per cominciare», riviste il 06/12 con D6: decidono il tipo e i parametri riconosciuti (B.1, B.3, B.4); lo scarto dei punti (B.2) e il `manual` (B.5) si riportano. Si rivedono ancora a M4.
 
 | ID | Misura | Soglia |
 |---|---|---|
 | B.1 | Parti del ricamo mancanti nel file (anche come `manual`) | 0 (W.9) |
-| B.2 | Scarto medio dei punti rigenerati sugli oggetti riconosciuti | < 0,3 mm |
+| B.2 | Scarto medio dei punti rigenerati sugli oggetti riconosciuti | < 0,3 mm, **indicazione e non limite** (D6): il banco lo riporta per file, non fallisce |
 | B.3 | Tipo giusto su quadrati, cerchi, lettere in satin, riempimenti semplici | ≥ 90% |
 | B.4 | Sottopunto e fermature del tipo giusto sugli oggetti riconosciuti | ≥ 90% |
 | B.5 | Penetrazioni in `manual`, sul complesso della raccolta | ≤ 5%, indicazione e non limite (D2): il banco la riporta, non fallisce |
@@ -756,6 +768,9 @@ Un DST per voce, digitalizzato da lei con il programma che usa di solito (meglio
 | 5.13 | Linea dritta 50 mm | Punto triplo | — | C.10 |
 | 5.14 | Sei piccoli quadrati 10 mm a punto steso, separati da rasafilo, ognuno con uno stile di fermatura diverso del suo programma | Punto steso | — | C.2, C.3, P.6 |
 | 5.15 | Satin seguito da tatami nello stesso tratto, senza rasafilo | Satin + tatami | A piacere | S.5 |
+| 5.16–5.19 | Alfabeti completi di Pulse, 25 mm: maiuscole e minuscole, senza grazie (5.16, 5.17) e con grazie (5.18, 5.19), un rasafilo tra le lettere. `verita.json` con tipo e sottopunto per lettera. L'uscita DST di Pulse è usabile liberamente (Signor Poletti, 06/12) | Satin | Lo stesso in tutto il file | M3.7, M4.3 |
+
+Accanto agli alfabeti di Pulse, l'Operaio prepara file di verità dai font inclusi in NOVAstitch Designer, uno senza e uno con grazie, convertiti con `novastitch convert` (decisione del 06/12: entrambe le fonti).
 
 **Gruppo 6 — loghi reali (`verita.json` facoltativo, basta il tipo per oggetto), per M4**
 
