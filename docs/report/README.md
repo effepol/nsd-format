@@ -7,7 +7,7 @@ A living technical report on the NSD format and the DST → NSD recognition engi
 | `main.tex` | Main file (`article` class, no venue template yet) |
 | `sections/` | One file per section |
 | `references.bib` | Bibliography; every entry checked against its source |
-| `figures/` | **Generated** — never edited by hand: tables (`tables/`), numbers used in the text (`numbers.tex`, `satin_rungs.tex`), figures (`satin_*.pdf`), data (`data/results.json`) |
+| `figures/` | **Generated** — never edited by hand: tables (`tables/`), numbers used in the text (`numbers.tex`, `satin_rungs.tex`; `build.tex` records the machine that ran the scripts), figures (`satin_*.pdf`), data (`data/results.json`) |
 | `scripts/` | Scripts that regenerate everything in `figures/` from pinned engine versions (`refs.json`) |
 
 ## Build

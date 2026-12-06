@@ -13,9 +13,11 @@ python3 -I "$here/run_engines.py"
 python3 -I "$here/tables.py"
 python3 -I "$here/figure_satin.py"
 if [ "${1:-}" = "--check" ]; then
-  # results.json also records the local toolchain and binary hashes, which
-  # differ between machines; the outputs that the text uses must not.
-  git -C "$here" diff --exit-code -- ../figures/tables ../figures/numbers.tex ../figures/satin_rungs.tex ../figures/satin_507.pdf ../figures/satin_509.pdf
+  # Compared: tables, numbers and rung counts used in the text. Not compared:
+  # results.json and build.tex (local toolchain and binary hashes) and the
+  # figure PDFs, whose bytes depend on the FreeType of the machine; what the
+  # figures show is checked through satin_rungs.tex.
+  git -C "$here" diff --exit-code -- ../figures/tables ../figures/numbers.tex ../figures/satin_rungs.tex
   python3 -I - "$here/../figures/data/results.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
