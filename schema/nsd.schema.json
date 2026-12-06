@@ -145,7 +145,7 @@
       "properties": {
         "group": { "type": "string" },
         "content": { "type": "string" },
-        "font": { "type": "string" },
+        "font": { "description": "The font's key: \"user:<folder>\" for the user's fonts in the FONT folder, the font's id for the fonts that come with the program. It is not the name in font.json.", "type": "string" },
         "size": { "description": "Cap height, mm.", "type": "number" },
         "letterSpacing": { "type": "number" },
         "wordSpacing": { "type": "number" },
