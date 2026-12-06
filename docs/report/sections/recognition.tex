@@ -1,0 +1,109 @@
+\section{Recognition: from stitches to design intent}\label{sec:recognition}
+
+\subsection{The principle}\label{sec:principle}
+Every part of a DST falls into one of four cases \cite[\S0.3]{tm-contract}:
+\begin{enumerate}
+  \item \textbf{coverings} --- running stitch, satin, fill --- become NSD objects with a shape and parameters;
+  \item \textbf{absorbed parts} --- ties, underlay, links between objects --- do not become objects but \emph{parameters} of the object they belong to (\code{ties} and \code{lock}, the underlay switches, \code{link}, \code{underpath});
+  \item \textbf{commands} --- jumps, trims, colour changes --- become \code{link}, \code{trimAfter} and threads;
+  \item \textbf{residues}, the parts no translation reproduces within tolerance, become \code{manual} objects, and only for the shortest possible stretch.
+\end{enumerate}
+
+Each translation declares its approximations, and success is measured on equivalence, not on identity of the stitches \cite[\S0.3]{tm-contract}. Decision D6 orders what counts \cite{tm-pr20}:
+\begin{enumerate}
+  \item the right \textbf{type} of every part: covering, underlay, tie, link;
+  \item the \textbf{parameters} that say how it is made: row angle and spacing, satin density, underlay kind, tie style;
+  \item a \textbf{shape} that a digitizer recognises and edits willingly: few nodes, sharp corners, few direction lines;
+  \item only last, the \textbf{closeness} of the regenerated stitches to the original ones.
+\end{enumerate}
+In a doubtful choice, the higher item wins. An object with the right type and parameters and a slightly different shape is preferred to one that reproduces the stitches exactly without saying what they are \cite{tm-pr20}.
+
+The reason is the use of the result. The person who imports a DST wants to change it: enlarge a letter, lower the density for a knit, add underlay for a towel. All of these act on type and parameters, and the reference engine regenerates the stitches from them; an exact copy of the stitches in a \code{manual} object reproduces the original perfectly and allows none of these edits. Conversely, an exact copy of the original geometry often carries artefacts of the original program that a digitizer would never draw. Section~\ref{sec:shape} shows one: matching the satin rails to every needle penetration of a letter L gave 20 direction lines and a jagged inner corner, while the five lines a digitizer would draw reproduce the same letter with the right type, underlay and density (Figure~\ref{fig:satin507}).
+
+\subsection{A chain of six steps}
+The engine is a chain of six steps, each writing an intermediate JSON file with its own schema \cite[\S2.1]{tm-contract}:
+\begin{center}
+\small
+\code{file.dst} $\xrightarrow{1}$ \code{stitches} $\xrightarrow{2}$ \code{segments} $\xrightarrow{3}$ \code{classified} $\xrightarrow{4}$ \code{shapes} $\xrightarrow{5}$ \code{objects} $\xrightarrow{6}$ \code{file.nsd}
+\end{center}
+Step~1 reads the DST; 2 segments; 3 classifies; 4 rebuilds shapes; 5 estimates parameters; 6 writes the NSD file in hoop coordinates. Intermediates refer to the records by index instead of copying them, repeat the SHA-256 of the source, and carry the engine version, the configuration used and their warnings; a step refuses inputs with a different fingerprint \cite[\S2.1]{tm-contract}. Any step can therefore be replaced --- for example by a learned classifier behind the same interface \cite[\S3.4]{tm-contract} --- and the command line can stop after a step, dump all intermediates, or restart from one \cite[\S3.8]{tm-contract}.
+
+The reader works in integers of 0.1\,mm and converts to millimetres once, so that a coordinate never has more than one decimal and 100\,000 displacements accumulate no error. Intermediates use a start-centred, $y$-down frame; only the writer moves everything into the hoop, by an offset rounded to 0.1\,mm, so that \code{manual} nodes stay on the DST grid and the inverse transform is exact \cite[\S1.2, \S1.4]{tm-contract}. All thresholds live in one configuration file; there is no threshold in the code \cite{tm-contract}.
+
+\subsection{Segmentation}\label{sec:segmentation}
+Segmentation cuts the record sequence at three levels \cite[\S2.2]{tm-contract}: \emph{blocks} at every colour change; \emph{runs} (\emph{tratti}) inside a block at every trim and every group of one or two jumps; \emph{layers} inside a run. Layers are found by looking first for start and end ties --- at most a few stitches within a small radius of the run's ends --- and then for change points: over a sliding window of stitches, the median stitch length, the distance between parallel stitches, the orientation and the share of reversals are compared, and a new layer starts where one of them changes beyond its threshold. Layers shorter than three stitches are merged with the most similar neighbour. Every stitch record belongs to exactly one layer \cite[\S2.2, test S.7]{tm-contract}, and each layer carries its measurements: lengths, reversal share, turning angle, orientation and its spread, spacing, width and extent.
+
+In M3 the classifier, not the segmenter, decides the final extent of a tie, because how many penetrations a tie has depends on its figure: one of the reference engine's figures is 2.8\,mm wide at 100\,\%, wider than the segmentation radius \cite{tm-pr16}.
+
+\subsection{Classification and the ladder that reduces \code{manual}}\label{sec:classification}
+For each layer the classifier computes two numbers \cite[\S2.3]{tm-contract}. The \emph{confidence} says how much the layer looks like a class; it is a product of trapezoidal functions over the class's criteria, with edges taken from the configuration, so it is deterministic and explainable. The \emph{fit} says how well the corresponding NSD type can \emph{reproduce} the stitches, measured by a provisional geometric reconstruction within a tolerance (0.2\,mm by default). A type is chosen only if its fit is at least 0.7. The classes are \code{tie}, \code{running}, \code{satin}, \code{fill}, \code{underlay} (centre walk, contour, zigzag, fill rows, edge run), \code{link} and \code{unknown}; the contract lists the known ambiguities --- centre-walk underlay versus running stitch, zigzag underlay versus sparse satin, split satin versus fill, tie versus small detail --- each with its criterion, threshold and test \cite[\S2.3]{tm-contract}.
+
+Because the project's second founding decision was to minimise \code{manual} output \cite[\S0.1]{tm-contract}, classification goes down a \emph{ladder}, one step at a time, only when the step above is not enough \cite[\S3.4]{tm-contract}:
+\begin{enumerate}
+  \item the best class, with confidence $\geq 0.6$ and fit $\geq 0.7$;
+  \item re-segmentation: the layer is split where the fit worsens most, and each part is tried again, up to three levels, so that a mixed run yields several recognised objects instead of one \code{manual};
+  \item a feasible type with low confidence: if a type reproduces the stitches but looks unlike its class, it is chosen with the declared approximation \code{lowConfidence}, and the other hypotheses are kept as \code{alternatives} the editor can offer;
+  \item never \code{manual} for absorbed parts: an uncertain underlay or tie is still translated into the closest NSD value, with low confidence, because it lies under the covering and an error there costs little;
+  \item links: a short running stretch between two coverings becomes \code{link: "join"} or \code{underpath}, not an object;
+  \item \code{manual}, only for what is left, and only for the minimal stretch.
+\end{enumerate}
+In M3, step~3 is taken only with a confidence above zero: a type that reproduces the stitches with none of its class's traits would be a \code{manual} in disguise \cite{tm-pr16}.
+
+The digitizer's own practice enters the rules. The author, who digitized most of the collection, uses the same underlay on all similar satin columns of a file and does not use the program's automatic underlay. The engine therefore makes underlay consistent within a file: a centre walk that most columns lack is the travel under a column, and a contour or zigzag missing from one column is looked for among the passes inside it; every such correction is declared as \code{underlay.consistency} \cite{tm-pr16}.
+
+\subsection{Shape}\label{sec:shape}
+Running stitch keeps the polyline of its penetrations, simplified with Douglas--Peucker \cite{douglas1973reduction} within 0.1\,mm, corners kept as nodes \cite[\S2.4]{tm-contract}. A fill's area is the union of strips, one per row and as wide as the row spacing, computed with a polygon-overlay library; holes come out by themselves, and sections of the same fill sewn in the same run are joined (milestone M4) \cite[\S2.4]{tm-contract}.
+
+The satin rule was rewritten during M3, after the author sewed the recognised files on a machine and found a jagged inner corner on the L of file~507, too many direction lines on a C and wrong shapes on a B \cite{tm-pr16}. The causes were three: the rails passed through the ends of the short stitches the original program places in an inner corner; every node pair is a direction line, and simplifying the rails within 0.1\,mm left dozens of them on a curve; and a travel left at the end of a column distorted it. The new rule builds rails as a digitizer draws them \cite[\S2.4]{tm-pr16}:
+\begin{enumerate}
+  \item raw rungs at the ends of the crossing stitches, assigned to one rail or the other by continuity;
+  \item spurious rungs at the ends of a column, left by a travel, are dropped;
+  \item ends of short stitches are recognised --- an end that lies inside the column sewn by its neighbours is not a rail point --- and dropped, because the reference engine makes its own short stitches;
+  \item sharp corners are rebuilt where two straight stretches of a rail meet and the needle passed close to their intersection;
+  \item rungs are squared: each becomes the mean of two consecutive crossings, so it does not lean like the zigzag, and where both rails run straight and parallel the inner rungs are removed and a square rung is put at each end;
+  \item rungs are kept greedily: from each rung, the next is the farthest for which each rail is a single straight segment or cubic curve within the tolerances, and the stitch direction the reference engine would produce stays within an angle of the original;
+  \item curves are cubic Béziers with the rail's tangents, continuous where the rail is smooth;
+  \item columns of the same run whose ends meet take the same cut line, and an end lying along another column's rail is moved onto that rail.
+\end{enumerate}
+The curves go into \code{paths}, anticipating for the satin the Bézier step planned for M5 \cite[\S2.4]{tm-pr16}. Figure~\ref{fig:satin507} shows the effect on file~507, regenerated from the engine just before and just after the rule.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{satin_507.pdf}
+  \caption{File 507, a letter L in satin with centre-walk underlay, digitized in Pulse DG/ML~15. Left: the DST penetrations. Middle: rails (blue) and rungs, i.e.\ direction lines (red), written by the engine at commit \code{350794d}, the last before the satin shape rule: \RungsFiveOBefore{} rungs and a jagged inner corner. Right: the same at \code{827b467}: \RungsFiveOAfter{} rungs --- two cuts, two square rungs and the diagonal of the corner. Generated by \code{scripts/figure\_satin.py} from the engines of \code{scripts/refs.json}.}
+  \label{fig:satin507}
+\end{figure}
+
+\subsection{Parameters and the correspondence table}
+Objects come out in the sewing order of their first covering penetration, and their parameters are always parameters of the reference engine, rounded to 0.01\,mm, 1° and 1\,\% \cite[\S2.5]{tm-contract}. Every underlay switch is written explicitly, because in the reference engine a missing switch does not mean ``no underlay''. Shapes and rails are built from the penetrations, so the original pull compensation is already inside the shape: compensation is written as zero, the approximation \code{compensation.inShape} is declared, and the compensation parameters are listed in \code{nova.edited}, so that a fabric preset in the editor does not add compensation a second time \cite[\S2.5, decision D1]{tm-contract}. For the same reason the recognised design declares cotton fabric and thread weight~40, whose density factor is~1: the regenerated stitches stay those of the DST unless the user deliberately changes fabric or thread \cite[\S0.1, \S1.3]{tm-contract}.
+
+The contract's correspondence table maps what is found in the DST to NSD fields, row by row, with the approximation each row declares; the values marked as taken from the reference engine were confirmed by its maintainers \cite[\S2.6]{tm-contract}. Table~\ref{tab:mapping} gives a few rows.
+
+\begin{table}[t]
+  \centering\small
+  \caption{Some rows of the correspondence table (\contract{2.6}, \cite{tm-contract}).}\label{tab:mapping}
+  \begin{tabular}{@{}L{0.40\textwidth}L{0.31\textwidth}L{0.23\textwidth}@{}}
+    \toprule
+    In the DST & In NSD & Declared approximation \\
+    \midrule
+    Short stitches back and forth along the first stitch, profile $0,\tfrac12,1,\tfrac12,0$ of length $l$ & \code{halfStitch} if $l$ is what the reference engine derives from the first stitch, else \code{backForth} with half the length & --- \\
+    Small figure not aligned with the path & nearest of seven tie figures, scale from the match & \code{tie.nearestShape} \\
+    Running stitch along the axis of a column, $n$ passes & \code{centerWalk}, \code{centerWalkRepeats} $=n$ & --- \\
+    Running stitch along both edges, inset $d$ & \code{contourUnderlay}, \code{contourInset} $=d$ & different insets: \code{secondRail.\allowbreak contourInset} \\
+    Sparse zigzag between the inset edges & \code{zigzagUnderlay}, spacing per pass & --- \\
+    Underlay order that no setting reproduces & closest order of the reference engine & \code{underlay.order} \\
+    Satin spacing, measured on the longer rail & \code{spacing} (median) & \code{satin.\allowbreak variableSpacing} \\
+    Parallel rows at a constant angle & \code{fill}, \code{method: "tatami"}, \code{angle} counter-clockwise in $[0,180)$ & --- \\
+    Trim (three or more jumps) / one or two jumps & \code{trimAfter} / \code{link: "jump"} & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Two rows show how equivalence, not identity, guides the mapping. The reference engine's zigzag underlay already goes and comes back staggered, so a ``double zigzag'' found in a DST is a single NSD zigzag, and only a difference between the two passes is declared \cite[\S2.6]{tm-contract}. And the two tie profiles ``half stitch'' and ``back and forth'' have the same form; M3 chose \code{halfStitch} only when its length is the one the reference engine would derive, and otherwise \code{backForth} with half the length, which regenerates the same penetrations \cite{tm-pr16}.
+
+Angles need care across programs. NSD fill angles are counter-clockwise on screen; Pulse shows them clockwise, so 45° in Pulse is 135° in NSD, and the ground-truth files say which convention they use \cite[\S2.6, Appendix~A]{tm-contract}.
+
+\subsection{The loss report}\label{sec:losses}
+Every object carries, under the engine's extension key, what was found (\code{recognized}), the translation chosen (\code{equivalent}), the source records it covers, the absorbed parts with their records, NSD field and confidence, the approximations as stable codes with the measured values, the \code{alternatives} with their full \code{stitch} block, and, from M5, the deviation of the regenerated stitches \cite[\S2.7]{tm-contract}. The document carries a summary: records, stitches, objects, \code{manual} objects and stitches, mean confidence. Approximation codes form an open list in the contract; M3 added \code{fill.notYet}, \code{manual.unrecognized} and \code{underlay.consistency} \cite{tm-pr16}. A \code{manual} object always says why no translation was enough.
+
+The loss report is what makes a lossy translation acceptable: the user, or the editor, can see what each object was recognised as, how sure the engine was, and what was approximated. The editor is expected to mark objects with confidence below 0.6 and to offer the alternatives as ``convert to\ldots'' \cite[\S7.2, RD7]{tm-contract}.
