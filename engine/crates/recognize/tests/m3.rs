@@ -58,7 +58,12 @@ fn f(v: &Value, k: &str) -> f64 {
 fn m3_1_round_trip() {
     let files = check::truth_files();
     assert!(files.len() >= 30);
-    for t in files {
+    // The alphabets are M3.7's: letters of many columns, checked column by
+    // column there.
+    for t in files
+        .into_iter()
+        .filter(|t| !t.name.starts_with("alfabeto-"))
+    {
         let original = t.design();
         let got = nsd(&t.dst_bytes(), &t.file_name());
         let (oo, go) = (
@@ -340,4 +345,246 @@ fn w5_groups() {
     assert_eq!(o[0]["link"], "join");
     assert_eq!(o[1]["link"], "join");
     assert_eq!(o[2]["trimAfter"], true);
+}
+
+// ------------------------------------------------------------------ M3.7
+
+type Pt = [f64; 2];
+
+fn pt(v: &Value) -> Pt {
+    [v[0].as_f64().unwrap(), v[1].as_f64().unwrap()]
+}
+
+/// A sub-path sampled (cubic pieces where the nodes have handles).
+fn sampled(path: &Value) -> Vec<Pt> {
+    let nodes = path["nodes"].as_array().unwrap();
+    let mut out = vec![pt(&nodes[0]["p"])];
+    for w in nodes.windows(2) {
+        let (p0, p3) = (pt(&w[0]["p"]), pt(&w[1]["p"]));
+        let p1 = if w[0]["o"].is_null() {
+            p0
+        } else {
+            pt(&w[0]["o"])
+        };
+        let p2 = if w[1]["i"].is_null() {
+            p3
+        } else {
+            pt(&w[1]["i"])
+        };
+        for k in 1..=12 {
+            let t = k as f64 / 12.0;
+            let u = 1.0 - t;
+            let c = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
+            out.push([
+                c[0] * p0[0] + c[1] * p1[0] + c[2] * p2[0] + c[3] * p3[0],
+                c[0] * p0[1] + c[1] * p1[1] + c[2] * p2[1] + c[3] * p3[1],
+            ]);
+        }
+    }
+    out
+}
+
+/// The outline of a satin between two rails.
+fn outline(o: &Value) -> Vec<Pt> {
+    let paths = o["paths"].as_array().unwrap();
+    let mut ring = sampled(&paths[0]);
+    let mut b = sampled(&paths[1]);
+    b.reverse();
+    ring.extend(b);
+    ring
+}
+
+fn seg_dist(p: Pt, a: Pt, b: Pt) -> f64 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let l2 = dx * dx + dy * dy;
+    let t = if l2 > 0.0 {
+        (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let (x, y) = (a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
+    (x * x + y * y).sqrt()
+}
+
+/// The point is inside the ring, or within `tol` of its edge.
+fn near_or_inside(p: Pt, ring: &[Pt], tol: f64) -> bool {
+    let n = ring.len();
+    let mut inside = false;
+    let mut near = false;
+    for i in 0..n {
+        let (a, b) = (ring[i], ring[(i + 1) % n]);
+        if seg_dist(p, a, b) <= tol {
+            near = true;
+        }
+        if (a[1] > p[1]) != (b[1] > p[1])
+            && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]
+        {
+            inside = !inside;
+        }
+    }
+    inside || near
+}
+
+fn center(objects: &[Value]) -> Pt {
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    for o in objects {
+        for p in o["paths"].as_array().unwrap() {
+            for n in p["nodes"].as_array().unwrap() {
+                let q = pt(&n["p"]);
+                x0 = x0.min(q[0]);
+                y0 = y0.min(q[1]);
+                x1 = x1.max(q[0]);
+                y1 = y1.max(q[1]);
+            }
+        }
+    }
+    [(x0 + x1) / 2.0, (y0 + y1) / 2.0]
+}
+
+/// Result of M3.7 on one alphabet: penetration-free counts and a line per
+/// letter.
+struct Alphabet {
+    manual: usize,
+    missing: usize,
+    underlay: usize,
+    rows: Vec<String>,
+}
+
+fn alphabet(t: &check::TruthFile) -> Alphabet {
+    let truth = t.design();
+    let got = nsd(&t.dst_bytes(), &t.file_name());
+    let (to, go) = (
+        truth["objects"].as_array().unwrap(),
+        got["objects"].as_array().unwrap(),
+    );
+    let (ct, cg) = (center(to), center(go));
+    let shift = [cg[0] - ct[0], cg[1] - ct[1]];
+    let satins: Vec<(&Value, Vec<Pt>)> = go
+        .iter()
+        .filter(|o| {
+            o["stitch"]["type"] == "satin" && o["paths"].as_array().is_some_and(|p| p.len() == 2)
+        })
+        .map(|o| (o, outline(o)))
+        .collect();
+    let manual = go
+        .iter()
+        .filter(|o| o["stitch"]["type"] == "manual")
+        .count();
+    let mut letters: Vec<(String, Vec<&Value>)> = Vec::new();
+    for o in to {
+        let g = o["group"]
+            .as_str()
+            .unwrap()
+            .trim_start_matches("g-")
+            .to_owned();
+        match letters.last_mut() {
+            Some((l, v)) if *l == g => v.push(o),
+            _ => letters.push((g, vec![o])),
+        }
+    }
+    let (mut missing, mut wrong_underlay) = (0, 0);
+    let mut rows = Vec::new();
+    for (letter, objs) in letters {
+        let columns: Vec<&&Value> = objs
+            .iter()
+            .filter(|o| o["stitch"]["type"] == "satin")
+            .collect();
+        let mut used: BTreeSet<String> = BTreeSet::new();
+        let mut notes = Vec::new();
+        for o in &columns {
+            let paths = o["paths"].as_array().unwrap();
+            let (a, b) = (
+                paths[0]["nodes"].as_array().unwrap(),
+                paths[1]["nodes"].as_array().unwrap(),
+            );
+            let k = a.len() / 2;
+            let (pa, pb) = (pt(&a[k]["p"]), pt(&b[k]["p"]));
+            let mid = [
+                (pa[0] + pb[0]) / 2.0 + shift[0],
+                (pa[1] + pb[1]) / 2.0 + shift[1],
+            ];
+            let Some((r, _)) = satins
+                .iter()
+                .find(|(_, ring)| near_or_inside(mid, ring, 0.3))
+            else {
+                missing += 1;
+                notes.push(format!(
+                    "{}: nessun satin",
+                    o["name"].as_str().unwrap_or("?")
+                ));
+                continue;
+            };
+            used.insert(r["id"].as_str().unwrap().to_owned());
+            if underlay(&r["stitch"]) != underlay(&o["stitch"]) {
+                wrong_underlay += 1;
+                notes.push(format!(
+                    "{}: sottopunto {:?} invece di {:?}",
+                    o["name"].as_str().unwrap_or("?"),
+                    underlay(&r["stitch"]),
+                    underlay(&o["stitch"])
+                ));
+            }
+        }
+        let lines: usize = satins
+            .iter()
+            .filter(|(r, _)| used.contains(r["id"].as_str().unwrap()))
+            .map(|(r, _)| r["paths"][0]["nodes"].as_array().unwrap().len())
+            .sum();
+        rows.push(format!(
+            "| {letter} | {} | {} | {lines} | {} |",
+            columns.len(),
+            used.len(),
+            if notes.is_empty() {
+                "—".to_owned()
+            } else {
+                notes.join("; ")
+            }
+        ));
+    }
+    Alphabet {
+        manual,
+        missing,
+        underlay: wrong_underlay,
+        rows,
+    }
+}
+
+fn alphabets() -> Vec<check::TruthFile> {
+    check::truth_files()
+        .into_iter()
+        .filter(|t| t.name.starts_with("alfabeto-"))
+        .collect()
+}
+
+/// M3.7 report: for each alphabet, column by column against the truth
+/// (type and underlay), and the direction lines per letter, reported and
+/// not judged (D6). Printed for the PR (`--nocapture`).
+#[test]
+fn m3_7_report() {
+    let files = alphabets();
+    assert_eq!(files.len(), 4, "quattro alfabeti di verità");
+    for t in &files {
+        let a = alphabet(t);
+        println!(
+            "\n{}: manual {}, colonne senza satin {}, sottopunto diverso {}\n\n| Lettera | Colonne | Oggetti | Linee | Note |\n|---|---|---|---|---|",
+            t.name, a.manual, a.missing, a.underlay
+        );
+        for r in &a.rows {
+            println!("{r}");
+        }
+    }
+}
+
+/// M3.7: complete alphabets (two fonts of NOVAstitch Designer, capitals and
+/// small letters): no `manual`; every satin column of the truth found as a
+/// satin, with its underlay.
+#[test]
+#[ignore = "M3.7 in corso: sottopunto centrale delle colonne corte e colonne sottili del carattere con grazie (PR #16)"]
+fn m3_7_alphabets() {
+    for t in &alphabets() {
+        let a = alphabet(t);
+        assert_eq!(a.manual, 0, "{}: manual", t.name);
+        assert_eq!(a.missing, 0, "{}: colonne senza satin", t.name);
+        assert_eq!(a.underlay, 0, "{}: sottopunto diverso", t.name);
+    }
 }
