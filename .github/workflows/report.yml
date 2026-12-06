@@ -86,7 +86,12 @@ jobs:
           fi
       - name: Python
         if: steps.changed.outputs.run == 'true'
-        run: python3 -m pip install --quiet matplotlib==3.11.2
+        # A virtual environment: the scripts run with `python3 -I`, which
+        # ignores user site-packages but not the environment's own.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet matplotlib==3.11.2
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Regenerate and compare
         if: steps.changed.outputs.run == 'true'
         run: docs/report/scripts/make_all.sh --check
