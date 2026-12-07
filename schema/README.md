@@ -56,6 +56,12 @@ Designer, alignment rule below):
 - 06/12/2026: `TextSpec.font` has a description: the font's key, `"user:<folder>"`
   for the user's fonts in the FONT folder, the font's id for the bundled ones;
   not the `name` in `font.json`. Description only: validity does not change.
+- 07/12/2026: connection thresholds (NOVAstitch Designer, contract rev 1891),
+  in `core.schema.json`, `MachineSettings`: the new `sewThrough` (a connection
+  nobody chose, up to this long, is always sewn through; 3 mm by default) and
+  `trimDistance` now 10 mm by default instead of 3. A file without
+  `trimDistance` now means 10 mm (before: 3 mm); a value saved in a file is
+  kept. Optional with a default: `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.

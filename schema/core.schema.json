@@ -1833,6 +1833,12 @@
             "null"
           ]
         },
+        "sewThrough": {
+          "default": 3.0,
+          "description": "NOVAstitch (contract rev 1891): a connection nobody chose up to this long (mm) is\nalways sewn through; longer (up to `trim_distance`) only when what is sewn later\ncovers it, else trimmed. Filum: 2 mm, fixed. Absent in a design: 3 mm.",
+          "format": "double",
+          "type": "number"
+        },
         "spm": {
           "default": 800.0,
           "description": "Machine speed for time estimates (stitches per minute).",
@@ -1845,8 +1851,8 @@
           "type": "boolean"
         },
         "trimDistance": {
-          "default": 3.0,
-          "description": "Jumps longer than this become trims (mm).",
+          "default": 10.0,
+          "description": "Jumps longer than this become trims (mm). NOVAstitch (contract rev 1891): 10 mm\nby default (Filum: 3); a value saved in a design is kept.",
           "format": "double",
           "type": "number"
         },
@@ -3357,9 +3363,10 @@
         "lockStart": "halfStitch",
         "maxStitch": 12.1,
         "minStitch": 0.3,
+        "sewThrough": 3.0,
         "spm": 800.0,
         "ties": true,
-        "trimDistance": 3.0,
+        "trimDistance": 10.0,
         "trimSeconds": 6.0
       }
     },
