@@ -351,3 +351,19 @@ fn f11_ring_is_closed() {
     assert!(dev.mean <= 0.1 && dev.max <= 0.3, "{dev:?}");
     println!("anello: {n} linee di direzione");
 }
+
+/// F.12: the outer satin border of `605` (a shield, one column sewn all
+/// round) is one satin with two closed rails.
+#[test]
+fn f12_real_ring_is_closed() {
+    let st = real("605");
+    let (_, sh) = chain(&st);
+    let ring = sh
+        .shapes
+        .iter()
+        .filter(|s| s.kind == ShapeKind::Satin)
+        .filter_map(|s| s.paths.as_ref())
+        .filter(|p| p.len() == 2 && p.iter().all(|q| q.closed))
+        .count();
+    assert!(ring >= 1, "nessun anello");
+}

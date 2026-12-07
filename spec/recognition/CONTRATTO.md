@@ -623,6 +623,8 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | C.11 | Collegamento interno tra due sezioni di un tatami | `link` `travel` |
 | C.12 | Tratto di punti sparsi a caso (100 punti entro 10 × 10 mm) | Dopo la scala: `manual` solo per quei punti; gli oggetti vicini restano riconosciuti |
 | C.13 | Tratto misto (satin + 20 punti irregolari + satin) | Due satin riconosciuti più un `manual` di ≤ 25 punti (nuova segmentazione, §3.4 punto 2) |
+| C.14 | Fascia diagonale in alto a destra di `604-bandiera` (satin spezzato che finisce a ventaglio) | I record 6500–7200, ventaglio compreso, in un satin; il contorno e il centrale della colonna dopo restano sottopunti |
+| C.15 | Pancia della R di `602-lettere-grs` (punti interi e spezzati alternati dove la colonna gira) | I record 480–540 nel satin, non `link` |
 
 ### 4.4 F — Forma
 
@@ -637,6 +639,7 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | F.7 | C in satin disegnata con 3 linee e binari a curva | 3 linee; binari con maniglie; scarto medio ≤ 0,1 mm, massimo ≤ 0,3 mm |
 | F.8 | L di Pulse con punti corti nell'angolo interno (`507-lettera-l-satin`) | 5 linee; quella all'angolo interno e quella del piede in squadra con i binari entro 2° |
 | F.11 | Anello satin Ø 30 / Ø 24 di Designer (`satin-anello`, binari chiusi) | Un satin con i due binari chiusi; nessuna coppia di linee (giunzione compresa) a meno di `shape.joinDistance`; curve entro le tolleranze di §2.4 |
+| F.12 | Bordo satin dello scudetto `605-scudetto-babbini` | Almeno un satin con i due binari chiusi |
 
 ### 4.5 P — Parametri
 

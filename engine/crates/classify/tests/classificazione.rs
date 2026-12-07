@@ -394,3 +394,48 @@ fn every_file() {
         assert_eq!(ids.len(), c.layers.len(), "{name}: id ripetuti");
     }
 }
+
+fn real(prefix: &str) -> Stitches {
+    let f = check::dst_files()
+        .into_iter()
+        .find(|f| f.name.starts_with(prefix))
+        .expect(prefix);
+    read_dst(&f.bytes(), &f.file_name(), &ReadConfig::default()).unwrap()
+}
+
+/// The layer that holds record `r`.
+fn layer_at(c: &Classified, r: usize) -> &ClassifiedLayer {
+    c.layers
+        .iter()
+        .find(|l| l.records.0 <= r && r <= l.records.1)
+        .expect("strato")
+}
+
+/// C.14: the diagonal band at the top right of `604` (Pulse: a split satin
+/// 12,5 mm wide that ends in a fan against the cross, records 6402–7206,
+/// fan from about 7100) is a satin: the outer rail of the fan opens little
+/// by little, and each gap is judged against the gaps around it
+/// (`classify.satin.regularWindow`). After it (7207–7475) the contour and
+/// centre walk of the next column.
+#[test]
+fn c14_satin_ending_in_a_fan() {
+    let c = cl(&real("604"));
+    for r in [6500, 7000, 7150, 7200] {
+        let l = layer_at(&c, r);
+        assert_eq!(l.class, LayerClass::Satin, "record {r}: {l:#?}");
+    }
+    assert_eq!(layer_at(&c, 7300).class, LayerClass::Underlay);
+}
+
+/// C.15: the bowl of the R of `602` (Pulse, split satin): where the column
+/// turns towards the leg (records 473–543) a whole and a split stitch
+/// alternate and the segmentation cuts every few stitches; the pieces are
+/// part of the satin, not links (`classify.satin.fragmentAcross`).
+#[test]
+fn c15_satin_cut_in_pieces() {
+    let c = cl(&real("602"));
+    for r in [480, 500, 520, 540] {
+        let l = layer_at(&c, r);
+        assert_eq!(l.class, LayerClass::Satin, "record {r}: {l:#?}");
+    }
+}
