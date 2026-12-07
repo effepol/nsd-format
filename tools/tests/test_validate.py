@@ -264,8 +264,7 @@ class ValidatorTest(unittest.TestCase):
         "nova": {
             "schemaVersion": 1,
             "optimizer": {
-                "preset": {"id": "novastitch", "rev": 1},
-                "linkMax": 3,
+                "preset": {"id": "novastitch.r", "rev": 2},
                 "hiddenRuns": True,
                 "runLength": 2.5,
                 "fillMargin": 1,
@@ -281,7 +280,6 @@ class ValidatorTest(unittest.TestCase):
                     "group": "g1",
                     "algorithm": "r/1",
                     "params": {
-                        "linkMax": 3,
                         "hiddenRuns": True,
                         "runLength": 2.5,
                         "fillMargin": 1,
@@ -344,7 +342,6 @@ class ValidatorTest(unittest.TestCase):
             (["nova", "optimizations", 0, "algorithm"], "", f"{o}.algorithm"),
             (["nova", "optimizations", 0, "objectIds"], "o1", f"{o}.objectIds"),
             (["nova", "optimizations", 0, "dontAsk"], "no", f"{o}.dontAsk"),
-            (["nova", "optimizations", 0, "params", "linkMax"], -1, f"{o}.params.linkMax"),
             (["nova", "optimizations", 0, "params", "runLength"], 0, f"{o}.params.runLength"),
             (["nova", "optimizations", 0, "params", "manualSE"], "maybe", f"{o}.params.manualSE"),
             (["nova", "optimizations", 0, "params", "afterEdit"], "never", f"{o}.params.afterEdit"),
@@ -354,7 +351,7 @@ class ValidatorTest(unittest.TestCase):
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "piece"], -1, f"{o}.text.fillEnds[0].piece"),
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "start"], 1.5, f"{o}.text.fillEnds[0].start"),
             (["nova", "optimizer", "manualSE"], "maybe", "$.nova.optimizer.manualSE"),
-            (["nova", "optimizer", "linkMax"], "3", "$.nova.optimizer.linkMax"),
+            (["nova", "optimizer", "runLength"], "2.5", "$.nova.optimizer.runLength"),
             (["nova", "optimizer", "preset"], {"id": "novastitch"}, "$.nova.optimizer.preset"),
         ]
         for path, value, where in refused:
@@ -369,6 +366,13 @@ class ValidatorTest(unittest.TestCase):
                 self.assertEqual(code, 1, f"an optimization without {field} must be refused")
         code, err = check(edit(["nova", "optimizations", 0, "params", "fillMargin"], None, delete=True))
         self.assertEqual(code, 1, "params without fillMargin must be refused")
+        # the optimizer has no thresholds of its own (decision of 07/12, 18:14): it uses
+        # machine.sewThrough and machine.trimDistance, so linkMax is not one of its fields
+        schema = json.loads((ROOT / "schema" / "nsd.schema.json").read_text(encoding="utf-8"))
+        params = schema["$defs"]["OptimizerParams"]
+        self.assertEqual(sorted(params["required"]), sorted(["hiddenRuns", "runLength", "fillMargin", "coverMinWidth", "manualSE", "afterEdit", "colorOrder"]))
+        self.assertNotIn("linkMax", params["properties"])
+        self.assertNotIn("linkMax", schema["$defs"]["OptimizerSettings"]["properties"])
 
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_required_names_declared_fields(self):
