@@ -16,7 +16,7 @@
     "maxResplitDepth": 3,
     "tie": { "maxAmplitude": 1.5, "returnTolerance": 0.3, "shapeMatch": 0.35, "profileTolerance": 0.15, "lengthTolerance": 0.08, "maxStitches": 9 },
     "underlay": { "coveredShare": 0.9, "minZigzagSpacing": 1.0, "minInset": 0.15, "centerBand": 0.2, "minSpan": 0.75 },
-    "satin": { "maxSpacing": 1.0, "maxWidth": 15.0, "rowAngleVariation": 10, "minAspect": 2.0, "minReversal": 0.8 },
+    "satin": { "maxSpacing": 1.0, "maxWidth": 15.0, "rowAngleVariation": 10, "minAspect": 2.0, "minReversal": 0.8, "regularWindow": 5, "fragmentAcross": 0.8 },
     "fill": { "angleTolerance": 2, "minRows": 4 },
     "running": { "lengthCv": 0.35, "maxTurn": 45, "maxReversal": 0.1 },
     "link": { "maxLength": 15.0 }

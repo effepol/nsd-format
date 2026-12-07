@@ -272,6 +272,7 @@ Un tipo si sceglie solo se l'adattamento è almeno `classify.minFit` (0,7).
   7. **Curve:** tra due pioli un tratto dritto se basta, altrimenti la cubica con le tangenti del binario; dove il binario prosegue liscio (meno di `shape.cornerAngle`) le due curve hanno la stessa tangente.
 
   8. **Giunzioni tra colonne** (Signor Poletti, 06/12: la B va riconosciuta «pulita»). Tra le colonne di satin di uno stesso tratto: due estremi a meno di `shape.joinDistance` l'uno dall'altro (su entrambi i binari) prendono **lo stesso taglio**, il medio dei due; un estremo che sta lungo un binario di un'altra colonna (la traversa contro l'asta) va **su quel binario**. La colonna si riadatta dai suoi pioli con l'estremo dato.
+  9. **Anelli** (Signor Poletti, 07/12: il bordo dello scudetto e le lettere chiuse). Una colonna che torna sul suo primo piolo è un anello: un piolo successivo a meno di `shape.joinDistance` dal primo, su entrambi i binari, dopo che la colonna si è allontanata dal primo di più di due volte quella distanza (una colonna corta con i due tagli vicini non è un anello). I pioli da lì in poi ricuciono l'inizio e si tolgono; i due binari si scrivono **chiusi** (`closed: true`), senza taglio, con il primo nodo dove il ricamo parte. Un anello non entra nelle giunzioni del punto 8. NOVAstitch Designer (cli-v0.5.0) cuce un satin a binari chiusi come un giro intero che parte e finisce al primo nodo.
 
   I pioli tenuti vanno in `geometry.rails`, i binari con le maniglie in `paths` (anticipato da M5 per il satin), e il `.nsd` li scrive così. Lo scarto dichiarato è quello delle penetrazioni dei binari dalle curve.
 - **Riempimento:** l'area coperta è l'**unione delle strisce** delle righe, ognuna larga una distanza tra le righe (`fillStripFactor` 1,0); l'unione si fa con `i_overlay`. I buchi escono da soli. Le sezioni di uno stesso riempimento cucite nello stesso tratto si uniscono.
@@ -449,6 +450,8 @@ Tutte in `config.default.json` (PR di M3):
 | `classify.underlay.centerBand` | 0,2 | Sottopunto centrale se la posizione attraverso la colonna è entro 0,5 ± 0,2 |
 | `classify.underlay.minSpan` | 0,75 | Un passaggio sotto il satin lungo meno di questa quota della colonna è il tragitto verso un inizio interno (`link` `travel`), non un sottopunto |
 | `classify.satin.minReversal` | 0,8 | Quota di traversate che tornano indietro (oltre 90°) per un satin |
+| `classify.satin.regularWindow` | 5 | Satin: un passo lungo il binario esterno è regolare se sta entro due volte la mediana dei passi vicini (questo numero per lato); un ventaglio che gira attorno a un punto apre il binario esterno poco per volta (Signor Poletti, 07/12: fascia della bandiera, `604`) |
+| `classify.satin.fragmentAcross` | 0,8 | Un pezzo corto di punto steso dopo un satin, che torna indietro almeno una volta e ha il punto più lungo di almeno questa quota della larghezza del satin, si prova come parte del satin e resta se il satin riproduce ancora i punti (Signor Poletti, 07/12: pancia della R, `602`; Pulse alterna un punto intero e uno spezzato dove la colonna gira e la segmentazione taglia ogni pochi punti) |
 | `classify.running.maxTurn` | 45° | Svolta mediana oltre la quale la confidenza del punto steso cala (a 0 al doppio) |
 | `classify.running.maxReversal` | 0,1 | Quota di inversioni (oltre `segment.reversalAngle`) oltre la quale la confidenza del punto steso cala (a 0 al doppio) |
 | `params.maxStitch` | `above` 12,1, `step` 0,1, `cap` 17,2 | Regola di `machine.maxStitch` (§1.3) |
@@ -457,7 +460,7 @@ Tutte in `config.default.json` (PR di M3):
 | `shape.lineAngleTolerance` | 20° | Satin: tra due pioli la direzione dei punti dell'originale resta entro questo angolo da quella che farebbe il motore di riferimento |
 | `shape.lineMaxTurn` | 150° | Satin: rotazione massima dei punti tra due pioli |
 | `shape.cornerAngle` | 30° | Satin: svolta da cui un binario ha uno spigolo (nodo senza maniglie, piolo che lo tocca) |
-| `shape.joinDistance` | 1,5 mm | Satin: due estremi di colonne a meno di questa distanza prendono lo stesso taglio; un estremo a meno di questa distanza da un binario di un'altra colonna va su quel binario |
+| `shape.joinDistance` | 1,5 mm | Satin: due estremi di colonne a meno di questa distanza prendono lo stesso taglio; un estremo a meno di questa distanza da un binario di un'altra colonna va su quel binario; una colonna che torna a meno di questa distanza dal suo primo piolo è un anello (§2.4 punto 9) |
 
 ### 3.4 classify (passo 3), con la scala che riduce il `manual`
 
@@ -633,6 +636,7 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | F.6 | L in satin disegnata con 5 linee (taglio, squadra all'angolo interno, diagonale, squadra, taglio) | Le stesse 5 linee: angoli entro 3°, lunghezze entro 0,3 mm; binari dritti senza maniglie |
 | F.7 | C in satin disegnata con 3 linee e binari a curva | 3 linee; binari con maniglie; scarto medio ≤ 0,1 mm, massimo ≤ 0,3 mm |
 | F.8 | L di Pulse con punti corti nell'angolo interno (`507-lettera-l-satin`) | 5 linee; quella all'angolo interno e quella del piede in squadra con i binari entro 2° |
+| F.11 | Anello satin Ø 30 / Ø 24 di Designer (`satin-anello`, binari chiusi) | Un satin con i due binari chiusi; nessuna coppia di linee (giunzione compresa) a meno di `shape.joinDistance`; curve entro le tolleranze di §2.4 |
 
 ### 4.5 P — Parametri
 

@@ -72,6 +72,9 @@ pub struct SatinFit {
     pub paths: [SubPath; 2],
     pub mean: f64,
     pub max: f64,
+    /// A ring: the column comes back to its first rung (step 9); the rails
+    /// are closed and `rungs` does not repeat the first one at the end.
+    pub closed: bool,
 }
 
 /// Each end of a rung on the rail it continues: the crossings alternate
@@ -796,26 +799,43 @@ fn tangents(pts: &[Point], keep: &[usize], corner: f64) -> Vec<(Option<Point>, O
             let reach = 1.5_f64.min(chords(seg)[seg.len() - 1] / 4.0);
             start_tangent(seg, reach)
         });
-        let (tin, tout) = (before.flatten(), after.flatten());
-        out[k] = match (tin, tout) {
-            (Some(p), Some(q)) => {
-                let ang = libm::acos(dot(p, q).clamp(-1.0, 1.0)).to_degrees();
-                if ang < corner {
-                    let m = unit(add(p, q));
-                    (m, m)
-                } else {
-                    (Some(p), Some(q))
-                }
-            }
-            other => other,
-        };
+        out[k] = shared(before.flatten(), after.flatten(), corner);
     }
     out
 }
 
+/// The tangents arriving at and leaving a node: one shared tangent where
+/// the rail turns by less than `corner` there.
+fn shared(tin: Option<Point>, tout: Option<Point>, corner: f64) -> (Option<Point>, Option<Point>) {
+    match (tin, tout) {
+        (Some(p), Some(q)) => {
+            let ang = libm::acos(dot(p, q).clamp(-1.0, 1.0)).to_degrees();
+            if ang < corner {
+                let m = unit(add(p, q));
+                (m, m)
+            } else {
+                (Some(p), Some(q))
+            }
+        }
+        other => other,
+    }
+}
+
 /// One rail through the kept rungs (step 3).
-fn rail(pts: &[Point], keep: &[usize], cfg: &FitConfig) -> (SubPath, f64, f64, usize) {
-    let tan = tangents(pts, keep, cfg.corner_angle);
+fn rail(
+    pts: &[Point],
+    keep: &[usize],
+    cfg: &FitConfig,
+    closed: bool,
+) -> (SubPath, f64, f64, usize) {
+    let mut tan = tangents(pts, keep, cfg.corner_angle);
+    let n = keep.len();
+    if closed && n >= 3 {
+        // The last rung is the first one again: the rail goes on through it.
+        let (tin, tout) = shared(tan[n - 1].0, tan[0].1, cfg.corner_angle);
+        tan[0] = (tin, tout);
+        tan[n - 1] = (tin, tout);
+    }
     let mut nodes: Vec<Node> = keep.iter().map(|&i| Node::at(pts[i])).collect();
     let (mut sum, mut max, mut count) = (0.0, 0.0_f64, 0usize);
     for k in 0..keep.len().saturating_sub(1) {
@@ -836,9 +856,13 @@ fn rail(pts: &[Point], keep: &[usize], cfg: &FitConfig) -> (SubPath, f64, f64, u
         count += seg.len();
         max = max.max(x);
     }
+    if closed && nodes.len() >= 3 {
+        let last = nodes.pop().expect("node");
+        nodes[0].i = last.i;
+    }
     (
         SubPath {
-            closed: false,
+            closed: closed && nodes.len() >= 2,
             nodes,
             extra: Map::new(),
         },
@@ -886,11 +910,31 @@ pub fn fit_satin_with(
         a[l] = p;
         b[l] = q;
     }
-    let (a, b, fixed) = square_bands(&a, &b, cfg.tolerance);
-    let keep = rungs(&a, &b, &fixed, cfg);
-    let (pa, sa, xa, na) = rail(&a, &keep, cfg);
-    let (pb, sb, xb, nb) = rail(&b, &keep, cfg);
+    let (mut a, mut b, mut fixed) = square_bands(&a, &b, cfg.tolerance);
+    let seam = if ends == [None, None] {
+        ring_seam(&a, &b, cfg.join)
+    } else {
+        None
+    };
+    if let Some(k) = seam {
+        // Step 9: the rungs from the seam on sew the start again; the
+        // column ends on its first rung.
+        a.truncate(k);
+        b.truncate(k);
+        fixed.truncate(k);
+        a.push(a[0]);
+        b.push(b[0]);
+        fixed.push(fixed[0]);
+    }
+    let closed = seam.is_some();
+    let mut keep = rungs(&a, &b, &fixed, cfg);
+    let (pa, sa, xa, na) = rail(&a, &keep, cfg, closed);
+    let (pb, sb, xb, nb) = rail(&b, &keep, cfg, closed);
+    if closed && keep.len() >= 3 {
+        keep.pop();
+    }
     SatinFit {
+        closed: closed && pa.closed,
         rungs: keep,
         mean: (sa + sb) / (na + nb).max(1) as f64,
         max: xa.max(xb),
@@ -898,6 +942,35 @@ pub fn fit_satin_with(
         a,
         b,
     }
+}
+
+/// The rung where a column comes back onto its first one (step 9), if it
+/// is a ring: a later rung within `join` of the first on both rails, after
+/// the column has gone away from it by more than twice `join` (a short
+/// column whose two cuts are close is not a ring). The nearest such rung
+/// among the last ones; the rungs from it on are left out.
+fn ring_seam(a: &[Point], b: &[Point], join: f64) -> Option<usize> {
+    let n = a.len();
+    if n < 4 {
+        return None;
+    }
+    let mid = |k: usize| mul(add(a[k], b[k]), 0.5);
+    let m0 = mid(0);
+    // Farthest the column goes from its first rung.
+    let (far, reach) = (0..n)
+        .map(|k| (k, dist(mid(k), m0)))
+        .fold((0, 0.0_f64), |x, y| if y.1 > x.1 { y } else { x });
+    if reach <= 2.0 * join {
+        return None;
+    }
+    let mut best: Option<(f64, usize)> = None;
+    for k in far + 1..n {
+        let d = dist(a[k], a[0]).max(dist(b[k], b[0]));
+        if d <= join && best.is_none_or(|x| d < x.0) {
+            best = Some((d, k));
+        }
+    }
+    best.map(|x| x.1)
 }
 
 /// One end of a satin column: which shape, first (`false`) or last

@@ -333,6 +333,10 @@ def paired_rails(ra, rb, rungs):
     return A.nodes_at([x[0] for x in out]), B.nodes_at([x[1] for x in out])
 
 
+def same(p, q):
+    return abs(p[0] - q[0]) < 1e-3 and abs(p[1] - q[1]) < 1e-3
+
+
 def oriented(ra, rb):
     """Rail B turned round when it runs against rail A."""
     d = lambda p, q: ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
@@ -369,7 +373,15 @@ def glyph_objects(svg, letter, f, dx, dy, ids):
             ra = sps[i_a]["nodes"]
             rb = oriented(ra, sps[i_b]["nodes"])
             na, nb = paired_rails(ra, rb, guides)
-            rails = [{"closed": False, "nodes": na}, {"closed": False, "nodes": nb}]
+            # A ring (the O): both rails of the font end where they start;
+            # the NSD satin has two closed rails.
+            ring = len(na) > 2 and same(na[0]["p"], na[-1]["p"]) and same(nb[0]["p"], nb[-1]["p"])
+            if ring:
+                for n in (na, nb):
+                    last = n.pop()
+                    if "i" in last:
+                        n[0]["i"] = last["i"]
+            rails = [{"closed": bool(ring), "nodes": na}, {"closed": bool(ring), "nodes": nb}]
             stitch = {
                 "type": "satin",
                 "spacing": float(attr(tag, "inkstitch:zigzag_spacing_mm") or 0.4),

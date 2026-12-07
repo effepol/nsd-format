@@ -1192,6 +1192,30 @@ fn merge(
                     continue;
                 }
             }
+            // A short running piece after a satin whose stitches cross the
+            // column (Pulse alternates a whole and a split stitch where the
+            // column turns, and the segmentation cuts there every few
+            // stitches): tried as part of the satin, kept if the satin
+            // still reproduces its penetrations.
+            if prev.class == LayerClass::Satin
+                && p.class == LayerClass::Running
+                && small(&p)
+                && crosses_column(st, c, prev, &p)
+            {
+                let mut m = Part::new(
+                    prev.id.clone(),
+                    prev.layer,
+                    Range(prev.records.0, p.records.1),
+                );
+                evaluate(st, block, run, cfg, c, classifier, &mut m);
+                if m.class == LayerClass::Satin
+                    && m.confidence >= c.accept
+                    && m.fit.unwrap_or(0.0) >= c.min_fit
+                {
+                    *prev = m;
+                    continue;
+                }
+            }
             if prev.class == p.class && joinable(st, c, prev, &p) {
                 let mut m = Part::new(
                     prev.id.clone(),
@@ -1211,6 +1235,23 @@ fn merge(
         out.push(p);
     }
     out
+}
+
+/// The stitches of `b` go across the satin `a`: its longest stitch is at
+/// least `classify.satin.fragmentAcross` of the satin's width (a link along
+/// the column, or a travel, is made of shorter stitches), and it turns back
+/// at least once.
+fn crosses_column(st: &Stitches, c: &Cfg, a: &Part, b: &Part) -> bool {
+    let pa = analyze::moving(&points(st, a.records));
+    let Some(sa) = analyze::satin(&pa, c) else {
+        return false;
+    };
+    let pb = analyze::moving(&points(st, b.records));
+    let lens: Vec<f64> = pb.windows(2).map(|w| geom::dist(w[0], w[1])).collect();
+    // It turns back at least once, like the satin: a join or a travel goes
+    // one way.
+    let back = pb.windows(3).any(|w| geom::turn(w[0], w[1], w[2]) > 90.0);
+    back && lens.iter().fold(0.0_f64, |m, l| m.max(*l)) >= c.satin.fragment_across * sa.width
 }
 
 fn joinable(st: &Stitches, c: &Cfg, a: &Part, b: &Part) -> bool {

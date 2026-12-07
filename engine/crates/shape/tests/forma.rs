@@ -323,3 +323,31 @@ fn f10_back_and_forth_in_place_is_a_tie() {
         serde_json::json!("tie.irregular")
     );
 }
+
+/// F.11: a ring sewn as one satin column (`satin-anello`, two closed rails
+/// Ø 30 and Ø 24 drawn in NOVAstitch Designer) comes back as one satin with
+/// two closed rails: no seam of two rungs where the stitching starts and
+/// ends, no rung after the last that goes over the first again, and the
+/// curves within `shape.bezierTolerance` / `shape.bezierMaxDeviation`.
+#[test]
+fn f11_ring_is_closed() {
+    let st = truth("satin-anello");
+    let (_, sh) = chain(&st);
+    let (rails, shape) = satin_of(&sh);
+    let paths = shape.paths.as_ref().expect("binari come curve");
+    assert_eq!(paths.len(), 2);
+    assert!(paths.iter().all(|p| p.closed), "binari aperti: {paths:?}");
+    assert_eq!(paths[0].nodes.len(), paths[1].nodes.len());
+    // Every rung, the seam included (last against first), apart from the
+    // next by more than the join distance.
+    let n = rails[0].len();
+    assert!(n >= 2, "{rails:?}");
+    for k in 0..n {
+        let j = (k + 1) % n;
+        let d = dist(rails[0][k], rails[0][j]).min(dist(rails[1][k], rails[1][j]));
+        assert!(d > 1.5, "linee {k} e {j} a {d} mm: {rails:?}");
+    }
+    let dev = shape.deviation.unwrap();
+    assert!(dev.mean <= 0.1 && dev.max <= 0.3, "{dev:?}");
+    println!("anello: {n} linee di direzione");
+}

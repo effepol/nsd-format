@@ -69,7 +69,10 @@ fn join_runs(out: &mut [Shape], raw: &[Option<(Vec<Point>, Vec<Point>)>], fc: &f
             .filter(|&i| {
                 out[i].run == run
                     && out[i].kind == ShapeKind::Satin
-                    && out[i].paths.is_some()
+                    && out[i]
+                        .paths
+                        .as_ref()
+                        .is_some_and(|p| p.iter().all(|q| !q.closed))
                     && raw[i].is_some()
             })
             .collect();

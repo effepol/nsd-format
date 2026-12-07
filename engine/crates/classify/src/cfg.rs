@@ -39,6 +39,13 @@ pub struct SatinCfg {
     pub row_angle_variation: f64,
     pub min_aspect: f64,
     pub min_reversal: f64,
+    /// Gaps on each side of a gap along the rail that give its local
+    /// spacing (`classify.satin.regularWindow`).
+    pub regular_window: usize,
+    /// A short running piece after a satin is tried as part of it when its
+    /// median stitch is at least this share of the satin's width
+    /// (`classify.satin.fragmentAcross`).
+    pub fragment_across: f64,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

@@ -315,12 +315,19 @@ pub fn satin(pts: &[Point], cfg: &Cfg) -> Option<SatinInfo> {
         .filter(|d| **d <= cfg.fit_tolerance)
         .count();
     // A satin has one spacing: the gaps along the longer rail must be
-    // regular (a turning corner opens the outer rail a little).
+    // regular against the gaps around them (`classify.satin.regularWindow`
+    // on each side): a turning corner opens the outer rail a little, a
+    // column that turns about a point (a fan) little by little.
     let regular = if gaps.is_empty() {
         0.0
     } else {
-        gaps.iter()
-            .filter(|g| **g >= 0.5 * spacing && **g <= 2.0 * spacing)
+        (0..gaps.len())
+            .filter(|&i| {
+                let lo = i.saturating_sub(s.regular_window);
+                let hi = (i + s.regular_window + 1).min(gaps.len());
+                let local = geom::median(&gaps[lo..hi]).unwrap_or(spacing).max(spacing);
+                gaps[i] >= 0.5 * spacing && gaps[i] <= 2.0 * local
+            })
             .count() as f64
             / gaps.len() as f64
     };
