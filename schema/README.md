@@ -56,6 +56,11 @@ Designer, alignment rule below):
 - 06/12/2026: `TextSpec.font` has a description: the font's key, `"user:<folder>"`
   for the user's fonts in the FONT folder, the font's id for the bundled ones;
   not the `name` in `font.json`. Description only: validity does not change.
+- 07/12/2026 (pending, with module r of NOVAstitch Designer): the path
+  optimizer's fields in `nova`: `optimizer` (the current settings and their
+  preset) and `optimizations` (what was optimized, with a copy of the values,
+  the algorithm's version, the status and, for letterings, the fills' starts
+  and ends). Optional: `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.

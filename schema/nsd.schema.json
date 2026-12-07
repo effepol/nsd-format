@@ -65,6 +65,8 @@
         },
         "patchGroups": { "type": "array", "items": { "$ref": "#/$defs/PatchGroup" } },
         "splitGroups": { "description": "«Dividi e dirigi» groups that stay editable (module m).", "type": "array", "items": { "$ref": "#/$defs/SplitGroup" } },
+        "optimizer": { "$ref": "#/$defs/OptimizerSettings" },
+        "optimizations": { "description": "What the path optimizer optimized, and with which values: one entry per «Optimize this group / the selection» or «Optimize design». The objects in the file are already the optimized ones; this only says so, for the program to ask before changing them and to optimize again. Ids no longer in the design are ignored.", "type": "array", "items": { "$ref": "#/$defs/Optimization" } },
         "mode": { "description": "The mode the project was saved in.", "enum": ["assisted", "studio"] },
         "lesson": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/LessonState" }] },
         "ext": { "description": "Extended fields of third parties, keys with a prefix (\"org.example.field\").", "type": "object" }
@@ -109,6 +111,66 @@
         "overlap": { "description": "Overlap between two pieces (mm, at most 6 decimals): the whole of it into a piece the cut runs along the flank of, half each way where the cut ends both. Missing: a group made before the rails rule, made again with it at its first change.", "type": "number", "minimum": 0 },
         "laps": { "description": "Overlap corners: each a line from a corner's inner vertex to its outer one. No cut there: each arm goes on to the corner's outer tip, the two overlapping in the corner. Missing: none.", "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/Vec2" }, "minItems": 2, "maxItems": 2 } },
         "underlay": { "description": "The order of the group's underlay. \"perPart\": the underlay of each piece just before its satin. \"first\": first all the group's underlays, in the order of the pieces, then all the satins. Missing: \"perPart\".", "enum": ["perPart", "first"], "default": "perPart" }
+      }
+    },
+    "OptimizerSettings": {
+      "description": "The path optimizer's current settings (the Machine section). Every field is optional: a missing one has the value of the preset; a missing block is the NOVAstitch preset. coverMinWidth is not here: its current value is options.coverMinWidth.",
+      "type": "object",
+      "properties": {
+        "preset": { "description": "The preset the settings start from.", "type": "object", "required": ["id", "rev"], "properties": { "id": { "type": "string" }, "rev": { "type": "integer", "minimum": 0 } } },
+        "linkMax": { "$ref": "#/$defs/OptimizerParams/properties/linkMax" },
+        "hiddenRuns": { "$ref": "#/$defs/OptimizerParams/properties/hiddenRuns" },
+        "runLength": { "$ref": "#/$defs/OptimizerParams/properties/runLength" },
+        "fillMargin": { "$ref": "#/$defs/OptimizerParams/properties/fillMargin" },
+        "manualSE": { "$ref": "#/$defs/OptimizerParams/properties/manualSE" },
+        "afterEdit": { "$ref": "#/$defs/OptimizerParams/properties/afterEdit" },
+        "colorOrder": { "$ref": "#/$defs/OptimizerParams/properties/colorOrder" }
+      }
+    },
+    "OptimizerParams": {
+      "description": "The values an optimization was made with: a copy of the settings at that moment, every one of them.",
+      "type": "object",
+      "required": ["linkMax", "hiddenRuns", "runLength", "fillMargin", "coverMinWidth", "manualSE", "afterEdit", "colorOrder"],
+      "properties": {
+        "linkMax": { "description": "Longest link sewn as a running stitch (mm); longer ones jump. Preset 3.", "type": "number", "minimum": 0, "default": 3 },
+        "hiddenRuns": { "description": "Runs hidden under what is sewn later. Preset true.", "type": "boolean", "default": true },
+        "runLength": { "description": "Stitch length of the hidden runs and of the links (mm). Preset 2.5.", "type": "number", "exclusiveMinimum": 0, "default": 2.5 },
+        "fillMargin": { "description": "Margin of a run under a fill from the fill's edge (mm). Preset 1.", "type": "number", "minimum": 0, "default": 1 },
+        "coverMinWidth": { "description": "Narrowest satin column that covers a run (mm), as options.coverMinWidth when the optimization was made. Preset 1.5.", "type": "number", "minimum": 0, "default": 1.5 },
+        "manualSE": { "description": "Starts and ends set by hand: ask, keep them always, override them always. Preset \"ask\".", "enum": ["ask", "keep", "override"], "default": "ask" },
+        "afterEdit": { "description": "After an edit to an optimized group: ask, optimize again, follow the edits. Preset \"ask\".", "enum": ["ask", "reoptimize", "follow"], "default": "ask" },
+        "colorOrder": { "description": "Colour order: keep it, or it may change when that adds no colour change. Preset \"keep\".", "enum": ["keep", "may"], "default": "keep" }
+      }
+    },
+    "Optimization": {
+      "description": "One optimization of the path optimizer.",
+      "type": "object",
+      "required": ["id", "level", "objectIds", "algorithm", "params", "status"],
+      "properties": {
+        "id": { "type": "string" },
+        "level": { "description": "\"group\": «Optimize this group / the selection»; \"design\": «Optimize design».", "enum": ["group", "design"] },
+        "objectIds": { "description": "The objects optimized: these are the truth.", "type": "array", "items": { "type": "string" } },
+        "group": { "description": "The group or lettering it was (an object's group), when it was one: a lettering made again gets new object ids, and is recognized by this.", "type": "string" },
+        "algorithm": { "description": "The optimizer's version, e.g. \"r/1\": it goes up when the result changes for the same design and values, so the same optimization can be made again.", "type": "string", "minLength": 1 },
+        "params": { "$ref": "#/$defs/OptimizerParams" },
+        "status": { "description": "\"optimized\"; \"following\": the user chose «Follow my edits», and the group is no longer shown as optimized.", "enum": ["optimized", "following"] },
+        "dontAsk": { "description": "«Do not ask again for this group». Default false.", "type": "boolean", "default": false },
+        "text": {
+          "description": "For a lettering: what is applied again when the text is made again. Order, satin starts and ends and runs are computed again from the lettering and the params; only the starts and ends of the fills are kept, because the objects are made again.",
+          "type": "object",
+          "properties": { "fillEnds": { "type": "array", "items": { "$ref": "#/$defs/FillEnd" } } }
+        }
+      }
+    },
+    "FillEnd": {
+      "description": "Where a fill of a lettering starts and ends after the optimization: the letter (text.letter, from 1), the fill's place among the letter's stitched pieces, and positions along the fill's outline from 0 to 1, so they follow the letter when its size, arc or spacing change.",
+      "type": "object",
+      "required": ["letter", "piece"],
+      "properties": {
+        "letter": { "type": "integer", "minimum": 1 },
+        "piece": { "type": "integer", "minimum": 0 },
+        "start": { "type": "number", "minimum": 0, "maximum": 1 },
+        "end": { "type": "number", "minimum": 0, "maximum": 1 }
       }
     },
     "LessonState": {
