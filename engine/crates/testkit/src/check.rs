@@ -61,6 +61,66 @@ pub fn dst_files() -> Vec<DstFile> {
     out
 }
 
+/// A truth file of M3 (`engine/tests/verita/<nome>.nsd`, written by hand)
+/// and the DST that NOVAstitch Designer made of it (`<nome>.dst`).
+#[derive(Debug, Clone)]
+pub struct TruthFile {
+    pub name: String,
+    pub nsd: PathBuf,
+    pub dst: PathBuf,
+}
+
+impl TruthFile {
+    /// The hand-written design.
+    pub fn design(&self) -> Value {
+        load(self.nsd.clone())
+    }
+
+    pub fn dst_bytes(&self) -> Vec<u8> {
+        std::fs::read(&self.dst).unwrap()
+    }
+
+    pub fn file_name(&self) -> String {
+        format!("{}.dst", self.name)
+    }
+}
+
+/// Every `engine/tests/verita/<nome>.nsd` with its `<nome>.dst`, sorted.
+pub fn truth_files() -> Vec<TruthFile> {
+    let dir = repo_root().join("engine/tests/verita");
+    let mut out: Vec<TruthFile> = std::fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|x| x == "nsd"))
+        .map(|nsd| {
+            let name = nsd.file_stem().unwrap().to_string_lossy().into_owned();
+            TruthFile {
+                dst: dir.join(format!("{name}.dst")),
+                name,
+                nsd,
+            }
+        })
+        .collect();
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    for f in &out {
+        assert!(
+            f.dst.is_file(),
+            "manca {}: eseguire genera.sh",
+            f.dst.display()
+        );
+    }
+    out
+}
+
+/// The truth file `name`.
+pub fn truth_file(name: &str) -> TruthFile {
+    truth_files()
+        .into_iter()
+        .find(|f| f.name == name)
+        .unwrap_or_else(|| panic!("file di verità sconosciuto: {name}"))
+}
+
 fn load(path: PathBuf) -> Value {
     serde_json::from_slice(&std::fs::read(&path).unwrap())
         .unwrap_or_else(|e| panic!("{}: {e}", path.display()))

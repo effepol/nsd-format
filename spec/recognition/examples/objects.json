@@ -17,9 +17,9 @@
   "warnings": [],
   "machine": {
     "ties": true,
-    "lockStart": "halfStitch",
-    "lockEnd": "halfStitch",
-    "lockLength": 0.7
+    "lockStart": "backForth",
+    "lockEnd": "backForth",
+    "lockLength": 0.5
   },
   "objects": [
     {
@@ -70,7 +70,7 @@
               0,
               4
             ],
-            "as": "lock.start=halfStitch",
+            "as": "lock.start=backForth",
             "confidence": 0.92
           },
           {
@@ -79,16 +79,11 @@
               9,
               12
             ],
-            "as": "lock.end=halfStitch",
+            "as": "lock.end=backForth",
             "confidence": 0.9
           }
         ],
-        "approximations": [
-          {
-            "code": "tie.lengthFromStitch",
-            "detail": "Fermatura a mezzo punto lunga 1,0 mm; il motore di riferimento la ricava dal primo punto (0,5–1,5 mm): rigenerata lunga 1,5 mm."
-          }
-        ]
+        "approximations": []
       }
     },
     {
@@ -178,7 +173,7 @@
               48,
               51
             ],
-            "as": "lock.end=halfStitch",
+            "as": "lock.end=backForth",
             "confidence": 0.85
           }
         ],

@@ -155,6 +155,7 @@ Il lettore lavora in **interi** (unità di 0,1 mm) e accumula le posizioni in `i
 | `fabric` | — | `"cotton"`: il DST non dice il tessuto, e il cotone ha densità 1,0 e nessun sottopunto forzato, quindi non cambia i punti (decisione del 04/12) |
 | `options.threadWeight` | — | `40`: densità del filo 1,0 (decisione del 04/12) |
 | `machine` | Fermature trovate | `ties: true`; `lockStart`/`lockEnd` = stile più frequente all'inizio e alla fine; `lockLength`/`lockScale` = mediana dei valori trovati (§2.6) |
+| `machine.maxStitch` | Punti più lunghi | Solo se il DST ha punti più lunghi di `params.maxStitch.above` (12,1 mm): il punto più lungo, arrotondato per eccesso a `params.maxStitch.step` (0,1 mm), al massimo `params.maxStitch.cap` (17,2 mm). Senza punti così lunghi non si scrive (esito di W.3 in M2; M3, test M3.6) |
 | `options.origin` | Punto d'inizio del DST | La sua posizione nel telaio, cioè la traslazione. Il Designer la usa come 0,0 quando esporta **[D]** (`DesignOptions.origin`): un DST importato e riesportato tiene lo stesso punto d'inizio sulla macchina, e il banco di prova confronta i punti senza ricentrare |
 | `objects[]` | Oggetti riconosciuti | In ordine di cucitura (§2.5) |
 | `objects[].group`, `groupNames` | Tratti | Se un tratto dà più di un oggetto: `group` = id del tratto, `groupNames[id]` = «Colore 2 · tratto 3» (decisione 1 → b). Un tratto con un solo oggetto non ha gruppo |
@@ -261,10 +262,22 @@ Un tipo si sceglie solo se l'adattamento è almeno `classify.minFit` (0,7).
 ### 2.4 Forma (passo 4)
 
 - **Punto steso:** la polilinea delle penetrazioni, semplificata con Douglas–Peucker entro `shape.simplifyTolerance` (0,1 mm); gli spigoli restano nodi.
-- **Satin:** penetrazioni pari e dispari → due binari. I due binari si semplificano **insieme**: un nodo si tiene se serve a uno dei due, così hanno lo stesso numero di nodi e ogni coppia è un piolo (SPEC §6.2, satin tra due binari).
+- **Satin** (rivisto in M3 su decisione del Signor Poletti, 05/12: binari come li disegna un digitalizzatore, poche linee di direzione). Ogni coppia di nodi dei due binari è un piolo, cioè una linea di direzione (SPEC §6.2, satin tra due binari); tra due pioli ogni binario è un tratto dritto o una curva di Bézier cubica.
+  1. **Pioli grezzi:** gli estremi delle traversate, su un binario o sull'altro secondo la continuità (una traversata lungo il bordo, in una svolta stretta, non scambia i binari).
+  2. **Estremi spuri:** in testa e in coda si tolgono i pioli oltre un salto del loro punto medio di più di quattro passi mediani (un tragitto rimasto nella copertura).
+  3. **Punti corti fuori:** l'estremo di un piolo che sta dentro la colonna cucita dai pioli vicini, o meno profondo (distanza dall'altro binario) dei pioli da entrambe le parti di oltre 2,5 × `shape.bezierTolerance`, è la fine di un punto corto dell'originale e non un punto del binario: i suoi pioli si tolgono. Il motore di riferimento fa i suoi punti corti.
+  4. **Spigoli netti:** dove due tratti dritti di un binario (Douglas–Peucker, lunghi almeno mezza larghezza) si incontrano ad almeno `shape.cornerAngle` e l'ago è passato entro 3 × `shape.bezierTolerance` dal punto in cui le loro rette si tagliano, i punti in mezzo diventano quel punto.
+  5. **Pioli in squadra:** ogni piolo diventa il medio di due traversate consecutive, così non pende come lo zigzag; il primo e l'ultimo restano il taglio della colonna. Dove i due binari corrono dritti e paralleli per almeno una larghezza, i punti sono in squadra: i pioli dentro la fascia si tolgono e a ogni suo capo va un piolo in squadra dallo spigolo del binario che finisce dopo; un capo che è il taglio della colonna resta il taglio.
+  6. **Pioli tenuti:** da ogni piolo il successivo è il più lontano per cui, tra i due, ciascun binario è un solo tratto (dritto o cubica) con scarto medio ≤ `shape.bezierTolerance` e massimo ≤ `shape.bezierMaxDeviation`, misurato nei due versi (la curva non deve uscire dai punti); la direzione dei punti che il motore di riferimento farebbe (stessa frazione di lunghezza sui due binari) resta entro `shape.lineAngleTolerance` da quella dell'originale; i punti girano al massimo di `shape.lineMaxTurn`. Nessun tratto gira attorno a uno spigolo né passa un piolo in squadra. Un piolo a meno di 0,5 mm dal vicino su entrambi i binari si toglie.
+  7. **Curve:** tra due pioli un tratto dritto se basta, altrimenti la cubica con le tangenti del binario; dove il binario prosegue liscio (meno di `shape.cornerAngle`) le due curve hanno la stessa tangente.
+
+  8. **Giunzioni tra colonne** (Signor Poletti, 06/12: la B va riconosciuta «pulita»). Tra le colonne di satin di uno stesso tratto: due estremi a meno di `shape.joinDistance` l'uno dall'altro (su entrambi i binari) prendono **lo stesso taglio**, il medio dei due; un estremo che sta lungo un binario di un'altra colonna (la traversa contro l'asta) va **su quel binario**. La colonna si riadatta dai suoi pioli con l'estremo dato.
+  9. **Anelli** (Signor Poletti, 07/12: il bordo dello scudetto e le lettere chiuse). Una colonna che torna sul suo primo piolo è un anello: un piolo successivo a meno di `shape.joinDistance` dal primo, su entrambi i binari, dopo che la colonna si è allontanata dal primo di più di due volte quella distanza (una colonna corta con i due tagli vicini non è un anello). I pioli da lì in poi ricuciono l'inizio e si tolgono; i due binari si scrivono **chiusi** (`closed: true`), senza taglio, con il primo nodo dove il ricamo parte. Un anello non entra nelle giunzioni del punto 8. NOVAstitch Designer (cli-v0.5.0) cuce un satin a binari chiusi come un giro intero che parte e finisce al primo nodo.
+
+  I pioli tenuti vanno in `geometry.rails`, i binari con le maniglie in `paths` (anticipato da M5 per il satin), e il `.nsd` li scrive così. Lo scarto dichiarato è quello delle penetrazioni dei binari dalle curve.
 - **Riempimento:** l'area coperta è l'**unione delle strisce** delle righe, ognuna larga una distanza tra le righe (`fillStripFactor` 1,0); l'unione si fa con `i_overlay`. I buchi escono da soli. Le sezioni di uno stesso riempimento cucite nello stesso tratto si uniscono.
 - **Manual:** le penetrazioni così come sono.
-- **Bézier (M5):** ogni polilinea si approssima con curve cubiche entro `shape.bezierTolerance` (0,1 mm), con il minimo numero di nodi (`kurbo`). Le polilinee restano in `geometry`, le curve vanno in `paths`.
+- **Bézier (M5) per il punto steso e il riempimento:** ogni polilinea si approssima con curve cubiche entro `shape.bezierTolerance` (0,1 mm), con il minimo numero di nodi (`kurbo`). Le polilinee restano in `geometry`, le curve vanno in `paths`. Il satin le ha già da M3 (sopra), con un adattamento proprio perché i due binari devono avere gli stessi pioli.
 
 Ogni forma dichiara lo scarto (`deviation`) tra la geometria e le penetrazioni da cui nasce.
 
@@ -282,10 +295,11 @@ Colonna «NSD»: nomi dello schema di NOVAstitch Designer al commit `b8c786a` **
 
 | Nel DST | NSD | Approssimazione dichiarata | Conf. |
 |---|---|---|---|
-| Penetrazioni allineate al primo punto, profilo 0 · ½ · 1 · ½ · 0 di una lunghezza l | `halfStitch` | Se l non è quella che il motore ricaverebbe dal primo punto: `tie.lengthFromStitch` | Scarto dal profilo |
+| Penetrazioni allineate al primo punto, profilo 0 · ½ · 1 · ½ · 0 di una lunghezza l | `halfStitch` se l è quella che il motore ricava dal primo punto (0,5–1,5 mm) entro `classify.tie.lengthTolerance`; altrimenti `backForth` con `lockLength` = l/2, che rifà lo stesso profilo (regola approvata dall'Architetto TIMEMACHINE, 06/12) | — | Scarto dal profilo |
 | Profilo a · 2a · a · 0 lungo il percorso | `backForth` con `startLength`/`endLength` = a | — | Scarto dal profilo |
 | Piccola figura non allineata | Lo stile più vicino tra `arrow`, `bowtie`, `cross`, `star`, `simple`, `triangle`, `zigzag`: confronto delle penetrazioni con ogni figura, normalizzate in posizione, rotazione (sul primo punto) e scala. Distanza media sotto `tie.shapeMatch` (0,35, relativa alla dimensione). Scala → `startScale`/`endScale` | `tie.nearestShape` con la distanza | 1 − distanza |
 | Pochi punti avanti e indietro irregolari (per esempio «tre punti piccoli») | `halfStitch` o `backForth`, il più vicino | `tie.irregular` | Bassa |
+| Avanti e indietro su una linea girata di oltre 20° dal percorso (sul posto o di traverso), almeno quattro penetrazioni, entro due volte `tie.maxAmplitude` | `backForth`, `lockLength` = metà dell'estensione; non è una figura, perché nessuna figura ha tutti i punti su una linea (Signor Poletti, 06/12) | `tie.irregular` | 0,7 |
 | Nessuna fermatura | `ties` senza quell'estremo | — | — |
 | Fermatura in mezzo a un tratto | `forceLock: true` sull'oggetto | — | — |
 
@@ -373,7 +387,7 @@ Ogni oggetto porta, nella sua chiave `io.github.effepol.recognition`:
 Il documento porta un riepilogo: record, penetrazioni, oggetti, oggetti e penetrazioni in `manual`, confidenza media.
 
 Codici delle approssimazioni (elenco aperto: ogni codice nuovo si aggiunge qui):
-`tie.lengthFromStitch`, `tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento), `m2.manualOnly` (tappa tecnica M2: ogni tratto è un `manual`, nessun riconoscimento).
+`tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento), `m2.manualOnly` (tappa tecnica M2: ogni tratto è un `manual`, nessun riconoscimento). Da M3: `fill.notYet` (riempimento riconosciuto, tradotto da M4: per ora i punti restano in un `manual`), `manual.unrecognized` (nessuna traduzione basta: il testo dice il candidato più vicino con confidenza e adattamento). `underlay.consistency` (sottopunto reso coerente con gli altri satin del file: un centrale che la maggioranza non ha diventa un tragitto, un contorno o uno zigzag mancante si prende dai passaggi dentro la colonna; regola del Signor Poletti, 05/12).
 
 Nel `manual` il rapporto dice perché nessuna traduzione è bastata.
 
@@ -423,6 +437,30 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 - **Interfaccia:** `pub fn segment(st: &Stitches, cfg: &SegmentConfig) -> Segments`.
 - **Configurazione:** `segment.*` (§2.2).
 - **Confini:** taglia e misura, non classifica. Le fermature le isola come strati, ma il loro stile lo decide classify.
+
+### 2.8 Soglie aggiunte in M3
+
+Tutte in `config.default.json` (PR di M3):
+
+| Soglia | Valore | Uso |
+|---|---|---|
+| `classify.tie.profileTolerance` | 0,15 mm | Ogni punto di un `halfStitch`/`backForth` entro questa distanza dal percorso |
+| `classify.tie.lengthTolerance` | 0,08 mm | Un profilo 0 · ½ · 1 · ½ · 0 è `halfStitch` se è lungo quanto il motore di riferimento lo ricava dal primo punto (0,5–1,5 mm) entro questa tolleranza, altrimenti `backForth` con `length` = metà |
+| `classify.tie.maxStitches` | 9 | Penetrazioni al massimo in una fermatura cercata per confronto (figura di 7 più il punto d'ancoraggio ripetuto) |
+| `classify.underlay.centerBand` | 0,2 | Sottopunto centrale se la posizione attraverso la colonna è entro 0,5 ± 0,2 |
+| `classify.underlay.minSpan` | 0,75 | Un passaggio sotto il satin lungo meno di questa quota della colonna è il tragitto verso un inizio interno (`link` `travel`), non un sottopunto |
+| `classify.satin.minReversal` | 0,8 | Quota di traversate che tornano indietro (oltre 90°) per un satin |
+| `classify.satin.regularWindow` | 5 | Satin: un passo lungo il binario esterno è regolare se sta entro due volte la mediana dei passi vicini (questo numero per lato); un ventaglio che gira attorno a un punto apre il binario esterno poco per volta (Signor Poletti, 07/12: fascia della bandiera, `604`) |
+| `classify.satin.fragmentAcross` | 0,8 | Un pezzo corto di punto steso dopo un satin, che torna indietro almeno una volta e ha il punto più lungo di almeno questa quota della larghezza del satin, si prova come parte del satin e resta se il satin riproduce ancora i punti (Signor Poletti, 07/12: pancia della R, `602`; Pulse alterna un punto intero e uno spezzato dove la colonna gira e la segmentazione taglia ogni pochi punti) |
+| `classify.running.maxTurn` | 45° | Svolta mediana oltre la quale la confidenza del punto steso cala (a 0 al doppio) |
+| `classify.running.maxReversal` | 0,1 | Quota di inversioni (oltre `segment.reversalAngle`) oltre la quale la confidenza del punto steso cala (a 0 al doppio) |
+| `params.maxStitch` | `above` 12,1, `step` 0,1, `cap` 17,2 | Regola di `machine.maxStitch` (§1.3) |
+| `shape.bezierTolerance` | 0,1 mm | Satin: scarto medio delle penetrazioni di un binario dal suo tratto tra due pioli (§2.4) |
+| `shape.bezierMaxDeviation` | 0,3 mm | Satin: scarto massimo, nei due versi; le penetrazioni di un binario si spargono di un passo del DST e dei punti corti rimasti |
+| `shape.lineAngleTolerance` | 20° | Satin: tra due pioli la direzione dei punti dell'originale resta entro questo angolo da quella che farebbe il motore di riferimento |
+| `shape.lineMaxTurn` | 150° | Satin: rotazione massima dei punti tra due pioli |
+| `shape.cornerAngle` | 30° | Satin: svolta da cui un binario ha uno spigolo (nodo senza maniglie, piolo che lo tocca) |
+| `shape.joinDistance` | 1,5 mm | Satin: due estremi di colonne a meno di questa distanza prendono lo stesso taglio; un estremo a meno di questa distanza da un binario di un'altra colonna va su quel binario; una colonna che torna a meno di questa distanza dal suo primo piolo è un anello (§2.4 punto 9) |
 
 ### 3.4 classify (passo 3), con la scala che riduce il `manual`
 
@@ -585,6 +623,8 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | C.11 | Collegamento interno tra due sezioni di un tatami | `link` `travel` |
 | C.12 | Tratto di punti sparsi a caso (100 punti entro 10 × 10 mm) | Dopo la scala: `manual` solo per quei punti; gli oggetti vicini restano riconosciuti |
 | C.13 | Tratto misto (satin + 20 punti irregolari + satin) | Due satin riconosciuti più un `manual` di ≤ 25 punti (nuova segmentazione, §3.4 punto 2) |
+| C.14 | Fascia diagonale in alto a destra di `604-bandiera` (satin spezzato che finisce a ventaglio) | I record 6500–7200, ventaglio compreso, in un satin; il contorno e il centrale della colonna dopo restano sottopunti |
+| C.15 | Pancia della R di `602-lettere-grs` (punti interi e spezzati alternati dove la colonna gira) | I record 480–540 nel satin, non `link` |
 
 ### 4.4 F — Forma
 
@@ -595,6 +635,11 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | F.3 | Tatami quadrato 30 × 30 | Contorno entro 0,25 mm dal quadrato vero; area entro il 2% |
 | F.4 | Tatami ad anello, esterno Ø 30 e interno Ø 10 | Un'area con un buco; i diametri entro 0,3 mm |
 | F.5 | (M5) Cerchio Ø 20 a punto steso | ≤ 8 nodi Bézier; scarto massimo ≤ 0,1 mm |
+| F.6 | L in satin disegnata con 5 linee (taglio, squadra all'angolo interno, diagonale, squadra, taglio) | Le stesse 5 linee: angoli entro 3°, lunghezze entro 0,3 mm; binari dritti senza maniglie |
+| F.7 | C in satin disegnata con 3 linee e binari a curva | 3 linee; binari con maniglie; scarto medio ≤ 0,1 mm, massimo ≤ 0,3 mm |
+| F.8 | L di Pulse con punti corti nell'angolo interno (`507-lettera-l-satin`) | 5 linee; quella all'angolo interno e quella del piede in squadra con i binari entro 2° |
+| F.11 | Anello satin Ø 30 / Ø 24 di Designer (`satin-anello`, binari chiusi) | Un satin con i due binari chiusi; nessuna coppia di linee (giunzione compresa) a meno di `shape.joinDistance`; curve entro le tolleranze di §2.4 |
+| F.12 | Bordo satin dello scudetto `605-scudetto-babbini` | Almeno un satin con i due binari chiusi |
 
 ### 4.5 P — Parametri
 
@@ -670,7 +715,7 @@ Le soglie sono quelle approvate il 25/11 «per cominciare»; si rivedono a M4.
 | **M1** | model + read; `stitches.json` sui DST reali | L.1–L.13, G.1 (lettura), G.5 (lettura) | Architetto TIMEMACHINE; il Signor Poletti fornisce i file |
 | **M2** | segment, write, pipeline, CLI, WebAssembly; un `manual` per tratto, con rasafili e salti già tradotti in `trimAfter`/`link` e fili e telaio corretti. **Tappa tecnica** | S.1–S.3, S.6, S.7, W.1–W.10, X, A.1, G.1–G.4 | Signor Poletti: W.10 nel Designer |
 | **M3** | Fermature, punto steso, satin (con sottopunti del satin, che sono già nella tabella) | C.1–C.6, C.10, F.1, F.2, P.1, P.2, P.6, P.7 | Signor Poletti a occhio e a macchina |
-| **M4** | Tatami e sottopunti del riempimento, collegamenti, la scala completa del §3.4. **Primo rilascio utile** | Tutti i C, S.4, S.5, F.3, F.4, P.3–P.5, P.8, B.1, B.5 sui file reali | Signor Poletti; revisione delle soglie |
+| **M4** | Tatami e sottopunti del riempimento, collegamenti, la scala completa del §3.4. Le colonne di satin di una stessa lettera (stesso filo, unite senza taglio, bordi che si toccano) in un gruppo «Dividi e dirigi» `nova.splitGroups` (`SplitGroup` di `nsd.schema.json`: `source` = la sagoma con i buchi, `cuts`, `rungs`, `start`, `end`, `stitch`, `pieceIds`, `linkIds`, `overlap` misurato tra le colonne e sempre scritto, `laps` per gli angoli che si sovrappongono senza taglio, `underlay` `"first"` quando l'originale cuce prima tutti i sottopunti del gruppo, `"perPart"` altrimenti). Le colonne restano oggetti satin con il `group` del gruppo, i collegamenti oggetti a punto dritto. File a `schemaVersion` 1 (RD8, decisione del Signor Poletti del 06/12). **Primo rilascio utile** | Tutti i C, S.4, S.5, F.3, F.4, P.3–P.5, P.8, B.1, B.5 sui file reali | Signor Poletti; revisione delle soglie |
 | **M5** | Bézier, stima fine dei parametri, banco di prova col Designer, `deviation` | F.5, B.2–B.4, A.2, A.3, G.2 completo | Signor Poletti + banco |
 | **M6** | Altri lettori (PES, EXP, JEF…), con la stessa uscita `stitches.json` | Gli stessi L.* per ogni formato | Architetto TIMEMACHINE |
 

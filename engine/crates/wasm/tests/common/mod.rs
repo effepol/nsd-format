@@ -184,6 +184,42 @@ pub const FILES: &[(&str, &[u8])] = &[
         include_bytes!("../../../../tests/dst/515-satin-tatami/disegno.dst"),
     ),
     (
+        "601-stemma-repubblica",
+        include_bytes!("../../../../tests/dst/601-stemma-repubblica/disegno.dst"),
+    ),
+    (
+        "602-lettere-grs",
+        include_bytes!("../../../../tests/dst/602-lettere-grs/disegno.dst"),
+    ),
+    (
+        "603-ritratto-manual",
+        include_bytes!("../../../../tests/dst/603-ritratto-manual/disegno.dst"),
+    ),
+    (
+        "604-bandiera",
+        include_bytes!("../../../../tests/dst/604-bandiera/disegno.dst"),
+    ),
+    (
+        "605-scudetto-babbini",
+        include_bytes!("../../../../tests/dst/605-scudetto-babbini/disegno.dst"),
+    ),
+    (
+        "611-alfabeto-sans-maiuscole",
+        include_bytes!("../../../../tests/dst/611-alfabeto-sans-maiuscole/disegno.dst"),
+    ),
+    (
+        "612-alfabeto-serif-maiuscole",
+        include_bytes!("../../../../tests/dst/612-alfabeto-serif-maiuscole/disegno.dst"),
+    ),
+    (
+        "613-alfabeto-sans-minuscole",
+        include_bytes!("../../../../tests/dst/613-alfabeto-sans-minuscole/disegno.dst"),
+    ),
+    (
+        "614-alfabeto-serif-minuscole",
+        include_bytes!("../../../../tests/dst/614-alfabeto-serif-minuscole/disegno.dst"),
+    ),
+    (
         "701-applique",
         include_bytes!("../../../../tests/dst/701-applique/disegno.dst"),
     ),

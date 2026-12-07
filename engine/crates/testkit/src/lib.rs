@@ -39,6 +39,7 @@
 use std::fmt;
 
 pub mod check;
+pub mod synth;
 
 /// b2 of a stitch (bits 0 and 1 set, no command bits).
 pub const B2_STITCH: u8 = 0x03;

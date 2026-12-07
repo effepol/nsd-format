@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "name": "satin-ci",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                83.4853,
+                66.5147
+              ],
+              "o": [
+                75.9257,
+                58.9551
+              ]
+            },
+            {
+              "p": [
+                63.0,
+                75.0
+              ],
+              "i": [
+                63.0,
+                64.3091
+              ],
+              "o": [
+                63.0,
+                85.6909
+              ]
+            },
+            {
+              "p": [
+                83.4853,
+                83.4853
+              ],
+              "i": [
+                75.9257,
+                91.0449
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                79.9497,
+                70.0503
+              ],
+              "o": [
+                75.54,
+                65.6405
+              ]
+            },
+            {
+              "p": [
+                68.0,
+                75.0
+              ],
+              "i": [
+                68.0,
+                68.7637
+              ],
+              "o": [
+                68.0,
+                81.2363
+              ]
+            },
+            {
+              "p": [
+                79.9497,
+                79.9497
+              ],
+              "i": [
+                75.54,
+                84.3595
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "shortStitchInset": 0,
+        "centerWalkRepeats": 2,
+        "centerWalkPosition": 0.5,
+        "underlayStitchLength": 2.5
+      },
+      "ties": "both",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

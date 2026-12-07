@@ -112,11 +112,23 @@ fn assert_w8(v: &Value, name: &str) {
     }
     let mut object = keys(&core, "/$defs/Object/properties");
     object.extend(keys(&nsd, "/$defs/InterfaceObject/properties"));
-    let mut manual = keys(&core, "/$defs/ManualParams/properties");
-    manual.insert("type".into());
+    let params = |def: &str| {
+        let mut k = keys(&core, &format!("/$defs/{def}/properties"));
+        k.insert("type".into());
+        k
+    };
+    let lock = keys(&core, "/$defs/LockOverride/properties");
     for o in v["objects"].as_array().unwrap() {
         check_level(o, &object, "oggetto");
-        check_level(&o["stitch"], &manual, "stitch");
+        let allowed = match o["stitch"]["type"].as_str().unwrap() {
+            "running" => params("RunningParams"),
+            "satin" => params("SatinParams"),
+            _ => params("ManualParams"),
+        };
+        check_level(&o["stitch"], &allowed, "stitch");
+        if let Some(l) = o.get("lock") {
+            check_level(l, &lock, "lock");
+        }
     }
 }
 
@@ -163,6 +175,11 @@ fn assert_w2_w9(r: &Recognition, v: &Value, name: &str) {
                 }
             }
         }
+        // W.2 holds for the nodes of a `manual`: recognised objects have
+        // shapes, not penetrations.
+        if o["stitch"]["type"] != "manual" {
+            continue;
+        }
         let nodes: Vec<String> = o["paths"][0]["nodes"]
             .as_array()
             .unwrap()
@@ -200,15 +217,22 @@ fn every_file() {
         for t in v["threads"].as_array().unwrap() {
             assert_eq!(t["weight"], 40);
         }
-        // M2.3: everything in manual, no penetration lost.
+        // The summary counts what the objects say; a manual keeps its ties
+        // among the nodes.
         let s = &v["nova"]["ext"][RECOGNITION_KEY]["summary"];
-        assert_eq!(s["manualStitches"], s["stitches"], "M2.3 {}", f.name);
-        assert_eq!(s["manualObjects"], s["objects"], "M2.3 {}", f.name);
         assert_eq!(s["records"], r.stitches.records.len());
-        for o in v["objects"].as_array().unwrap() {
-            assert_eq!(o["stitch"]["type"], "manual");
-            assert_eq!(o["ties"], "none");
-            assert!(o.get("group").is_none());
+        let objects = v["objects"].as_array().unwrap();
+        let manual = objects
+            .iter()
+            .filter(|o| o["stitch"]["type"] == "manual")
+            .count();
+        assert_eq!(s["manualObjects"], manual, "{}", f.name);
+        assert_eq!(s["objects"], objects.len());
+        for o in objects {
+            if o["stitch"]["type"] == "manual" {
+                assert_eq!(o["ties"], "none");
+                assert!(o.get("nova").is_none());
+            }
         }
         let warnings: Vec<&str> = v["nova"]["ext"][RECOGNITION_KEY]["warnings"]
             .as_array()

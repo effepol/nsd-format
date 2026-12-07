@@ -14,22 +14,28 @@
     "minFit": 0.7,
     "fitTolerance": 0.2,
     "maxResplitDepth": 3,
-    "tie": { "maxAmplitude": 1.5, "returnTolerance": 0.3, "shapeMatch": 0.35 },
-    "underlay": { "coveredShare": 0.9, "minZigzagSpacing": 1.0, "minInset": 0.15 },
-    "satin": { "maxSpacing": 1.0, "maxWidth": 15.0, "rowAngleVariation": 10, "minAspect": 2.0 },
+    "tie": { "maxAmplitude": 1.5, "returnTolerance": 0.3, "shapeMatch": 0.35, "profileTolerance": 0.15, "lengthTolerance": 0.08, "maxStitches": 9 },
+    "underlay": { "coveredShare": 0.9, "minZigzagSpacing": 1.0, "minInset": 0.15, "centerBand": 0.2, "minSpan": 0.75 },
+    "satin": { "maxSpacing": 1.0, "maxWidth": 15.0, "rowAngleVariation": 10, "minAspect": 2.0, "minReversal": 0.8, "regularWindow": 5, "fragmentAcross": 0.8 },
     "fill": { "angleTolerance": 2, "minRows": 4 },
-    "running": { "lengthCv": 0.35 },
+    "running": { "lengthCv": 0.35, "maxTurn": 45, "maxReversal": 0.1 },
     "link": { "maxLength": 15.0 }
   },
   "shape": {
     "simplifyTolerance": 0.1,
     "bezierTolerance": 0.1,
+    "bezierMaxDeviation": 0.3,
+    "lineAngleTolerance": 20,
+    "lineMaxTurn": 150,
+    "cornerAngle": 30,
+    "joinDistance": 1.5,
     "fillStripFactor": 1.0
   },
   "params": {
     "lengthStep": 0.01,
     "angleStep": 1,
-    "percentStep": 1
+    "percentStep": 1,
+    "maxStitch": { "above": 12.1, "step": 0.1, "cap": 17.2 }
   },
   "write": {
     "hoopSizes": [50, 100, 150, 200, 250, 300, 350, 400, 450, 500],

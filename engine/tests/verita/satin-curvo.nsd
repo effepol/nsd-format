@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "name": "satin-curvo",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                35.0,
+                95.0
+              ]
+            },
+            {
+              "p": [
+                35.6815,
+                89.8236
+              ]
+            },
+            {
+              "p": [
+                37.6795,
+                85.0
+              ]
+            },
+            {
+              "p": [
+                40.8579,
+                80.8579
+              ]
+            },
+            {
+              "p": [
+                45.0,
+                77.6795
+              ]
+            },
+            {
+              "p": [
+                49.8236,
+                75.6815
+              ]
+            },
+            {
+              "p": [
+                55.0,
+                75.0
+              ]
+            },
+            {
+              "p": [
+                60.1764,
+                75.6815
+              ]
+            },
+            {
+              "p": [
+                65.0,
+                77.6795
+              ]
+            },
+            {
+              "p": [
+                69.1421,
+                80.8579
+              ]
+            },
+            {
+              "p": [
+                72.3205,
+                85.0
+              ]
+            },
+            {
+              "p": [
+                74.3185,
+                89.8236
+              ]
+            },
+            {
+              "p": [
+                75.0,
+                95.0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                30.0,
+                95.0
+              ]
+            },
+            {
+              "p": [
+                30.8519,
+                88.5295
+              ]
+            },
+            {
+              "p": [
+                33.3494,
+                82.5
+              ]
+            },
+            {
+              "p": [
+                37.3223,
+                77.3223
+              ]
+            },
+            {
+              "p": [
+                42.5,
+                73.3494
+              ]
+            },
+            {
+              "p": [
+                48.5295,
+                70.8519
+              ]
+            },
+            {
+              "p": [
+                55.0,
+                70.0
+              ]
+            },
+            {
+              "p": [
+                61.4705,
+                70.8519
+              ]
+            },
+            {
+              "p": [
+                67.5,
+                73.3494
+              ]
+            },
+            {
+              "p": [
+                72.6777,
+                77.3223
+              ]
+            },
+            {
+              "p": [
+                76.6506,
+                82.5
+              ]
+            },
+            {
+              "p": [
+                79.1481,
+                88.5295
+              ]
+            },
+            {
+              "p": [
+                80.0,
+                95.0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.5,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": true,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "shortStitchInset": 0,
+        "centerWalkRepeats": 2,
+        "centerWalkPosition": 0.5,
+        "underlayStitchLength": 2.5
+      },
+      "ties": "both",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}
