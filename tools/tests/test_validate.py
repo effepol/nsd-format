@@ -232,6 +232,121 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn("examples/minimal.nsd", err)
                 self.assertIn("$.nova.splitGroups[0].underlay", err)
 
+    # The path optimizer (module r of NOVAstitch Designer, contract rev 1888):
+    # the current settings (nova.optimizer) and what was optimized (nova.optimizations).
+    OPTIMIZED = {
+        "version": 1,
+        "threads": [{"id": "t1", "name": "Black", "color": "#000000", "brand": "", "code": ""}],
+        "objects": [],
+        "nova": {
+            "schemaVersion": 1,
+            "optimizer": {
+                "preset": {"id": "novastitch", "rev": 1},
+                "linkMax": 3,
+                "hiddenRuns": True,
+                "runLength": 2.5,
+                "fillMargin": 1,
+                "manualSE": "ask",
+                "afterEdit": "ask",
+                "colorOrder": "keep",
+            },
+            "optimizations": [
+                {
+                    "id": "opt1",
+                    "level": "group",
+                    "objectIds": ["o1", "o2"],
+                    "group": "g1",
+                    "algorithm": "r/1",
+                    "params": {
+                        "linkMax": 3,
+                        "hiddenRuns": True,
+                        "runLength": 2.5,
+                        "fillMargin": 1,
+                        "coverMinWidth": 1.5,
+                        "manualSE": "ask",
+                        "afterEdit": "ask",
+                        "colorOrder": "keep",
+                    },
+                    "status": "optimized",
+                    "dontAsk": False,
+                    "text": {"fillEnds": [{"letter": 1, "piece": 0, "start": 0.25, "end": 0.75}, {"letter": 3, "piece": 1, "start": 0}]},
+                }
+            ],
+        },
+    }
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_optimizer_fields(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(doc):
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        def edit(path, value, delete=False):
+            doc = copy.deepcopy(self.OPTIMIZED)
+            where = doc
+            *parents, last = path
+            for p in parents:
+                where = where[p]
+            if delete:
+                del where[last]
+            else:
+                where[last] = value
+            return doc
+
+        # valid: everything; nothing (both fields are optional); the optional parts left out
+        code, err = check(self.OPTIMIZED)
+        self.assertEqual(code, 0, err)
+        valid = [
+            ("no optimizer", edit(["nova", "optimizer"], None, delete=True)),
+            ("no optimizations", edit(["nova", "optimizations"], None, delete=True)),
+            ("optimizer empty (the preset's values)", edit(["nova", "optimizer"], {})),
+            ("whole design, no group, no text", edit(["nova", "optimizations"], [{k: v for k, v in self.OPTIMIZED["nova"]["optimizations"][0].items() if k not in ("group", "text", "dontAsk")} | {"level": "design"}])),
+            ("following the user's edits", edit(["nova", "optimizations", 0, "status"], "following")),
+            ("a fill end with start only", edit(["nova", "optimizations", 0, "text", "fillEnds"], [{"letter": 2, "piece": 0, "start": 1}])),
+        ]
+        for what, doc in valid:
+            with self.subTest(valid=what):
+                code, err = check(doc)
+                self.assertEqual(code, 0, f"{what}: {err}")
+
+        o = "$.nova.optimizations[0]"
+        refused = [
+            (["nova", "optimizations", 0, "level"], "letter", f"{o}.level"),
+            (["nova", "optimizations", 0, "status"], "done", f"{o}.status"),
+            (["nova", "optimizations", 0, "algorithm"], "", f"{o}.algorithm"),
+            (["nova", "optimizations", 0, "objectIds"], "o1", f"{o}.objectIds"),
+            (["nova", "optimizations", 0, "dontAsk"], "no", f"{o}.dontAsk"),
+            (["nova", "optimizations", 0, "params", "linkMax"], -1, f"{o}.params.linkMax"),
+            (["nova", "optimizations", 0, "params", "runLength"], 0, f"{o}.params.runLength"),
+            (["nova", "optimizations", 0, "params", "manualSE"], "maybe", f"{o}.params.manualSE"),
+            (["nova", "optimizations", 0, "params", "afterEdit"], "never", f"{o}.params.afterEdit"),
+            (["nova", "optimizations", 0, "params", "colorOrder"], "any", f"{o}.params.colorOrder"),
+            (["nova", "optimizations", 0, "params", "hiddenRuns"], "yes", f"{o}.params.hiddenRuns"),
+            (["nova", "optimizations", 0, "text", "fillEnds", 0, "letter"], 0, f"{o}.text.fillEnds[0].letter"),
+            (["nova", "optimizations", 0, "text", "fillEnds", 0, "piece"], -1, f"{o}.text.fillEnds[0].piece"),
+            (["nova", "optimizations", 0, "text", "fillEnds", 0, "start"], 1.5, f"{o}.text.fillEnds[0].start"),
+            (["nova", "optimizer", "manualSE"], "maybe", "$.nova.optimizer.manualSE"),
+            (["nova", "optimizer", "linkMax"], "3", "$.nova.optimizer.linkMax"),
+            (["nova", "optimizer", "preset"], {"id": "novastitch"}, "$.nova.optimizer.preset"),
+        ]
+        for path, value, where in refused:
+            with self.subTest(refused=".".join(map(str, path)), value=value):
+                code, err = check(edit(path, value))
+                self.assertEqual(code, 1, f"{path} = {value!r} must be refused")
+                self.assertIn(where, err)
+        # an optimization keeps the values it was made with: every parameter is there
+        for field in ("id", "level", "objectIds", "algorithm", "params", "status"):
+            with self.subTest(missing=field):
+                code, err = check(edit(["nova", "optimizations", 0, field], None, delete=True))
+                self.assertEqual(code, 1, f"an optimization without {field} must be refused")
+        code, err = check(edit(["nova", "optimizations", 0, "params", "fillMargin"], None, delete=True))
+        self.assertEqual(code, 1, "params without fillMargin must be refused")
+
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_required_names_declared_fields(self):
         # Strict validators (Ajv's strictRequired) refuse a "required" whose fields
