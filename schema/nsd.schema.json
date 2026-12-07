@@ -114,11 +114,10 @@
       }
     },
     "OptimizerSettings": {
-      "description": "The path optimizer's current settings (the Machine section). Every field is optional: a missing one has the value of the preset; a missing block is the NOVAstitch preset. coverMinWidth is not here: its current value is options.coverMinWidth.",
+      "description": "The path optimizer's current settings (the Machine section). Every field is optional: a missing one has the value of the preset; a missing block is the NOVAstitch preset. coverMinWidth is not here: its current value is options.coverMinWidth. The optimizer has no connection thresholds of its own: it uses machine.sewThrough and machine.trimDistance.",
       "type": "object",
       "properties": {
         "preset": { "description": "The preset the settings start from.", "type": "object", "required": ["id", "rev"], "properties": { "id": { "type": "string" }, "rev": { "type": "integer", "minimum": 0 } } },
-        "linkMax": { "$ref": "#/$defs/OptimizerParams/properties/linkMax" },
         "hiddenRuns": { "$ref": "#/$defs/OptimizerParams/properties/hiddenRuns" },
         "runLength": { "$ref": "#/$defs/OptimizerParams/properties/runLength" },
         "fillMargin": { "$ref": "#/$defs/OptimizerParams/properties/fillMargin" },
@@ -130,9 +129,8 @@
     "OptimizerParams": {
       "description": "The values an optimization was made with: a copy of the settings at that moment, every one of them.",
       "type": "object",
-      "required": ["linkMax", "hiddenRuns", "runLength", "fillMargin", "coverMinWidth", "manualSE", "afterEdit", "colorOrder"],
+      "required": ["hiddenRuns", "runLength", "fillMargin", "coverMinWidth", "manualSE", "afterEdit", "colorOrder"],
       "properties": {
-        "linkMax": { "description": "Longest link sewn as a running stitch (mm); longer ones jump. Preset 3.", "type": "number", "minimum": 0, "default": 3 },
         "hiddenRuns": { "description": "Runs hidden under what is sewn later. Preset true.", "type": "boolean", "default": true },
         "runLength": { "description": "Stitch length of the hidden runs and of the links (mm). Preset 2.5.", "type": "number", "exclusiveMinimum": 0, "default": 2.5 },
         "fillMargin": { "description": "Margin of a run under a fill from the fill's edge (mm). Preset 1.", "type": "number", "minimum": 0, "default": 1 },

@@ -66,7 +66,9 @@ Designer, alignment rule below):
   optimizer's fields in `nova`: `optimizer` (the current settings and their
   preset) and `optimizations` (what was optimized, with a copy of the values,
   the algorithm's version, the status and, for letterings, the fills' starts
-  and ends). Optional: `nova.schemaVersion` stays 1.
+  and ends). The optimizer has no connection thresholds of its own: it uses
+  `machine.sewThrough` and `machine.trimDistance`. Optional:
+  `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
