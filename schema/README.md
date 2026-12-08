@@ -83,6 +83,12 @@ Designer, alignment rule below):
   the optimization put in the design (pieces, visits `-vN`, passages `-rpN`);
   `level` also takes `selection` and `color`, the latter with its `thread`.
   `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with modules 0 and r of NOVAstitch Designer): the satin
+  sewn in stretches (contract rev 1908-1911), in `core.schema.json`, `Object`:
+  `span` (`Span`: `from`, `to`, `underlay` own | none, default own), the
+  stretch of the column a visit sews, and `visitOf`, the id of the satin the
+  object is a visit of. Optional, not written when absent: an object without
+  them is the whole column, as before. `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
