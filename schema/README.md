@@ -95,6 +95,12 @@ Designer, alignment rule below):
   (the current ones, editable by the user) and in each optimization (the ones
   it was made with). Optional; base values from module r's calculation.
   `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): the user's order
+  constraints (contract rev 1904), an object's `nova.order`
+  (`OrderConstraint`): `before` and `after`, lists of object ids or
+  `group:<value>`, and `inColor` (`first` | `last` in its thread). Entries no
+  longer in the design are removed on saving; visits and passages copy the
+  order of the object they come from. Optional: `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
