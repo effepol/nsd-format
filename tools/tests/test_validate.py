@@ -416,6 +416,7 @@ class ValidatorTest(unittest.TestCase):
         self.assertEqual(sorted(order["properties"]), ["after", "before", "inColor"])
         self.assertEqual(order["properties"]["inColor"]["enum"], ["first", "last"])
         self.assertNotIn("required", order)
+        self.assertIn("text.group", order["description"])  # a lettering is a group too (rev 1904: «this group of letters last in this color»)
 
         target = self.root / "examples/minimal.nsd"
         obj = {"id": "o1", "name": "A", "thread": "t1", "visible": True, "locked": False, "trimAfter": False,
