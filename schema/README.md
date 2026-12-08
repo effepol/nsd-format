@@ -98,7 +98,8 @@ Designer, alignment rule below):
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): the user's order
   constraints (contract rev 1904), an object's `nova.order`
   (`OrderConstraint`): `before` and `after`, lists of object ids or
-  `group:<value>`, and `inColor` (`first` | `last` in its thread). Entries no
+  `group:<value>` (`group` or, for the letters of a lettering, `text.group`),
+  and `inColor` (`first` | `last` in its thread). Entries no
   longer in the design are removed on saving; visits and passages copy the
   order of the object they come from. Optional: `nova.schemaVersion` stays 1.
 

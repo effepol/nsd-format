@@ -218,7 +218,7 @@
       }
     },
     "OrderConstraint": {
-      "description": "The user's order constraints on this object (contract rev 1904), always kept by the path optimizer. An entry is an object's id, or \"group:<value>\" for every object whose group is that value. An entry no longer in the design is ignored, and removed on saving. The visits and passages the optimizer makes from an object copy its order: every visit of X comes before any visit of Y. A constraint that cannot be kept (X before Y and Y before X) is not optimized: the program says so, and the design stays as it is.",
+      "description": "The user's order constraints on this object (contract rev 1904), always kept by the path optimizer. An entry is an object's id, or \"group:<value>\" for every object whose group, or whose text.group (the letters of a lettering, which keep it when the lettering is made again), is that value. An entry no longer in the design is ignored, and removed on saving. The visits and passages the optimizer makes from an object copy its order: every visit of X comes before any visit of Y. A constraint that cannot be kept (X before Y and Y before X) is not optimized: the program says so, and the design stays as it is.",
       "type": "object",
       "properties": {
         "before": { "description": "This object is sewn, all of it, before each one listed.", "type": "array", "items": { "type": "string", "minLength": 1 } },
