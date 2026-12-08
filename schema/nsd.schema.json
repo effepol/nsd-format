@@ -223,7 +223,7 @@
       "properties": {
         "before": { "description": "This object is sewn, all of it, before each one listed.", "type": "array", "items": { "type": "string", "minLength": 1 } },
         "after": { "description": "This object is sewn, all of it, after each one listed.", "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "inColor": { "description": "First or last among the objects of its thread.", "enum": ["first", "last"] }
+        "inColor": { "description": "First or last in the block of its thread in the sewing order. Several objects of one thread asking the same: the user's order among them stays. Against before or after (e.g. last, but before an object of the same thread) it cannot be kept: not optimized, the program says so with the two names.", "enum": ["first", "last"] }
       }
     },
     "InterfaceObject": {
