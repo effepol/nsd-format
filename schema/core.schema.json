@@ -1793,6 +1793,16 @@
           ],
           "description": "The thread cutter: which trims the machine really cuts (the UI's\npreview and hand-trim count, `ui/src/lib/cuts.ts`; the plan and the\nfiles are the same either way)."
         },
+        "jumpLockOver": {
+          "description": "NOVAstitch (contract rev 1907): such a jump up to this long (mm) has no lock stitches;\nlonger, it is locked before and after. 0: every one locked. Not written when 0.",
+          "format": "double",
+          "type": "number"
+        },
+        "jumpUpTo": {
+          "description": "NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects,\nthat would be trimmed, is a jump without a trim up to this long (mm). 0: off (the plan\nas before), not written in a design. Its value comes from module r's calculation.",
+          "format": "double",
+          "type": "number"
+        },
         "lockEnd": {
           "$ref": "#/$defs/LockStyle",
           "default": "halfStitch"

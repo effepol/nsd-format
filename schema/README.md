@@ -69,6 +69,13 @@ Designer, alignment rule below):
   and ends). The optimizer has no connection thresholds of its own: it uses
   `machine.sewThrough` and `machine.trimDistance`. Optional:
   `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): the jump without
+  a trim between shapes (contract rev 1906 / 1907), in `core.schema.json`,
+  `MachineSettings`: `jumpUpTo` (a connection nobody chose, that would be
+  trimmed, is a jump without a trim up to this long) and `jumpLockOver` (up to
+  this long such a jump has no lock stitches; longer, it is locked). Both in
+  mm, 0 = off, not written when 0: a file without them behaves as before.
+  `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
