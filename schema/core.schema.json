@@ -2115,6 +2115,17 @@
           },
           "type": "array"
         },
+        "span": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "NOVAstitch (module 0, contract rev 1908–1911): a satin sewn in several visits, each one\nan object in the sewing order: this visit sews the stretch of the column from `from` to\n`to`. Absent: the whole column, as before."
+        },
         "start": {
           "description": "Where stitching should begin (Ink/Stitch \"starting point\" / \"fill start\" command).",
           "items": {
@@ -2216,6 +2227,13 @@
         "visible": {
           "default": true,
           "type": "boolean"
+        },
+        "visitOf": {
+          "description": "NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of (with\n`span`), so that the visits of one column are known as one.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -2941,6 +2959,46 @@
         }
       },
       "type": "object"
+    },
+    "Span": {
+      "description": "NOVAstitch (module 0, contract rev 1908–1911, the format agreed with module r): the stretch of\na satin column one visit sews. `from` and `to` are points, taken onto the column's centre as\nS and E are; the visit sews the cover rows whose place lies between them, from `from` to `to`.\nThe rows are those of the whole column: the visits of one column, end to end, sew every\nstitch of it once.",
+      "properties": {
+        "from": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "to": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "underlay": {
+          "$ref": "#/$defs/SpanUnderlay",
+          "default": "own"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "SpanUnderlay": {
+      "description": "The underlay of a visit: its own (the column's rule on the stretch only, none under the\nwidth threshold, rev 1910), or none (the stretch is already covered from below).",
+      "enum": [
+        "own",
+        "none"
+      ],
+      "type": "string"
     },
     "StemParams": {
       "description": "Stem stitch (hand embroidery's stem / outline stitch).",

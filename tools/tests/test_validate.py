@@ -255,6 +255,44 @@ class ValidatorTest(unittest.TestCase):
                 self.assertEqual(code, 0 if valid else 1, err)
                 if not valid:
                     self.assertIn("$.machine.sewThrough", err)
+    # The satin sewn in stretches (NOVAstitch Designer contract rev 1908-1911): a visit is an
+    # object with span (the stretch of the column) and visitOf (the satin it is a visit of).
+    def test_satin_stretches(self):
+        import json
+
+        core = json.loads((ROOT / "schema" / "core.schema.json").read_text(encoding="utf-8"))
+        obj = core["$defs"]["Object"]
+        self.assertIn("span", obj["properties"])
+        self.assertIn("visitOf", obj["properties"])
+        self.assertNotIn("span", obj.get("required", []))
+        self.assertNotIn("visitOf", obj.get("required", []))
+        self.assertEqual(core["$defs"]["Span"]["required"], ["from", "to"])
+        self.assertEqual(core["$defs"]["SpanUnderlay"]["enum"], ["own", "none"])
+
+        target = self.root / "examples/minimal.nsd"
+        visit = {"id": "o1-v1", "name": "A", "thread": "t1", "visible": True, "locked": False, "trimAfter": False,
+                 "stopAfter": False, "paths": [], "stitch": {"type": "satin"}, "visitOf": "o1"}
+        doc = {"version": 1, "threads": [{"id": "t1", "name": "Black", "color": "#000000", "brand": "", "code": ""}],
+               "nova": {"schemaVersion": 1}}
+        cases = [
+            ("a visit with its stretch", {"span": {"from": [0, 0], "to": [5, 0], "underlay": "none"}}, True, None),
+            ("a stretch with the underlay left out (own)", {"span": {"from": [0, 0], "to": [5, 0]}}, True, None),
+            ("no span: the whole column", {"visitOf": None}, True, None),
+            ("an unknown underlay", {"span": {"from": [0, 0], "to": [5, 0], "underlay": "half"}}, False, "$.objects[0].span"),
+            ("a stretch without its end", {"span": {"from": [0, 0]}}, False, "$.objects[0].span"),
+            ("a point with three numbers", {"span": {"from": [0, 0, 0], "to": [5, 0]}}, False, "$.objects[0].span"),
+            ("visitOf not a string", {"visitOf": 3}, False, "$.objects[0].visitOf"),
+        ]
+        for what, changes, valid, where in cases:
+            with self.subTest(case=what):
+                o = {**visit, **changes}
+                o = {k: v for k, v in o.items() if v is not None}
+                target.write_text(json.dumps({**doc, "objects": [o]}) + "\n", encoding="utf-8")
+                code, err = self.run_validator()
+                self.assertEqual(code, 0 if valid else 1, f"{what}: {err}")
+                if where:
+                    self.assertIn(where, err)
+
     # The path optimizer (module r of NOVAstitch Designer, contract rev 1888):
     # the current settings (nova.optimizer) and what was optimized (nova.optimizations).
     OPTIMIZED = {
