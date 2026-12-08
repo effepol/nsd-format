@@ -320,6 +320,68 @@ class ValidatorTest(unittest.TestCase):
         },
     }
 
+    # «De-ottimizza» (NOVAstitch Designer contract rev 1911): the user's sequence before the
+    # optimization, kept in the file; the scopes group, selection, color (with its thread), design.
+    ORIGINAL = {"id": "o1", "name": "A", "thread": "t1", "visible": True, "locked": False, "trimAfter": False,
+                "stopAfter": False, "paths": [], "stitch": {"type": "satin"}, "start": [0, 0], "end": [10, 0]}
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_deoptimize(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+        base = copy.deepcopy(self.OPTIMIZED["nova"]["optimizations"][0])
+        del base["text"]
+        base["objectIds"] = ["o1-v1", "o1-rp1", "o1-v2"]
+        base["before"] = {"objects": [self.ORIGINAL]}
+
+        def check(**changes):
+            opt = copy.deepcopy(base)
+            for k, v in changes.items():
+                if v is None:
+                    del opt[k]
+                else:
+                    opt[k] = v
+            doc = copy.deepcopy(self.OPTIMIZED)
+            doc["nova"]["optimizations"] = [opt]
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        nova = json.loads((ROOT / "schema" / "nsd.schema.json").read_text(encoding="utf-8"))
+        optimization = nova["$defs"]["Optimization"]
+        self.assertEqual(optimization["properties"]["level"]["enum"], ["group", "selection", "color", "design"])
+        self.assertIn("before", optimization["properties"])
+        self.assertIn("thread", optimization["properties"])
+
+        o = "$.nova.optimizations[0]"
+        valid = [
+            ("a group with the objects before", {}),
+            ("a selection", {"level": "selection", "group": None}),
+            ("a color, with its thread", {"level": "color", "thread": "t1", "group": None}),
+            ("the whole design", {"level": "design", "group": None}),
+            ("a lettering without before (made again from its text)", {"before": None, "text": {"fillEnds": []}}),
+            ("nothing in scope before (all optional fields of an object kept as they are)", {"before": {"objects": []}}),
+        ]
+        for what, changes in valid:
+            with self.subTest(valid=what):
+                code, err = check(**changes)
+                self.assertEqual(code, 0, f"{what}: {err}")
+        refused = [
+            ("no before, not a lettering", {"before": None}, o),
+            ("a color without its thread", {"level": "color"}, o),
+            ("an unknown scope", {"level": "everything"}, f"{o}.level"),
+            ("before without objects", {"before": {}}, f"{o}.before"),
+            ("before.objects not a list", {"before": {"objects": self.ORIGINAL}}, f"{o}.before.objects"),
+            ("an object in before without its id", {"before": {"objects": [{k: v for k, v in self.ORIGINAL.items() if k != "id"}]}}, f"{o}.before.objects[0]"),
+            ("a thread not a string", {"level": "color", "thread": 1}, f"{o}.thread"),
+        ]
+        for what, changes, where in refused:
+            with self.subTest(refused=what):
+                code, err = check(**changes)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn(where, err)
+
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_optimizer_fields(self):
         import copy
@@ -350,7 +412,7 @@ class ValidatorTest(unittest.TestCase):
             ("no optimizer", edit(["nova", "optimizer"], None, delete=True)),
             ("no optimizations", edit(["nova", "optimizations"], None, delete=True)),
             ("optimizer empty (the preset's values)", edit(["nova", "optimizer"], {})),
-            ("whole design, no group, no text", edit(["nova", "optimizations"], [{k: v for k, v in self.OPTIMIZED["nova"]["optimizations"][0].items() if k not in ("group", "text", "dontAsk")} | {"level": "design"}])),
+            ("whole design, no group, no text", edit(["nova", "optimizations"], [{k: v for k, v in self.OPTIMIZED["nova"]["optimizations"][0].items() if k not in ("group", "text", "dontAsk")} | {"level": "design", "before": {"objects": []}}])),
             ("following the user's edits", edit(["nova", "optimizations", 0, "status"], "following")),
             ("a fill end with start only", edit(["nova", "optimizations", 0, "text", "fillEnds"], [{"letter": 2, "piece": 0, "start": 1}])),
         ]

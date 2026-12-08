@@ -76,6 +76,13 @@ Designer, alignment rule below):
   this long such a jump has no lock stitches; longer, it is locked). Both in
   mm, 0 = off, not written when 0: a file without them behaves as before.
   `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
+  (contract rev 1911). An optimization keeps `before.objects`, the user's
+  sequence before it (the objects in scope, whole, in the user's order, with
+  starts and ends), required except for a lettering; `objectIds` is everything
+  the optimization put in the design (pieces, visits `-vN`, passages `-rpN`);
+  `level` also takes `selection` and `color`, the latter with its `thread`.
+  `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.

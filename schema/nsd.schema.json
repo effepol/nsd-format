@@ -146,9 +146,10 @@
       "required": ["id", "level", "objectIds", "algorithm", "params", "status"],
       "properties": {
         "id": { "type": "string" },
-        "level": { "description": "\"group\": «Optimize this group / the selection»; \"design\": «Optimize design».", "enum": ["group", "design"] },
-        "objectIds": { "description": "The objects optimized: these are the truth.", "type": "array", "items": { "type": "string" } },
+        "level": { "description": "What was optimized (contract rev 1911): \"group\", a group or lettering («Optimize this group»); \"selection\", a series of objects; \"color\", the objects of one thread (its id in thread); \"design\", the whole design («Optimize design»). The Sequence shows the first three as «group optimized», the last as «design optimized».", "enum": ["group", "selection", "color", "design"] },
+        "objectIds": { "description": "Everything this optimization put in the design: the pieces in their new order, the visits of satin columns in stretches («<id>-vN», visitOf) and the passages («<id>-rpN»). «De-optimize» takes these out. These are the truth.", "type": "array", "items": { "type": "string" } },
         "group": { "description": "The group or lettering it was (an object's group), when it was one: a lettering made again gets new object ids, and is recognized by this.", "type": "string" },
+        "thread": { "description": "For level \"color\": the thread whose objects were optimized (a threads[].id).", "type": "string" },
         "algorithm": { "description": "The optimizer's version, e.g. \"r/1\": it goes up when the result changes for the same design and values, so the same optimization can be made again.", "type": "string", "minLength": 1 },
         "params": { "$ref": "#/$defs/OptimizerParams" },
         "status": { "description": "\"optimized\"; \"following\": the user chose «Follow my edits», and the group is no longer shown as optimized.", "enum": ["optimized", "following"] },
@@ -157,8 +158,20 @@
           "description": "For a lettering: what is applied again when the text is made again. Order, satin starts and ends and runs are computed again from the lettering and the params; only the starts and ends of the fills are kept, because the objects are made again.",
           "type": "object",
           "properties": { "fillEnds": { "type": "array", "items": { "$ref": "#/$defs/FillEnd" } } }
+        },
+        "before": {
+          "description": "The user's sequence before the optimization, for «De-optimize» (contract rev 1911), also after saving and opening again: the objects in scope, whole and in the user's order, with their starts and ends. An optimization over objects of an earlier one takes, for those, the earlier one's before: this is always the sequence the user set, never a result of the optimizer. «De-optimize» takes out the objects in objectIds and puts these back in the place of the first of them still in the design; changes made since to the optimized objects are lost (the program says so first); objects added since stay where they are. Required, except for a lettering (text), which is made again from its text.",
+          "type": "object",
+          "required": ["objects"],
+          "properties": {
+            "objects": { "type": "array", "items": { "allOf": [{ "$ref": "urn:nsd:schema:core#/$defs/Object" }, { "$ref": "#/$defs/InterfaceObject" }] } }
+          }
         }
-      }
+      },
+      "allOf": [
+        { "if": { "properties": { "level": { "const": "color" } }, "required": ["level"] }, "then": { "properties": { "thread": true }, "required": ["thread"] } },
+        { "if": { "properties": { "text": true }, "required": ["text"] }, "else": { "properties": { "before": true }, "required": ["before"] } }
+      ]
     },
     "FillEnd": {
       "description": "Where a fill of a lettering starts and ends after the optimization: the letter (text.letter, from 1), the fill's place among the letter's stitched pieces, and positions along the fill's outline from 0 to 1, so they follow the letter when its size, arc or spacing change.",
