@@ -358,6 +358,52 @@ class ValidatorTest(unittest.TestCase):
                 self.assertEqual(code, 1, f"{what} must be refused")
                 self.assertIn(where, err)
 
+    # The optimizer's thresholds (contract rev 1912, approved 08/12): the values used, in the
+    # optimization done, and the current ones, in nova.optimizer; all editable by the user (rev 1880).
+    THRESHOLDS = {"overMax": 1.0, "sightMax": 3.0, "touch": 0.9, "nodeTol": 0.01}
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_optimizer_thresholds(self):
+        import copy
+        import json
+
+        nova = json.loads((ROOT / "schema" / "nsd.schema.json").read_text(encoding="utf-8"))
+        thresholds = nova["$defs"]["Thresholds"]
+        self.assertEqual(thresholds["required"], ["overMax", "sightMax", "touch", "nodeTol"])
+        for name in thresholds["required"]:
+            self.assertEqual((thresholds["properties"][name]["type"], thresholds["properties"][name]["minimum"]), ("number", 0))
+        self.assertNotIn("thresholds", nova["$defs"]["Optimization"]["required"])
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(optimizer=None, optimization=None):
+            doc = copy.deepcopy(self.OPTIMIZED)
+            if optimizer is not None:
+                doc["nova"]["optimizer"]["thresholds"] = optimizer
+            if optimization is not None:
+                doc["nova"]["optimizations"][0]["thresholds"] = optimization
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        code, err = check(self.THRESHOLDS, self.THRESHOLDS)
+        self.assertEqual(code, 0, err)
+        code, err = check(self.THRESHOLDS | {"overMax": 0})
+        self.assertEqual(code, 0, err)
+        o = "$.nova.optimizations[0].thresholds"
+        z = "$.nova.optimizer.thresholds"
+        refused = [
+            ("a negative value", None, self.THRESHOLDS | {"overMax": -1}, f"{o}.overMax"),
+            ("a value as text", None, self.THRESHOLDS | {"sightMax": "3"}, f"{o}.sightMax"),
+            ("one missing", None, {k: v for k, v in self.THRESHOLDS.items() if k != "touch"}, o),
+            ("one missing in the current settings", {k: v for k, v in self.THRESHOLDS.items() if k != "nodeTol"}, None, z),
+            ("a negative current value", self.THRESHOLDS | {"nodeTol": -0.01}, None, f"{z}.nodeTol"),
+        ]
+        for what, optimizer, optimization, where in refused:
+            with self.subTest(refused=what):
+                code, err = check(optimizer, optimization)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn(where, err)
+
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_optimizer_fields(self):
         import copy
