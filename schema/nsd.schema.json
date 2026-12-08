@@ -114,7 +114,7 @@
       }
     },
     "OptimizerSettings": {
-      "description": "The path optimizer's current settings (the Machine section). Every field is optional: a missing one has the value of the preset; a missing block is the NOVAstitch preset. coverMinWidth is not here: its current value is options.coverMinWidth. The optimizer has no connection thresholds of its own: it uses machine.sewThrough and machine.trimDistance.",
+      "description": "The path optimizer's current settings (the Machine section). Every field is optional: a missing one has the value of the preset; a missing block is the NOVAstitch preset. coverMinWidth is not here: its current value is options.coverMinWidth. The connections it leaves to the machine follow machine.sewThrough and machine.trimDistance; its own thresholds are in thresholds (contract rev 1912).",
       "type": "object",
       "properties": {
         "preset": { "description": "The preset the settings start from.", "type": "object", "required": ["id", "rev"], "properties": { "id": { "type": "string" }, "rev": { "type": "integer", "minimum": 0 } } },
@@ -123,7 +123,19 @@
         "fillMargin": { "$ref": "#/$defs/OptimizerParams/properties/fillMargin" },
         "manualSE": { "$ref": "#/$defs/OptimizerParams/properties/manualSE" },
         "afterEdit": { "$ref": "#/$defs/OptimizerParams/properties/afterEdit" },
-        "colorOrder": { "$ref": "#/$defs/OptimizerParams/properties/colorOrder" }
+        "colorOrder": { "$ref": "#/$defs/OptimizerParams/properties/colorOrder" },
+        "thresholds": { "description": "The current thresholds, editable by the user (contract rev 1880). Missing: the preset's.", "$ref": "#/$defs/Thresholds" }
+      }
+    },
+    "Thresholds": {
+      "description": "The path optimizer's thresholds, in mm (contract rev 1912). Their base values come from module r's calculation backwards from the target lettering (contract rev 1906): they are the preset's, not fixed here.",
+      "type": "object",
+      "required": ["overMax", "sightMax", "touch", "nodeTol"],
+      "properties": {
+        "overMax": { "description": "A connection over columns already sewn is allowed up to this long; longer, it is forbidden.", "type": "number", "minimum": 0 },
+        "sightMax": { "description": "A connection left in sight is allowed up to this long.", "type": "number", "minimum": 0 },
+        "touch": { "description": "Columns closer than this touch: what lies between them is not a jump of the font.", "type": "number", "minimum": 0 },
+        "nodeTol": { "description": "Column ends closer than this coincide: a junction. Farther, the passage between them is a connection like the others.", "type": "number", "minimum": 0 }
       }
     },
     "OptimizerParams": {
@@ -152,6 +164,7 @@
         "thread": { "description": "For level \"color\": the thread whose objects were optimized (a threads[].id).", "type": "string" },
         "algorithm": { "description": "The optimizer's version, e.g. \"r/1\": it goes up when the result changes for the same design and values, so the same optimization can be made again.", "type": "string", "minLength": 1 },
         "params": { "$ref": "#/$defs/OptimizerParams" },
+        "thresholds": { "description": "The thresholds this optimization was made with: a copy of the values at that moment (contract rev 1912).", "$ref": "#/$defs/Thresholds" },
         "status": { "description": "\"optimized\"; \"following\": the user chose «Follow my edits», and the group is no longer shown as optimized.", "enum": ["optimized", "following"] },
         "dontAsk": { "description": "«Do not ask again for this group». Default false.", "type": "boolean", "default": false },
         "text": {

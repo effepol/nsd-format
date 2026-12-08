@@ -89,6 +89,12 @@ Designer, alignment rule below):
   stretch of the column a visit sews, and `visitOf`, the id of the satin the
   object is a visit of. Optional, not written when absent: an object without
   them is the whole column, as before. `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): the optimizer's
+  thresholds (contract rev 1912), `Thresholds` (`overMax`, `sightMax`, `touch`,
+  `nodeTol`, mm, at least 0, all four required inside): in `nova.optimizer`
+  (the current ones, editable by the user) and in each optimization (the ones
+  it was made with). Optional; base values from module r's calculation.
+  `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
