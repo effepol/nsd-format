@@ -212,7 +212,19 @@
     "NovaObject": {
       "description": "An object's nova block.",
       "type": "object",
-      "properties": { "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } } }
+      "properties": {
+        "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } },
+        "order": { "$ref": "#/$defs/OrderConstraint" }
+      }
+    },
+    "OrderConstraint": {
+      "description": "The user's order constraints on this object (contract rev 1904), always kept by the path optimizer. An entry is an object's id, or \"group:<value>\" for every object whose group is that value. An entry no longer in the design is ignored, and removed on saving. The visits and passages the optimizer makes from an object copy its order: every visit of X comes before any visit of Y. A constraint that cannot be kept (X before Y and Y before X) is not optimized: the program says so, and the design stays as it is.",
+      "type": "object",
+      "properties": {
+        "before": { "description": "This object is sewn, all of it, before each one listed.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "after": { "description": "This object is sewn, all of it, after each one listed.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "inColor": { "description": "First or last among the objects of its thread.", "enum": ["first", "last"] }
+      }
     },
     "InterfaceObject": {
       "description": "The fields of an object only the interface knows (the rest: core.schema.json, Object).",

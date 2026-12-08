@@ -404,6 +404,43 @@ class ValidatorTest(unittest.TestCase):
                 self.assertEqual(code, 1, f"{what} must be refused")
                 self.assertIn(where, err)
 
+    # The user's order constraints (contract rev 1904, form approved 08/12): on an object's nova
+    # block, the objects or groups it is sewn before or after, and first or last in its color.
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_order_constraints(self):
+        import json
+
+        nova = json.loads((ROOT / "schema" / "nsd.schema.json").read_text(encoding="utf-8"))
+        order = nova["$defs"]["NovaObject"]["properties"]["order"]
+        order = nova["$defs"][order["$ref"].split("/")[-1]] if "$ref" in order else order
+        self.assertEqual(sorted(order["properties"]), ["after", "before", "inColor"])
+        self.assertEqual(order["properties"]["inColor"]["enum"], ["first", "last"])
+        self.assertNotIn("required", order)
+
+        target = self.root / "examples/minimal.nsd"
+        obj = {"id": "o1", "name": "A", "thread": "t1", "visible": True, "locked": False, "trimAfter": False,
+               "stopAfter": False, "paths": [], "stitch": {"type": "running"}}
+        doc = {"version": 1, "threads": [{"id": "t1", "name": "Black", "color": "#000000", "brand": "", "code": ""}],
+               "nova": {"schemaVersion": 1}}
+        w = "$.objects[0].nova.order"
+        cases = [
+            ("before an object and a group", {"before": ["o2", "group:g1"]}, True, None),
+            ("after, and last in its color", {"after": ["o3"], "inColor": "last"}, True, None),
+            ("only first in its color", {"inColor": "first"}, True, None),
+            ("empty: no constraint", {}, True, None),
+            ("an unknown place in the color", {"inColor": "middle"}, False, f"{w}.inColor"),
+            ("before not a list", {"before": "o2"}, False, f"{w}.before"),
+            ("an entry not a string", {"after": [2]}, False, f"{w}.after[0]"),
+            ("an empty entry", {"before": [""]}, False, f"{w}.before[0]"),
+        ]
+        for what, value, valid, where in cases:
+            with self.subTest(case=what):
+                target.write_text(json.dumps({**doc, "objects": [{**obj, "nova": {"order": value}}]}) + "\n", encoding="utf-8")
+                code, err = self.run_validator()
+                self.assertEqual(code, 0 if valid else 1, f"{what}: {err}")
+                if where:
+                    self.assertIn(where, err)
+
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_optimizer_fields(self):
         import copy
