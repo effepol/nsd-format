@@ -114,7 +114,7 @@
       }
     },
     "OptimizerSettings": {
-      "description": "The path optimizer's current settings (the Machine section). Every field is optional: a missing one has the value of the preset; a missing block is the NOVAstitch preset. coverMinWidth is not here: its current value is options.coverMinWidth. The optimizer has no connection thresholds of its own: it uses machine.sewThrough and machine.trimDistance.",
+      "description": "The path optimizer's current settings (the Machine section). Every field is optional: a missing one has the value of the preset; a missing block is the NOVAstitch preset. coverMinWidth is not here: its current value is options.coverMinWidth. The connections it leaves to the machine follow machine.sewThrough and machine.trimDistance; its own thresholds are in thresholds (contract rev 1912).",
       "type": "object",
       "properties": {
         "preset": { "description": "The preset the settings start from.", "type": "object", "required": ["id", "rev"], "properties": { "id": { "type": "string" }, "rev": { "type": "integer", "minimum": 0 } } },
@@ -123,7 +123,19 @@
         "fillMargin": { "$ref": "#/$defs/OptimizerParams/properties/fillMargin" },
         "manualSE": { "$ref": "#/$defs/OptimizerParams/properties/manualSE" },
         "afterEdit": { "$ref": "#/$defs/OptimizerParams/properties/afterEdit" },
-        "colorOrder": { "$ref": "#/$defs/OptimizerParams/properties/colorOrder" }
+        "colorOrder": { "$ref": "#/$defs/OptimizerParams/properties/colorOrder" },
+        "thresholds": { "description": "The current thresholds, editable by the user (contract rev 1880). Missing: the preset's.", "$ref": "#/$defs/Thresholds" }
+      }
+    },
+    "Thresholds": {
+      "description": "The path optimizer's thresholds, in mm (contract rev 1912). Their base values come from module r's calculation backwards from the target lettering (contract rev 1906): they are the preset's, not fixed here.",
+      "type": "object",
+      "required": ["overMax", "sightMax", "touch", "nodeTol"],
+      "properties": {
+        "overMax": { "description": "A connection over columns already sewn is allowed up to this long; longer, it is forbidden.", "type": "number", "minimum": 0 },
+        "sightMax": { "description": "A connection left in sight is allowed up to this long.", "type": "number", "minimum": 0 },
+        "touch": { "description": "Columns closer than this touch: what lies between them is not a jump of the font.", "type": "number", "minimum": 0 },
+        "nodeTol": { "description": "Column ends closer than this coincide: a junction. Farther, the passage between them is a connection like the others.", "type": "number", "minimum": 0 }
       }
     },
     "OptimizerParams": {
@@ -146,19 +158,33 @@
       "required": ["id", "level", "objectIds", "algorithm", "params", "status"],
       "properties": {
         "id": { "type": "string" },
-        "level": { "description": "\"group\": «Optimize this group / the selection»; \"design\": «Optimize design».", "enum": ["group", "design"] },
-        "objectIds": { "description": "The objects optimized: these are the truth.", "type": "array", "items": { "type": "string" } },
+        "level": { "description": "What was optimized (contract rev 1911): \"group\", a group or lettering («Optimize this group»); \"selection\", a series of objects; \"color\", the objects of one thread (its id in thread); \"design\", the whole design («Optimize design»). The Sequence shows the first three as «group optimized», the last as «design optimized».", "enum": ["group", "selection", "color", "design"] },
+        "objectIds": { "description": "Everything this optimization put in the design: the pieces in their new order, the visits of satin columns in stretches («<id>-vN», visitOf) and the passages («<id>-rpN»). «De-optimize» takes these out. These are the truth.", "type": "array", "items": { "type": "string" } },
         "group": { "description": "The group or lettering it was (an object's group), when it was one: a lettering made again gets new object ids, and is recognized by this.", "type": "string" },
+        "thread": { "description": "For level \"color\": the thread whose objects were optimized (a threads[].id).", "type": "string" },
         "algorithm": { "description": "The optimizer's version, e.g. \"r/1\": it goes up when the result changes for the same design and values, so the same optimization can be made again.", "type": "string", "minLength": 1 },
         "params": { "$ref": "#/$defs/OptimizerParams" },
+        "thresholds": { "description": "The thresholds this optimization was made with: a copy of the values at that moment (contract rev 1912).", "$ref": "#/$defs/Thresholds" },
         "status": { "description": "\"optimized\"; \"following\": the user chose «Follow my edits», and the group is no longer shown as optimized.", "enum": ["optimized", "following"] },
         "dontAsk": { "description": "«Do not ask again for this group». Default false.", "type": "boolean", "default": false },
         "text": {
           "description": "For a lettering: what is applied again when the text is made again. Order, satin starts and ends and runs are computed again from the lettering and the params; only the starts and ends of the fills are kept, because the objects are made again.",
           "type": "object",
           "properties": { "fillEnds": { "type": "array", "items": { "$ref": "#/$defs/FillEnd" } } }
+        },
+        "before": {
+          "description": "The user's sequence before the optimization, for «De-optimize» (contract rev 1911), also after saving and opening again: the objects in scope, whole and in the user's order, with their starts and ends. An optimization over objects of an earlier one takes, for those, the earlier one's before: this is always the sequence the user set, never a result of the optimizer. «De-optimize» takes out the objects in objectIds and puts these back in the place of the first of them still in the design; changes made since to the optimized objects are lost (the program says so first); objects added since stay where they are. Required, except for a lettering (text), which is made again from its text.",
+          "type": "object",
+          "required": ["objects"],
+          "properties": {
+            "objects": { "type": "array", "items": { "allOf": [{ "$ref": "urn:nsd:schema:core#/$defs/Object" }, { "$ref": "#/$defs/InterfaceObject" }] } }
+          }
         }
-      }
+      },
+      "allOf": [
+        { "if": { "properties": { "level": { "const": "color" } }, "required": ["level"] }, "then": { "properties": { "thread": true }, "required": ["thread"] } },
+        { "if": { "properties": { "text": true }, "required": ["text"] }, "else": { "properties": { "before": true }, "required": ["before"] } }
+      ]
     },
     "FillEnd": {
       "description": "Where a fill of a lettering starts and ends after the optimization: the letter (text.letter, from 1), the fill's place among the letter's stitched pieces, and positions along the fill's outline from 0 to 1, so they follow the letter when its size, arc or spacing change.",
@@ -186,7 +212,19 @@
     "NovaObject": {
       "description": "An object's nova block.",
       "type": "object",
-      "properties": { "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } } }
+      "properties": {
+        "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } },
+        "order": { "$ref": "#/$defs/OrderConstraint" }
+      }
+    },
+    "OrderConstraint": {
+      "description": "The user's order constraints on this object (contract rev 1904), always kept by the path optimizer. An entry is an object's id, or \"group:<value>\" for every object whose group, or whose text.group (the letters of a lettering, which keep it when the lettering is made again), is that value. An entry no longer in the design is ignored, and removed on saving. The visits and passages the optimizer makes from an object copy its order: every visit of X comes before any visit of Y. A constraint that cannot be kept (X before Y and Y before X) is not optimized: the program says so, and the design stays as it is.",
+      "type": "object",
+      "properties": {
+        "before": { "description": "This object is sewn, all of it, before each one listed.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "after": { "description": "This object is sewn, all of it, after each one listed.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "inColor": { "description": "First or last in the block of its thread in the sewing order. Several objects of one thread asking the same: the user's order among them stays. Against before or after (e.g. last, but before an object of the same thread) it cannot be kept: not optimized, the program says so with the two names.", "enum": ["first", "last"] }
+      }
     },
     "InterfaceObject": {
       "description": "The fields of an object only the interface knows (the rest: core.schema.json, Object).",

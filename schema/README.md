@@ -69,6 +69,26 @@ Designer, alignment rule below):
   and ends). The optimizer has no connection thresholds of its own: it uses
   `machine.sewThrough` and `machine.trimDistance`. Optional:
   `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
+  (contract rev 1911). An optimization keeps `before.objects`, the user's
+  sequence before it (the objects in scope, whole, in the user's order, with
+  starts and ends), required except for a lettering; `objectIds` is everything
+  the optimization put in the design (pieces, visits `-vN`, passages `-rpN`);
+  `level` also takes `selection` and `color`, the latter with its `thread`.
+  `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): the optimizer's
+  thresholds (contract rev 1912), `Thresholds` (`overMax`, `sightMax`, `touch`,
+  `nodeTol`, mm, at least 0, all four required inside): in `nova.optimizer`
+  (the current ones, editable by the user) and in each optimization (the ones
+  it was made with). Optional; base values from module r's calculation.
+  `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): the user's order
+  constraints (contract rev 1904), an object's `nova.order`
+  (`OrderConstraint`): `before` and `after`, lists of object ids or
+  `group:<value>` (`group` or, for the letters of a lettering, `text.group`),
+  and `inColor` (`first` | `last` in its thread). Entries no
+  longer in the design are removed on saving; visits and passages copy the
+  order of the object they come from. Optional: `nova.schemaVersion` stays 1.
 - 08/12/2026 (pending, with modules 0 and r of NOVAstitch Designer): the satin
   sewn in stretches (contract rev 1908-1911), in `core.schema.json`, `Object`:
   `span` (`Span`: `from`, `to`, `underlay` own | none, default own), the
