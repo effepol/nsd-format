@@ -102,6 +102,12 @@ Designer, alignment rule below):
   and `inColor` (`first` | `last` in its thread). Entries no
   longer in the design are removed on saving; visits and passages copy the
   order of the object they come from. Optional: `nova.schemaVersion` stays 1.
+- 09/12/2026 (pending, with module r of NOVAstitch Designer): `overSewnMax`
+  (contract rev 1979, 1988), in `nova.optimizer` and in each optimization's
+  values: the longest stretch of a run over columns already sewn that
+  «Optimize design» accepts without counting it as a defect, in mm, at least 0,
+  advised 0.5-1.5. Optional: a file without it behaves as 1.0.
+  `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
