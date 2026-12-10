@@ -102,6 +102,13 @@ Designer, alignment rule below):
   and `inColor` (`first` | `last` in its thread). Entries no
   longer in the design are removed on saving; visits and passages copy the
   order of the object they come from. Optional: `nova.schemaVersion` stays 1.
+- 10/12/2026 (pending, with modules 0, a and r of NOVAstitch Designer):
+  «De-optimize» and «Optimize again» of «Optimize design» (contract rev
+  2026-2029). An optimization's `before` is now optional (before: required
+  except for a lettering): a file without it stays valid, and «De-optimize»
+  then only puts the satin columns back together. For level `design` its
+  `objects` are the whole design before the optimization, a full copy (not a
+  difference). `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged.
