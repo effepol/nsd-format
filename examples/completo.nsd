@@ -1371,15 +1371,6 @@
     "colorChangeSeconds": 10
   },
   "options": {
-    "removeOverlaps": true,
-    "overlapMargin": 0.6,
-    "coverMinWidth": 1.5,
-    "coverMaxSpacing": 1,
-    "texturedCovers": false,
-    "appliqueCovers": true,
-    "minFragment": 2,
-    "keepUnderlay": false,
-    "trimRunning": false,
     "basting": "none",
     "bastingMargin": 6,
     "bastingLength": 5,

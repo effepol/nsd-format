@@ -63,8 +63,21 @@ Designer, alignment rule below):
   `trimDistance` now means 10 mm (before: 3 mm); a value saved in a file is
   kept. Optional with a default: `nova.schemaVersion` stays 1.
 
+- 10/12/2026: hidden-stitch removal taken out of the standard (decision of
+  the founder; NOVAstitch Designer no longer has it: it does not write it and,
+  if it finds it, ignores it and sews everything). Removed from
+  `core.schema.json`: in `DesignOptions` `removeOverlaps`, `overlapMargin`,
+  `coverMinWidth`, `coverMaxSpacing`, `texturedCovers`, `appliqueCovers`,
+  `minFragment`, `keepUnderlay`, `trimRunning`; in `Object` `hidden`; the
+  definitions `HiddenRule` and `CoverMode`. SPEC.md section 4 no longer names
+  overlaps among the options. Files that have these fields stay valid: they
+  are unknown data now, and a program that writes the file back keeps them
+  untouched (SPEC.md, section 9). `nova.schemaVersion` stays 1 (SPEC 1.0 is
+  still a draft).
+
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
-same folder and commit (`schema/examples/`), unchanged.
+same folder and commit (`schema/examples/`), unchanged except for the fields
+removed on 10/12/2026 (above).
 
 ## Licence
 
