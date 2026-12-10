@@ -255,29 +255,6 @@ class ValidatorTest(unittest.TestCase):
                 self.assertEqual(code, 0 if valid else 1, err)
                 if not valid:
                     self.assertIn("$.machine.sewThrough", err)
-    # The jump without a trim between shapes (NOVAstitch Designer contract rev 1906/1907):
-    # two machine settings, both off (0) unless set.
-    def test_jump_without_trim(self):
-        import json
-
-        core = json.loads((ROOT / "schema" / "core.schema.json").read_text(encoding="utf-8"))
-        machine = core["$defs"]["MachineSettings"]
-        for name in ("jumpUpTo", "jumpLockOver"):
-            with self.subTest(field=name):
-                self.assertIn(name, machine["properties"])
-                self.assertEqual(machine["properties"][name]["type"], "number")
-                self.assertIn("0", machine["properties"][name]["description"])  # 0 = off, not written
-                self.assertNotIn(name, machine.get("required", []))
-
-        target = self.root / "examples/minimal.nsd"
-        doc = {"version": 1, "threads": [], "objects": [], "nova": {"schemaVersion": 1}}
-        for machine_value, valid in (({}, True), ({"jumpUpTo": 6, "jumpLockOver": 2.5}, True), ({"jumpUpTo": "6"}, False)):
-            with self.subTest(machine=machine_value):
-                target.write_text(json.dumps({**doc, "machine": machine_value}) + "\n", encoding="utf-8")
-                code, err = self.run_validator()
-                self.assertEqual(code, 0 if valid else 1, err)
-                if not valid:
-                    self.assertIn("$.machine.jumpUpTo", err)
     # The satin sewn in stretches (NOVAstitch Designer contract rev 1908-1911): a visit is an
     # object with span (the stretch of the column) and visitOf (the satin it is a visit of).
     def test_satin_stretches(self):

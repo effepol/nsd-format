@@ -69,13 +69,6 @@ Designer, alignment rule below):
   and ends). The optimizer has no connection thresholds of its own: it uses
   `machine.sewThrough` and `machine.trimDistance`. Optional:
   `nova.schemaVersion` stays 1.
-- 08/12/2026 (pending, with module r of NOVAstitch Designer): the jump without
-  a trim between shapes (contract rev 1906 / 1907), in `core.schema.json`,
-  `MachineSettings`: `jumpUpTo` (a connection nobody chose, that would be
-  trimmed, is a jump without a trim up to this long) and `jumpLockOver` (up to
-  this long such a jump has no lock stitches; longer, it is locked). Both in
-  mm, 0 = off, not written when 0: a file without them behaves as before.
-  `nova.schemaVersion` stays 1.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
   (contract rev 1911). An optimization keeps `before.objects`, the user's
   sequence before it (the objects in scope, whole, in the user's order, with
