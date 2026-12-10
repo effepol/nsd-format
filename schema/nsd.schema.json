@@ -114,13 +114,14 @@
       }
     },
     "OptimizerSettings": {
-      "description": "The path optimizer's current settings (the Machine section). Every field is optional: a missing one has the value of the preset; a missing block is the NOVAstitch preset. coverMinWidth is not here: its current value is options.coverMinWidth. The connections it leaves to the machine follow machine.sewThrough and machine.trimDistance; its own thresholds are in thresholds (contract rev 1912).",
+      "description": "The path optimizer's current settings (the Machine section). Every field is optional: a missing one has the value of the preset; a missing block is the NOVAstitch preset. coverMinWidth is here too (contract rev 2051): missing, 1.5 mm. The connections it leaves to the machine follow machine.sewThrough and machine.trimDistance; its own thresholds are in thresholds (contract rev 1912).",
       "type": "object",
       "properties": {
         "preset": { "description": "The preset the settings start from.", "type": "object", "required": ["id", "rev"], "properties": { "id": { "type": "string" }, "rev": { "type": "integer", "minimum": 0 } } },
         "hiddenRuns": { "$ref": "#/$defs/OptimizerParams/properties/hiddenRuns" },
         "runLength": { "$ref": "#/$defs/OptimizerParams/properties/runLength" },
         "fillMargin": { "$ref": "#/$defs/OptimizerParams/properties/fillMargin" },
+        "coverMinWidth": { "$ref": "#/$defs/OptimizerParams/properties/coverMinWidth" },
         "manualSE": { "$ref": "#/$defs/OptimizerParams/properties/manualSE" },
         "afterEdit": { "$ref": "#/$defs/OptimizerParams/properties/afterEdit" },
         "colorOrder": { "$ref": "#/$defs/OptimizerParams/properties/colorOrder" },
@@ -146,7 +147,7 @@
         "hiddenRuns": { "description": "Runs hidden under what is sewn later. Preset true.", "type": "boolean", "default": true },
         "runLength": { "description": "Stitch length of the hidden runs and of the links (mm). Preset 2.5.", "type": "number", "exclusiveMinimum": 0, "default": 2.5 },
         "fillMargin": { "description": "Margin of a run under a fill from the fill's edge (mm). Preset 1.", "type": "number", "minimum": 0, "default": 1 },
-        "coverMinWidth": { "description": "Narrowest satin column that covers a run (mm): the optimizer's own value, no longer read from the design options (options.coverMinWidth left the standard on 10/12/2026). Preset 1.5.", "type": "number", "minimum": 0, "default": 1.5 },
+        "coverMinWidth": { "description": "Narrowest satin column that covers a run (mm). Its current value is nova.optimizer.coverMinWidth (contract rev 2051); missing: 1.5. Preset 1.5.", "type": "number", "minimum": 0, "default": 1.5 },
         "manualSE": { "description": "Starts and ends set by hand: ask, keep them always, override them always. Preset \"ask\".", "enum": ["ask", "keep", "override"], "default": "ask" },
         "afterEdit": { "description": "After an edit to an optimized group: ask, optimize again, follow the edits. Preset \"ask\".", "enum": ["ask", "reoptimize", "follow"], "default": "ask" },
         "colorOrder": { "description": "Colour order: keep it, or it may change when that adds no colour change. Preset \"keep\".", "enum": ["keep", "may"], "default": "keep" }
