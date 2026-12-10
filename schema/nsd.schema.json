@@ -173,7 +173,7 @@
           "properties": { "fillEnds": { "type": "array", "items": { "$ref": "#/$defs/FillEnd" } } }
         },
         "before": {
-          "description": "The user's sequence before the optimization, for «De-optimize» (contract rev 1911), also after saving and opening again: the objects in scope, whole and in the user's order, with their starts and ends. An optimization over objects of an earlier one takes, for those, the earlier one's before: this is always the sequence the user set, never a result of the optimizer. «De-optimize» takes out the objects in objectIds and puts these back in the place of the first of them still in the design; changes made since to the optimized objects are lost (the program says so first); objects added since stay where they are. Required, except for a lettering (text), which is made again from its text.",
+          "description": "The user's sequence before the optimization, for «De-optimize» (contract rev 1911), also after saving and opening again: the objects in scope, whole and in the user's order, with their starts and ends. An optimization over objects of an earlier one takes, for those, the earlier one's before: this is always the sequence the user set, never a result of the optimizer. «De-optimize» takes out the objects in objectIds and puts these back in the place of the first of them still in the design; changes made since to the optimized objects are lost (the program says so first); objects added since stay where they are. For level \"design\" the scope is the whole design: every object, in the user's order, with its ties, trim, stop, start and end, the connections, and the objects the optimization took out (contract rev 2026-2029); «Optimize again» is «De-optimize» then «Optimize design». Optional: a file without it stays valid, and «De-optimize» then only puts the satin columns back together. A lettering (text) does not need it: it is made again from its text.",
           "type": "object",
           "required": ["objects"],
           "properties": {
@@ -182,8 +182,7 @@
         }
       },
       "allOf": [
-        { "if": { "properties": { "level": { "const": "color" } }, "required": ["level"] }, "then": { "properties": { "thread": true }, "required": ["thread"] } },
-        { "if": { "properties": { "text": true }, "required": ["text"] }, "else": { "properties": { "before": true }, "required": ["before"] } }
+        { "if": { "properties": { "level": { "const": "color" } }, "required": ["level"] }, "then": { "properties": { "thread": true }, "required": ["thread"] } }
       ]
     },
     "FillEnd": {

@@ -376,13 +376,14 @@ class ValidatorTest(unittest.TestCase):
             ("the whole design", {"level": "design", "group": None}),
             ("a lettering without before (made again from its text)", {"before": None, "text": {"fillEnds": []}}),
             ("nothing in scope before (all optional fields of an object kept as they are)", {"before": {"objects": []}}),
+            ("no before, not a lettering: valid, De-optimize only puts the columns back together (rev 2026-2029)", {"before": None}),
+            ("the whole design, without before", {"level": "design", "group": None, "before": None}),
         ]
         for what, changes in valid:
             with self.subTest(valid=what):
                 code, err = check(**changes)
                 self.assertEqual(code, 0, f"{what}: {err}")
         refused = [
-            ("no before, not a lettering", {"before": None}, o),
             ("a color without its thread", {"level": "color"}, o),
             ("an unknown scope", {"level": "everything"}, f"{o}.level"),
             ("before without objects", {"before": {}}, f"{o}.before"),
