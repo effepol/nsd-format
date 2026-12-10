@@ -146,7 +146,7 @@
         "hiddenRuns": { "description": "Runs hidden under what is sewn later. Preset true.", "type": "boolean", "default": true },
         "runLength": { "description": "Stitch length of the hidden runs and of the links (mm). Preset 2.5.", "type": "number", "exclusiveMinimum": 0, "default": 2.5 },
         "fillMargin": { "description": "Margin of a run under a fill from the fill's edge (mm). Preset 1.", "type": "number", "minimum": 0, "default": 1 },
-        "coverMinWidth": { "description": "Narrowest satin column that covers a run (mm), as options.coverMinWidth when the optimization was made. Preset 1.5.", "type": "number", "minimum": 0, "default": 1.5 },
+        "coverMinWidth": { "description": "Narrowest satin column that covers a run (mm): the optimizer's own value, no longer read from the design options (options.coverMinWidth left the standard on 10/12/2026). Preset 1.5.", "type": "number", "minimum": 0, "default": 1.5 },
         "manualSE": { "description": "Starts and ends set by hand: ask, keep them always, override them always. Preset \"ask\".", "enum": ["ask", "keep", "override"], "default": "ask" },
         "afterEdit": { "description": "After an edit to an optimized group: ask, optimize again, follow the edits. Preset \"ask\".", "enum": ["ask", "reoptimize", "follow"], "default": "ask" },
         "colorOrder": { "description": "Colour order: keep it, or it may change when that adds no colour change. Preset \"keep\".", "enum": ["keep", "may"], "default": "keep" }
