@@ -84,6 +84,19 @@ Designer, alignment rule below):
   of `SpanUnderlay`, `none` and `column` corrected on 11/12 (rev 2071-2073,
   `ccf7a7f`), values and default unchanged.
   `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending, with module r of NOVAstitch Designer): «Hidden
+  passages along lines» (contract rev 2091, 2092, 2094): `hiddenAlongLines`,
+  a boolean, preset true, in `nova.optimizer` and in each optimization's
+  values: the thread may run hidden along a running or triple stitch line sewn
+  later, even beyond `machine.sewThrough`. Not required: an optimization saved
+  before was made without it. `nsd.schema.json` copied from
+  novastitch-designer `e70f0d8`. `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending, with module 0 of NOVAstitch Designer): the sparse
+  passage over a column already sewn (contract rev 2085, 2093): `Span.sparse`,
+  a boolean, in `core.schema.json`: from `from` to `to`, a sparse zigzag across
+  the column instead of straight stitch; not a visit (no `visitOf`). Missing:
+  false, so older files sew as before. `core.schema.json` copied from
+  novastitch-designer `72fa9c8`. `nova.schemaVersion` stays 1.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
   (contract rev 1911). An optimization keeps `before.objects`, the user's
   sequence before it (the objects in scope, whole, in the user's order, with

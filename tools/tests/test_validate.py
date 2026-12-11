@@ -267,6 +267,7 @@ class ValidatorTest(unittest.TestCase):
         self.assertNotIn("span", obj.get("required", []))
         self.assertNotIn("visitOf", obj.get("required", []))
         self.assertEqual(core["$defs"]["Span"]["required"], ["from", "to"])
+        self.assertEqual(core["$defs"]["Span"]["properties"]["sparse"]["type"], "boolean")  # rev 2085/2093, optional
         self.assertEqual([v["const"] for v in core["$defs"]["SpanUnderlay"]["oneOf"]], ["own", "none", "column"])  # rev 2070
 
         target = self.root / "examples/minimal.nsd"
@@ -279,6 +280,9 @@ class ValidatorTest(unittest.TestCase):
             ("a stretch with the underlay left out (own)", {"span": {"from": [0, 0], "to": [5, 0]}}, True, None),
             ("the first visit sews the whole column's underlay (rev 2070)", {"span": {"from": [0, 0], "to": [5, 0], "underlay": "column"}}, True, None),
             ("no span: the whole column", {"visitOf": None}, True, None),
+            ("a sparse passage over the column, not a visit (rev 2085/2093)", {"visitOf": None, "span": {"from": [0, 0], "to": [5, 0], "sparse": True}}, True, None),
+            ("sparse off", {"span": {"from": [0, 0], "to": [5, 0], "sparse": False}}, True, None),
+            ("sparse not a boolean", {"span": {"from": [0, 0], "to": [5, 0], "sparse": "yes"}}, False, "$.objects[0].span"),
             ("an unknown underlay", {"span": {"from": [0, 0], "to": [5, 0], "underlay": "half"}}, False, "$.objects[0].span"),
             ("a stretch without its end", {"span": {"from": [0, 0]}}, False, "$.objects[0].span"),
             ("a point with three numbers", {"span": {"from": [0, 0, 0], "to": [5, 0]}}, False, "$.objects[0].span"),
@@ -518,6 +522,8 @@ class ValidatorTest(unittest.TestCase):
             ("running and triple stitch left out of the route (rev 2078)", edit(["nova", "optimizer", "optimizeRuns"], False)),
             ("an optimization made before optimizeRuns", edit(["nova", "optimizations", 0, "params", "optimizeRuns"], None, delete=True) if "optimizeRuns" in self.OPTIMIZED["nova"]["optimizations"][0]["params"] else copy.deepcopy(self.OPTIMIZED)),
             ("optimizeRuns in an optimization's params", edit(["nova", "optimizations", 0, "params", "optimizeRuns"], False)),
+            ("no hidden passages along lines (rev 2091-2094)", edit(["nova", "optimizer", "hiddenAlongLines"], False)),
+            ("hiddenAlongLines in an optimization's params", edit(["nova", "optimizations", 0, "params", "hiddenAlongLines"], True)),
         ]
         for what, doc in valid:
             with self.subTest(valid=what):
@@ -538,6 +544,8 @@ class ValidatorTest(unittest.TestCase):
             (["nova", "optimizations", 0, "params", "hiddenRuns"], "yes", f"{o}.params.hiddenRuns"),
             (["nova", "optimizations", 0, "params", "optimizeRuns"], "yes", f"{o}.params.optimizeRuns"),
             (["nova", "optimizer", "optimizeRuns"], "yes", "$.nova.optimizer.optimizeRuns"),
+            (["nova", "optimizations", 0, "params", "hiddenAlongLines"], "yes", f"{o}.params.hiddenAlongLines"),
+            (["nova", "optimizer", "hiddenAlongLines"], 1, "$.nova.optimizer.hiddenAlongLines"),
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "letter"], 0, f"{o}.text.fillEnds[0].letter"),
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "piece"], -1, f"{o}.text.fillEnds[0].piece"),
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "start"], 1.5, f"{o}.text.fillEnds[0].start"),
@@ -565,6 +573,11 @@ class ValidatorTest(unittest.TestCase):
         self.assertNotIn("linkMax", params["properties"])
         self.assertIn("optimizeRuns", params["properties"])  # rev 2078, optional: older optimizations stay valid
         self.assertIn("optimizeRuns", schema["$defs"]["OptimizerSettings"]["properties"])
+        for name in ("optimizeRuns", "hiddenAlongLines"):  # absent: an older optimization, still valid
+            self.assertNotIn(name, params["required"])
+        self.assertIn("hiddenAlongLines", params["properties"])  # rev 2091-2094
+        self.assertIn("hiddenAlongLines", schema["$defs"]["OptimizerSettings"]["properties"])
+        self.assertNotIn("hiddenAlongLines", self.OPTIMIZED["nova"]["optimizations"][0]["params"])  # so OPTIMIZED checks it absent
         self.assertNotIn("linkMax", schema["$defs"]["OptimizerSettings"]["properties"])
 
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
