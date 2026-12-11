@@ -88,9 +88,20 @@ Designer, alignment rule below):
   passages along lines» (contract rev 2091, 2092, 2094): `hiddenAlongLines`,
   a boolean, preset true, in `nova.optimizer` and in each optimization's
   values: the thread may run hidden along a running or triple stitch line sewn
-  later, even beyond `machine.sewThrough`. Not required: an optimization saved
-  before was made without it. `nsd.schema.json` copied from
-  novastitch-designer `e70f0d8`. `nova.schemaVersion` stays 1.
+  later, even beyond `machine.sewThrough`. Since rev 2096, 2097 only along lines
+  of the same colour (other colours: `hiddenAlongOtherLines`, below). Not
+  required: an optimization saved before was made without it.
+  `nsd.schema.json` copied from novastitch-designer `e70f0d8`, then `ec3f564`.
+  `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending, with module r of NOVAstitch Designer): «Also along
+  lines of other colours» (contract rev 2096, 2097): `hiddenAlongOtherLines`,
+  a boolean, preset true, in `nova.optimizer` and in each optimization's
+  values: the thread may also run hidden along a running or triple stitch line
+  of another colour sewn later. Only with `hiddenAlongLines` on (with it off,
+  it counts as false, and its value is kept). Not required: missing, true, so a
+  design saved with `hiddenAlongLines` alone reads it for both.
+  `nsd.schema.json` copied from novastitch-designer `ec3f564`.
+  `nova.schemaVersion` stays 1.
 - 11/12/2026 (pending, with module 0 of NOVAstitch Designer): the sparse
   passage over a column already sewn (contract rev 2085, 2093): `Span.sparse`,
   a boolean, in `core.schema.json`: from `from` to `to`, a sparse zigzag across

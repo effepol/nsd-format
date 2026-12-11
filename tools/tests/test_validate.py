@@ -524,6 +524,9 @@ class ValidatorTest(unittest.TestCase):
             ("optimizeRuns in an optimization's params", edit(["nova", "optimizations", 0, "params", "optimizeRuns"], False)),
             ("no hidden passages along lines (rev 2091-2094)", edit(["nova", "optimizer", "hiddenAlongLines"], False)),
             ("hiddenAlongLines in an optimization's params", edit(["nova", "optimizations", 0, "params", "hiddenAlongLines"], True)),
+            ("not along lines of other colours (rev 2096, 2097)", edit(["nova", "optimizer", "hiddenAlongOtherLines"], False)),
+            ("hiddenAlongOtherLines kept with hiddenAlongLines off", edit(["nova", "optimizer"], {"hiddenAlongLines": False, "hiddenAlongOtherLines": True})),
+            ("hiddenAlongOtherLines in an optimization's params", edit(["nova", "optimizations", 0, "params", "hiddenAlongOtherLines"], False)),
         ]
         for what, doc in valid:
             with self.subTest(valid=what):
@@ -546,6 +549,8 @@ class ValidatorTest(unittest.TestCase):
             (["nova", "optimizer", "optimizeRuns"], "yes", "$.nova.optimizer.optimizeRuns"),
             (["nova", "optimizations", 0, "params", "hiddenAlongLines"], "yes", f"{o}.params.hiddenAlongLines"),
             (["nova", "optimizer", "hiddenAlongLines"], 1, "$.nova.optimizer.hiddenAlongLines"),
+            (["nova", "optimizer", "hiddenAlongOtherLines"], "no", "$.nova.optimizer.hiddenAlongOtherLines"),
+            (["nova", "optimizations", 0, "params", "hiddenAlongOtherLines"], 0, f"{o}.params.hiddenAlongOtherLines"),
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "letter"], 0, f"{o}.text.fillEnds[0].letter"),
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "piece"], -1, f"{o}.text.fillEnds[0].piece"),
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "start"], 1.5, f"{o}.text.fillEnds[0].start"),
@@ -573,11 +578,16 @@ class ValidatorTest(unittest.TestCase):
         self.assertNotIn("linkMax", params["properties"])
         self.assertIn("optimizeRuns", params["properties"])  # rev 2078, optional: older optimizations stay valid
         self.assertIn("optimizeRuns", schema["$defs"]["OptimizerSettings"]["properties"])
-        for name in ("optimizeRuns", "hiddenAlongLines"):  # absent: an older optimization, still valid
+        for name in ("optimizeRuns", "hiddenAlongLines", "hiddenAlongOtherLines"):  # absent: an older optimization, still valid
             self.assertNotIn(name, params["required"])
         self.assertIn("hiddenAlongLines", params["properties"])  # rev 2091-2094
         self.assertIn("hiddenAlongLines", schema["$defs"]["OptimizerSettings"]["properties"])
         self.assertNotIn("hiddenAlongLines", self.OPTIMIZED["nova"]["optimizations"][0]["params"])  # so OPTIMIZED checks it absent
+        self.assertIn("hiddenAlongOtherLines", params["properties"])  # rev 2096, 2097
+        self.assertIs(params["properties"]["hiddenAlongOtherLines"]["default"], True)
+        self.assertIn("hiddenAlongOtherLines", schema["$defs"]["OptimizerSettings"]["properties"])
+        self.assertNotIn("hiddenAlongOtherLines", self.OPTIMIZED["nova"]["optimizations"][0]["params"])
+        self.assertNotIn("hiddenAlongOtherLines", self.OPTIMIZED["nova"].get("optimizer", {}))
         self.assertNotIn("linkMax", schema["$defs"]["OptimizerSettings"]["properties"])
 
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
