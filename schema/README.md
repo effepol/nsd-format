@@ -69,6 +69,13 @@ Designer, alignment rule below):
   and ends). The optimizer has no connection thresholds of its own: it uses
   `machine.sewThrough` and `machine.trimDistance`. Optional:
   `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending, with module 0 of NOVAstitch Designer): the underlay
+  of a column sewn in several visits is sewn once, all of it, by the first
+  visit sewn (contract rev 2070). `SpanUnderlay` goes from `own`/`none` to
+  three described values: `own` (designs saved before; no longer written),
+  `none`, `column`. The default stays `own`, so older files sew as before.
+  `core.schema.json` copied from novastitch-designer `3eaea6a`.
+  `nova.schemaVersion` stays 1.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
   (contract rev 1911). An optimization keeps `before.objects`, the user's
   sequence before it (the objects in scope, whole, in the user's order, with

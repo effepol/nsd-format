@@ -267,7 +267,7 @@ class ValidatorTest(unittest.TestCase):
         self.assertNotIn("span", obj.get("required", []))
         self.assertNotIn("visitOf", obj.get("required", []))
         self.assertEqual(core["$defs"]["Span"]["required"], ["from", "to"])
-        self.assertEqual(core["$defs"]["SpanUnderlay"]["enum"], ["own", "none"])
+        self.assertEqual([v["const"] for v in core["$defs"]["SpanUnderlay"]["oneOf"]], ["own", "none", "column"])  # rev 2070
 
         target = self.root / "examples/minimal.nsd"
         visit = {"id": "o1-v1", "name": "A", "thread": "t1", "visible": True, "locked": False, "trimAfter": False,
@@ -277,6 +277,7 @@ class ValidatorTest(unittest.TestCase):
         cases = [
             ("a visit with its stretch", {"span": {"from": [0, 0], "to": [5, 0], "underlay": "none"}}, True, None),
             ("a stretch with the underlay left out (own)", {"span": {"from": [0, 0], "to": [5, 0]}}, True, None),
+            ("the first visit sews the whole column's underlay (rev 2070)", {"span": {"from": [0, 0], "to": [5, 0], "underlay": "column"}}, True, None),
             ("no span: the whole column", {"visitOf": None}, True, None),
             ("an unknown underlay", {"span": {"from": [0, 0], "to": [5, 0], "underlay": "half"}}, False, "$.objects[0].span"),
             ("a stretch without its end", {"span": {"from": [0, 0]}}, False, "$.objects[0].span"),
