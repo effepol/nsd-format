@@ -247,6 +247,7 @@ An NSD file can hold **presets** instead of a design: named settings to save, sh
 | `stitch` | Like an object's `stitch`: the stitch `type` and its parameters (a tatami, a satin…). The parameters given are the preset's; applying it leaves the others, and those listed in the object's `nova.edited`, as they are. |
 | `optimizer` | The settings of the path optimizer, as `nova.optimizer`. |
 | `hoop` | A hoop, as the document's `hoop`. |
+| `fabric` | A fabric: `base`, the document's `fabric` the engine uses (required); `elastic`; `overlap` between neighbouring fills (`flat`, `cap`, mm); the `satin`, `fill` and `running` parameters it sets; `satinContourFrom`; warning `limits`; `info` per language; `stabilizer`, `topping`, `needlePoint`. |
 
 New types (fabrics, machines…) are added with their schema and a line in `schema/README.md`; the envelope does not change and `schemaVersion` stays the same. Other programs' types use a namespaced name (section 9), e.g. `com.example.sequins`. A reader that does not know a type says so and keeps the preset untouched.
 
@@ -260,3 +261,5 @@ New types (fabrics, machines…) are added with their schema and a line in `sche
 Whether a preset is a program's **base preset**, whose name is locked and which cannot be changed or overwritten, is decided by the program from its own ids, never by the file: a file cannot lock a name. A preset with the same name as a base preset is saved only under another name.
 
 A design that uses a stitch preset records it in the object's `nova.stitchPreset` (section 8).
+
+**Fabric presets and `nova.fabricPreset`.** Applying a fabric preset to a design sets `fabric` to the preset's `base`, puts its parameters into the objects (except those in an object's `nova.edited`), and records `nova.fabricPreset: { "id", "rev" }` with the preset's `id` and `rev`. The design keeps all the values, so it sews the same without the preset. A program that has a preset with that `id` and a higher `rev` may offer to apply the new values; with no such preset, it keeps `nova.fabricPreset` as it is. The `id` of a preset exported from a program is the one the program writes in `nova.fabricPreset`, so the two always match.

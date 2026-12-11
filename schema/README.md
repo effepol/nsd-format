@@ -113,10 +113,14 @@ Designer, alignment rule below):
   level: `content` (`"design"`, missing: design, or `"presets"`; `"font"`
   reserved), `license` (`spdx` and/or `text`, `url`), `author`, `year`, and
   `presets` (required with `content: "presets"`, at least one). `Preset`:
-  `type` (`stitch`, `optimizer`, `hoop`, or a namespaced type), `id`, `rev`,
+  `type` (`stitch`, `optimizer`, `hoop`, `fabric`, or a namespaced type), `id`, `rev`,
   `name`, `names`, `description`, `author`, `year`, `license`, `origin`,
   `data` (checked by type: `StitchParams`, `OptimizerSettings`, `Hoop`).
-  Object level: `nova.stitchPreset` `{id, rev}`. New example
+  Object level: `nova.stitchPreset` `{id, rev}`. Then, before merging, the
+  type `fabric` (`FabricPresetData`: `base` = the document's `fabric`,
+  required, and the fields of NOVAstitch Designer's presets/fabric/<id>.json
+  except the envelope); a design records the fabric preset applied in
+  `nova.fabricPreset` `{id, rev}`, with the preset's own `id`. New example
   `examples/presets.nsd`. All optional for a design: `nova.schemaVersion`
   stays 1. `core.schema.json` unchanged.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»

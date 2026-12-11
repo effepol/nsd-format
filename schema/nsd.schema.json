@@ -340,7 +340,7 @@
       "type": "object",
       "required": ["type", "id", "rev", "name", "data"],
       "properties": {
-        "type": { "description": "What the preset is: a type of this specification (\"stitch\", \"optimizer\", \"hoop\"; registered in SPEC §15 and schema/README.md) or another program's, with a namespaced name (SPEC §9). A reader that does not know the type says so and leaves the preset untouched.", "type": "string", "anyOf": [{ "enum": ["stitch", "optimizer", "hoop"] }, { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }] },
+        "type": { "description": "What the preset is: a type of this specification (\"stitch\", \"optimizer\", \"hoop\", \"fabric\"; registered in SPEC §15 and schema/README.md) or another program's, with a namespaced name (SPEC §9). A reader that does not know the type says so and leaves the preset untouched.", "type": "string", "anyOf": [{ "enum": ["stitch", "optimizer", "hoop", "fabric"] }, { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }] },
         "id": { "type": "string", "minLength": 1 },
         "rev": { "type": "integer", "minimum": 0 },
         "name": { "type": "string", "minLength": 1 },
@@ -355,8 +355,28 @@
       "allOf": [
         { "if": { "properties": { "type": { "const": "stitch" } } }, "then": { "properties": { "data": { "description": "Like an object's stitch: type and its parameters; the parameters given are the preset's, the others stay as they are.", "$ref": "urn:nsd:schema:core#/$defs/StitchParams" } } } },
         { "if": { "properties": { "type": { "const": "optimizer" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/OptimizerSettings" } } } },
-        { "if": { "properties": { "type": { "const": "hoop" } } }, "then": { "properties": { "data": { "$ref": "urn:nsd:schema:core#/$defs/Hoop" } } } }
+        { "if": { "properties": { "type": { "const": "hoop" } } }, "then": { "properties": { "data": { "$ref": "urn:nsd:schema:core#/$defs/Hoop" } } } },
+        { "if": { "properties": { "type": { "const": "fabric" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/FabricPresetData" } } } }
       ]
+    },
+    "FabricPresetData": {
+      "description": "The values of a fabric preset (SPEC §15, contract rev 2107-2109): the fields of NOVAstitch Designer's presets/fabric/<id>.json except the envelope (schemaVersion, id, rev, name go in the preset). base is the document's fabric (doc.fabric) the engine uses; the rest goes into the objects when the preset is applied, except the parameters in an object's nova.edited. A design records the preset applied in nova.fabricPreset {id, rev}.",
+      "type": "object",
+      "required": ["base"],
+      "properties": {
+        "base": { "$ref": "urn:nsd:schema:core#/$defs/Fabric" },
+        "elastic": { "description": "Stretchy fabric (knits): its own warnings.", "type": "boolean" },
+        "overlap": { "description": "Overlap between neighbouring fills (mm, FillParams.expand): flat hoop, cap frame.", "type": "object", "required": ["flat", "cap"], "properties": { "flat": { "type": "number", "minimum": 0 }, "cap": { "type": "number", "minimum": 0 } } },
+        "satin": { "description": "Satin parameters the preset sets.", "$ref": "urn:nsd:schema:core#/$defs/SatinParams" },
+        "fill": { "description": "Fill parameters the preset sets (not expand: that is overlap).", "$ref": "urn:nsd:schema:core#/$defs/FillParams" },
+        "running": { "description": "Running-stitch parameters the preset sets.", "$ref": "urn:nsd:schema:core#/$defs/RunningParams" },
+        "satinContourFrom": { "description": "Contour underlay on satin columns from this width up (mm).", "type": "number", "minimum": 0 },
+        "limits": { "description": "Warning thresholds.", "type": "object", "properties": { "minSpacingRatio": { "description": "Satin spacing below this share of the spacing recommended for the thread is warned about.", "type": "number", "exclusiveMinimum": 0 } } },
+        "info": { "description": "Info sheet (stabiliser, hoop, thread, needle, topping), per language (BCP 47 tag → text): text, not a rule.", "type": "object", "additionalProperties": { "type": "string" } },
+        "stabilizer": { "type": "object", "required": ["type", "weight"], "properties": { "type": { "enum": ["tear-away", "cut-away", "wash-away", "adhesive"] }, "weight": { "enum": ["light", "medium", "heavy"] } } },
+        "topping": { "enum": ["none", "water-soluble-film"] },
+        "needlePoint": { "enum": ["normal", "ballpoint"] }
+      }
     },
     "ReferenceImage": {
       "description": "A picture to trace over: never stitched, never sent to the engine.",
