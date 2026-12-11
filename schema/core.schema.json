@@ -2876,6 +2876,10 @@
           "minItems": 2,
           "type": "array"
         },
+        "sparse": {
+          "description": "NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over the column,\nalready sewn, from `from` to `to`: instead of straight stitch, a sparse zigzag across it,\nrail to rail, as wide as the column and in the direction of its stitches (its rows), 0.9 mm\nbetween the points of one rail, whatever the column's spacing and the fabric. No underlay\n(`underlay` is not read), no pull compensation, a plain zigzag (also on E-stitch or random\ncolumns), long stitches split as the column's, no ties; every stitch a travel. A column\nnarrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.",
+          "type": "boolean"
+        },
         "to": {
           "items": {
             "format": "double",
