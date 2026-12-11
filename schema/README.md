@@ -108,6 +108,17 @@ Designer, alignment rule below):
   the column instead of straight stitch; not a visit (no `visitOf`). Missing:
   false, so older files sew as before. `core.schema.json` copied from
   novastitch-designer `72fa9c8`. `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending): preset files and the licence of a document (SPEC
+  sections 14 and 15, contract rev 2107-2109), in `nsd.schema.json`. Document
+  level: `content` (`"design"`, missing: design, or `"presets"`; `"font"`
+  reserved), `license` (`spdx` and/or `text`, `url`), `author`, `year`, and
+  `presets` (required with `content: "presets"`, at least one). `Preset`:
+  `type` (`stitch`, `optimizer`, `hoop`, or a namespaced type), `id`, `rev`,
+  `name`, `names`, `description`, `author`, `year`, `license`, `origin`,
+  `data` (checked by type: `StitchParams`, `OptimizerSettings`, `Hoop`).
+  Object level: `nova.stitchPreset` `{id, rev}`. New example
+  `examples/presets.nsd`. All optional for a design: `nova.schemaVersion`
+  stays 1. `core.schema.json` unchanged.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
   (contract rev 1911). An optimization keeps `before.objects`, the user's
   sequence before it (the objects in scope, whole, in the user's order, with
