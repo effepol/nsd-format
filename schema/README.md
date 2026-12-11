@@ -74,7 +74,9 @@ Designer, alignment rule below):
   visit sewn (contract rev 2070). `SpanUnderlay` goes from `own`/`none` to
   three described values: `own` (designs saved before; no longer written),
   `none`, `column`. The default stays `own`, so older files sew as before.
-  `core.schema.json` copied from novastitch-designer `3eaea6a`.
+  `core.schema.json` copied from novastitch-designer `3eaea6a`; descriptions
+  of `SpanUnderlay`, `none` and `column` corrected on 11/12 (rev 2071-2073,
+  `ccf7a7f`), values and default unchanged.
   `nova.schemaVersion` stays 1.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
   (contract rev 1911). An optimization keeps `before.objects`, the user's
