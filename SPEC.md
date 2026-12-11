@@ -249,6 +249,8 @@ An NSD file can hold **presets** instead of a design: named settings to save, sh
 | `hoop` | A hoop, as the document's `hoop`. |
 | `fabric` | A fabric: `base`, the document's `fabric` the engine uses (required); `elastic`; `overlap` between neighbouring fills (`flat`, `cap`, mm); the `satin`, `fill` and `running` parameters it sets; `satinContourFrom`; warning `limits`; `info` per language; `stabilizer`, `topping`, `needlePoint`. |
 
+**Parameters a program does not know.** When a program installs a preset whose `data` holds parameters it does not know (another program's, or a newer version's), it SHOULD install what it knows and tell the person which parameters it left out, rather than refuse the preset. This is about installing a preset in a program's own list; a program that writes the preset file back still keeps everything (section 9).
+
 New types (fabrics, machines…) are added with their schema and a line in `schema/README.md`; the envelope does not change and `schemaVersion` stays the same. Other programs' types use a namespaced name (section 9), e.g. `com.example.sequins`. A reader that does not know a type says so and keeps the preset untouched.
 
 **Identity.** The name is for people, not for identity. A program compares a preset with its own by `id`, `rev` and a fingerprint: the SHA-256 of `data` in canonical form (keys sorted, numbers as this specification writes them), computed by the program, not stored.
