@@ -185,8 +185,11 @@ removed on 10/12/2026 (above).
 ## Licence
 
 In this repository the schema and the examples are licensed under MIT
-([LICENSE](../LICENSE)). Their origin is CC0 1.0 (public domain dedication in
-NOVAstitch Designer), which allows it. The Designer program itself is
+([LICENSE](../LICENSE)); the texts (SPEC.md, README.md, GOVERNANCE.md and the
+`.md` documents) under CC BY 4.0 ([LICENSE-SPEC](../LICENSE-SPEC)). The
+schema's origin is CC0 1.0 (public domain dedication in NOVAstitch Designer),
+which allows it; since 11/12/2026 the `$comment` of `nsd.schema.json` says MIT
+too, as the founder decided. The Designer program itself is
 GPL-3.0-or-later: none of its code is in this repository.
 
 ## Alignment rule
