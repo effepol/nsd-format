@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "content": "presets",
+  "name": "Example presets",
+  "author": "NOVAstitch Designer authors",
+  "year": 2026,
+  "license": {
+    "spdx": "CC0-1.0"
+  },
+  "threads": [],
+  "objects": [],
+  "presets": [
+    {
+      "type": "stitch",
+      "id": "org.example.presets.tatami-soft",
+      "rev": 2,
+      "name": "Tatami morbido",
+      "names": {
+        "en": "Soft tatami"
+      },
+      "description": "Open tatami for light fabrics.",
+      "data": {
+        "type": "fill",
+        "method": "tatami",
+        "rowSpacing": 0.45,
+        "staggers": 4,
+        "lengthPattern": [
+          4,
+          3.5
+        ]
+      }
+    },
+    {
+      "type": "stitch",
+      "id": "org.example.presets.satin-small-lettering",
+      "rev": 0,
+      "name": "Satin per scritte piccole",
+      "names": {
+        "en": "Satin for small lettering"
+      },
+      "license": {
+        "spdx": "CC-BY-4.0",
+        "text": "Attribution: NOVAstitch Designer authors."
+      },
+      "data": {
+        "type": "satin",
+        "spacing": 0.38,
+        "contourUnderlay": true,
+        "zigzagUnderlay": false
+      }
+    },
+    {
+      "type": "optimizer",
+      "id": "org.example.presets.optimizer-quiet",
+      "rev": 1,
+      "name": "Ottimizza senza linee",
+      "names": {
+        "en": "Optimize without lines"
+      },
+      "data": {
+        "optimizeRuns": false,
+        "hiddenAlongLines": true,
+        "hiddenAlongOtherLines": false
+      }
+    },
+    {
+      "type": "hoop",
+      "id": "org.example.presets.hoop-130x180",
+      "rev": 0,
+      "name": "Telaio 130 × 180",
+      "names": {
+        "en": "Hoop 130 × 180"
+      },
+      "data": {
+        "name": "Hoop 130 × 180",
+        "width": 130,
+        "height": 180,
+        "shape": "rect"
+      }
+    },
+    {
+      "type": "fabric",
+      "id": "org.example.presets.cap-structured",
+      "rev": 1,
+      "name": "Cappellino / Rigido",
+      "names": {
+        "en": "Cap / Structured"
+      },
+      "data": {
+        "base": "cap",
+        "elastic": false,
+        "overlap": {
+          "flat": 0.4,
+          "cap": 0.4
+        },
+        "satin": {
+          "pullComp": 0,
+          "contourInset": 0.5
+        },
+        "fill": {
+          "pullComp": 0,
+          "underlay": true,
+          "underlayAngle": 90
+        },
+        "satinContourFrom": 2,
+        "limits": {
+          "minSpacingRatio": 0.75
+        },
+        "info": {
+          "it": "Stabilizzatore: strappabile per cappellini. Ago: punta acuta 75/11–80/12.",
+          "en": "Stabiliser: cap tear-away. Needle: sharp 75/11–80/12."
+        },
+        "stabilizer": {
+          "type": "tear-away",
+          "weight": "medium"
+        },
+        "topping": "none",
+        "needlePoint": "normal"
+      }
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1,
+    "app": {
+      "name": "Hand-written example",
+      "version": "1.0"
+    }
+  }
+}

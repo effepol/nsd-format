@@ -298,6 +298,71 @@ class ValidatorTest(unittest.TestCase):
                 if where:
                     self.assertIn(where, err)
 
+    # Preset files and the licence of a document (SPEC §14, §15; contract rev 2107-2109).
+    def test_presets_and_licence(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+        base = json.loads((ROOT / "examples" / "presets.nsd").read_text(encoding="utf-8"))
+
+        def check(doc):
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        def edit(fn):
+            doc = copy.deepcopy(base)
+            fn(doc)
+            return doc
+
+        design = json.loads((ROOT / "examples" / "minimal.nsd").read_text(encoding="utf-8"))
+        valid = [
+            ("the example", base),
+            ("a design with no content field, as before", design),
+            ("a design with content design and a licence", {**design, "content": "design", "license": {"spdx": "CC-BY-4.0"}, "author": "NOVAstitch Designer authors", "year": 2026}),
+            ("a proprietary licence, text only", {**design, "license": {"text": "All rights reserved. Use only for the customer's own garments."}}),
+            ("a preset of another program", edit(lambda d: d["presets"].append({"type": "com.example.sequins", "id": "x-1", "rev": 0, "name": "Paillettes 5 mm", "data": {"size": 5}}))),
+            ("one preset only, no licence anywhere", edit(lambda d: (d.pop("license"), d.__setitem__("presets", d["presets"][:1])))),
+            ("a fabric preset with the base only", edit(lambda d: d["presets"].__setitem__(4, {**d["presets"][4], "data": {"base": "knit"}}))),
+            ("a design that records its fabric preset", {**design, "fabric": "cap", "nova": {**design["nova"], "fabricPreset": {"id": "org.example.presets.cap-structured", "rev": 1}}}),
+            ("an object that comes from a stitch preset", {**design, "objects": [{**design["objects"][0], "nova": {"stitchPreset": {"id": "org.example.presets.tatami-soft", "rev": 2}, "edited": ["stitch.rowSpacing"]}}]}),
+        ]
+        for what, doc in valid:
+            with self.subTest(valid=what):
+                code, err = check(doc)
+                self.assertEqual(code, 0, f"{what}: {err}")
+
+        refused = [
+            ("content presets without presets", edit(lambda d: d.pop("presets")), "$"),
+            ("an empty list of presets", edit(lambda d: d.__setitem__("presets", [])), "$.presets"),
+            ("content font: reserved, not yet", edit(lambda d: d.__setitem__("content", "font")), "$.content"),
+            ("a preset without id", edit(lambda d: d["presets"][0].pop("id")), "$.presets[0]"),
+            ("a preset without rev", edit(lambda d: d["presets"][0].pop("rev")), "$.presets[0]"),
+            ("a preset without data", edit(lambda d: d["presets"][0].pop("data")), "$.presets[0]"),
+            ("a negative rev", edit(lambda d: d["presets"][0].__setitem__("rev", -1)), "$.presets[0].rev"),
+            ("a plain type the specification does not have", edit(lambda d: d["presets"][0].__setitem__("type", "machine")), "$.presets[0].type"),
+            ("a stitch preset with a wrong parameter", edit(lambda d: d["presets"][0]["data"].__setitem__("rowSpacing", "0.45")), "$.presets[0].data"),
+            ("a stitch preset without the stitch type", edit(lambda d: d["presets"][0]["data"].pop("type")), "$.presets[0].data"),
+            ("an optimizer preset with a wrong value", edit(lambda d: d["presets"][2]["data"].__setitem__("optimizeRuns", "no")), "$.presets[2].data"),
+            ("a hoop preset without width", edit(lambda d: d["presets"][3]["data"].pop("width")), "$.presets[3].data"),
+            ("a fabric preset without base", edit(lambda d: d["presets"][4]["data"].pop("base")), "$.presets[4].data"),
+            ("a fabric that does not exist", edit(lambda d: d["presets"][4]["data"].__setitem__("base", "wool")), "$.presets[4].data"),
+            ("a fabric overlap without the cap value", edit(lambda d: d["presets"][4]["data"]["overlap"].pop("cap")), "$.presets[4].data"),
+            ("a fabric preset with a wrong satin parameter", edit(lambda d: d["presets"][4]["data"]["satin"].__setitem__("pullComp", "0")), "$.presets[4].data"),
+            ("an unknown stabiliser", edit(lambda d: d["presets"][4]["data"]["stabilizer"].__setitem__("type", "glue")), "$.presets[4].data"),
+            ("an unknown topping", edit(lambda d: d["presets"][4]["data"].__setitem__("topping", "film")), "$.presets[4].data"),
+            ("an empty licence", edit(lambda d: d.__setitem__("license", {})), "$.license"),
+            ("a preset's empty licence", edit(lambda d: d["presets"][1].__setitem__("license", {"url": "https://example.org"})), "$.presets[1].license"),
+            ("a year in words", edit(lambda d: d.__setitem__("year", "2026")), "$.year"),
+            ("an empty author", edit(lambda d: d.__setitem__("author", "")), "$.author"),
+            ("a stitch preset reference without rev", {**design, "objects": [{**design["objects"][0], "nova": {"stitchPreset": {"id": "p"}}}]}, "$.objects[0].nova.stitchPreset"),
+        ]
+        for what, doc, where in refused:
+            with self.subTest(refused=what):
+                code, err = check(doc)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn(where, err)
+
     # The path optimizer (module r of NOVAstitch Designer, contract rev 1888):
     # the current settings (nova.optimizer) and what was optimized (nova.optimizations).
     OPTIMIZED = {
