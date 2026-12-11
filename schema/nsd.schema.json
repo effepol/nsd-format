@@ -122,6 +122,7 @@
         "runLength": { "$ref": "#/$defs/OptimizerParams/properties/runLength" },
         "fillMargin": { "$ref": "#/$defs/OptimizerParams/properties/fillMargin" },
         "coverMinWidth": { "$ref": "#/$defs/OptimizerParams/properties/coverMinWidth" },
+        "optimizeRuns": { "$ref": "#/$defs/OptimizerParams/properties/optimizeRuns" },
         "manualSE": { "$ref": "#/$defs/OptimizerParams/properties/manualSE" },
         "afterEdit": { "$ref": "#/$defs/OptimizerParams/properties/afterEdit" },
         "colorOrder": { "$ref": "#/$defs/OptimizerParams/properties/colorOrder" },
@@ -148,6 +149,7 @@
         "runLength": { "description": "Stitch length of the hidden runs and of the links (mm). Preset 2.5.", "type": "number", "exclusiveMinimum": 0, "default": 2.5 },
         "fillMargin": { "description": "Margin of a run under a fill from the fill's edge (mm). Preset 1.", "type": "number", "minimum": 0, "default": 1 },
         "coverMinWidth": { "description": "Narrowest satin column that covers a run (mm). Its current value is nova.optimizer.coverMinWidth (contract rev 2051); missing: 1.5. Preset 1.5.", "type": "number", "minimum": 0, "default": 1.5 },
+        "optimizeRuns": { "description": "«Optimize running and triple stitch too» (contract rev 1981, 2064, 2078): lines in running or triple stitch enter the optimizer's route, each one sewn all at once; off, they stay out of it and are sewn before the optimized part of their thread, in the design's order. Locked lines, lines with curves or with several paths, the links of modules k and m, and ripple, stem, motif and zigzag stay fixed either way. Missing in an optimization's params: it was made before this field, without them. Preset true.", "type": "boolean", "default": true },
         "manualSE": { "description": "Starts and ends set by hand: ask, keep them always, override them always. Preset \"ask\".", "enum": ["ask", "keep", "override"], "default": "ask" },
         "afterEdit": { "description": "After an edit to an optimized group: ask, optimize again, follow the edits. Preset \"ask\".", "enum": ["ask", "reoptimize", "follow"], "default": "ask" },
         "colorOrder": { "description": "Colour order: keep it, or it may change when that adds no colour change. Preset \"keep\".", "enum": ["keep", "may"], "default": "keep" }

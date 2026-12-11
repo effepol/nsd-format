@@ -515,6 +515,9 @@ class ValidatorTest(unittest.TestCase):
             ("whole design, no group, no text", edit(["nova", "optimizations"], [{k: v for k, v in self.OPTIMIZED["nova"]["optimizations"][0].items() if k not in ("group", "text", "dontAsk")} | {"level": "design", "before": {"objects": []}}])),
             ("following the user's edits", edit(["nova", "optimizations", 0, "status"], "following")),
             ("a fill end with start only", edit(["nova", "optimizations", 0, "text", "fillEnds"], [{"letter": 2, "piece": 0, "start": 1}])),
+            ("running and triple stitch left out of the route (rev 2078)", edit(["nova", "optimizer", "optimizeRuns"], False)),
+            ("an optimization made before optimizeRuns", edit(["nova", "optimizations", 0, "params", "optimizeRuns"], None, delete=True) if "optimizeRuns" in self.OPTIMIZED["nova"]["optimizations"][0]["params"] else copy.deepcopy(self.OPTIMIZED)),
+            ("optimizeRuns in an optimization's params", edit(["nova", "optimizations", 0, "params", "optimizeRuns"], False)),
         ]
         for what, doc in valid:
             with self.subTest(valid=what):
@@ -533,6 +536,8 @@ class ValidatorTest(unittest.TestCase):
             (["nova", "optimizations", 0, "params", "afterEdit"], "never", f"{o}.params.afterEdit"),
             (["nova", "optimizations", 0, "params", "colorOrder"], "any", f"{o}.params.colorOrder"),
             (["nova", "optimizations", 0, "params", "hiddenRuns"], "yes", f"{o}.params.hiddenRuns"),
+            (["nova", "optimizations", 0, "params", "optimizeRuns"], "yes", f"{o}.params.optimizeRuns"),
+            (["nova", "optimizer", "optimizeRuns"], "yes", "$.nova.optimizer.optimizeRuns"),
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "letter"], 0, f"{o}.text.fillEnds[0].letter"),
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "piece"], -1, f"{o}.text.fillEnds[0].piece"),
             (["nova", "optimizations", 0, "text", "fillEnds", 0, "start"], 1.5, f"{o}.text.fillEnds[0].start"),
@@ -558,6 +563,8 @@ class ValidatorTest(unittest.TestCase):
         params = schema["$defs"]["OptimizerParams"]
         self.assertEqual(sorted(params["required"]), sorted(["hiddenRuns", "runLength", "fillMargin", "coverMinWidth", "manualSE", "afterEdit", "colorOrder"]))
         self.assertNotIn("linkMax", params["properties"])
+        self.assertIn("optimizeRuns", params["properties"])  # rev 2078, optional: older optimizations stay valid
+        self.assertIn("optimizeRuns", schema["$defs"]["OptimizerSettings"]["properties"])
         self.assertNotIn("linkMax", schema["$defs"]["OptimizerSettings"]["properties"])
 
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")

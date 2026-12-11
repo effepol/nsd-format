@@ -69,6 +69,12 @@ Designer, alignment rule below):
   and ends). The optimizer has no connection thresholds of its own: it uses
   `machine.sewThrough` and `machine.trimDistance`. Optional:
   `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending, with module r of NOVAstitch Designer): «Optimize
+  running and triple stitch too» (contract rev 1981, 2064, 2078):
+  `optimizeRuns`, a boolean, preset true, in `nova.optimizer` and in each
+  optimization's values. Not required there: an optimization saved before has
+  no such value and was made without running and triple stitch.
+  `nova.schemaVersion` stays 1.
 - 11/12/2026 (pending, with module 0 of NOVAstitch Designer): the underlay
   of a column sewn in several visits is sewn once, all of it, by the first
   visit sewn (contract rev 2070). `SpanUnderlay` goes from `own`/`none` to
