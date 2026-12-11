@@ -5,10 +5,7 @@
   "description": "A NOVAstitch Designer project: the JSON of a Filum design (version 1) plus the nova block. The Filum part is generated from the Rust types (core.schema.json); this file, written by hand, adds the fields only the interface knows (references, groupNames, groupParents, an object's group, text, routed) and nova. Unknown fields are allowed everywhere: readers keep them.",
   "$comment": "Licence: MIT (LICENSE of effepol/nsd-format; the text of the specification is CC BY 4.0, LICENSE-SPEC). Module a of NOVAstitch Designer; see schema/README.md.",
   "type": "object",
-  "allOf": [
-    { "$ref": "urn:nsd:schema:core" },
-    { "if": { "properties": { "content": { "const": "presets" } }, "required": ["content"] }, "then": { "required": ["presets"] } }
-  ],
+  "allOf": [{ "$ref": "urn:nsd:schema:core" }],
   "required": ["version", "threads", "objects", "nova"],
   "properties": {
     "version": { "description": "Structure of the core document: always 1 in NSD 1.x (SPEC §5).", "const": 1 },
@@ -17,12 +14,7 @@
     "groupNames": { "description": "Names of object groups (an object's group → name).", "type": "object", "additionalProperties": { "type": "string" } },
     "groupParents": { "description": "Nested groups: the group each group sits in.", "type": "object", "additionalProperties": { "type": "string" } },
     "objects": { "type": "array", "items": { "$ref": "#/$defs/InterfaceObject" } },
-    "threads": { "type": "array", "items": { "$ref": "#/$defs/NovaThreadEntry" } },
-    "content": { "description": "What the file holds (SPEC §15, contract rev 2107-2109): \"design\", an embroidery (missing: design), or \"presets\", settings to save and share, in \"presets\"; threads and objects are then empty. The extension is .nsd either way: only this field says it. A reader meeting another value does not open the file as a design: it says the content is not supported and leaves the file untouched. \"font\" is reserved (SPEC §12).", "enum": ["design", "presets"], "default": "design" },
-    "license": { "$ref": "#/$defs/License" },
-    "author": { "description": "Who made the file's content, as it goes in a copyright notice: a person, a company or a group (SPEC §14).", "type": "string", "minLength": 1 },
-    "year": { "description": "Year of the copyright notice (SPEC §14).", "type": "integer", "minimum": 1000, "maximum": 9999 },
-    "presets": { "description": "The presets of a file with content \"presets\" (SPEC §15): at least one; each is handled on its own when the file is opened.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Preset" } }
+    "threads": { "type": "array", "items": { "$ref": "#/$defs/NovaThreadEntry" } }
   },
   "$defs": {
     "NovaThreadEntry": {
@@ -228,8 +220,7 @@
       "type": "object",
       "properties": {
         "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } },
-        "order": { "$ref": "#/$defs/OrderConstraint" },
-        "stitchPreset": { "description": "The stitch preset (SPEC §15, type \"stitch\") the object's stitch comes from, for updating it; the object still carries all its parameters, and applying the preset again leaves those in \"edited\" as they are (contract rev 2107-2109).", "$ref": "#/$defs/PresetRef" }
+        "order": { "$ref": "#/$defs/OrderConstraint" }
       }
     },
     "OrderConstraint": {
@@ -317,65 +308,6 @@
       "properties": {
         "piece": { "type": "integer", "minimum": 0 },
         "t": { "type": "number", "minimum": 0, "maximum": 1 }
-      }
-    },
-    "License": {
-      "description": "Licence of the document, or of one preset (it then replaces the document's). spdx: an SPDX licence expression (\"CC-BY-4.0\", \"MIT OR Apache-2.0\", \"LicenseRef-…\"); text: free text, for a proprietary or custom licence, or a note on the SPDX one. At least one of the two (SPEC §14, contract rev 2107-2109).",
-      "type": "object",
-      "properties": {
-        "spdx": { "type": "string", "minLength": 1 },
-        "text": { "type": "string", "minLength": 1 },
-        "url": { "description": "Where the full licence text is.", "type": "string", "minLength": 1 }
-      },
-      "anyOf": [{ "properties": { "spdx": true }, "required": ["spdx"] }, { "properties": { "text": true }, "required": ["text"] }]
-    },
-    "PresetRef": {
-      "description": "A preset a design uses: its id and the revision used.",
-      "type": "object",
-      "required": ["id", "rev"],
-      "properties": { "id": { "type": "string", "minLength": 1 }, "rev": { "type": "integer", "minimum": 0 } }
-    },
-    "Preset": {
-      "description": "One preset (SPEC §15). id: stable, chosen when the preset is made and never changed (a reversed domain and a name for a program's own presets, a UUID for a user's); rev: grows at every change. The name is for people, not for identity; whether a preset is a program's base preset (locked) is decided by the program from its own ids, not by the file. Identity rules: same id and same content: already there; same id, another rev: update or keep; same content (SHA-256 of data in canonical JSON) and another id: already there under another name; same name, another id: rename or overwrite.",
-      "type": "object",
-      "required": ["type", "id", "rev", "name", "data"],
-      "properties": {
-        "type": { "description": "What the preset is: a type of this specification (\"stitch\", \"optimizer\", \"hoop\", \"fabric\"; registered in SPEC §15 and schema/README.md) or another program's, with a namespaced name (SPEC §9). A reader that does not know the type says so and leaves the preset untouched.", "type": "string", "anyOf": [{ "enum": ["stitch", "optimizer", "hoop", "fabric"] }, { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }] },
-        "id": { "type": "string", "minLength": 1 },
-        "rev": { "type": "integer", "minimum": 0 },
-        "name": { "type": "string", "minLength": 1 },
-        "names": { "description": "The name in other languages (BCP 47 tag → name).", "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
-        "description": { "type": "string" },
-        "author": { "type": "string", "minLength": 1 },
-        "year": { "type": "integer", "minimum": 1000, "maximum": 9999 },
-        "license": { "$ref": "#/$defs/License" },
-        "origin": { "description": "Information only: the program or person the preset first came from. It locks nothing.", "type": "string" },
-        "data": { "description": "The preset's values, as the type says.", "type": "object" }
-      },
-      "allOf": [
-        { "if": { "properties": { "type": { "const": "stitch" } } }, "then": { "properties": { "data": { "description": "Like an object's stitch: type and its parameters; the parameters given are the preset's, the others stay as they are.", "$ref": "urn:nsd:schema:core#/$defs/StitchParams" } } } },
-        { "if": { "properties": { "type": { "const": "optimizer" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/OptimizerSettings" } } } },
-        { "if": { "properties": { "type": { "const": "hoop" } } }, "then": { "properties": { "data": { "$ref": "urn:nsd:schema:core#/$defs/Hoop" } } } },
-        { "if": { "properties": { "type": { "const": "fabric" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/FabricPresetData" } } } }
-      ]
-    },
-    "FabricPresetData": {
-      "description": "The values of a fabric preset (SPEC §15, contract rev 2107-2109): the fields of NOVAstitch Designer's presets/fabric/<id>.json except the envelope (schemaVersion, id, rev, name go in the preset). base is the document's fabric (doc.fabric) the engine uses; the rest goes into the objects when the preset is applied, except the parameters in an object's nova.edited. A design records the preset applied in nova.fabricPreset {id, rev}.",
-      "type": "object",
-      "required": ["base"],
-      "properties": {
-        "base": { "$ref": "urn:nsd:schema:core#/$defs/Fabric" },
-        "elastic": { "description": "Stretchy fabric (knits): its own warnings.", "type": "boolean" },
-        "overlap": { "description": "Overlap between neighbouring fills (mm, FillParams.expand): flat hoop, cap frame.", "type": "object", "required": ["flat", "cap"], "properties": { "flat": { "type": "number", "minimum": 0 }, "cap": { "type": "number", "minimum": 0 } } },
-        "satin": { "description": "Satin parameters the preset sets.", "$ref": "urn:nsd:schema:core#/$defs/SatinParams" },
-        "fill": { "description": "Fill parameters the preset sets (not expand: that is overlap).", "$ref": "urn:nsd:schema:core#/$defs/FillParams" },
-        "running": { "description": "Running-stitch parameters the preset sets.", "$ref": "urn:nsd:schema:core#/$defs/RunningParams" },
-        "satinContourFrom": { "description": "Contour underlay on satin columns from this width up (mm).", "type": "number", "minimum": 0 },
-        "limits": { "description": "Warning thresholds.", "type": "object", "properties": { "minSpacingRatio": { "description": "Satin spacing below this share of the spacing recommended for the thread is warned about.", "type": "number", "exclusiveMinimum": 0 } } },
-        "info": { "description": "Info sheet (stabiliser, hoop, thread, needle, topping), per language (BCP 47 tag → text): text, not a rule.", "type": "object", "additionalProperties": { "type": "string" } },
-        "stabilizer": { "type": "object", "required": ["type", "weight"], "properties": { "type": { "enum": ["tear-away", "cut-away", "wash-away", "adhesive"] }, "weight": { "enum": ["light", "medium", "heavy"] } } },
-        "topping": { "enum": ["none", "water-soluble-film"] },
-        "needlePoint": { "enum": ["normal", "ballpoint"] }
       }
     },
     "ReferenceImage": {

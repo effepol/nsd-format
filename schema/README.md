@@ -108,21 +108,6 @@ Designer, alignment rule below):
   the column instead of straight stitch; not a visit (no `visitOf`). Missing:
   false, so older files sew as before. `core.schema.json` copied from
   novastitch-designer `72fa9c8`. `nova.schemaVersion` stays 1.
-- 11/12/2026 (pending): preset files and the licence of a document (SPEC
-  sections 14 and 15, contract rev 2107-2109), in `nsd.schema.json`. Document
-  level: `content` (`"design"`, missing: design, or `"presets"`; `"font"`
-  reserved), `license` (`spdx` and/or `text`, `url`), `author`, `year`, and
-  `presets` (required with `content: "presets"`, at least one). `Preset`:
-  `type` (`stitch`, `optimizer`, `hoop`, `fabric`, or a namespaced type), `id`, `rev`,
-  `name`, `names`, `description`, `author`, `year`, `license`, `origin`,
-  `data` (checked by type: `StitchParams`, `OptimizerSettings`, `Hoop`).
-  Object level: `nova.stitchPreset` `{id, rev}`. Then, before merging, the
-  type `fabric` (`FabricPresetData`: `base` = the document's `fabric`,
-  required, and the fields of NOVAstitch Designer's presets/fabric/<id>.json
-  except the envelope); a design records the fabric preset applied in
-  `nova.fabricPreset` `{id, rev}`, with the preset's own `id`. New example
-  `examples/presets.nsd`. All optional for a design: `nova.schemaVersion`
-  stays 1. `core.schema.json` unchanged.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): the jump without
   a trim between shapes (contract rev 1906 / 1907), in `core.schema.json`,
   `MachineSettings`: `jumpUpTo` (a connection nobody chose, that would be

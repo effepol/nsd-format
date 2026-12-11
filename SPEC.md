@@ -54,9 +54,6 @@ A future version will add an optional, machine-editable stitch plan (section 12)
 | `machine` | may | Machine settings the engine uses: stitch limits, trim distance, ties and lock styles, speed (`spm`), cutter. |
 | `options` | may | Design-wide engine options (knockdown, basting…). |
 | `name`, `references`, `groupNames`, `groupParents`, `threadLocks`, `threadSources` | may | Title, reference pictures, layer groups, thread bookkeeping. |
-| `content` | may | What the file holds: `"design"` (missing: design) or `"presets"` (section 15). |
-| `license`, `author`, `year` | may | Licence and copyright notice of the file (section 14). |
-| `presets` | with `content: "presets"` | The presets (section 15). |
  
 The schema is the authoritative list of fields, types and defaults. A missing optional field means its default.
  
@@ -117,7 +114,7 @@ Document level (`nova`):
 | `edit`, `patchGroups`, `lesson` | Editor data (patch grids, lesson state). Readers that do not edit MAY ignore them, and MUST keep them. |
 | `ext` | Third-party extension data (section 9). |
  
-Object level (`objects[].nova`): `edited` — the names of parameters a person changed by hand (a preset must not overwrite them); `stitchPreset` — `{ "id", "rev" }` of the stitch preset the object's stitch comes from (section 15). The object still carries all its parameters.
+Object level (`objects[].nova`): `edited` — the names of parameters a person changed by hand (a preset must not overwrite them).
  
 ## 9. Unknown data and extensions
  
@@ -189,79 +186,9 @@ The following names are reserved; writers MUST NOT use them for other purposes:
 - `vision` (document and object level): registration of the garment in the frame, reference marks, inspection results (missing stitches, breaks, distortion) compared with the design.
 - `measured` (object level and fabric data): values measured on the real result (pull, shrinkage, coverage) that a program may use to correct compensation and density in later jobs.
 - `history` (document level): traceability log — who or what did what, when, on which machine, real consumption and times.
-- `"font"` as a value of `content` (section 15): an embroidery font in one NSD file.
-
 Until these are specified, programs that need them use namespaced extensions (section 9).
  
 ## 13. Relation with NOVAstitch Designer
  
 NOVAstitch Designer (GPL-3.0) is the reference implementation: it reads and writes NSD and its engine defines the reference meaning of stitch parameters. The specification and schema live in this separate repository so that any program, open or closed, can adopt the format.
  
-
-## 14. Licence and authorship
-
-Any NSD file (a design, a preset file) MAY say under which licence it is shared and whose it is, at document level:
-
-| Field | Meaning |
-|---|---|
-| `license` | `{ "spdx", "text", "url" }`, at least one of `spdx` and `text`. `spdx`: an [SPDX licence expression](https://spdx.org/licenses/) (`"CC-BY-4.0"`, `"CC0-1.0"`, `"MIT OR Apache-2.0"`). `text`: free text, for a proprietary or custom licence, or a note on the SPDX one. `url`: where the full text is. |
-| `author` | Who made the content, as it goes in a copyright notice: a person, a company or a group. |
-| `year` | Year of the copyright notice. |
-
-A missing `license` says nothing about the licence: it does not mean free to use. A program MUST keep these fields when it writes the file back, and SHOULD show them before a file is shared or a preset is installed. In a preset file, a preset's own `license`, `author` and `year` replace the document's for that preset.
-
-## 15. Preset files
-
-An NSD file can hold **presets** instead of a design: named settings to save, share between computers and people, and choose from in a program. The extension stays `.nsd`; only `content` says what the file holds.
-
-```json
-{
-  "version": 1, "content": "presets", "threads": [], "objects": [],
-  "author": "NOVAstitch Designer authors", "year": 2026, "license": { "spdx": "CC0-1.0" },
-  "presets": [
-    { "type": "stitch", "id": "org.example.presets.tatami-soft", "rev": 2,
-      "name": "Tatami morbido", "names": { "en": "Soft tatami" },
-      "data": { "type": "fill", "method": "tatami", "rowSpacing": 0.45, "staggers": 4 } }
-  ],
-  "nova": { "schemaVersion": 1, "app": { "name": "…", "version": "…" } }
-}
-```
-
-`threads` and `objects` stay, empty, so a preset file is also a valid design and an older reader shows an empty design instead of failing. A reader meeting a `content` it does not know MUST NOT open the file as a design: it says the content is not supported and leaves the file untouched.
-
-**A preset** (`presets[]`, at least one):
-
-| Field | Required | Meaning |
-|---|---|---|
-| `type` | yes | What the preset is (below). |
-| `id` | yes | Stable identifier, chosen when the preset is made and never changed: a reversed domain and a name for a program's own presets, a UUID for a person's. |
-| `rev` | yes | Revision, an integer that grows at every change. |
-| `name` | yes | The name people see; `names`: the same in other languages (BCP 47 tag → name). |
-| `data` | yes | The values, as the type says. |
-| `description`, `author`, `year`, `license`, `origin` | no | `license`, `author`, `year` replace the document's (section 14). `origin`: where the preset first came from, information only. |
-
-**Types.** Types of this specification, each with its schema in `schema/nsd.schema.json`:
-
-| Type | `data` |
-|---|---|
-| `stitch` | Like an object's `stitch`: the stitch `type` and its parameters (a tatami, a satin…). The parameters given are the preset's; applying it leaves the others, and those listed in the object's `nova.edited`, as they are. |
-| `optimizer` | The settings of the path optimizer, as `nova.optimizer`. |
-| `hoop` | A hoop, as the document's `hoop`. |
-| `fabric` | A fabric: `base`, the document's `fabric` the engine uses (required); `elastic`; `overlap` between neighbouring fills (`flat`, `cap`, mm); the `satin`, `fill` and `running` parameters it sets; `satinContourFrom`; warning `limits`; `info` per language; `stabilizer`, `topping`, `needlePoint`. |
-
-**Parameters a program does not know.** When a program installs a preset whose `data` holds parameters it does not know (another program's, or a newer version's), it SHOULD install what it knows and tell the person which parameters it left out, rather than refuse the preset. This is about installing a preset in a program's own list; a program that writes the preset file back still keeps everything (section 9).
-
-New types (fabrics, machines…) are added with their schema and a line in `schema/README.md`; the envelope does not change and `schemaVersion` stays the same. Other programs' types use a namespaced name (section 9), e.g. `com.example.sequins`. A reader that does not know a type says so and keeps the preset untouched.
-
-**Identity.** The name is for people, not for identity. A program compares a preset with its own by `id`, `rev` and a fingerprint: the SHA-256 of `data` in canonical form (keys sorted, numbers as this specification writes them), computed by the program, not stored.
-
-- Same `id`, same fingerprint: the preset is already there.
-- Same `id`, another `rev`: another version of the same preset; the program asks whether to update or keep its own.
-- Another `id`, same fingerprint: already there under another name, which the program says.
-- Another `id`, same name as one of the person's: the program warns and asks whether to save it under another name or overwrite.
-
-Whether a preset is a program's **base preset**, whose name is locked and which cannot be changed or overwritten, is decided by the program from its own ids, never by the file: a file cannot lock a name. A preset with the same name as a base preset is saved only under another name.
-
-A design that uses a stitch preset records it in the object's `nova.stitchPreset` (section 8).
-
-**Fabric presets and `nova.fabricPreset`.** Applying a fabric preset to a design sets `fabric` to the preset's `base`, puts its parameters into the objects (except those in an object's `nova.edited`), and records `nova.fabricPreset: { "id", "rev" }` with the preset's `id` and `rev`. The design keeps all the values, so it sews the same without the preset. A program that has a preset with that `id` and a higher `rev` may offer to apply the new values; with no such preset, it keeps `nova.fabricPreset` as it is. The `id` of a preset exported from a program is the one the program writes in `nova.fabricPreset`, so the two always match.
