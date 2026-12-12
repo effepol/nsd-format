@@ -232,6 +232,31 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn("examples/minimal.nsd", err)
                 self.assertIn("$.nova.splitGroups[0].underlay", err)
 
+    # The group's contour underlay, by id (contract rev 2150, 2151).
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_split_group_contour_underlay_id(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(value, present=True):
+            doc = copy.deepcopy(self.SPLIT)
+            if present:
+                doc["nova"]["splitGroups"][0]["contourUnderlayId"] = value
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for what, value, present in (("missing: as before", None, False), ("an object id", "o7", True), ("an id no object has: valid, the program ignores it", "gone", True)):
+            with self.subTest(valid=what):
+                code, err = check(value, present)
+                self.assertEqual(code, 0, err)
+        for value in ("", 7, None, ["o7"]):
+            with self.subTest(refused=value):
+                code, err = check(value)
+                self.assertEqual(code, 1, f"contourUnderlayId = {value!r} must be refused")
+                self.assertIn("$.nova.splitGroups[0].contourUnderlayId", err)
+
     # Connection thresholds (decision of 07/12, contract rev 1891 of NOVAstitch
     # Designer): machine.sewThrough 3 mm, machine.trimDistance 10 mm by default.
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
@@ -255,6 +280,429 @@ class ValidatorTest(unittest.TestCase):
                 self.assertEqual(code, 0 if valid else 1, err)
                 if not valid:
                     self.assertIn("$.machine.sewThrough", err)
+    # The jump without a trim between shapes (NOVAstitch Designer contract rev 1906/1907):
+    # two machine settings, both off (0) unless set.
+    def test_jump_without_trim(self):
+        import json
+
+        core = json.loads((ROOT / "schema" / "core.schema.json").read_text(encoding="utf-8"))
+        machine = core["$defs"]["MachineSettings"]
+        for name in ("jumpUpTo", "jumpLockOver"):
+            with self.subTest(field=name):
+                self.assertIn(name, machine["properties"])
+                self.assertEqual(machine["properties"][name]["type"], "number")
+                self.assertIn("0", machine["properties"][name]["description"])  # 0 = off, not written
+                self.assertNotIn(name, machine.get("required", []))
+
+        target = self.root / "examples/minimal.nsd"
+        doc = {"version": 1, "threads": [], "objects": [], "nova": {"schemaVersion": 1}}
+        for machine_value, valid in (({}, True), ({"jumpUpTo": 6, "jumpLockOver": 2.5}, True), ({"jumpUpTo": "6"}, False)):
+            with self.subTest(machine=machine_value):
+                target.write_text(json.dumps({**doc, "machine": machine_value}) + "\n", encoding="utf-8")
+                code, err = self.run_validator()
+                self.assertEqual(code, 0 if valid else 1, err)
+                if not valid:
+                    self.assertIn("$.machine.jumpUpTo", err)
+
+    # The satin sewn in stretches (NOVAstitch Designer contract rev 1908-1911): a visit is an
+    # object with span (the stretch of the column) and visitOf (the satin it is a visit of).
+    def test_satin_stretches(self):
+        import json
+
+        core = json.loads((ROOT / "schema" / "core.schema.json").read_text(encoding="utf-8"))
+        obj = core["$defs"]["Object"]
+        self.assertIn("span", obj["properties"])
+        self.assertIn("visitOf", obj["properties"])
+        self.assertNotIn("span", obj.get("required", []))
+        self.assertNotIn("visitOf", obj.get("required", []))
+        self.assertEqual(core["$defs"]["Span"]["required"], ["from", "to"])
+        self.assertEqual(core["$defs"]["Span"]["properties"]["sparse"]["type"], "boolean")  # rev 2085/2093, optional
+        self.assertEqual([v["const"] for v in core["$defs"]["SpanUnderlay"]["oneOf"]], ["own", "none", "column"])  # rev 2070
+
+        target = self.root / "examples/minimal.nsd"
+        visit = {"id": "o1-v1", "name": "A", "thread": "t1", "visible": True, "locked": False, "trimAfter": False,
+                 "stopAfter": False, "paths": [], "stitch": {"type": "satin"}, "visitOf": "o1"}
+        doc = {"version": 1, "threads": [{"id": "t1", "name": "Black", "color": "#000000", "brand": "", "code": ""}],
+               "nova": {"schemaVersion": 1}}
+        cases = [
+            ("a visit with its stretch", {"span": {"from": [0, 0], "to": [5, 0], "underlay": "none"}}, True, None),
+            ("a stretch with the underlay left out (own)", {"span": {"from": [0, 0], "to": [5, 0]}}, True, None),
+            ("the first visit sews the whole column's underlay (rev 2070)", {"span": {"from": [0, 0], "to": [5, 0], "underlay": "column"}}, True, None),
+            ("no span: the whole column", {"visitOf": None}, True, None),
+            ("a sparse passage over the column, not a visit (rev 2085/2093)", {"visitOf": None, "span": {"from": [0, 0], "to": [5, 0], "sparse": True}}, True, None),
+            ("sparse off", {"span": {"from": [0, 0], "to": [5, 0], "sparse": False}}, True, None),
+            ("sparse not a boolean", {"span": {"from": [0, 0], "to": [5, 0], "sparse": "yes"}}, False, "$.objects[0].span"),
+            ("an unknown underlay", {"span": {"from": [0, 0], "to": [5, 0], "underlay": "half"}}, False, "$.objects[0].span"),
+            ("a stretch without its end", {"span": {"from": [0, 0]}}, False, "$.objects[0].span"),
+            ("a point with three numbers", {"span": {"from": [0, 0, 0], "to": [5, 0]}}, False, "$.objects[0].span"),
+            ("visitOf not a string", {"visitOf": 3}, False, "$.objects[0].visitOf"),
+        ]
+        for what, changes, valid, where in cases:
+            with self.subTest(case=what):
+                o = {**visit, **changes}
+                o = {k: v for k, v in o.items() if v is not None}
+                target.write_text(json.dumps({**doc, "objects": [o]}) + "\n", encoding="utf-8")
+                code, err = self.run_validator()
+                self.assertEqual(code, 0 if valid else 1, f"{what}: {err}")
+                if where:
+                    self.assertIn(where, err)
+
+    # Preset files and the licence of a document (SPEC §14, §15; contract rev 2107-2109).
+    def test_presets_and_licence(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+        base = json.loads((ROOT / "examples" / "presets.nsd").read_text(encoding="utf-8"))
+
+        def check(doc):
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        def edit(fn):
+            doc = copy.deepcopy(base)
+            fn(doc)
+            return doc
+
+        design = json.loads((ROOT / "examples" / "minimal.nsd").read_text(encoding="utf-8"))
+        valid = [
+            ("the example", base),
+            ("a design with no content field, as before", design),
+            ("a design with content design and a licence", {**design, "content": "design", "license": {"spdx": "CC-BY-4.0"}, "author": "NOVAstitch Designer authors", "year": 2026}),
+            ("a proprietary licence, text only", {**design, "license": {"text": "All rights reserved. Use only for the customer's own garments."}}),
+            ("a preset of another program", edit(lambda d: d["presets"].append({"type": "com.example.sequins", "id": "x-1", "rev": 0, "name": "Paillettes 5 mm", "data": {"size": 5}}))),
+            ("one preset only, no licence anywhere", edit(lambda d: (d.pop("license"), d.__setitem__("presets", d["presets"][:1])))),
+            ("a fabric preset with the base only", edit(lambda d: d["presets"].__setitem__(4, {**d["presets"][4], "data": {"base": "knit"}}))),
+            ("a design that records its fabric preset", {**design, "fabric": "cap", "nova": {**design["nova"], "fabricPreset": {"id": "org.example.presets.cap-structured", "rev": 1}}}),
+            ("an object that comes from a stitch preset", {**design, "objects": [{**design["objects"][0], "nova": {"stitchPreset": {"id": "org.example.presets.tatami-soft", "rev": 2}, "edited": ["stitch.rowSpacing"]}}]}),
+        ]
+        for what, doc in valid:
+            with self.subTest(valid=what):
+                code, err = check(doc)
+                self.assertEqual(code, 0, f"{what}: {err}")
+
+        refused = [
+            ("content presets without presets", edit(lambda d: d.pop("presets")), "$"),
+            ("an empty list of presets", edit(lambda d: d.__setitem__("presets", [])), "$.presets"),
+            ("content font: reserved, not yet", edit(lambda d: d.__setitem__("content", "font")), "$.content"),
+            ("a preset without id", edit(lambda d: d["presets"][0].pop("id")), "$.presets[0]"),
+            ("a preset without rev", edit(lambda d: d["presets"][0].pop("rev")), "$.presets[0]"),
+            ("a preset without data", edit(lambda d: d["presets"][0].pop("data")), "$.presets[0]"),
+            ("a negative rev", edit(lambda d: d["presets"][0].__setitem__("rev", -1)), "$.presets[0].rev"),
+            ("a plain type the specification does not have", edit(lambda d: d["presets"][0].__setitem__("type", "machine")), "$.presets[0].type"),
+            ("a stitch preset with a wrong parameter", edit(lambda d: d["presets"][0]["data"].__setitem__("rowSpacing", "0.45")), "$.presets[0].data"),
+            ("a stitch preset without the stitch type", edit(lambda d: d["presets"][0]["data"].pop("type")), "$.presets[0].data"),
+            ("an optimizer preset with a wrong value", edit(lambda d: d["presets"][2]["data"].__setitem__("optimizeRuns", "no")), "$.presets[2].data"),
+            ("a hoop preset without width", edit(lambda d: d["presets"][3]["data"].pop("width")), "$.presets[3].data"),
+            ("a fabric preset without base", edit(lambda d: d["presets"][4]["data"].pop("base")), "$.presets[4].data"),
+            ("a fabric that does not exist", edit(lambda d: d["presets"][4]["data"].__setitem__("base", "wool")), "$.presets[4].data"),
+            ("a fabric overlap without the cap value", edit(lambda d: d["presets"][4]["data"]["overlap"].pop("cap")), "$.presets[4].data"),
+            ("a fabric preset with a wrong satin parameter", edit(lambda d: d["presets"][4]["data"]["satin"].__setitem__("pullComp", "0")), "$.presets[4].data"),
+            ("an unknown stabiliser", edit(lambda d: d["presets"][4]["data"]["stabilizer"].__setitem__("type", "glue")), "$.presets[4].data"),
+            ("an unknown topping", edit(lambda d: d["presets"][4]["data"].__setitem__("topping", "film")), "$.presets[4].data"),
+            ("an empty licence", edit(lambda d: d.__setitem__("license", {})), "$.license"),
+            ("a preset's empty licence", edit(lambda d: d["presets"][1].__setitem__("license", {"url": "https://example.org"})), "$.presets[1].license"),
+            ("a year in words", edit(lambda d: d.__setitem__("year", "2026")), "$.year"),
+            ("an empty author", edit(lambda d: d.__setitem__("author", "")), "$.author"),
+            ("a stitch preset reference without rev", {**design, "objects": [{**design["objects"][0], "nova": {"stitchPreset": {"id": "p"}}}]}, "$.objects[0].nova.stitchPreset"),
+        ]
+        for what, doc, where in refused:
+            with self.subTest(refused=what):
+                code, err = check(doc)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn(where, err)
+
+    # The path optimizer (module r of NOVAstitch Designer, contract rev 1888):
+    # the current settings (nova.optimizer) and what was optimized (nova.optimizations).
+    OPTIMIZED = {
+        "version": 1,
+        "threads": [{"id": "t1", "name": "Black", "color": "#000000", "brand": "", "code": ""}],
+        "objects": [],
+        "nova": {
+            "schemaVersion": 1,
+            "optimizer": {
+                "preset": {"id": "novastitch.r", "rev": 2},
+                "hiddenRuns": True,
+                "runLength": 2.5,
+                "fillMargin": 1,
+                "manualSE": "ask",
+                "afterEdit": "ask",
+                "colorOrder": "keep",
+            },
+            "optimizations": [
+                {
+                    "id": "opt1",
+                    "level": "group",
+                    "objectIds": ["o1", "o2"],
+                    "group": "g1",
+                    "algorithm": "r/1",
+                    "params": {
+                        "hiddenRuns": True,
+                        "runLength": 2.5,
+                        "fillMargin": 1,
+                        "coverMinWidth": 1.5,
+                        "manualSE": "ask",
+                        "afterEdit": "ask",
+                        "colorOrder": "keep",
+                    },
+                    "status": "optimized",
+                    "dontAsk": False,
+                    "text": {"fillEnds": [{"letter": 1, "piece": 0, "start": 0.25, "end": 0.75}, {"letter": 3, "piece": 1, "start": 0}]},
+                }
+            ],
+        },
+    }
+
+    # «De-ottimizza» (NOVAstitch Designer contract rev 1911): the user's sequence before the
+    # optimization, kept in the file; the scopes group, selection, color (with its thread), design.
+    ORIGINAL = {"id": "o1", "name": "A", "thread": "t1", "visible": True, "locked": False, "trimAfter": False,
+                "stopAfter": False, "paths": [], "stitch": {"type": "satin"}, "start": [0, 0], "end": [10, 0]}
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_deoptimize(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+        base = copy.deepcopy(self.OPTIMIZED["nova"]["optimizations"][0])
+        del base["text"]
+        base["objectIds"] = ["o1-v1", "o1-rp1", "o1-v2"]
+        base["before"] = {"objects": [self.ORIGINAL]}
+
+        def check(**changes):
+            opt = copy.deepcopy(base)
+            for k, v in changes.items():
+                if v is None:
+                    del opt[k]
+                else:
+                    opt[k] = v
+            doc = copy.deepcopy(self.OPTIMIZED)
+            doc["nova"]["optimizations"] = [opt]
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        nova = json.loads((ROOT / "schema" / "nsd.schema.json").read_text(encoding="utf-8"))
+        optimization = nova["$defs"]["Optimization"]
+        self.assertEqual(optimization["properties"]["level"]["enum"], ["group", "selection", "color", "design"])
+        self.assertIn("before", optimization["properties"])
+        self.assertIn("thread", optimization["properties"])
+
+        o = "$.nova.optimizations[0]"
+        valid = [
+            ("a group with the objects before", {}),
+            ("a selection", {"level": "selection", "group": None}),
+            ("a color, with its thread", {"level": "color", "thread": "t1", "group": None}),
+            ("the whole design", {"level": "design", "group": None}),
+            ("a lettering without before (made again from its text)", {"before": None, "text": {"fillEnds": []}}),
+            ("nothing in scope before (all optional fields of an object kept as they are)", {"before": {"objects": []}}),
+            ("no before, not a lettering: valid, De-optimize only puts the columns back together (rev 2026-2029)", {"before": None}),
+            ("the whole design, without before", {"level": "design", "group": None, "before": None}),
+        ]
+        for what, changes in valid:
+            with self.subTest(valid=what):
+                code, err = check(**changes)
+                self.assertEqual(code, 0, f"{what}: {err}")
+        refused = [
+            ("a color without its thread", {"level": "color"}, o),
+            ("an unknown scope", {"level": "everything"}, f"{o}.level"),
+            ("before without objects", {"before": {}}, f"{o}.before"),
+            ("before.objects not a list", {"before": {"objects": self.ORIGINAL}}, f"{o}.before.objects"),
+            ("an object in before without its id", {"before": {"objects": [{k: v for k, v in self.ORIGINAL.items() if k != "id"}]}}, f"{o}.before.objects[0]"),
+            ("a thread not a string", {"level": "color", "thread": 1}, f"{o}.thread"),
+        ]
+        for what, changes, where in refused:
+            with self.subTest(refused=what):
+                code, err = check(**changes)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn(where, err)
+
+    # The optimizer's thresholds (contract rev 1912, approved 08/12): the values used, in the
+    # optimization done, and the current ones, in nova.optimizer; all editable by the user (rev 1880).
+    THRESHOLDS = {"overMax": 1.0, "sightMax": 3.0, "touch": 0.9, "nodeTol": 0.01}
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_optimizer_thresholds(self):
+        import copy
+        import json
+
+        nova = json.loads((ROOT / "schema" / "nsd.schema.json").read_text(encoding="utf-8"))
+        thresholds = nova["$defs"]["Thresholds"]
+        self.assertEqual(thresholds["required"], ["overMax", "sightMax", "touch", "nodeTol"])
+        for name in thresholds["required"]:
+            self.assertEqual((thresholds["properties"][name]["type"], thresholds["properties"][name]["minimum"]), ("number", 0))
+        self.assertNotIn("thresholds", nova["$defs"]["Optimization"]["required"])
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(optimizer=None, optimization=None):
+            doc = copy.deepcopy(self.OPTIMIZED)
+            if optimizer is not None:
+                doc["nova"]["optimizer"]["thresholds"] = optimizer
+            if optimization is not None:
+                doc["nova"]["optimizations"][0]["thresholds"] = optimization
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        code, err = check(self.THRESHOLDS, self.THRESHOLDS)
+        self.assertEqual(code, 0, err)
+        code, err = check(self.THRESHOLDS | {"overMax": 0})
+        self.assertEqual(code, 0, err)
+        o = "$.nova.optimizations[0].thresholds"
+        z = "$.nova.optimizer.thresholds"
+        refused = [
+            ("a negative value", None, self.THRESHOLDS | {"overMax": -1}, f"{o}.overMax"),
+            ("a value as text", None, self.THRESHOLDS | {"sightMax": "3"}, f"{o}.sightMax"),
+            ("one missing", None, {k: v for k, v in self.THRESHOLDS.items() if k != "touch"}, o),
+            ("one missing in the current settings", {k: v for k, v in self.THRESHOLDS.items() if k != "nodeTol"}, None, z),
+            ("a negative current value", self.THRESHOLDS | {"nodeTol": -0.01}, None, f"{z}.nodeTol"),
+        ]
+        for what, optimizer, optimization, where in refused:
+            with self.subTest(refused=what):
+                code, err = check(optimizer, optimization)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn(where, err)
+
+    # The user's order constraints (contract rev 1904, form approved 08/12): on an object's nova
+    # block, the objects or groups it is sewn before or after, and first or last in its color.
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_order_constraints(self):
+        import json
+
+        nova = json.loads((ROOT / "schema" / "nsd.schema.json").read_text(encoding="utf-8"))
+        order = nova["$defs"]["NovaObject"]["properties"]["order"]
+        order = nova["$defs"][order["$ref"].split("/")[-1]] if "$ref" in order else order
+        self.assertEqual(sorted(order["properties"]), ["after", "before", "inColor"])
+        self.assertEqual(order["properties"]["inColor"]["enum"], ["first", "last"])
+        self.assertNotIn("required", order)
+        self.assertIn("text.group", order["description"])  # a lettering is a group too (rev 1904: «this group of letters last in this color»)
+
+        target = self.root / "examples/minimal.nsd"
+        obj = {"id": "o1", "name": "A", "thread": "t1", "visible": True, "locked": False, "trimAfter": False,
+               "stopAfter": False, "paths": [], "stitch": {"type": "running"}}
+        doc = {"version": 1, "threads": [{"id": "t1", "name": "Black", "color": "#000000", "brand": "", "code": ""}],
+               "nova": {"schemaVersion": 1}}
+        w = "$.objects[0].nova.order"
+        cases = [
+            ("before an object and a group", {"before": ["o2", "group:g1"]}, True, None),
+            ("after, and last in its color", {"after": ["o3"], "inColor": "last"}, True, None),
+            ("only first in its color", {"inColor": "first"}, True, None),
+            ("empty: no constraint", {}, True, None),
+            ("an unknown place in the color", {"inColor": "middle"}, False, f"{w}.inColor"),
+            ("before not a list", {"before": "o2"}, False, f"{w}.before"),
+            ("an entry not a string", {"after": [2]}, False, f"{w}.after[0]"),
+            ("an empty entry", {"before": [""]}, False, f"{w}.before[0]"),
+        ]
+        for what, value, valid, where in cases:
+            with self.subTest(case=what):
+                target.write_text(json.dumps({**doc, "objects": [{**obj, "nova": {"order": value}}]}) + "\n", encoding="utf-8")
+                code, err = self.run_validator()
+                self.assertEqual(code, 0 if valid else 1, f"{what}: {err}")
+                if where:
+                    self.assertIn(where, err)
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_optimizer_fields(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(doc):
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        def edit(path, value, delete=False):
+            doc = copy.deepcopy(self.OPTIMIZED)
+            where = doc
+            *parents, last = path
+            for p in parents:
+                where = where[p]
+            if delete:
+                del where[last]
+            else:
+                where[last] = value
+            return doc
+
+        # valid: everything; nothing (both fields are optional); the optional parts left out
+        code, err = check(self.OPTIMIZED)
+        self.assertEqual(code, 0, err)
+        valid = [
+            ("no optimizer", edit(["nova", "optimizer"], None, delete=True)),
+            ("no optimizations", edit(["nova", "optimizations"], None, delete=True)),
+            ("optimizer empty (the preset's values)", edit(["nova", "optimizer"], {})),
+            ("whole design, no group, no text", edit(["nova", "optimizations"], [{k: v for k, v in self.OPTIMIZED["nova"]["optimizations"][0].items() if k not in ("group", "text", "dontAsk")} | {"level": "design", "before": {"objects": []}}])),
+            ("following the user's edits", edit(["nova", "optimizations", 0, "status"], "following")),
+            ("a fill end with start only", edit(["nova", "optimizations", 0, "text", "fillEnds"], [{"letter": 2, "piece": 0, "start": 1}])),
+            ("running and triple stitch left out of the route (rev 2078)", edit(["nova", "optimizer", "optimizeRuns"], False)),
+            ("an optimization made before optimizeRuns", edit(["nova", "optimizations", 0, "params", "optimizeRuns"], None, delete=True) if "optimizeRuns" in self.OPTIMIZED["nova"]["optimizations"][0]["params"] else copy.deepcopy(self.OPTIMIZED)),
+            ("optimizeRuns in an optimization's params", edit(["nova", "optimizations", 0, "params", "optimizeRuns"], False)),
+            ("no hidden passages along lines (rev 2091-2094)", edit(["nova", "optimizer", "hiddenAlongLines"], False)),
+            ("hiddenAlongLines in an optimization's params", edit(["nova", "optimizations", 0, "params", "hiddenAlongLines"], True)),
+            ("not along lines of other colours (rev 2096, 2097)", edit(["nova", "optimizer", "hiddenAlongOtherLines"], False)),
+            ("hiddenAlongOtherLines kept with hiddenAlongLines off", edit(["nova", "optimizer"], {"hiddenAlongLines": False, "hiddenAlongOtherLines": True})),
+            ("hiddenAlongOtherLines in an optimization's params", edit(["nova", "optimizations", 0, "params", "hiddenAlongOtherLines"], False)),
+        ]
+        for what, doc in valid:
+            with self.subTest(valid=what):
+                code, err = check(doc)
+                self.assertEqual(code, 0, f"{what}: {err}")
+
+        o = "$.nova.optimizations[0]"
+        refused = [
+            (["nova", "optimizations", 0, "level"], "letter", f"{o}.level"),
+            (["nova", "optimizations", 0, "status"], "done", f"{o}.status"),
+            (["nova", "optimizations", 0, "algorithm"], "", f"{o}.algorithm"),
+            (["nova", "optimizations", 0, "objectIds"], "o1", f"{o}.objectIds"),
+            (["nova", "optimizations", 0, "dontAsk"], "no", f"{o}.dontAsk"),
+            (["nova", "optimizations", 0, "params", "runLength"], 0, f"{o}.params.runLength"),
+            (["nova", "optimizations", 0, "params", "manualSE"], "maybe", f"{o}.params.manualSE"),
+            (["nova", "optimizations", 0, "params", "afterEdit"], "never", f"{o}.params.afterEdit"),
+            (["nova", "optimizations", 0, "params", "colorOrder"], "any", f"{o}.params.colorOrder"),
+            (["nova", "optimizations", 0, "params", "hiddenRuns"], "yes", f"{o}.params.hiddenRuns"),
+            (["nova", "optimizations", 0, "params", "optimizeRuns"], "yes", f"{o}.params.optimizeRuns"),
+            (["nova", "optimizer", "optimizeRuns"], "yes", "$.nova.optimizer.optimizeRuns"),
+            (["nova", "optimizations", 0, "params", "hiddenAlongLines"], "yes", f"{o}.params.hiddenAlongLines"),
+            (["nova", "optimizer", "hiddenAlongLines"], 1, "$.nova.optimizer.hiddenAlongLines"),
+            (["nova", "optimizer", "hiddenAlongOtherLines"], "no", "$.nova.optimizer.hiddenAlongOtherLines"),
+            (["nova", "optimizations", 0, "params", "hiddenAlongOtherLines"], 0, f"{o}.params.hiddenAlongOtherLines"),
+            (["nova", "optimizations", 0, "text", "fillEnds", 0, "letter"], 0, f"{o}.text.fillEnds[0].letter"),
+            (["nova", "optimizations", 0, "text", "fillEnds", 0, "piece"], -1, f"{o}.text.fillEnds[0].piece"),
+            (["nova", "optimizations", 0, "text", "fillEnds", 0, "start"], 1.5, f"{o}.text.fillEnds[0].start"),
+            (["nova", "optimizer", "manualSE"], "maybe", "$.nova.optimizer.manualSE"),
+            (["nova", "optimizer", "runLength"], "2.5", "$.nova.optimizer.runLength"),
+            (["nova", "optimizer", "preset"], {"id": "novastitch"}, "$.nova.optimizer.preset"),
+        ]
+        for path, value, where in refused:
+            with self.subTest(refused=".".join(map(str, path)), value=value):
+                code, err = check(edit(path, value))
+                self.assertEqual(code, 1, f"{path} = {value!r} must be refused")
+                self.assertIn(where, err)
+        # an optimization keeps the values it was made with: every parameter is there
+        for field in ("id", "level", "objectIds", "algorithm", "params", "status"):
+            with self.subTest(missing=field):
+                code, err = check(edit(["nova", "optimizations", 0, field], None, delete=True))
+                self.assertEqual(code, 1, f"an optimization without {field} must be refused")
+        code, err = check(edit(["nova", "optimizations", 0, "params", "fillMargin"], None, delete=True))
+        self.assertEqual(code, 1, "params without fillMargin must be refused")
+        # the optimizer has no thresholds of its own (decision of 07/12, 18:14): it uses
+        # machine.sewThrough and machine.trimDistance, so linkMax is not one of its fields
+        schema = json.loads((ROOT / "schema" / "nsd.schema.json").read_text(encoding="utf-8"))
+        params = schema["$defs"]["OptimizerParams"]
+        self.assertEqual(sorted(params["required"]), sorted(["hiddenRuns", "runLength", "fillMargin", "coverMinWidth", "manualSE", "afterEdit", "colorOrder"]))
+        self.assertNotIn("linkMax", params["properties"])
+        self.assertIn("optimizeRuns", params["properties"])  # rev 2078, optional: older optimizations stay valid
+        self.assertIn("optimizeRuns", schema["$defs"]["OptimizerSettings"]["properties"])
+        for name in ("optimizeRuns", "hiddenAlongLines", "hiddenAlongOtherLines"):  # absent: an older optimization, still valid
+            self.assertNotIn(name, params["required"])
+        self.assertIn("hiddenAlongLines", params["properties"])  # rev 2091-2094
+        self.assertIn("hiddenAlongLines", schema["$defs"]["OptimizerSettings"]["properties"])
+        self.assertNotIn("hiddenAlongLines", self.OPTIMIZED["nova"]["optimizations"][0]["params"])  # so OPTIMIZED checks it absent
+        self.assertIn("hiddenAlongOtherLines", params["properties"])  # rev 2096, 2097
+        self.assertIs(params["properties"]["hiddenAlongOtherLines"]["default"], True)
+        self.assertIn("hiddenAlongOtherLines", schema["$defs"]["OptimizerSettings"]["properties"])
+        self.assertNotIn("hiddenAlongOtherLines", self.OPTIMIZED["nova"]["optimizations"][0]["params"])
+        self.assertNotIn("hiddenAlongOtherLines", self.OPTIMIZED["nova"].get("optimizer", {}))
+        self.assertNotIn("linkMax", schema["$defs"]["OptimizerSettings"]["properties"])
 
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_required_names_declared_fields(self):

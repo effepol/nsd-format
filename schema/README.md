@@ -62,6 +62,116 @@ Designer, alignment rule below):
   `trimDistance` now 10 mm by default instead of 3. A file without
   `trimDistance` now means 10 mm (before: 3 mm); a value saved in a file is
   kept. Optional with a default: `nova.schemaVersion` stays 1.
+- 07/12/2026 (pending, with module r of NOVAstitch Designer): the path
+  optimizer's fields in `nova`: `optimizer` (the current settings and their
+  preset) and `optimizations` (what was optimized, with a copy of the values,
+  the algorithm's version, the status and, for letterings, the fills' starts
+  and ends). The optimizer has no connection thresholds of its own: it uses
+  `machine.sewThrough` and `machine.trimDistance`. Optional:
+  `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending, with module r of NOVAstitch Designer): «Optimize
+  running and triple stitch too» (contract rev 1981, 2064, 2078):
+  `optimizeRuns`, a boolean, preset true, in `nova.optimizer` and in each
+  optimization's values. Not required there: an optimization saved before has
+  no such value and was made without running and triple stitch.
+  `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending, with module 0 of NOVAstitch Designer): the underlay
+  of a column sewn in several visits is sewn once, all of it, by the first
+  visit sewn (contract rev 2070). `SpanUnderlay` goes from `own`/`none` to
+  three described values: `own` (designs saved before; no longer written),
+  `none`, `column`. The default stays `own`, so older files sew as before.
+  `core.schema.json` copied from novastitch-designer `3eaea6a`; descriptions
+  of `SpanUnderlay`, `none` and `column` corrected on 11/12 (rev 2071-2073,
+  `ccf7a7f`), values and default unchanged.
+  `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending, with module r of NOVAstitch Designer): «Hidden
+  passages along lines» (contract rev 2091, 2092, 2094): `hiddenAlongLines`,
+  a boolean, preset true, in `nova.optimizer` and in each optimization's
+  values: the thread may run hidden along a running or triple stitch line sewn
+  later, even beyond `machine.sewThrough`. Since rev 2096, 2097 only along lines
+  of the same colour (other colours: `hiddenAlongOtherLines`, below). Not
+  required: an optimization saved before was made without it.
+  `nsd.schema.json` copied from novastitch-designer `e70f0d8`, then `ec3f564`.
+  `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending, with module r of NOVAstitch Designer): «Also along
+  lines of other colours» (contract rev 2096, 2097): `hiddenAlongOtherLines`,
+  a boolean, preset true, in `nova.optimizer` and in each optimization's
+  values: the thread may also run hidden along a running or triple stitch line
+  of another colour sewn later. Only with `hiddenAlongLines` on (with it off,
+  it counts as false, and its value is kept). Not required: missing, true, so a
+  design saved with `hiddenAlongLines` alone reads it for both.
+  `nsd.schema.json` copied from novastitch-designer `ec3f564`.
+  `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending, with module 0 of NOVAstitch Designer): the sparse
+  passage over a column already sewn (contract rev 2085, 2093): `Span.sparse`,
+  a boolean, in `core.schema.json`: from `from` to `to`, a sparse zigzag across
+  the column instead of straight stitch; not a visit (no `visitOf`). Missing:
+  false, so older files sew as before. `core.schema.json` copied from
+  novastitch-designer `72fa9c8`. `nova.schemaVersion` stays 1.
+- 11/12/2026 (pending): preset files and the licence of a document (SPEC
+  sections 14 and 15, contract rev 2107-2109), in `nsd.schema.json`. Document
+  level: `content` (`"design"`, missing: design, or `"presets"`; `"font"`
+  reserved), `license` (`spdx` and/or `text`, `url`), `author`, `year`, and
+  `presets` (required with `content: "presets"`, at least one). `Preset`:
+  `type` (`stitch`, `optimizer`, `hoop`, `fabric`, or a namespaced type), `id`, `rev`,
+  `name`, `names`, `description`, `author`, `year`, `license`, `origin`,
+  `data` (checked by type: `StitchParams`, `OptimizerSettings`, `Hoop`).
+  Object level: `nova.stitchPreset` `{id, rev}`. Then, before merging, the
+  type `fabric` (`FabricPresetData`: `base` = the document's `fabric`,
+  required, and the fields of NOVAstitch Designer's presets/fabric/<id>.json
+  except the envelope); a design records the fabric preset applied in
+  `nova.fabricPreset` `{id, rev}`, with the preset's own `id`. New example
+  `examples/presets.nsd`. All optional for a design: `nova.schemaVersion`
+  stays 1. `core.schema.json` unchanged.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): the jump without
+  a trim between shapes (contract rev 1906 / 1907), in `core.schema.json`,
+  `MachineSettings`: `jumpUpTo` (a connection nobody chose, that would be
+  trimmed, is a jump without a trim up to this long) and `jumpLockOver` (up to
+  this long such a jump has no lock stitches; longer, it is locked). Both in
+  mm, 0 = off, not written when 0: a file without them behaves as before.
+  `nova.schemaVersion` stays 1.
+  Taken out on 10/12 while the change was waiting, back on 11/12 (contract
+  rev 2138); `core.schema.json` copied from novastitch-designer `32e3577`.
+- 12/12/2026 (pending, with modules m and r of NOVAstitch Designer): the
+  contour underlay of a «Divide and direct» group, by id (contract rev 2150,
+  2151): `SplitGroup.contourUnderlayId`, optional, the id of the object that
+  is the group's contour underlay. «Optimize design» recognizes it from this
+  field and not from its shape, which depended on the fabric of the day. If no
+  object has this id, the field is ignored; without it, as before, no
+  fallback. `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
+  (contract rev 1911). An optimization keeps `before.objects`, the user's
+  sequence before it (the objects in scope, whole, in the user's order, with
+  starts and ends), required except for a lettering; `objectIds` is everything
+  the optimization put in the design (pieces, visits `-vN`, passages `-rpN`);
+  `level` also takes `selection` and `color`, the latter with its `thread`.
+  `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with modules 0 and r of NOVAstitch Designer): the satin
+  sewn in stretches (contract rev 1908-1911), in `core.schema.json`, `Object`:
+  `span` (`Span`: `from`, `to`, `underlay` own | none, default own), the
+  stretch of the column a visit sews, and `visitOf`, the id of the satin the
+  object is a visit of. Optional, not written when absent: an object without
+  them is the whole column, as before. `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): the optimizer's
+  thresholds (contract rev 1912), `Thresholds` (`overMax`, `sightMax`, `touch`,
+  `nodeTol`, mm, at least 0, all four required inside): in `nova.optimizer`
+  (the current ones, editable by the user) and in each optimization (the ones
+  it was made with). Optional; base values from module r's calculation.
+  `nova.schemaVersion` stays 1.
+- 08/12/2026 (pending, with module r of NOVAstitch Designer): the user's order
+  constraints (contract rev 1904), an object's `nova.order`
+  (`OrderConstraint`): `before` and `after`, lists of object ids or
+  `group:<value>` (`group` or, for the letters of a lettering, `text.group`),
+  and `inColor` (`first` | `last` in its thread). Entries no
+  longer in the design are removed on saving; visits and passages copy the
+  order of the object they come from. Optional: `nova.schemaVersion` stays 1.
+- 10/12/2026 (pending, with modules 0, a and r of NOVAstitch Designer):
+  «De-optimize» and «Optimize again» of «Optimize design» (contract rev
+  2026-2029). An optimization's `before` is now optional (before: required
+  except for a lettering): a file without it stays valid, and «De-optimize»
+  then only puts the satin columns back together. For level `design` its
+  `objects` are the whole design before the optimization, a full copy (not a
+  difference). `nova.schemaVersion` stays 1.
 
 - 10/12/2026: hidden-stitch removal taken out of the standard (decision of
   the founder; NOVAstitch Designer no longer has it: it does not write it and,
@@ -82,8 +192,11 @@ removed on 10/12/2026 (above).
 ## Licence
 
 In this repository the schema and the examples are licensed under MIT
-([LICENSE](../LICENSE)). Their origin is CC0 1.0 (public domain dedication in
-NOVAstitch Designer), which allows it. The Designer program itself is
+([LICENSE](../LICENSE)); the texts (SPEC.md, README.md, GOVERNANCE.md and the
+`.md` documents) under CC BY 4.0 ([LICENSE-SPEC](../LICENSE-SPEC)). The
+schema's origin is CC0 1.0 (public domain dedication in NOVAstitch Designer),
+which allows it; since 11/12/2026 the `$comment` of `nsd.schema.json` says MIT
+too, as the founder decided. The Designer program itself is
 GPL-3.0-or-later: none of its code is in this repository.
 
 ## Alignment rule

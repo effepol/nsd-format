@@ -1708,6 +1708,16 @@
           ],
           "description": "The thread cutter: which trims the machine really cuts (the UI's\npreview and hand-trim count, `ui/src/lib/cuts.ts`; the plan and the\nfiles are the same either way)."
         },
+        "jumpLockOver": {
+          "description": "NOVAstitch (contract rev 1907): such a jump up to this long (mm) has no lock stitches;\nlonger, it is locked before and after. 0: every one locked. Not written when 0.",
+          "format": "double",
+          "type": "number"
+        },
+        "jumpUpTo": {
+          "description": "NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects,\nthat would be trimmed, is a jump without a trim up to this long (mm). 0: off (the plan\nas before), not written in a design. Its value comes from module r's calculation.",
+          "format": "double",
+          "type": "number"
+        },
         "lockEnd": {
           "$ref": "#/$defs/LockStyle",
           "default": "halfStitch"
@@ -2019,6 +2029,17 @@
           },
           "type": "array"
         },
+        "span": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "NOVAstitch (module 0, contract rev 1908–1911): a satin sewn in several visits, each one\nan object in the sewing order: this visit sews the stretch of the column from `from` to\n`to`. Absent: the whole column, as before."
+        },
         "start": {
           "description": "Where stitching should begin (Ink/Stitch \"starting point\" / \"fill start\" command).",
           "items": {
@@ -2120,6 +2141,13 @@
         "visible": {
           "default": true,
           "type": "boolean"
+        },
+        "visitOf": {
+          "description": "NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of (with\n`span`), so that the visits of one column are known as one.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -2845,6 +2873,62 @@
         }
       },
       "type": "object"
+    },
+    "Span": {
+      "description": "NOVAstitch (module 0, contract rev 1908–1911, the format agreed with module r): the stretch of\na satin column one visit sews. `from` and `to` are points, taken onto the column's centre as\nS and E are; the visit sews the cover rows whose place lies between them, from `from` to `to`.\nThe rows are those of the whole column: the visits of one column, end to end, sew every\nstitch of it once.",
+      "properties": {
+        "from": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "sparse": {
+          "description": "NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over the column,\nalready sewn, from `from` to `to`: instead of straight stitch, a sparse zigzag across it,\nrail to rail, as wide as the column and in the direction of its stitches (its rows), 0.9 mm\nbetween the points of one rail, whatever the column's spacing and the fabric. No underlay\n(`underlay` is not read), no pull compensation, a plain zigzag (also on E-stitch or random\ncolumns), long stitches split as the column's, no ties; every stitch a travel. A column\nnarrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.",
+          "type": "boolean"
+        },
+        "to": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "underlay": {
+          "$ref": "#/$defs/SpanUnderlay",
+          "default": "own"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "SpanUnderlay": {
+      "description": "The underlay of a visit. NOVAstitch (module 0, contract rev 2070/2071): the underlay of a\ncolumn sewn in several visits is sewn once, all of it, by the first visit sewn (\"column\");\nthe others have none. \"own\" is kept for designs saved before: it is no longer written. Every\nvisit ends on its last row of cover.",
+      "oneOf": [
+        {
+          "const": "own",
+          "description": "The column's rule on the stretch only (none under the width threshold, rev 1910), sewn\nbefore the stretch's rows; the visit starts where its underlay starts and ends on the\nrail of its last row. Designs saved before rev 2070.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "No underlay: the visit sews the stretch's rows only, from the row before them (rev 2070/2071).",
+          "type": "string"
+        },
+        {
+          "const": "column",
+          "description": "The underlay of the whole column (its rule, automatic or chosen by hand, none under the\nwidth threshold), from `from`, on the centre, back to it: first the part of the column\naway from the visit's way, out and back, then the part it covers, out and back; then the\nstretch's rows, as with \"none\" (rev 2070/2071).",
+          "type": "string"
+        }
+      ]
     },
     "StemParams": {
       "description": "Stem stitch (hand embroidery's stem / outline stitch).",
