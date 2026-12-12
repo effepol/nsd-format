@@ -118,7 +118,8 @@
         "linkIds": { "type": "array", "items": { "type": "string" } },
         "overlap": { "description": "Overlap between two pieces (mm, at most 6 decimals): the whole of it into a piece the cut runs along the flank of, half each way where the cut ends both. Missing: a group made before the rails rule, made again with it at its first change.", "type": "number", "minimum": 0 },
         "laps": { "description": "Overlap corners: each a line from a corner's inner vertex to its outer one. No cut there: each arm goes on to the corner's outer tip, the two overlapping in the corner. Missing: none.", "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/Vec2" }, "minItems": 2, "maxItems": 2 } },
-        "underlay": { "description": "The order of the group's underlay. \"perPart\": the underlay of each piece just before its satin. \"first\": first all the group's underlays, in the order of the pieces, then all the satins. Missing: \"perPart\".", "enum": ["perPart", "first"], "default": "perPart" }
+        "underlay": { "description": "The order of the group's underlay. \"perPart\": the underlay of each piece just before its satin. \"first\": first all the group's underlays, in the order of the pieces, then all the satins. Missing: \"perPart\".", "enum": ["perPart", "first"], "default": "perPart" },
+        "contourUnderlayId": { "description": "The id of the object that is the group's contour underlay (a running stitch along the outline). «Optimize design» recognizes it from this field, not from its shape, so it holds whatever the fabric of the day (contract rev 2150, 2151). If no object of the file has this id, the field is ignored. Missing (files before): no fallback, the program does as before.", "type": "string", "minLength": 1 }
       }
     },
     "OptimizerSettings": {

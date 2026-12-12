@@ -132,6 +132,13 @@ Designer, alignment rule below):
   `nova.schemaVersion` stays 1.
   Taken out on 10/12 while the change was waiting, back on 11/12 (contract
   rev 2138); `core.schema.json` copied from novastitch-designer `32e3577`.
+- 12/12/2026 (pending, with modules m and r of NOVAstitch Designer): the
+  contour underlay of a «Divide and direct» group, by id (contract rev 2150,
+  2151): `SplitGroup.contourUnderlayId`, optional, the id of the object that
+  is the group's contour underlay. «Optimize design» recognizes it from this
+  field and not from its shape, which depended on the fabric of the day. If no
+  object has this id, the field is ignored; without it, as before, no
+  fallback. `nova.schemaVersion` stays 1.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
   (contract rev 1911). An optimization keeps `before.objects`, the user's
   sequence before it (the objects in scope, whole, in the user's order, with

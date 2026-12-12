@@ -232,6 +232,31 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn("examples/minimal.nsd", err)
                 self.assertIn("$.nova.splitGroups[0].underlay", err)
 
+    # The group's contour underlay, by id (contract rev 2150, 2151).
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_split_group_contour_underlay_id(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(value, present=True):
+            doc = copy.deepcopy(self.SPLIT)
+            if present:
+                doc["nova"]["splitGroups"][0]["contourUnderlayId"] = value
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for what, value, present in (("missing: as before", None, False), ("an object id", "o7", True), ("an id no object has: valid, the program ignores it", "gone", True)):
+            with self.subTest(valid=what):
+                code, err = check(value, present)
+                self.assertEqual(code, 0, err)
+        for value in ("", 7, None, ["o7"]):
+            with self.subTest(refused=value):
+                code, err = check(value)
+                self.assertEqual(code, 1, f"contourUnderlayId = {value!r} must be refused")
+                self.assertIn("$.nova.splitGroups[0].contourUnderlayId", err)
+
     # Connection thresholds (decision of 07/12, contract rev 1891 of NOVAstitch
     # Designer): machine.sewThrough 3 mm, machine.trimDistance 10 mm by default.
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
