@@ -18,6 +18,8 @@ const REACH: f64 = 0.35;
 /// Turn of a corner, and the least turn looked at.
 const CORNER: f64 = 60.0;
 const BEND: f64 = 30.0;
+/// Turn at the tip of a star or of a leaf, which the original program rounds.
+const TIP: f64 = 110.0;
 /// Deviation of the outline from the penetrations (`shape.simplifyTolerance`
 /// of §2.9), and the same for a fill, whose edge goes in steps as its rows end.
 const TOLERANCE: f64 = 0.2;
@@ -374,12 +376,12 @@ fn lead(s: &[Point]) -> usize {
 }
 
 /// The line of a straight side, from the points away from its corners.
-fn straight(s: &[Point], w: f64) -> Option<Line> {
+fn straight(s: &[Point], cut: [f64; 2]) -> Option<Line> {
     let (first, last) = (s[0], s[s.len() - 1]);
     if dist(first, last) < 0.3 {
         return None;
     }
-    let far = |p: &&Point| dist(**p, first) > 0.6 * w && dist(**p, last) > 0.6 * w;
+    let far = |p: &&Point| dist(**p, first) > cut[0] && dist(**p, last) > cut[1];
     let m: Vec<Point> = s.iter().filter(far).copied().collect();
     if m.len() < 4 {
         let near = s.iter().all(|p| point_segment(*p, first, last).0 <= 0.15);
@@ -403,15 +405,25 @@ fn straight(s: &[Point], w: f64) -> Option<Line> {
     let mut e: Vec<f64> = z.iter().map(|v| v.abs()).collect();
     e.sort_by(f64::total_cmp);
     let most = e[libm::round((e.len() - 1) as f64 * 0.9) as usize];
+    // A long side may drift: 1.5 mm in 100.
+    let drift = 0.015 * dist(first, last);
     let allowed = if m.len() < 40 { 0.15 } else { 0.2 };
-    if most > allowed || e[e.len() - 1] > 0.5 || s.iter().any(|p| aside(*p, o, u).abs() > 0.8) {
+    let ends = if cut[0].max(cut[1]) > 1.0 {
+        f64::max(0.8, 0.07 * dist(first, last))
+    } else {
+        0.8
+    };
+    if most > drift.max(allowed)
+        || e[e.len() - 1] > 0.5
+        || s.iter().any(|p| aside(*p, o, u).abs() > ends)
+    {
         return None;
     }
     let k = z.len() / 3;
     if k >= 2 {
         let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
         let ends = (mean(&z[..k]) + mean(&z[z.len() - k..])) / 2.0;
-        if (mean(&z[k..z.len() - k]) - ends).abs() > 0.08 {
+        if (mean(&z[k..z.len() - k]) - ends).abs() > f64::max(0.08, 0.6 * drift) {
             return None;
         }
     }
@@ -615,7 +627,17 @@ fn outline(ring: &[Point], needles: &Needles, fill: bool) -> Option<Outline> {
                 s
             })
             .collect();
-        let lines: Vec<Option<Line>> = sides.iter().map(|s| straight(s, r.w)).collect();
+        let cut = |k: usize| {
+            let tip = r.turn(corners[k].0, 4.0 * r.w).abs() >= TIP;
+            if tip {
+                2.0 * r.w
+            } else {
+                0.6 * r.w
+            }
+        };
+        let lines: Vec<Option<Line>> = (sides.iter().enumerate())
+            .map(|(k, s)| straight(s, [cut(k), cut((k + 1) % n)]))
+            .collect();
         // The line of a side next to a corner.
         let next_to = |s: &[Point], l: Option<Line>| {
             l.or_else(|| {
@@ -630,10 +652,13 @@ fn outline(ring: &[Point], needles: &Needles, fill: bool) -> Option<Outline> {
             let p = sides[k][0];
             let before = next_to(&reversed(&sides[j]), lines[j]);
             let after = next_to(&sides[k], lines[k]);
+            // A rounded tip is rebuilt further, between two straight sides.
+            let both = lines[j].is_some() && lines[k].is_some();
+            let reach = if both { r.w.max(cut(k)) } else { r.w };
             let met = before
                 .zip(after)
                 .and_then(|(a, b)| crossing(a, b))
-                .filter(|x| dist(*x, p) <= r.w);
+                .filter(|x| dist(*x, p) <= reach);
             let on_line = || {
                 let (o, u) = lines[k].or(lines[j])?;
                 let w = (p[0] - o[0]) * u[0] + (p[1] - o[1]) * u[1];
@@ -649,8 +674,8 @@ fn outline(ring: &[Point], needles: &Needles, fill: bool) -> Option<Outline> {
             }
             // The points around a rebuilt corner are not of the side.
             let (first, last) = (s[0], s[s.len() - 1]);
-            let cut = |x: Point, p: Point| (0.6 * r.w).min(1.5 * dist(x, p));
-            let (ca, cb) = (cut(a, first), cut(b, last));
+            let near = |x: Point, p: Point| (0.6 * r.w).min(1.5 * dist(x, p));
+            let (ca, cb) = (near(a, first), near(b, last));
             let mut t = vec![a];
             let inner = &s[1..s.len() - 1];
             let far = |p: &&Point| dist(**p, first) > ca && dist(**p, last) > cb;

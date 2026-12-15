@@ -157,3 +157,19 @@ fn every_file() {
         }
     }
 }
+
+/// The star of 601: ten corners and straight sides to the tips.
+#[test]
+fn star_of_601() {
+    let (st, rg) = real("601");
+    let stars: Vec<_> = rg
+        .iter()
+        .flat_map(|r| region_outlines(&st, r, false))
+        .filter(|o| corners(o).len() == 10 && area(o) > 800.0)
+        .collect();
+    assert!(!stars.is_empty());
+    for o in &stars {
+        let c: Vec<_> = o.path.nodes.iter().map(|n| (n.p, n.o.is_some())).collect();
+        assert!(straight(o), "{c:?}");
+    }
+}
