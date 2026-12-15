@@ -117,20 +117,107 @@ pub fn columns(st: &Stitches, records: &[Range], direction_break: f64) -> Vec<Co
     }
     let mut out: Vec<Column> = Vec::new();
     for r in ranges {
-        for passes in without_ways(passes(st, r)) {
+        for passes in without_ways(entered(st, r, passes(st, r))) {
             let cuts = cuts(&passes, direction_break);
+            let mut pieces: Vec<(usize, usize)> = Vec::new();
             for w in cuts.windows(2) {
                 let piece = trimmed(&passes[w[0]..w[1]]);
                 if piece.len() >= LEAST {
-                    out.push(Column::new(piece.to_vec()));
+                    let first = passes.partition_point(|p| p.records.0 < piece[0].records.0);
+                    pieces.push((first, first + piece.len()));
                 }
+            }
+            // What was trimmed from a piece may be the beginning of the next:
+            // the bar of the Z of 612 goes back from its very end.
+            for k in 0..pieces.len() {
+                let free = if k > 0 { pieces[k - 1].1 } else { 0 };
+                let first = &mut pieces[k].0;
+                while *first > free && goes_on(&passes[*first - 1], &passes[*first..]) {
+                    *first -= 1;
+                }
+            }
+            for (a, b) in pieces {
+                out.push(Column::new(passes[a..b].to_vec()));
             }
         }
     }
     underlay(&mut out);
     let mut out = join(out, direction_break);
     absorb(&mut out, direction_break);
+    for c in &mut out {
+        from_the_edge(&mut c.passes);
+        c.passes.reverse();
+        from_the_edge(&mut c.passes);
+        c.passes.reverse();
+    }
     out
+}
+
+/// The first stitch of a piece begins where the needle already is, at the end
+/// of the underlay, and the last one may go on into the next underlay: they are
+/// passes of the column when they go across like the ones next to them (K, P,
+/// Y of 612, where they lie along the serif).
+fn entered(st: &Stitches, r: Range, mut p: Vec<Pass>) -> Vec<Pass> {
+    let at = |i: usize| [st.records[i].x, st.records[i].y];
+    let stitch = |i: usize| {
+        let sewn = |i: usize| (st.records.get(i)).is_some_and(|r| r.command.is_penetration());
+        (i > 0 && sewn(i - 1) && sewn(i)).then(|| Pass {
+            from: at(i - 1),
+            to: at(i),
+            records: Range(i, i),
+        })
+    };
+    if p.len() < 2 * LEAST {
+        return p;
+    }
+    let across = |q: &Pass, next: &Pass, near: &[Pass]| {
+        let (u, v) = (q.vector(), next.vector());
+        let widths: Vec<f64> = near.iter().map(Pass::width).collect();
+        q.width() >= 0.7 * median(&widths).unwrap_or(0.0)
+            && u[0] * v[0] + u[1] * v[1] < 0.0
+            && between(orientation(&[*q]), orientation(&[*next])) <= 8.0
+            && dist(q.middle(), next.middle()) <= 0.8
+    };
+    if let Some(q) = stitch(r.0).filter(|q| across(q, &p[0], &p[..WINDOW])) {
+        p.insert(0, q);
+    }
+    let n = p.len();
+    if let Some(q) = stitch(r.1 + 1).filter(|q| across(q, &p[n - 1], &p[n - WINDOW..])) {
+        p.push(q);
+    }
+    p
+}
+
+/// A pass like the ones after it, one step before them.
+fn goes_on(p: &Pass, next: &[Pass]) -> bool {
+    let near = &next[..WINDOW.min(next.len())];
+    let widths: Vec<f64> = near.iter().map(Pass::width).collect();
+    p.width() >= 0.7 * median(&widths).unwrap_or(0.0)
+        && between(orientation(&[*p]), orientation(&near[..1])) <= 15.0
+        && dist(p.middle(), near[0].middle()) <= 0.8
+}
+
+/// A column that begins a row or two inside, goes out to its edge and comes
+/// back (stem of the B of 612) begins at the edge.
+fn from_the_edge(p: &mut Vec<Pass>) {
+    if p.len() < 3 * WINDOW {
+        return;
+    }
+    let (a, b) = (p[WINDOW].middle(), p[2 * WINDOW].middle());
+    // Square to the stitches, away from the column.
+    let t = orientation(&p[..2 * WINDOW]).to_radians();
+    let out = [-libm::sin(t), libm::cos(t)];
+    let side = (a[0] - b[0]) * out[0] + (a[1] - b[1]) * out[1];
+    let out = [out[0] * side.signum(), out[1] * side.signum()];
+    // The end of a pass that is less far out: a pass along the edge has both.
+    let far = |q: &Pass| {
+        let d = |x: Point| (x[0] - a[0]) * out[0] + (x[1] - a[1]) * out[1];
+        d(q.from).min(d(q.to))
+    };
+    let edge = (0..WINDOW).fold(0, |k, i| if far(&p[i]) > far(&p[k]) { i } else { k });
+    if far(&p[edge]) > far(&p[0]) + 0.15 {
+        p.drain(..edge);
+    }
 }
 
 fn passes(st: &Stitches, r: Range) -> Vec<Pass> {

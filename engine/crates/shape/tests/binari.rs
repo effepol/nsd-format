@@ -109,3 +109,25 @@ fn fans_of_602() {
     assert!(at(&c, 2000).1.rungs.len() <= 7, "G");
     assert!(at(&c, 3700).1.rungs.len() <= 7, "S");
 }
+
+/// The stems of B, K, P and Y of 612 reach the serif: their first row, as wide
+/// as the serif lets them, is the first line.
+#[test]
+fn stems_of_612_reach_the_serif() {
+    let c = real("612");
+    for (letter, record, y) in [
+        ("B", 1160, -44.3),
+        ("K", 8340, -44.2),
+        ("P", 12680, -12.9),
+        ("Y left", 16090, 18.1),
+        ("Y right", 16160, 18.1),
+    ] {
+        let l = lines(&at(&c, record).1);
+        let ends = [l[0], l[l.len() - 1]];
+        let on = |q: &Point| (q[1] - y).abs() < 0.11;
+        assert!(
+            ends.iter().any(|(p, q)| on(p) && on(q)),
+            "{letter} {ends:?}"
+        );
+    }
+}
