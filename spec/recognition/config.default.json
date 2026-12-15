@@ -24,6 +24,25 @@
     "hiddenShare": 0.9,
     "fieldStep": 1.0
   },
+  "cover": {
+    "splitShare": 0.5,
+    "fillAngleSpread": 10,
+    "letterShare": 0.25,
+    "rowRatio": 2.0
+  },
+  "service": {
+    "tieRadius": 1.5,
+    "tieMaxStitches": 8,
+    "linkDetour": 1.5,
+    "linkMaxLength": 15,
+    "centerBand": 0.15,
+    "contourInset": 1.6,
+    "zigzagAcross": 0.3,
+    "kindShare": 0.6,
+    "centerShare": 0.75,
+    "doubtShare": 0.4,
+    "fillDensity": 0.5
+  },
   "classify": {
     "accept": 0.6,
     "minFit": 0.7,

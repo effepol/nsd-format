@@ -741,6 +741,7 @@ dependencies = [
 name = "nsd-recognize-wasm"
 version = "0.3.0"
 dependencies = [
+ "nsd-rec-classify",
  "nsd-rec-model",
  "nsd-rec-read-dst",
  "nsd-rec-segment",

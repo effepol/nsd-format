@@ -1,7 +1,6 @@
-//! A.1 and K.1, native side: the SHA-256 of the `.nsd` and of the
-//! `regions.json` of every test file, as the native build writes them, are in
-//! `attesi.txt`; the WebAssembly test
-//! (`a1_wasm.rs`) must find the same.
+//! A.1 and K.1, native side: the SHA-256 of the `.nsd`, of `regions.json`
+//! and of the covers of every test file, as the native build writes them, are
+//! in `attesi.txt`; the WebAssembly test (`a1_wasm.rs`) must find the same.
 //!
 //! When the engine changes its output on purpose, rewrite the list with
 //! `NSD_AGGIORNA_A1=1 cargo test -p nsd-recognize-wasm --test a1_nativo`.
@@ -26,8 +25,8 @@ fn hashes() -> String {
     for (name, bytes) in common::FILES {
         let r = nsd_recognize::recognize(bytes, &format!("{name}.dst"), &cfg).unwrap();
         let nsd = hex(&r.nsd.unwrap());
-        let regions = hex(&common::regions(bytes, &cfg));
-        out.push_str(&format!("{name} {nsd} {regions}\n"));
+        let [regions, covers] = common::steps(bytes, &cfg).map(|b| hex(&b));
+        out.push_str(&format!("{name} {nsd} {regions} {covers}\n"));
     }
     out
 }

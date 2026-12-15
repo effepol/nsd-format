@@ -23,6 +23,8 @@ pub struct Config {
     pub read: ReadConfig,
     pub segment: SegmentConfig,
     pub coverage: CoverageConfig,
+    pub cover: CoverConfig,
+    pub service: ServiceConfig,
     pub classify: ClassifyConfig,
     pub shape: ShapeConfig,
     pub params: ParamsConfig,
@@ -105,6 +107,53 @@ pub struct CoverageConfig {
     pub hidden_share: f64,
     /// Distance between the samples of the direction field.
     pub field_step: f64,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `cover` (step 3: the type of a painted region, CONTRATTO.md §2.3).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CoverConfig {
+    /// Share of passes with penetrations inside from which a cover is split.
+    pub split_share: f64,
+    /// A split cover whose direction stays within this many degrees is a fill.
+    pub fill_angle_spread: f64,
+    /// Share of satin stitches that makes satin of the whole letter.
+    pub letter_share: f64,
+    /// Longest passes against the median, above which the passes do not go
+    /// from edge to edge of a column.
+    pub row_ratio: f64,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `service` (step 3: what the stitches outside the covers are).
+/// Lengths in mm.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceConfig {
+    pub tie_radius: f64,
+    pub tie_max_stitches: u32,
+    /// A link is at most this many times the straight distance…
+    pub link_detour: f64,
+    /// …and at most this long.
+    pub link_max_length: f64,
+    /// Centre walk: distance from the middle, as a share of the width.
+    pub center_band: f64,
+    /// Contour underlay: greatest distance from the edge.
+    pub contour_inset: f64,
+    /// Zigzag underlay: share of the width a stitch crosses.
+    pub zigzag_across: f64,
+    /// Share of the column an underlay kind runs under to be switched on.
+    pub kind_share: f64,
+    /// The same for the centre walk.
+    pub center_share: f64,
+    /// From this share up to `kindShare` the kind is in doubt: the columns of
+    /// the same colour decide.
+    pub doubt_share: f64,
+    /// Underlay of a fill: mm of thread per mm².
+    pub fill_density: f64,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

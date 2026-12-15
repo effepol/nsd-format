@@ -1,0 +1,243 @@
+//! Covers and service (CONTRATTO.md §2.3): the boards the Signor Poletti
+//! corrected on 15/12, and C.16.
+
+use nsd_rec_classify::covers::{covers, Covers, Kind, Role, Underlay};
+use nsd_rec_model::{Config, Stitches};
+use nsd_rec_read_dst::read_dst;
+use nsd_rec_testkit::{check, synth::Seq};
+
+use Underlay::{Center, Contour, Fill, Zigzag};
+
+fn run(st: &Stitches) -> Covers {
+    let cfg = Config::default();
+    let rg = nsd_rec_segment::regions(st, &cfg.coverage);
+    let out = covers(st, &rg, &cfg);
+    assert_eq!(out, covers(st, &rg, &cfg), "G.1");
+    // Every penetration has one place: a cover or a role.
+    let mut n = vec![0; st.records.len()];
+    let of_covers = out.covers.iter().flat_map(|c| &c.records);
+    for r in of_covers.chain(out.service.iter().map(|s| &s.records)) {
+        n[r.0..=r.1].iter_mut().for_each(|k| *k += 1);
+    }
+    for (i, r) in st.records.iter().enumerate() {
+        if r.command.is_penetration() {
+            assert_eq!(n[i], 1, "record {i}");
+        }
+    }
+    out
+}
+
+fn real(prefix: &str) -> Covers {
+    let f = check::dst_files()
+        .into_iter()
+        .find(|f| f.name.starts_with(prefix))
+        .unwrap();
+    run(&read_dst(&f.bytes(), &f.file_name(), &Config::default().read).unwrap())
+}
+
+fn truth(name: &str) -> Covers {
+    let f = check::truth_file(name);
+    run(&read_dst(&f.dst_bytes(), &f.file_name(), &Config::default().read).unwrap())
+}
+
+fn kinds(c: &Covers) -> Vec<Kind> {
+    c.covers.iter().map(|c| c.kind).collect()
+}
+
+fn at(c: &Covers, record: usize) -> &nsd_rec_classify::covers::Cover {
+    c.covers
+        .iter()
+        .find(|c| c.records.iter().any(|r| r.0 <= record && record <= r.1))
+        .unwrap()
+}
+
+fn visible(c: &Covers) -> Vec<(usize, usize)> {
+    c.service
+        .iter()
+        .filter(|s| s.role == Role::Running)
+        .map(|s| (s.records.0, s.records.1))
+        .collect()
+}
+
+fn has_tie(c: &Covers) -> bool {
+    c.service.iter().any(|s| s.role == Role::Tie)
+}
+
+/// C.1: running stitch alone stays visible.
+#[test]
+fn lines_are_visible_running() {
+    for f in ["511", "512", "513"] {
+        let c = real(f);
+        assert!(c.covers.is_empty(), "{f}");
+        assert!(!visible(&c).is_empty(), "{f}");
+    }
+}
+
+#[test]
+fn board_507() {
+    let c = real("507");
+    assert_eq!(kinds(&c), [Kind::Satin]);
+    assert_eq!(c.covers[0].underlay, [Center]);
+    assert!(has_tie(&c));
+    assert!(visible(&c).is_empty());
+}
+
+/// The pass along the middle of some columns is the way, not underlay.
+#[test]
+fn boards_508_509() {
+    for (f, want) in [("508", vec![Contour]), ("509", vec![Contour, Zigzag])] {
+        let c = real(f);
+        assert_eq!(kinds(&c), [Kind::Satin; 4], "{f}");
+        for a in &c.covers {
+            assert_eq!(a.underlay, want, "{f} {}", a.id);
+        }
+        assert!(visible(&c).is_empty(), "{f}");
+    }
+}
+
+#[test]
+fn board_515() {
+    assert_eq!(kinds(&real("515")), [Kind::Satin, Kind::Fill]);
+}
+
+/// Whole letters are satin, the brush is a satin ring and a fill; the centre
+/// walk is decided per colour.
+#[test]
+fn board_602() {
+    let c = real("602");
+    use Kind::{Fill as F, Satin as S, SplitSatin as P};
+    assert_eq!(kinds(&c), [P, P, P, S, S, F]);
+    let u: Vec<&[Underlay]> = c.covers.iter().map(|c| &c.underlay[..]).collect();
+    assert_eq!(u[0], [Center, Contour]);
+    assert_eq!(u[1], [Contour]);
+    assert_eq!(u[2], [Contour]);
+    assert_eq!(u[3], [Center, Contour]);
+    assert_eq!(u[4], [Contour]);
+    assert_eq!(u[5], [Fill]);
+    assert!(visible(&c).is_empty());
+}
+
+/// Fields and cross are fills, bands split satin, borders satin. Two of the
+/// narrow bands have no underlay in the file, and none is made up. No link
+/// becomes an object, even hidden by another thread.
+#[test]
+fn board_604() {
+    let c = real("604");
+    let n = |k| c.covers.iter().filter(|c| c.kind == k).count();
+    assert_eq!(n(Kind::Fill), 11);
+    assert_eq!(n(Kind::SplitSatin), 8);
+    assert_eq!(n(Kind::Satin), 5);
+    for a in &c.covers {
+        let want: &[Underlay] = match a.kind {
+            Kind::Fill => &[Fill],
+            _ if (11386..12233).contains(&a.records[0].0) => &[],
+            _ => &[Center, Contour],
+        };
+        assert_eq!(a.underlay, want, "{}", a.id);
+    }
+    assert!(visible(&c).is_empty());
+}
+
+/// The drawing around the oval, with stars and zigzag, is one visible
+/// running stitch.
+#[test]
+fn board_605() {
+    let c = real("605");
+    assert_eq!(c.covers.len(), 37);
+    for i in [2500, 3950, 4050, 5200] {
+        assert_eq!(at(&c, i).kind, Kind::Fill, "record {i}");
+    }
+    assert_eq!(c.covers.iter().filter(|c| c.kind == Kind::Fill).count(), 4);
+    assert_eq!(
+        c.covers.iter().filter(|c| c.kind == Kind::Satin).count(),
+        33
+    );
+    for a in &c.covers {
+        let want: &[Underlay] = match a.records[0].0 {
+            _ if a.kind == Kind::Fill => &[],
+            // The red line, and the two red rectangles: only the way under them.
+            3401..=3900 | 851 | 1644 => &[],
+            5444..=5950 => &[Zigzag],
+            _ => &[Center],
+        };
+        assert_eq!(a.underlay, want, "{} {:?}", a.id, a.records[0]);
+    }
+    let v = visible(&c);
+    assert_eq!(v.len(), 1);
+    assert!(v[0].0.abs_diff(3112) <= 1 && v[0].1 == 3392, "{v:?}");
+}
+
+/// Same underlay under every column of the alphabets; a tie at the start of
+/// every letter, none at the end.
+#[test]
+fn alphabets() {
+    for f in ["611", "612", "614"] {
+        let c = real(f);
+        for a in &c.covers {
+            assert_eq!(a.kind, Kind::Satin, "{f} {}", a.id);
+            assert_eq!(a.underlay, [Contour, Zigzag], "{f} {}", a.id);
+        }
+        assert!(visible(&c).is_empty(), "{f}");
+    }
+    let c = real("612");
+    let ties = c.service.iter().filter(|s| s.role == Role::Tie).count();
+    assert_eq!(ties, 22);
+}
+
+/// Stitches that come out of the shape between two covered ones and go back
+/// are no line; the sparse stars and the drawings of 601 stay visible.
+#[test]
+fn stitches_that_stick_out() {
+    let c = real("601");
+    let v = visible(&c);
+    assert!(v.iter().all(|r| r.1 - r.0 + 1 >= 6), "{v:?}");
+    assert!(!v.is_empty());
+}
+
+/// The truth files of the reference editor.
+#[test]
+fn truth_underlays() {
+    for (name, want) in [
+        ("satin-colonna", vec![]),
+        ("satin-centrale", vec![Center]),
+        ("satin-contorno", vec![Contour]),
+        ("satin-zigzag", vec![Zigzag]),
+        ("satin-contorno-zigzag", vec![Contour, Zigzag]),
+    ] {
+        let c = truth(name);
+        assert_eq!(kinds(&c), [Kind::Satin], "{name}");
+        assert_eq!(c.covers[0].underlay, want, "{name}");
+    }
+}
+
+/// C.16: the short way between two columns is a link; a line sewn on top
+/// along the edge of a cover is an object.
+#[test]
+fn c16_link_or_detail() {
+    let mut s = Seq::new();
+    s.satin_x(0, 0, 200, 40, 4).run_to(260, 0, 25);
+    s.satin_x(260, 0, 200, 40, 4);
+    let st = read_dst(
+        &nsd_rec_testkit::build(&s.desc()).unwrap(),
+        "c.dst",
+        &Config::default().read,
+    )
+    .unwrap();
+    let c = run(&st);
+    assert_eq!(c.covers.len(), 2);
+    assert!(visible(&c).is_empty());
+
+    let mut s = Seq::new();
+    s.satin_x(0, 0, 400, 40, 4)
+        .run_to(400, 0, 25)
+        .run_to(0, 0, 25)
+        .run_to(0, 40, 20)
+        .run_to(400, 40, 25);
+    let st = read_dst(
+        &nsd_rec_testkit::build(&s.desc()).unwrap(),
+        "d.dst",
+        &Config::default().read,
+    )
+    .unwrap();
+    assert!(!visible(&run(&st)).is_empty());
+}

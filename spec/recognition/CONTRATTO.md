@@ -265,8 +265,8 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 
 | Classe | Criteri |
 |---|---|
-| `satin` | Almeno `cover.satinSpan` (80%) dei punti va da bordo a bordo della regione; la direzione segue la forma (gira lungo la regione) |
-| `satin` spezzato | Come il satin, con penetrazioni interne regolari: resta un satin, con `maxStitchLength` e `splitStaggers` (§2.6) |
+| `satin` | Meno di `cover.splitShare` (50%) delle passate ha penetrazioni interne. Una passata va da un'inversione all'altra |
+| `satin` spezzato | Passate con penetrazioni interne e direzione che gira, oppure direzione costante in una sagoma che per almeno `cover.letterShare` (25%) è satin, con passate da bordo a bordo (le più lunghe sotto `cover.rowRatio` volte la mediana: gamba della R di 602). Una sagoma con satin e tatami, ognuno almeno `cover.letterShare`, dà due coperture (pennello di 602): resta un satin, con `maxStitchLength` e `splitStaggers` (§2.6) |
 | `fill` | Direzione costante entro `cover.fillAngleSpread` (10°) su tutta la regione, penetrazioni interne sfalsate. Altri riempimenti (curvo, contorno…) se la direzione varia con regola: il più vicino, altrimenti tatami con `fill.otherMethod` |
 | `running` visibile | Riga singola del servizio candidato che non risponde alle prime tre domande qui sotto: segue un bordo o un disegno, cucita dopo e sopra una copertura, o fuori da ogni copertura (Signor Poletti, 13/12) |
 | `unknown` | Nessuna classe con confidenza ≥ `accept` (0,6) e adattamento ≥ `minFit`: si applica la scala (§3.4) |
@@ -275,9 +275,9 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 
 | Domanda | Esito |
 |---|---|
-| Cucito **prima** di una copertura e **dentro** la sua area? | **Sottopunto** di quella copertura. Tipo dalla posizione: entro `underlay.centerBand` (25%) della mezza larghezza dalla linea di mezzo = centrale; parallelo al bordo a `underlay.contourInset` (0,2–1,5 mm) = contorno; di traverso con passo ≥ `underlay.zigzagMinStep` (1,0 mm) = zigzag; più direzioni in un riempimento = incrociato. Se sta sotto più coperture, **ognuna** prende l'interruttore (602). Si decide **colonna per colonna**; la maggioranza nel file scioglie solo i pareggi (abitudine del Signor Poletti: lo stesso sottopunto in tutto il file) |
-| Al massimo `tie.maxStitches` (8) punti, ognuno ≤ 1,5 mm, entro `tie.radius` (1,5 mm) dall'inizio o dalla fine di un tratto o di una copertura? | **Fermatura**: c'è o non c'è. Lo stile è quello della macchina (`machine.lockStart`/`lockEnd`, il più frequente nel file); una figura si scrive solo se è chiara (§2.6), mai inventata |
-| Va dalla fine di una copertura all'inizio della successiva con lunghezza ≤ `link.detour` (1,5) volte la distanza diretta, oppure nascosto sotto coperture dello stesso filo? | **Collegamento**: i punti si buttano; resta il tipo di connessione (`link`, `underpath`) |
+| Cucito **prima** di una copertura e **dentro** la sua area? | **Sottopunto** di quella copertura. Tipo dalla posizione attraverso la colonna: entro `service.centerBand` (15%) della larghezza, o entro un filo, dalla linea di mezzo = centrale; entro `service.contourInset` (1,6 mm) dal bordo = contorno; un punto che attraversa almeno `service.zigzagAcross` (30%) della larghezza, in serie = zigzag; sotto un riempimento = sottopunto del riempimento (righe e bordo si distinguono in M4). Un tipo si accende se corre sotto almeno `service.kindShare` (60%) delle passate, il centrale `service.centerShare` (75%). Il centrale insieme a un altro tipo vale solo se lo hanno tutte le colonne di quel colore che hanno sottopunto; altrimenti, o se attraversa la colonna per arrivare a un riempimento della stessa sagoma, è tragitto. Se sta sotto più coperture, **ognuna** prende l'interruttore (602). Si decide **colonna per colonna**; tra `service.doubtShare` (40%) e la soglia decide il sottopunto più frequente di quel colore; sotto, il tipo non c'è. Un sottopunto mancante si scrive com'è, senza avviso |
+| Da 2 a `service.tieMaxStitches` (8) punti entro `service.tieRadius` (1,5 mm) dall'inizio o dalla fine di un tratto, con almeno un ritorno? Una sola trovata in un file di 5 tratti o più è un caso, non una fermatura | **Fermatura**: c'è o non c'è. Lo stile è quello della macchina (`machine.lockStart`/`lockEnd`, il più frequente nel file); una figura si scrive solo se è chiara (§2.6), mai inventata |
+| Va dalla fine di una copertura all'inizio della successiva con lunghezza ≤ `service.linkDetour` (1,5) volte la distanza diretta e sotto `service.linkMaxLength` (15 mm), oppure nascosto sotto una copertura cucita dopo, **di qualunque filo**, oppure sporge dalla sagoma e rientra con meno di `coverage.minStitches` punti? | **Collegamento**: i punti si buttano; resta il tipo di connessione (`link`, `underpath`) |
 | Nessuna delle tre | **Punto steso visibile**: diventa oggetto (tabella sopra) |
 
 **Fuori da questo procedimento:** appliqué e schiuma (Signor Poletti, 13/12). Le linee di piazzamento e di fissaggio dell'appliqué non sono servizio: si riconoscono come oggi (tabella «Appliqué» del §2.6).
@@ -287,10 +287,10 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 | Ambiguità | Criterio | Soglia | Test |
 |---|---|---|---|
 | Sottopunto centrale o punto steso visibile | Prima di una copertura e dentro la sua area è sottopunto; dopo e sopra, o fuori, è visibile | — | C.5 |
-| Zigzag di sottopunto o satin rado | Sotto `coverage.minDensity` e seguito da una copertura che lo contiene è sottopunto; sopra la soglia è una copertura (satin rado, metodo `zigzag`) | `coverage.minDensity`; `underlay.zigzagMinStep` | C.6 |
+| Zigzag di sottopunto o satin rado | Sotto `coverage.minDensity` e seguito da una copertura che lo contiene è sottopunto; sopra la soglia è una copertura (satin rado, metodo `zigzag`) | `coverage.minDensity`; `coverage.sparseStep`, `coverage.sparseRatio` | C.6 |
 | Satin spezzato o riempimento | Direzione che gira lungo la regione = satin; costante entro `cover.fillAngleSpread` = riempimento | `cover.fillAngleSpread` 10° | C.7 |
 | Satin e tatami dello stesso filo che si toccano | La direzione li separa; chi è cucito dopo sta sopra | `shape.directionBreak` 35° | S.5 |
-| Collegamento o dettaglio visibile | Via corta da una fine a un inizio = collegamento; segue un bordo o un disegno, cucito sopra = dettaglio | `link.detour` 1,5 | C.16 |
+| Collegamento o dettaglio visibile | Via corta da una fine a un inizio = collegamento; segue un bordo o un disegno, cucito sopra = dettaglio | `service.linkDetour` 1,5 | C.16 |
 
 ### 2.4 Forma (passo 4)
 
@@ -483,19 +483,24 @@ Valori approvati dal Signor Poletti il 15/12 per cominciare; si tarano in opera 
 | `coverage.sparseStep`, `coverage.sparseRatio` | 1,0 mm, 2 | Zigzag rado, da solo o rispetto alla copertura cucita sopra |
 | `coverage.hiddenShare` | 0,9 | Una regione coperta per questa quota da una successiva dello stesso tratto è servizio |
 | `coverage.fieldStep` | 1,0 mm | Passo dei campioni di direzione in `regions.json` |
-| `cover.satinSpan` | 0,8 | Quota di punti da bordo a bordo per un satin |
+| `cover.splitShare` | 0,5 | Quota di passate con penetrazioni interne da cui una copertura è spezzata (era `cover.satinSpan`) |
+| `cover.letterShare` | 0,25 | Quota di satin che decide per tutta la sagoma, o che separa due coperture |
+| `cover.rowRatio` | 2 | Passate più lunghe rispetto alla mediana: sopra, non vanno da bordo a bordo |
 | `cover.fillAngleSpread` | 10° | Variazione massima della direzione in un riempimento a direzione costante |
 | `shape.directionBreak` | 35° | Salto di direzione che separa due colonne o due coperture dello stesso filo |
 | `shape.rungTurn` | 15° | Rotazione della direzione oltre la quale si aggiunge una linea di direzione |
 | `shape.simplifyTolerance` | 0,2 mm | Semplificazione del contorno e delle linee (prima 0,1 mm sulle penetrazioni) |
 | `line.widthTolerance` | ±0,3 mm o ±15% | Larghezza costante: la forma è una linea (D10) |
 | `shape.cornerAngle` | 30° | Angolo vivo (come il Designer, MIN_TURN **[D]**); già usato in M3 |
-| `tie.radius` | 1,5 mm | Distanza della fermatura dall'inizio o dalla fine |
-| `tie.maxStitches` | 8 | Punti al massimo di una fermatura, ognuno ≤ 1,5 mm |
-| `link.detour` | 1,5 | Un collegamento è lungo al massimo questa volta la distanza diretta |
-| `underlay.centerBand` | 0,25 | Sottopunto centrale entro questa quota della mezza larghezza dalla linea di mezzo |
-| `underlay.contourInset` | 0,2–1,5 mm | Distanza del contorno dal bordo, parallelo |
-| `underlay.zigzagMinStep` | 1,0 mm | Passo minimo dello zigzag di sottopunto |
+| `service.tieRadius` | 1,5 mm | Distanza della fermatura dall'inizio o dalla fine |
+| `service.tieMaxStitches` | 8 | Punti al massimo di una fermatura |
+| `service.linkDetour`, `service.linkMaxLength` | 1,5; 15 mm | Un collegamento è lungo al massimo questa volta la distanza diretta, e non oltre |
+| `service.centerBand` | 0,15 | Sottopunto centrale entro questa quota della larghezza dalla linea di mezzo, o entro un filo |
+| `service.contourInset` | 1,6 mm | Distanza massima del contorno dal bordo |
+| `service.zigzagAcross` | 0,3 | Quota della larghezza attraversata da un punto dello zigzag di sottopunto |
+| `service.kindShare`, `service.centerShare` | 0,6; 0,75 | Quota di passate sotto cui corre un sottopunto acceso; per il centrale la seconda |
+| `service.doubtShare` | 0,4 | Da qui alla soglia decide il colore |
+| `service.fillDensity` | 0,5 mm/mm² | Filo minimo del sottopunto di un riempimento |
 | `check.areaMatch` | 0,90 | Area coperta in comune tra copertura e oggetto rigenerato (§4.9) |
 | `check.directionError` | 10° | Errore medio di direzione nelle zone coperte (§4.9) |
 

@@ -32,6 +32,7 @@
 
 mod analyze;
 mod cfg;
+pub mod covers;
 pub mod ties;
 
 use nsd_rec_model::{

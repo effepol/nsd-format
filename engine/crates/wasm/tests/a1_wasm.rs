@@ -1,6 +1,7 @@
 //! A.1, WebAssembly side: the chain runs in Node (wasm-bindgen-test) on
 //! every test file and gives the same `.nsd`, byte for byte, as the native
-//! build: same SHA-256 as `attesi.txt`. So does `regions.json` (K.1).
+//! build: same SHA-256 as `attesi.txt`. So do
+//! `regions.json` and the covers (K.1).
 //!
 //! `cargo test --target wasm32-unknown-unknown -p nsd-recognize-wasm`, with
 //! `wasm-bindgen-test-runner` as runner (CI job `wasm-a1`).
@@ -28,11 +29,8 @@ fn a1_same_bytes_as_native() {
         let (expected_name, expected) = line.split_once(' ').unwrap();
         assert_eq!(expected_name, *name);
         let r = nsd_recognize::recognize(bytes, &format!("{name}.dst"), &cfg).unwrap();
-        let found = format!(
-            "{} {}",
-            hex(&r.nsd.unwrap()),
-            hex(&common::regions(bytes, &cfg))
-        );
+        let [regions, covers] = common::steps(bytes, &cfg).map(|b| hex(&b));
+        let found = format!("{} {regions} {covers}", hex(&r.nsd.unwrap()));
         if found != expected {
             differ.push(*name);
         }
