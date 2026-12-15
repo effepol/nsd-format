@@ -653,6 +653,26 @@ fn stretches(pts: &[Point], tol: f64, min_len: f64) -> Vec<(usize, usize)> {
         .collect()
 }
 
+/// The stretches that are sides and not chords of an arc: a chord goes on,
+/// with a small turn, into another one of about its length.
+fn straight_sides(pts: &[Point], tol: f64, min_len: f64) -> Vec<(usize, usize)> {
+    if pts.len() < 2 {
+        return Vec::new();
+    }
+    let keep = crate::geom::douglas_peucker(pts, tol);
+    let len = |k: usize| dist(pts[keep[k]], pts[keep[k + 1]]);
+    let bend = |k: usize| crate::geom::turn(pts[keep[k - 1]], pts[keep[k]], pts[keep[k + 1]]);
+    let chord = |k: usize, next: usize, node: usize| {
+        (3.0..30.0).contains(&bend(node)) && len(next) >= 0.5 * len(k)
+    };
+    let last = keep.len() - 2;
+    (0..=last)
+        .filter(|&k| len(k) >= min_len)
+        .filter(|&k| !(k > 0 && chord(k, k - 1, k) || k < last && chord(k, k + 1, k + 1)))
+        .map(|k| (keep[k], keep[k + 1]))
+        .collect()
+}
+
 /// Sharp corners of a rail rebuilt: where two straight stretches meet at
 /// `corner_angle` or more, and the needle went within `3·tol` of the point
 /// where their lines cross, the points between the two stretches (ends of
@@ -711,8 +731,8 @@ pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Poin
     let mut rungs: Vec<(f64, f64, Point, Point)> =
         (0..n).map(|i| (ca[i], cb[i], a[i], b[i])).collect();
     let mut bands: Vec<[(f64, f64, Point, Point); 2]> = Vec::new();
-    let sa = stretches(&a[..n], tol, min_len);
-    let sb = stretches(&b[..n], tol, min_len);
+    let sa = straight_sides(&a[..n], tol, min_len);
+    let sb = straight_sides(&b[..n], tol, min_len);
     for &(ia, ja) in &sa {
         let Some(da) = unit(sub(a[ja], a[ia])) else {
             continue;
