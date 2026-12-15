@@ -336,6 +336,8 @@ Un percorso solo, invece di due binari. Sotto i 2 mm il Designer non spezza i pu
 
 Ogni forma dichiara quanto la sua area e la sua direzione rigenerate coincidono con la regione (§4.9). Lo scarto dalle penetrazioni (`deviation`) si riporta, non decide (D6).
 
+**Ordine e collegamenti (fatti [D], Architetto NOVASTITCH 16/12, r-motore `d22f232`; provati con cli-v0.5.0).** Un satin a due binari entra dal capo più vicino a `start` ed esce dall'altro, salvo `centerWalkRepeats` dispari (esce da dove è entrato); un anello esce da dove entra. Con `start` scritto il satin non si gira verso gli oggetti vicini. Un `join` è sempre una linea retta e può vedersi. Perciò il motore scrive `start` ed `end` al centro dei due capi (entro 1 mm), sceglie per ogni tratto i versi che chiedono meno tagli, e dove la retta si vedrebbe aggiunge un oggetto a punto dritto che corre sotto ciò che si cuce dopo; senza una strada nascosta, rasafilo. Per ora solo nel `.nsd` di prova (`prova_nsd`).
+
 ### 2.5 Parametri (passo 5) e ordine
 
 Gli oggetti escono **nell'ordine di cucitura** della prima penetrazione della loro copertura.
