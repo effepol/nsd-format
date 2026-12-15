@@ -75,6 +75,7 @@ A shape is a list of sub-paths. A sub-path is `{ "closed": bool, "nodes": [ … 
 | `start`, `end` | may | Where stitching begins and ends, [x, y] in mm; absent = chosen by the engine. |
 | `minJump`, `minStitch` | may | This object's thresholds for sewing through a gap and for the shortest stitch. |
 | `link` | may | Connection to the next object: `"join"` (sewn with short running stitches, no trim) or `"jump"` (jump without trim); absent = the engine decides by distance. |
+| `along` | may | For a running object: `{ "line", "from", "to", "backward"? }`, a passage that runs under another running object (`line`) from A to B; its needle points are the line's holes. A missing or unsuitable line: ignored, the object sews its own path. |
 | `nova` | may | NSD per-object data (section 8). |
  
 ### 6.3 Threads

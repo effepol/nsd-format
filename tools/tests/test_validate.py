@@ -297,6 +297,74 @@ class ValidatorTest(unittest.TestCase):
                 self.assertEqual(code, 1, f"contourUnderlayId = {value!r} must be refused")
                 self.assertIn("$.nova.splitGroups[0].contourUnderlayId", err)
 
+    # All the contour underlays of a group (contract rev 2187-2188).
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_split_group_contour_underlay_ids(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(fields):
+            doc = copy.deepcopy(self.SPLIT)
+            doc["nova"]["splitGroups"][0].update(fields)
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for what, fields in (
+            ("missing", {}),
+            ("one id, also in linkIds", {"contourUnderlayIds": ["u1"], "linkIds": ["u1"]}),
+            ("several ids", {"contourUnderlayIds": ["u1", "u2"], "linkIds": ["u1", "u2"]}),
+            ("with the old field, equal to the first", {"contourUnderlayId": "u1", "contourUnderlayIds": ["u1", "u2"]}),
+        ):
+            with self.subTest(valid=what):
+                code, err = check(fields)
+                self.assertEqual(code, 0, err)
+        for what, value in (("empty list", []), ("repeated id", ["u1", "u1"]), ("empty string", [""]), ("not a list", "u1")):
+            with self.subTest(refused=what):
+                code, err = check({"contourUnderlayIds": value})
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn("$.nova.splitGroups[0].contourUnderlayIds", err)
+
+    # A running passage along a line (contract rev 2185-2186).
+    def test_object_along(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+        design = json.loads((ROOT / "examples" / "minimal.nsd").read_text(encoding="utf-8"))
+        run = copy.deepcopy(design["objects"][0])
+        run["stitch"] = {"type": "running"}
+
+        def check(along):
+            doc = copy.deepcopy(design)
+            obj = copy.deepcopy(run)
+            if along is not None:
+                obj["along"] = along
+            doc["objects"] = [obj]
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for what, along in (
+            ("missing", None),
+            ("from A to B", {"line": "o9", "from": [1, 2], "to": [5, 2]}),
+            ("backward on a closed line", {"line": "o9", "from": [1, 2], "to": [5, 2], "backward": True}),
+            ("a line no object has: valid, ignored by readers", {"line": "gone", "from": [0, 0], "to": [1, 0]}),
+        ):
+            with self.subTest(valid=what):
+                code, err = check(along)
+                self.assertEqual(code, 0, err)
+        for what, along in (
+            ("without line", {"from": [0, 0], "to": [1, 0]}),
+            ("without to", {"line": "o9", "from": [0, 0]}),
+            ("a point with three numbers", {"line": "o9", "from": [0, 0, 0], "to": [1, 0]}),
+            ("backward not a boolean", {"line": "o9", "from": [0, 0], "to": [1, 0], "backward": "yes"}),
+        ):
+            with self.subTest(refused=what):
+                code, err = check(along)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn("$.objects[0]", err)
+
     # Connection thresholds (decision of 07/12, contract rev 1891 of NOVAstitch
     # Designer): machine.sewThrough 3 mm, machine.trimDistance 10 mm by default.
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
