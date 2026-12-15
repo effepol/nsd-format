@@ -106,6 +106,6 @@ fn letters_of_508() {
 #[test]
 fn fans_of_602() {
     let c = real("602");
-    assert!(at(&c, 900).1.rungs.len() <= 7, "G");
-    assert!(at(&c, 3700).1.rungs.len() <= 8, "S");
+    assert!(at(&c, 2000).1.rungs.len() <= 7, "G");
+    assert!(at(&c, 3700).1.rungs.len() <= 7, "S");
 }
