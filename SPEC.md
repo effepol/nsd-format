@@ -52,7 +52,7 @@ A future version will add an optional, machine-editable stitch plan (section 12)
 | `hoop` | should | Hoop: `name`, `width`, `height` (mm), `shape` (`"rect"` or `"oval"`). |
 | `fabric` | should | Fabric kind: `cotton`, `polyester`, `denim`, `knit`, `sheer`, `felt`, `towel`, `cap`, `fleece`, `pique`, `leather`, `canvas`, `silk`. |
 | `machine` | may | Machine settings the engine uses: stitch limits, trim distance, ties and lock styles, speed (`spm`), cutter. |
-| `options` | may | Design-wide engine options (knockdown, basting, overlaps…). |
+| `options` | may | Design-wide engine options (knockdown, basting…). |
 | `name`, `references`, `groupNames`, `groupParents`, `threadLocks`, `threadSources` | may | Title, reference pictures, layer groups, thread bookkeeping. |
  
 The schema is the authoritative list of fields, types and defaults. A missing optional field means its default.

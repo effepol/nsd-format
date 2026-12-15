@@ -49,9 +49,35 @@ Designer, alignment rule below):
   field it requires (`"properties": { "start": true }`, `{ "end": true }`), so
   strict validators (Ajv's `strictRequired`) accept the schema; what a file may
   hold does not change.
+- 06/12/2026: `SplitGroup.underlay` (RD8): `"perPart"` (each piece's underlay
+  just before its satin, the default) or `"first"` (all the group's underlays,
+  in the order of the pieces, then all the satins). Optional with a default:
+  `nova.schemaVersion` stays 1.
+- 06/12/2026: `TextSpec.font` has a description: the font's key, `"user:<folder>"`
+  for the user's fonts in the FONT folder, the font's id for the bundled ones;
+  not the `name` in `font.json`. Description only: validity does not change.
+- 07/12/2026: connection thresholds (NOVAstitch Designer, contract rev 1891),
+  in `core.schema.json`, `MachineSettings`: the new `sewThrough` (a connection
+  nobody chose, up to this long, is always sewn through; 3 mm by default) and
+  `trimDistance` now 10 mm by default instead of 3. A file without
+  `trimDistance` now means 10 mm (before: 3 mm); a value saved in a file is
+  kept. Optional with a default: `nova.schemaVersion` stays 1.
+
+- 10/12/2026: hidden-stitch removal taken out of the standard (decision of
+  the founder; NOVAstitch Designer no longer has it: it does not write it and,
+  if it finds it, ignores it and sews everything). Removed from
+  `core.schema.json`: in `DesignOptions` `removeOverlaps`, `overlapMargin`,
+  `coverMinWidth`, `coverMaxSpacing`, `texturedCovers`, `appliqueCovers`,
+  `minFragment`, `keepUnderlay`, `trimRunning`; in `Object` `hidden`; the
+  definitions `HiddenRule` and `CoverMode`. SPEC.md section 4 no longer names
+  overlaps among the options. Files that have these fields stay valid: they
+  are unknown data now, and a program that writes the file back keeps them
+  untouched (SPEC.md, section 9). `nova.schemaVersion` stays 1 (SPEC 1.0 is
+  still a draft).
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
-same folder and commit (`schema/examples/`), unchanged.
+same folder and commit (`schema/examples/`), unchanged except for the fields
+removed on 10/12/2026 (above).
 
 ## Licence
 

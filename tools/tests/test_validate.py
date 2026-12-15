@@ -184,6 +184,78 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn("examples/minimal.nsd", err)
                 self.assertIn(path, err)
 
+    # «Dividi e dirigi» (RD8, decision of 06/12): the group's underlay order
+    SPLIT = {
+        "version": 1,
+        "threads": [{"id": "t1", "name": "Black", "color": "#000000", "brand": "", "code": ""}],
+        "objects": [],
+        "nova": {
+            "schemaVersion": 1,
+            "splitGroups": [
+                {
+                    "id": "g1",
+                    "source": {"id": "o1", "thread": "t1", "paths": []},
+                    "cuts": [],
+                    "rungs": [],
+                    "start": None,
+                    "end": None,
+                    "stitch": {},
+                    "pieceIds": [],
+                    "linkIds": [],
+                }
+            ],
+        },
+    }
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_split_group_underlay(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(underlay):
+            doc = copy.deepcopy(self.SPLIT)
+            if underlay is not None:
+                doc["nova"]["splitGroups"][0]["underlay"] = underlay
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for value in (None, "perPart", "first"):
+            with self.subTest(underlay=value):
+                code, err = check(value)
+                self.assertEqual(code, 0, err)
+        for value in ("last", "", 1, True):
+            with self.subTest(underlay=value):
+                code, err = check(value)
+                self.assertEqual(code, 1, f"underlay = {value!r} must be refused")
+                self.assertIn("examples/minimal.nsd", err)
+                self.assertIn("$.nova.splitGroups[0].underlay", err)
+
+    # Connection thresholds (decision of 07/12, contract rev 1891 of NOVAstitch
+    # Designer): machine.sewThrough 3 mm, machine.trimDistance 10 mm by default.
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_connection_thresholds(self):
+        import json
+
+        core = json.loads((ROOT / "schema" / "core.schema.json").read_text(encoding="utf-8"))
+        machine = core["$defs"]["MachineSettings"]
+        self.assertEqual(machine["properties"]["sewThrough"]["type"], "number")
+        self.assertEqual(machine["properties"]["sewThrough"]["default"], 3.0)
+        self.assertEqual(machine["properties"]["trimDistance"]["default"], 10.0)
+        defaults = core["properties"]["machine"]["default"]
+        self.assertEqual((defaults["sewThrough"], defaults["trimDistance"]), (3.0, 10.0))
+
+        target = self.root / "examples/minimal.nsd"
+        doc = {"version": 1, "threads": [], "objects": [], "nova": {"schemaVersion": 1}}
+        for machine_value, valid in (({}, True), ({"sewThrough": 2.5, "trimDistance": 10}, True), ({"sewThrough": "3"}, False)):
+            with self.subTest(machine=machine_value):
+                target.write_text(json.dumps({**doc, "machine": machine_value}) + "\n", encoding="utf-8")
+                code, err = self.run_validator()
+                self.assertEqual(code, 0 if valid else 1, err)
+                if not valid:
+                    self.assertIn("$.machine.sewThrough", err)
+
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_required_names_declared_fields(self):
         # Strict validators (Ajv's strictRequired) refuse a "required" whose fields

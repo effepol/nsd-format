@@ -107,7 +107,8 @@
         "pieceIds": { "type": "array", "items": { "type": "string" } },
         "linkIds": { "type": "array", "items": { "type": "string" } },
         "overlap": { "description": "Overlap between two pieces (mm, at most 6 decimals): the whole of it into a piece the cut runs along the flank of, half each way where the cut ends both. Missing: a group made before the rails rule, made again with it at its first change.", "type": "number", "minimum": 0 },
-        "laps": { "description": "Overlap corners: each a line from a corner's inner vertex to its outer one. No cut there: each arm goes on to the corner's outer tip, the two overlapping in the corner. Missing: none.", "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/Vec2" }, "minItems": 2, "maxItems": 2 } }
+        "laps": { "description": "Overlap corners: each a line from a corner's inner vertex to its outer one. No cut there: each arm goes on to the corner's outer tip, the two overlapping in the corner. Missing: none.", "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/Vec2" }, "minItems": 2, "maxItems": 2 } },
+        "underlay": { "description": "The order of the group's underlay. \"perPart\": the underlay of each piece just before its satin. \"first\": first all the group's underlays, in the order of the pieces, then all the satins. Missing: \"perPart\".", "enum": ["perPart", "first"], "default": "perPart" }
       }
     },
     "LessonState": {
@@ -144,7 +145,7 @@
       "properties": {
         "group": { "type": "string" },
         "content": { "type": "string" },
-        "font": { "type": "string" },
+        "font": { "description": "The font's key: \"user:<folder>\" for the user's fonts in the FONT folder, the font's id for the fonts that come with the program. It is not the name in font.json.", "type": "string" },
         "size": { "description": "Cap height, mm.", "type": "number" },
         "letterSpacing": { "type": "number" },
         "wordSpacing": { "type": "number" },
