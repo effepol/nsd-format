@@ -149,6 +149,17 @@ Designer, alignment rule below):
   centre-line satin), for a corner unlike `cornerStyle`; on a node that is not
   a sharp corner it is ignored. `core.schema.json` copied from
   novastitch-designer `4484a55`. `nova.schemaVersion` stays 1.
+- 15/12/2026 (pending, with modules 0 and m of NOVAstitch Designer):
+  `Object.along` (`Along`: `line`, `from`, `to`, `backward`; contract rev
+  2185-2186), a passage of a running object under a line of straight stitch,
+  whose needle points are the line's holes; a missing or unsuitable line is
+  ignored and the object sews its own path. `core.schema.json` copied from
+  novastitch-designer `f955b04`. And `SplitGroup.contourUnderlayIds`
+  (contract rev 2187-2188), all the group's contour underlays in sewing
+  order, in `nsd.schema.json`. Transition: each id is also in `linkIds`, so an
+  older reader removes it when it rebuilds the group instead of sewing it
+  twice. Next step: when `contourUnderlayId` is removed, the ids leave
+  `linkIds` in the same change. `nova.schemaVersion` stays 1.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
   (contract rev 1911). An optimization keeps `before.objects`, the user's
   sequence before it (the objects in scope, whole, in the user's order, with
