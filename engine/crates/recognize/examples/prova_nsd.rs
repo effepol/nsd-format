@@ -1,5 +1,5 @@
 //! A trial `.nsd` from the new way (regions, covers, columns, rails), before
-//! the chain moves to it: `prova_nsd disegno.dst out.nsd [name]`.
+//! the chain moves to it: `prova_nsd disegno.dst out.nsd [name] [mezzo]`.
 //! Satins between two rails with their underlay switched on, fills by their outline,
 //! visible running lines. For the boards and the machine tests of M3B only.
 
@@ -97,6 +97,9 @@ fn fill(st: &Stitches, region: &Region, records: &[Range], underlay: bool) -> Wh
 fn between(a: Point, b: Point, t: f64) -> Point {
     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 }
+
+/// Beginning this far from an end, the editor can end on the way, mm.
+const OFF_THE_END: f64 = 1.3;
 
 /// Side of a cell, how far from an edge a thread is hidden, how much of a way
 /// may stay uncovered (the two edges it crosses), mm.
@@ -303,6 +306,7 @@ fn travel(one: &Object, way: &[Point], n: usize) -> Object {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let midway = args.get(3).is_some_and(|a| a == "mezzo");
     let cfg = Config::default();
     let bytes = std::fs::read(&args[0]).expect("DST leggibile");
     let name = args.get(2).map_or("disegno.dst", String::as_str);
@@ -374,8 +378,10 @@ fn main() {
             let (p, q) = (cap(false), cap(!f.closed));
             let mut ways = vec![[p, q], [q, p]];
             // A column sewn in two halves begins on its way: the editor goes
-            // to an end under it. It cannot end on its way (cli-v0.5.0): the
-            // original does, over the stem that comes next (serifs of 612).
+            // to an end under it. The original also ends on its way, over the
+            // stem that comes next (serifs of 612): the editor does it only
+            // when it begins off the end too (cli-v0.5.0), so this is a trial
+            // until it ends there from an end as well.
             // The row may be one of the other half: the nearest one counts.
             let pass = |record: usize| {
                 let x = [st.records[record].x, st.records[record].y];
@@ -384,6 +390,20 @@ fn main() {
                 near.map(|p| between(p.from, p.to, 0.5))
             };
             let inside = |m: &Point| dist(*m, p) > 1.5 && dist(*m, q) > 1.5;
+            if midway {
+                let last = col.pieces[col.pieces.len() - 1].1;
+                if let Some(m) = pass(last).filter(inside) {
+                    let off = |last: bool| {
+                        let rows = col.passes.iter().map(|p| between(p.from, p.to, 0.5));
+                        let rows: Vec<Point> = rows.collect();
+                        let c = if last { q } else { p };
+                        let far = |x: &&Point| (dist(**x, c) - OFF_THE_END).abs();
+                        let near = rows.iter().min_by(|a, b| far(a).total_cmp(&far(b)));
+                        near.copied().unwrap_or(c)
+                    };
+                    ways.extend([[off(false), m], [off(true), m]]);
+                }
+            }
             if let Some(m) = pass(col.pieces[0].0).filter(inside) {
                 ways.extend([[m, p], [m, q]]);
             }
