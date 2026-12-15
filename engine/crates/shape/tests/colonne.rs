@@ -67,7 +67,7 @@ fn underlay_of_510() {
 }
 
 /// K.6 on the alphabet with serifs: serifs and stems sewn in two halves are
-/// one column; M and W have four legs, N and K three, V, X, A and Y two (the stem of the Y goes on into an arm).
+/// one column; M and W have four legs, N and K three, V, A and Y two, X three so that its crossing is not double (the stem of the Y goes on into an arm).
 #[test]
 fn board_612() {
     let c = real("612");
@@ -85,7 +85,7 @@ fn board_612() {
         ("b1.r21.a1", 1),
         ("b1.r17.a1", 2),
         ("b1.r18.a2", 4),
-        ("b1.r19.a1", 2),
+        ("b1.r19.a1", 3),
         ("b1.r20.a1", 2),
     ] {
         assert_eq!(of(id), n, "{id}");
@@ -99,6 +99,28 @@ fn board_605() {
     let c = real("605");
     let n: Vec<usize> = c.iter().take(16).map(|c| c.1.len()).collect();
     assert_eq!(n, [1, 1, 2, 1, 1, 1, 3, 1, 2, 1, 2, 1, 1, 3, 1, 1]);
+}
+
+/// The tips of the star of 601, sewn with stitches long and short in turn, are
+/// of its columns.
+#[test]
+fn star_of_601() {
+    let c = real("601");
+    let star = &c.iter().find(|c| c.0 == "b3.r1.a1").unwrap().1;
+    for i in [4706, 4709, 5118, 5123] {
+        let inside = |c: &Column| c.pieces.iter().any(|r| r.0 <= i && i <= r.1);
+        assert!(star.iter().any(inside), "record {i}");
+    }
+}
+
+/// Stem and arch of a small n, sewn one after the other around a bend with
+/// stitches long and short in turn, are one column; the x is in three.
+#[test]
+fn letters_of_614() {
+    let c = real("614");
+    let of = |id: &str| c.iter().find(|c| c.0 == id).unwrap().1.len();
+    assert_eq!(of("b1.r13.a4"), 1);
+    assert_eq!(of("b1.r24.a3"), 3);
 }
 
 /// Every pass of a cover is in one column at most, and the columns are the

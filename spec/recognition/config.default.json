@@ -28,7 +28,9 @@
     "splitShare": 0.5,
     "fillAngleSpread": 10,
     "letterShare": 0.25,
-    "rowRatio": 2.0
+    "rowRatio": 2.0,
+    "wide": 8.0,
+    "unevenRatio": 3.0
   },
   "service": {
     "tieRadius": 1.5,

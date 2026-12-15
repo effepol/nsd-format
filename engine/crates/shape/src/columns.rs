@@ -22,6 +22,13 @@ const TOUCH: f64 = 1.5;
 const ONWARDS: f64 = 155.0;
 /// The same where the edges meet within half a millimetre.
 const ONWARDS_MET: f64 = 140.0;
+/// The same where the stitches of the two ends are parallel: greatest distance
+/// between the edges, greatest angle between the stitches.
+const ONE_ROW: f64 = 1.0;
+const PARALLEL: f64 = 10.0;
+/// Columns narrower than this are joined even under another one that crosses
+/// them: only in very small letters the double thickness is no harm.
+const SMALL: f64 = 1.5;
 
 /// One way across the column, from edge to edge.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -156,24 +163,29 @@ fn passes(st: &Stitches, r: Range) -> Vec<Pass> {
     out
 }
 
+/// How far the middle of every pass is from the one before.
+fn steps(p: &[Pass]) -> Vec<f64> {
+    (p.windows(2))
+        .map(|w| dist(w[0].middle(), w[1].middle()))
+        .collect()
+}
+
 /// A pass that goes far from the one before and leads to another far one is
 /// the way to the other end of a column sewn in two halves.
 fn without_ways(p: Vec<Pass>) -> Vec<Vec<Pass>> {
-    let gap = |a: &Pass, b: &Pass| dist(a.middle(), b.middle());
-    let steps: Vec<f64> = p.windows(2).map(|w| gap(&w[0], &w[1])).collect();
+    let steps = steps(&p);
     let widths: Vec<f64> = p.iter().map(Pass::width).collect();
     // The middles of split passes wave with the width of the column.
-    let far = [
-        5.0 * median(&steps).unwrap_or(0.0),
-        0.5 * median(&widths).unwrap_or(0.0),
-    ]
-    .into_iter()
-    .fold(1.0, f64::max);
+    let least = 1.0_f64.max(0.5 * median(&widths).unwrap_or(0.0));
+    let far = |i: usize| {
+        let near = &steps[i.saturating_sub(WINDOW)..(i + WINDOW + 1).min(steps.len())];
+        steps[i] > least.max(5.0 * median(near).unwrap_or(0.0))
+    };
     let n = p.len();
     let mut out = vec![Vec::new()];
     for (i, pass) in p.iter().enumerate() {
-        let before = i > 0 && steps[i - 1] > far;
-        let after = i + 1 < n && steps[i] > far;
+        let before = i > 0 && far(i - 1);
+        let after = i + 1 < n && far(i);
         if before && after {
             out.push(Vec::new());
             continue;
@@ -190,14 +202,18 @@ fn without_ways(p: Vec<Pass>) -> Vec<Vec<Pass>> {
 /// Without the beginning of a way at the ends: a few passes that go on in
 /// long steps, or one or two stubs much shorter than the passes next to them.
 fn trimmed(mut p: &[Pass]) -> &[Pass] {
-    let steps: Vec<f64> = (p.windows(2))
-        .map(|w| dist(w[0].middle(), w[1].middle()))
-        .collect();
-    let far = 0.8_f64.max(4.0 * median(&steps).unwrap_or(0.0));
+    let steps = steps(p);
+    // Long against the steps next to it: where a corner is sewn with stitches
+    // long and short in turn, all the steps are long.
+    let far = |step: f64, near: &[f64]| step > 0.8_f64.max(4.0 * median(near).unwrap_or(0.0));
     let (n, reach) = (steps.len(), WINDOW + 1);
     if n > 4 * WINDOW {
-        let last = (n - reach..n).find(|&i| steps[i] > far).unwrap_or(n);
-        let first = (0..reach).rev().find(|&i| steps[i] > far);
+        let last = (n - reach..n)
+            .find(|&i| far(steps[i], &steps[i - 2 * WINDOW..i]))
+            .unwrap_or(n);
+        let first = (0..reach)
+            .rev()
+            .find(|&i| far(steps[i], &steps[i + 1..=i + 2 * WINDOW]));
         p = &p[first.map_or(0, |i| i + 1)..=last];
     }
     let stub = |tip: &Pass, next: &[Pass]| {
@@ -337,20 +353,74 @@ fn absorb(columns: &mut Vec<Column>, direction_break: f64) {
 
 /// One end of a column: its last pass and the way into the column.
 fn end(c: &Column, last: bool) -> (Pass, Point, f64) {
+    // Four passes: with stitches long and short in turn two are not enough.
     let n = c.passes.len();
-    let k = (2 * WINDOW).min(n - 1);
+    let m = (WINDOW - 1).min(n / 2).max(1);
+    let k = (WINDOW + 1).min(n - m);
     let (tip, inner) = if last {
-        (&c.passes[n - 2..], &c.passes[n - 1 - k..n + 1 - k])
+        (&c.passes[n - m..], &c.passes[n - m - k..n - k])
     } else {
-        (&c.passes[..2], &c.passes[k - 1..k + 1])
+        (&c.passes[..m], &c.passes[k..k + m])
     };
     let mid = |p: &[Pass]| {
-        let (a, b) = (p[0].middle(), p[1].middle());
-        [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]
+        let sum = p.iter().map(Pass::middle);
+        let sum = sum.fold([0.0, 0.0], |s, q| [s[0] + q[0], s[1] + q[1]]);
+        [sum[0] / p.len() as f64, sum[1] / p.len() as f64]
     };
     let (a, b) = (mid(tip), mid(inner));
     let pass = if last { c.passes[n - 1] } else { c.passes[0] };
     (pass, [b[0] - a[0], b[1] - a[1]], orientation(tip))
+}
+
+/// How far apart the ends of two columns are. With stitches long and short in
+/// turn the last one may be a short one: the nearest of the last few count.
+fn gap(a: &Column, x: bool, b: &Column, y: bool) -> f64 {
+    let tip = |c: &Column, last: bool| {
+        let (n, k) = (c.passes.len(), (WINDOW - 1).min(c.passes.len()));
+        let from = if last { n - k } else { 0 };
+        c.passes[from..from + k].to_vec()
+    };
+    let (a, b) = (tip(a, x), tip(b, y));
+    let pairs = a.iter().flat_map(|p| b.iter().map(move |q| (p, q)));
+    pairs
+        .map(|(p, q)| {
+            let gap = |from: Point, to: Point| dist(p.from, from).max(dist(p.to, to));
+            gap(q.from, q.to).min(gap(q.to, q.from))
+        })
+        .fold(f64::INFINITY, f64::min)
+}
+
+/// The stitches of two ends are parallel and the columns go off on opposite
+/// sides of them: one column, even where it is sewn around a bend.
+fn opposite(a: (Point, f64), b: (Point, f64)) -> bool {
+    let along = |(way, stitch): (Point, f64)| {
+        let t = stitch.to_radians();
+        let side = way[1] * libm::cos(t) - way[0] * libm::sin(t);
+        side / libm::hypot(way[0], way[1]).max(1e-9)
+    };
+    // The same stitch can be read at 1 and at 181 degrees.
+    let turned = if (a.1 - b.1).abs() > 90.0 { -1.0 } else { 1.0 };
+    let (x, y) = (along(a), turned * along(b));
+    between(a.1, b.1) <= PARALLEL && x * y < 0.0 && x.abs().min(y.abs()) >= 0.7
+}
+
+/// Another column goes through where the two pieces meet: the X is sewn in
+/// three, so that its crossing is not twice as thick.
+fn crossed(columns: &[Column], i: usize, j: usize, p: &Pass, q: &Pass) -> bool {
+    if p.width().max(q.width()) < SMALL {
+        return false;
+    }
+    let (a, b) = (p.middle(), q.middle());
+    let m = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+    columns.iter().enumerate().any(|(k, c)| {
+        let over = k != i
+            && k != j
+            && !c.underlay
+            && (c.passes.iter()).any(|x| point_segment(m, x.from, x.to).0 <= 0.3);
+        // Through, not at its end: a stem that ends on a serif is no crossing.
+        let ends = [&c.passes[0], &c.passes[c.passes.len() - 1]];
+        over && ends.iter().all(|e| dist(e.middle(), m) >= p.width())
+    })
 }
 
 /// Pieces that go on into each other become one column.
@@ -365,14 +435,15 @@ fn join(mut columns: Vec<Column>, direction_break: f64) -> Vec<Column> {
                 for (x, y) in [(true, false), (true, true), (false, false), (false, true)] {
                     let (p, u, a) = end(&columns[i], x);
                     let (q, v, b) = end(&columns[j], y);
-                    let gap = |from: Point, to: Point| dist(p.from, from).max(dist(p.to, to));
-                    let gap = gap(q.from, q.to).min(gap(q.to, q.from));
+                    let gap = gap(&columns[i], x, &columns[j], y);
                     let dot = u[0] * v[0] + u[1] * v[1];
                     let cross = u[0] * v[1] - u[1] * v[0];
                     let apart = libm::atan2(cross, dot).abs().to_degrees();
                     let least = if gap <= 0.5 { ONWARDS_MET } else { ONWARDS };
-                    let on = apart >= least && between(a, b) <= direction_break;
-                    if on && gap <= TOUCH && best.is_none_or(|k| gap < k.0) {
+                    let on = (apart >= least && between(a, b) <= direction_break)
+                        || (gap <= ONE_ROW && opposite((u, a), (v, b)));
+                    let closer = on && gap <= TOUCH && best.is_none_or(|k| gap < k.0);
+                    if closer && !crossed(&columns, i, j, &p, &q) {
                         best = Some((gap, i, j, x, y));
                     }
                 }

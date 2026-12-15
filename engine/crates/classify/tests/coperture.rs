@@ -223,6 +223,17 @@ fn the_colour_decides_a_doubt() {
     assert!(at(&c, 2800).doubtful);
 }
 
+/// The right frond of 601 is a fill with a direction that turns; the leaf sewn
+/// next to it, and the leaves on the left, are satin.
+#[test]
+fn frond_of_601() {
+    let c = real("601");
+    assert_eq!(at(&c, 9000).kind, Kind::Fill);
+    for i in [8600, 6150, 7500, 13000] {
+        assert_ne!(at(&c, i).kind, Kind::Fill, "record {i}");
+    }
+}
+
 /// The truth files of the reference editor.
 #[test]
 fn truth_underlays() {

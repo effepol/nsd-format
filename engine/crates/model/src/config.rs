@@ -124,6 +124,10 @@ pub struct CoverConfig {
     /// Longest passes against the median, above which the passes do not go
     /// from edge to edge of a column.
     pub row_ratio: f64,
+    /// An area this wide (mm) whose widest passes are `unevenRatio` times the
+    /// narrowest is a fill, even if its direction turns.
+    pub wide: f64,
+    pub uneven_ratio: f64,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

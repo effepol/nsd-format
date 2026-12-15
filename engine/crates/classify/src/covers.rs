@@ -17,6 +17,8 @@ const CELL: f64 = 0.1;
 const SAME_PIECE: usize = 4;
 /// Fewer stitches than this say nothing about a piece.
 const SMALL_PIECE: usize = 12;
+/// Fewer passes do not tell how the width of an area varies.
+const MANY_ROWS: usize = 100;
 
 /// Type of a cover.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -236,6 +238,8 @@ struct Piece {
     pass: f64,
     /// Longest passes over the median.
     ratio: f64,
+    /// A fill by its uneven width.
+    uneven: bool,
 }
 
 fn passes(d: &Design, first: usize, last: usize) -> Vec<Pass> {
@@ -271,8 +275,23 @@ impl Piece {
         let pass = quantile(&lengths, 0.5);
         let split = long.iter().filter(|p| p.last > p.first).count();
         let split = split as f64 >= cfg.cover.split_share * long.len().max(1) as f64;
-        let kind = match (split, spread(&long) > cfg.cover.fill_angle_spread) {
+        // The width of a split satin follows its column. A wide area whose
+        // rows go from narrow to several times as wide is a fill, even if its
+        // direction turns (frond of 601).
+        let all: Vec<f64> = ways.iter().map(|p| p.length).collect();
+        let (low, mid, high) = (
+            quantile(&all, 0.1),
+            quantile(&all, 0.5),
+            quantile(&all, 0.9),
+        );
+        let uneven = ways.len() >= MANY_ROWS
+            && high >= cfg.cover.wide
+            && high >= cfg.cover.uneven_ratio * low
+            && high >= 1.6 * mid;
+        let turns = spread(&long) > cfg.cover.fill_angle_spread;
+        let kind = match (split, turns) {
             (false, _) => Kind::Satin,
+            (true, true) if uneven => Kind::Fill,
             (true, true) => Kind::SplitSatin,
             (true, false) => Kind::Fill,
         };
@@ -282,6 +301,7 @@ impl Piece {
             kind,
             pass,
             ratio: quantile(&lengths, 0.95) / pass.max(CELL),
+            uneven: uneven && split && turns,
         }
     }
 }
@@ -356,14 +376,28 @@ impl Area {
         let all = count(&pieces, &|_| true);
         if count(&pieces, &|k| k != Kind::Fill) >= cfg.cover.letter_share * all {
             for p in &mut pieces {
-                if p.kind == Kind::Fill && p.ratio < cfg.cover.row_ratio {
+                if p.kind == Kind::Fill && !p.uneven && p.ratio < cfg.cover.row_ratio {
                     p.kind = Kind::SplitSatin;
                 }
             }
         }
+        let uneven = pieces.iter().any(|p| p.uneven);
+        // Next to such a fill, a narrow piece sewn on its own is a column.
+        for p in pieces.iter_mut().filter(|p| uneven && !p.uneven) {
+            if p.kind == Kind::Fill
+                && p.pass < 0.5 * cfg.cover.wide
+                && p.ratio < cfg.cover.row_ratio
+            {
+                p.kind = Kind::SplitSatin;
+            }
+        }
         let fill = count(&pieces, &|k| k == Kind::Fill);
-        let two =
-            fill >= cfg.cover.letter_share * all && all - fill >= cfg.cover.letter_share * all;
+        // Two covers: both a good part of the shape, or a fill next to whole
+        // columns sewn on their own.
+        let satin = pieces.iter().filter(|p| p.kind != Kind::Fill);
+        let columns = uneven && satin.map(|p| p.stitches).max().unwrap_or(0) >= 2 * SMALL_PIECE;
+        let two = fill >= cfg.cover.letter_share * all
+            && (all - fill >= cfg.cover.letter_share * all || columns);
         let groups: Vec<Vec<Piece>> = if two {
             let (a, b): (Vec<Piece>, Vec<Piece>) =
                 pieces.into_iter().partition(|p| p.kind != Kind::Fill);
