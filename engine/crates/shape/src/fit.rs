@@ -712,6 +712,13 @@ pub fn sharp_corners(pts: &mut [Point], tol: f64, corner_angle: f64, max_gap: f6
     }
 }
 
+/// Stitches that lean less than this between two parallel sides are meant to be
+/// square to them, degrees.
+const SQUARE: f64 = 25.0;
+
+/// A rung that turns the stitches by less than this says nothing, degrees.
+const IDLE: f64 = 8.0;
+
 /// Where both rails run straight and parallel for at least a column width,
 /// the stitches are square to them (a designer draws them so; the original
 /// program may lean them, CONTRATTO.md §2.4): the rungs inside such a band
@@ -738,6 +745,11 @@ pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Poin
             continue;
         };
         for &(ib, jb) in &sb {
+            // Only sides that face each other, with rungs from one to the
+            // other: stem and bar of a B run parallel too (508).
+            if ia.max(ib) >= ja.min(jb) {
+                continue;
+            }
             let Some(db) = unit(sub(b[jb], b[ib])) else {
                 continue;
             };
@@ -748,6 +760,17 @@ pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Poin
             let t = |p: Point| dot(sub(p, a[ia]), da);
             let (t0, t1) = (t(a[ia]).max(t(b[ib])), t(a[ja]).min(t(b[jb])));
             if t1 - t0 < min_len {
+                continue;
+            }
+            // The stitches are about square there: on an oblique stem sewn
+            // level they stay as they are (X, Y of 612).
+            let square = rung_angle([0.0, 0.0], [-da[1], da[0]]);
+            let lean: Vec<f64> = (0..n)
+                .filter(|&i| (t0..=t1).contains(&t(mul(add(a[i], b[i]), 0.5))))
+                .filter(|&i| (ia..=ja).contains(&i) || (ib..=jb).contains(&i))
+                .map(|i| orientation_diff(rung_angle(a[i], b[i]), square))
+                .collect();
+            if crate::geom::median(&lean).is_some_and(|m| m > SQUARE) {
                 continue;
             }
             let on_a = |tt: f64| add(a[ia], mul(da, tt));
@@ -802,6 +825,93 @@ pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Poin
         rungs.iter().map(|r| r.3).collect(),
         fixed,
     )
+}
+
+/// Corners of the two rails at almost the same height, less than a quarter of
+/// the width apart along the column (where a stem widens towards its serif),
+/// are one pair: one rung from corner to corner, not one for each.
+fn paired_corners(
+    a: &[Point],
+    b: &[Point],
+    fixed: &[bool],
+    cfg: &FitConfig,
+) -> (Vec<Point>, Vec<Point>, Vec<bool>) {
+    let n = a.len().min(b.len());
+    let (mut a, mut b, mut fixed) = (a[..n].to_vec(), b[..n].to_vec(), fixed[..n].to_vec());
+    let mid = |a: &[Point], b: &[Point], i: usize| mul(add(a[i], b[i]), 0.5);
+    let mut from = 1;
+    loop {
+        let n = a.len();
+        let ca = corner_points(&a, cfg.tolerance, cfg.corner_angle);
+        let cb = corner_points(&b, cfg.tolerance, cfg.corner_angle);
+        let near = |i: usize, j: usize| {
+            let width = dist(a[i], b[i]).min(dist(a[j], b[j]));
+            dist(mid(&a, &b, i), mid(&a, &b, j)) <= (0.25 * width).min(1.5)
+        };
+        let pair = (ca.iter())
+            .flat_map(|&i| cb.iter().map(move |&j| (i, j)))
+            .filter(|&(i, j)| i.min(j) >= from && i.max(j) + 1 < n && near(i, j))
+            .min_by_key(|&(i, j)| (i.min(j), i.max(j)));
+        let Some((i, j)) = pair else {
+            return (a, b, fixed);
+        };
+        // The square rungs next to the pair say the same as the pair.
+        let (mut lo, mut hi) = (i.min(j), i.max(j));
+        let close = |k: usize| fixed[k] && near(i, k);
+        while lo > 1 && close(lo - 1) {
+            lo -= 1;
+        }
+        while hi + 2 < n && close(hi + 1) {
+            hi += 1;
+        }
+        let (p, q) = (a[i], b[j]);
+        a.splice(lo..=hi, [p]);
+        b.splice(lo..=hi, [q]);
+        fixed.splice(lo..=hi, [false]);
+        from = lo + 1;
+    }
+}
+
+/// Rungs without which the column is the same go: straight sides, and the
+/// stitches keep their direction (the middle of a stem where a side is one
+/// step of the DST off). A straight side stays straight: where both are, the
+/// points between go too.
+fn drop_idle(a: &mut Vec<Point>, b: &mut Vec<Point>, keep: &mut Vec<usize>, cfg: &FitConfig) {
+    let strict = FitConfig {
+        angle_tolerance: IDLE,
+        ..*cfg
+    };
+    let line = |pts: &[Point]| {
+        let tol = cfg.tolerances();
+        matches!(piece(pts, tol, None, None), Some((Piece::Line, ..)))
+    };
+    let mut k = 1;
+    while k + 1 < keep.len() {
+        let (h, i, l) = (keep[k - 1], keep[k], keep[k + 1]);
+        let straight = |s: &[Point]| line(&s[h..=i]) && line(&s[i..=l]);
+        let (sa, sb) = (straight(a), straight(b));
+        let flat = |s: &[Point]| line_error(&s[h..=l]).1 <= cfg.max_deviation;
+        if sa && sb && flat(a) && flat(b) && directions_ok(a, b, h, l, &strict) {
+            a.drain(h + 1..l);
+            b.drain(h + 1..l);
+            keep.remove(k);
+            for q in &mut keep[k..] {
+                *q -= l - h - 1;
+            }
+            continue;
+        }
+        let corners = (
+            corner_points(a, cfg.tolerance, cfg.corner_angle),
+            corner_points(b, cfg.tolerance, cfg.corner_angle),
+            Vec::new(),
+        );
+        let bent = (sa && !line(&a[h..=l])) || (sb && !line(&b[h..=l]));
+        if !bent && piece_ok(a, b, h, l, &strict, &corners) {
+            keep.remove(k);
+        } else {
+            k += 1;
+        }
+    }
 }
 
 /// The tangents of a rail at the kept rungs: one-sided on each side, shared
@@ -947,7 +1057,9 @@ pub fn fit_satin_with(
         fixed.push(fixed[0]);
     }
     let closed = seam.is_some();
+    let (mut a, mut b, fixed) = paired_corners(&a, &b, &fixed, cfg);
     let mut keep = rungs(&a, &b, &fixed, cfg);
+    drop_idle(&mut a, &mut b, &mut keep, cfg);
     let (pa, sa, xa, na) = rail(&a, &keep, cfg, closed);
     let (pb, sb, xb, nb) = rail(&b, &keep, cfg, closed);
     if closed && keep.len() >= 3 {

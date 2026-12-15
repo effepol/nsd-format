@@ -250,6 +250,18 @@ fn orientation(p: &[Pass]) -> f64 {
     (libm::atan2(s, c).to_degrees() / 2.0).rem_euclid(180.0)
 }
 
+/// The second passes go off on the other side of the stitches than the first,
+/// the turn of the stitches between them taken the short way.
+fn back(before: &[Pass], after: &[Pass]) -> bool {
+    let (a, b) = (orientation(before), orientation(after));
+    let turned = (b - a + 90.0).rem_euclid(180.0) - 90.0;
+    let side = |p: &[Pass], t: f64| {
+        let (u, v) = (p[0].middle(), p[p.len() - 1].middle());
+        (v[1] - u[1]) * libm::cos(t.to_radians()) - (v[0] - u[0]) * libm::sin(t.to_radians())
+    };
+    side(before, a) * side(after, a + turned) < 0.0
+}
+
 /// Where the passes of a piece are cut, both ends included.
 fn cuts(p: &[Pass], direction_break: f64) -> Vec<usize> {
     let n = p.len();
@@ -269,6 +281,20 @@ fn cuts(p: &[Pass], direction_break: f64) -> Vec<usize> {
         let gradual = steps.map(|w| between(w[0], w[1])).fold(0.0, f64::max);
         let far = i - out[out.len() - 1] >= LEAST;
         if jump > direction_break && gradual < jump / 2.0 && far {
+            out.push(i);
+        }
+    }
+    // The same where one or two passes go from a column to the next, leaning
+    // halfway between the two (arm and leg of the K of 612): the four passes
+    // on each side of them count, each side with one direction. Only where the
+    // sewing turns back: at a corner the column goes on.
+    for i in WINDOW..n.saturating_sub(WINDOW) {
+        let (before, after) = (&p[i - WINDOW..i - 1], &p[i + 2..(i + WINDOW + 1).min(n)]);
+        let jump = between(orientation(before), orientation(after));
+        let steady =
+            |s: &[Pass]| between(orientation(&s[..2]), orientation(&s[s.len() - 2..])) < jump / 4.0;
+        let far = out.iter().all(|c| c.abs_diff(i) >= WINDOW);
+        if jump > direction_break && steady(before) && steady(after) && far && back(before, after) {
             out.push(i);
         }
     }
