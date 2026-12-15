@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "name": "513",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 10 × 10 cm",
+    "width": 100,
+    "height": 100,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "zigzag",
+    "lockEnd": "zigzag",
+    "lockScale": 180
+  },
+  "options": {
+    "origin": [
+      50,
+      50
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                29.1,
+                50
+              ]
+            },
+            {
+              "p": [
+                26.6,
+                50
+              ]
+            },
+            {
+              "p": [
+                73.4,
+                50
+              ]
+            },
+            {
+              "p": [
+                71,
+                50
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 2,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "both",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running.triple",
+        "equivalent": "running",
+        "records": [
+          [
+            4,
+            67
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              4,
+              8
+            ],
+            "as": "lock.start=zigzag",
+            "confidence": 0.533186
+          },
+          {
+            "class": "tie",
+            "records": [
+              64,
+              67
+            ],
+            "as": "lock.end=zigzag",
+            "confidence": 0.585775
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.20): rigenerata con quella figura"
+          },
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.20): rigenerata con quella figura"
+          }
+        ]
+      }
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1,
+    "app": {
+      "name": "dst2nsd",
+      "version": "0.3.0"
+    },
+    "ext": {
+      "io.github.effepol.recognition": {
+        "version": 1,
+        "engine": {
+          "name": "dst2nsd",
+          "version": "0.3.0"
+        },
+        "source": {
+          "name": "disegno.dst",
+          "format": "dst",
+          "sha256": "f212139fcd6e563c5c38c220c038a6639b96300eb4a95b7ae9ad19cf952db3b7",
+          "bytes": 732
+        },
+        "config": {
+          "classify": {
+            "accept": 0.6,
+            "fill": {
+              "angleTolerance": 2,
+              "minRows": 4
+            },
+            "fitTolerance": 0.2,
+            "link": {
+              "maxLength": 15
+            },
+            "maxResplitDepth": 3,
+            "minFit": 0.7,
+            "running": {
+              "lengthCv": 0.35,
+              "maxReversal": 0.1,
+              "maxTurn": 45
+            },
+            "satin": {
+              "fragmentAcross": 0.8,
+              "maxSpacing": 1,
+              "maxWidth": 15,
+              "minAspect": 2,
+              "minReversal": 0.8,
+              "regularWindow": 5,
+              "rowAngleVariation": 10
+            },
+            "tie": {
+              "lengthTolerance": 0.08,
+              "maxAmplitude": 1.5,
+              "maxStitches": 9,
+              "profileTolerance": 0.15,
+              "returnTolerance": 0.3,
+              "shapeMatch": 0.35
+            },
+            "underlay": {
+              "centerBand": 0.2,
+              "coveredShare": 0.9,
+              "minInset": 0.15,
+              "minSpan": 0.75,
+              "minZigzagSpacing": 1
+            }
+          },
+          "cover": {
+            "fillAngleSpread": 10,
+            "letterShare": 0.25,
+            "rowRatio": 2,
+            "splitShare": 0.5,
+            "unevenRatio": 3,
+            "wide": 8
+          },
+          "coverage": {
+            "cell": 0.1,
+            "directionBreak": 35,
+            "directionTolerance": 30,
+            "fieldStep": 1,
+            "hiddenShare": 0.9,
+            "minArea": 1,
+            "minDensity": 3.4,
+            "minShare": 0.6,
+            "minStitches": 6,
+            "minWidth": 1,
+            "sparseRatio": 2,
+            "sparseStep": 1,
+            "threadWidth": 0.4
+          },
+          "params": {
+            "angleStep": 1,
+            "lengthStep": 0.01,
+            "maxStitch": {
+              "above": 12.1,
+              "cap": 17.2,
+              "step": 0.1
+            },
+            "percentStep": 1
+          },
+          "read": {
+            "trimJumps": 3
+          },
+          "segment": {
+            "changePoint": {
+              "angleChange": 20,
+              "lengthRatio": 1.6,
+              "reversalStep": 0.5,
+              "spacingRatio": 1.6,
+              "window": 8
+            },
+            "minLayerStitches": 3,
+            "reversalAngle": 150,
+            "tie": {
+              "maxStitches": 8,
+              "radius": 2
+            }
+          },
+          "service": {
+            "bulgeDepth": 1,
+            "centerBand": 0.15,
+            "centerShare": 0.75,
+            "contourInset": 1.6,
+            "doubtShare": 0.4,
+            "fillDensity": 0.5,
+            "kindShare": 0.6,
+            "linkDetour": 1.5,
+            "linkMaxLength": 15,
+            "tieMaxStitches": 8,
+            "tieRadius": 1.5,
+            "zigzagAcross": 0.3
+          },
+          "shape": {
+            "bezierMaxDeviation": 0.3,
+            "bezierTolerance": 0.1,
+            "cornerAngle": 30,
+            "fillStripFactor": 1,
+            "joinDistance": 1.5,
+            "lineAngleTolerance": 20,
+            "lineMaxTurn": 150,
+            "simplifyTolerance": 0.1
+          },
+          "version": 1,
+          "write": {
+            "groupName": "Colore {thread} · tratto {run}",
+            "groupRuns": true,
+            "hoopSizes": [
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400,
+              450,
+              500
+            ],
+            "hoopStepAfter": 50,
+            "margin": 10,
+            "palette": [
+              "#1f3a93",
+              "#cc1219",
+              "#2e8b57",
+              "#f2b705",
+              "#6a1b9a",
+              "#e67e22",
+              "#00838f",
+              "#5d4037",
+              "#c2185b",
+              "#7cb342",
+              "#455a64",
+              "#f06292",
+              "#3949ab",
+              "#8d6e63",
+              "#26a69a",
+              "#212121"
+            ],
+            "placeholderLabels": [
+              "Untitled"
+            ],
+            "snapOffset": 0.1,
+            "threadName": "Colore {n}",
+            "useHeaderColors": true
+          }
+        },
+        "hoop": {
+          "content": {
+            "width": 51.8,
+            "height": 0
+          },
+          "margin": 10,
+          "size": 100
+        },
+        "transform": {
+          "unit": 0.1,
+          "flipY": true,
+          "offset": [
+            50,
+            50
+          ]
+        },
+        "summary": {
+          "records": 73,
+          "stitches": 64,
+          "objects": 1,
+          "manualObjects": 0,
+          "manualStitches": 0,
+          "meanConfidence": 1
+        },
+        "warnings": []
+      }
+    }
+  }
+}

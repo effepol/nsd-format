@@ -1,0 +1,409 @@
+{
+  "version": 1,
+  "name": "507",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 5 × 5 cm",
+    "width": 50,
+    "height": 50,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "backForth",
+    "lockEnd": "backForth",
+    "lockLength": 0.6
+  },
+  "options": {
+    "origin": [
+      25,
+      25
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                16.6,
+                12.3
+              ]
+            },
+            {
+              "p": [
+                16.6,
+                33.3
+              ]
+            },
+            {
+              "p": [
+                16.6,
+                37.7
+              ]
+            },
+            {
+              "p": [
+                21.9,
+                37.7
+              ]
+            },
+            {
+              "p": [
+                33.5,
+                37.7
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                21.9,
+                12.3
+              ]
+            },
+            {
+              "p": [
+                21.9,
+                33.3
+              ]
+            },
+            {
+              "p": [
+                21.9,
+                33.3
+              ]
+            },
+            {
+              "p": [
+                21.9,
+                33.3
+              ]
+            },
+            {
+              "p": [
+                33.5,
+                33.3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": true,
+        "centerWalkPosition": 0.49,
+        "centerWalkRepeats": 2,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.4,
+        "type": "satin",
+        "underlayAuto": false,
+        "underlayStitchLength": 2.3,
+        "zigzagUnderlay": false
+      },
+      "ties": "both",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin+centerWalk",
+        "records": [
+          [
+            2,
+            246
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              2,
+              6
+            ],
+            "as": "lock.start=backForth",
+            "confidence": 0.9
+          },
+          {
+            "class": "link",
+            "records": [
+              7,
+              7
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "underlay",
+            "records": [
+              8,
+              41
+            ],
+            "as": "stitch.centerWalk",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              42,
+              42
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "tie",
+            "records": [
+              243,
+              246
+            ],
+            "as": "lock.end=backForth",
+            "confidence": 0.9
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 0.44 mm, deviazione 0.22 mm): usata la mediana 0.40 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          }
+        ]
+      }
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1,
+    "app": {
+      "name": "dst2nsd",
+      "version": "0.3.0"
+    },
+    "ext": {
+      "io.github.effepol.recognition": {
+        "version": 1,
+        "engine": {
+          "name": "dst2nsd",
+          "version": "0.3.0"
+        },
+        "source": {
+          "name": "disegno.dst",
+          "format": "dst",
+          "sha256": "fb323e19cd600683fcbeb27914878874068de2426a61170c8b5b20a6d2016c0b",
+          "bytes": 1269
+        },
+        "config": {
+          "classify": {
+            "accept": 0.6,
+            "fill": {
+              "angleTolerance": 2,
+              "minRows": 4
+            },
+            "fitTolerance": 0.2,
+            "link": {
+              "maxLength": 15
+            },
+            "maxResplitDepth": 3,
+            "minFit": 0.7,
+            "running": {
+              "lengthCv": 0.35,
+              "maxReversal": 0.1,
+              "maxTurn": 45
+            },
+            "satin": {
+              "fragmentAcross": 0.8,
+              "maxSpacing": 1,
+              "maxWidth": 15,
+              "minAspect": 2,
+              "minReversal": 0.8,
+              "regularWindow": 5,
+              "rowAngleVariation": 10
+            },
+            "tie": {
+              "lengthTolerance": 0.08,
+              "maxAmplitude": 1.5,
+              "maxStitches": 9,
+              "profileTolerance": 0.15,
+              "returnTolerance": 0.3,
+              "shapeMatch": 0.35
+            },
+            "underlay": {
+              "centerBand": 0.2,
+              "coveredShare": 0.9,
+              "minInset": 0.15,
+              "minSpan": 0.75,
+              "minZigzagSpacing": 1
+            }
+          },
+          "cover": {
+            "fillAngleSpread": 10,
+            "letterShare": 0.25,
+            "rowRatio": 2,
+            "splitShare": 0.5,
+            "unevenRatio": 3,
+            "wide": 8
+          },
+          "coverage": {
+            "cell": 0.1,
+            "directionBreak": 35,
+            "directionTolerance": 30,
+            "fieldStep": 1,
+            "hiddenShare": 0.9,
+            "minArea": 1,
+            "minDensity": 3.4,
+            "minShare": 0.6,
+            "minStitches": 6,
+            "minWidth": 1,
+            "sparseRatio": 2,
+            "sparseStep": 1,
+            "threadWidth": 0.4
+          },
+          "params": {
+            "angleStep": 1,
+            "lengthStep": 0.01,
+            "maxStitch": {
+              "above": 12.1,
+              "cap": 17.2,
+              "step": 0.1
+            },
+            "percentStep": 1
+          },
+          "read": {
+            "trimJumps": 3
+          },
+          "segment": {
+            "changePoint": {
+              "angleChange": 20,
+              "lengthRatio": 1.6,
+              "reversalStep": 0.5,
+              "spacingRatio": 1.6,
+              "window": 8
+            },
+            "minLayerStitches": 3,
+            "reversalAngle": 150,
+            "tie": {
+              "maxStitches": 8,
+              "radius": 2
+            }
+          },
+          "service": {
+            "bulgeDepth": 1,
+            "centerBand": 0.15,
+            "centerShare": 0.75,
+            "contourInset": 1.6,
+            "doubtShare": 0.4,
+            "fillDensity": 0.5,
+            "kindShare": 0.6,
+            "linkDetour": 1.5,
+            "linkMaxLength": 15,
+            "tieMaxStitches": 8,
+            "tieRadius": 1.5,
+            "zigzagAcross": 0.3
+          },
+          "shape": {
+            "bezierMaxDeviation": 0.3,
+            "bezierTolerance": 0.1,
+            "cornerAngle": 30,
+            "fillStripFactor": 1,
+            "joinDistance": 1.5,
+            "lineAngleTolerance": 20,
+            "lineMaxTurn": 150,
+            "simplifyTolerance": 0.1
+          },
+          "version": 1,
+          "write": {
+            "groupName": "Colore {thread} · tratto {run}",
+            "groupRuns": true,
+            "hoopSizes": [
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400,
+              450,
+              500
+            ],
+            "hoopStepAfter": 50,
+            "margin": 10,
+            "palette": [
+              "#1f3a93",
+              "#cc1219",
+              "#2e8b57",
+              "#f2b705",
+              "#6a1b9a",
+              "#e67e22",
+              "#00838f",
+              "#5d4037",
+              "#c2185b",
+              "#7cb342",
+              "#455a64",
+              "#f06292",
+              "#3949ab",
+              "#8d6e63",
+              "#26a69a",
+              "#212121"
+            ],
+            "placeholderLabels": [
+              "Untitled"
+            ],
+            "snapOffset": 0.1,
+            "threadName": "Colore {n}",
+            "useHeaderColors": true
+          }
+        },
+        "hoop": {
+          "content": {
+            "width": 16.9,
+            "height": 25.4
+          },
+          "margin": 10,
+          "size": 50
+        },
+        "transform": {
+          "unit": 0.1,
+          "flipY": true,
+          "offset": [
+            25,
+            25
+          ]
+        },
+        "summary": {
+          "records": 252,
+          "stitches": 245,
+          "objects": 1,
+          "manualObjects": 0,
+          "manualStitches": 0,
+          "meanConfidence": 1
+        },
+        "warnings": []
+      }
+    }
+  }
+}

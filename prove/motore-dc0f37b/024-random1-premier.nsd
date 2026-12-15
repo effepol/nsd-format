@@ -1,0 +1,1563 @@
+{
+  "version": 1,
+  "name": "H",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    },
+    {
+      "id": "t2",
+      "name": "Colore 2",
+      "color": "#cc1219",
+      "weight": 40
+    },
+    {
+      "id": "t3",
+      "name": "Colore 3",
+      "color": "#2e8b57",
+      "weight": 40
+    },
+    {
+      "id": "t4",
+      "name": "Colore 4",
+      "color": "#f2b705",
+      "weight": 40
+    },
+    {
+      "id": "t5",
+      "name": "Colore 5",
+      "color": "#6a1b9a",
+      "weight": 40
+    },
+    {
+      "id": "t6",
+      "name": "Colore 6",
+      "color": "#e67e22",
+      "weight": 40
+    },
+    {
+      "id": "t7",
+      "name": "Colore 7",
+      "color": "#00838f",
+      "weight": 40
+    },
+    {
+      "id": "t8",
+      "name": "Colore 8",
+      "color": "#5d4037",
+      "weight": 40
+    },
+    {
+      "id": "t9",
+      "name": "Colore 9",
+      "color": "#c2185b",
+      "weight": 40
+    },
+    {
+      "id": "t10",
+      "name": "Colore 10",
+      "color": "#7cb342",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75.5,
+      76.5
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                75.1,
+                75
+              ]
+            },
+            {
+              "p": [
+                75,
+                75
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 0.1,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "link": "jump",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            1,
+            2
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o2",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                59.7,
+                82
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            5,
+            5
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o3",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                83,
+                102.4
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            9,
+            9
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o4",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                112.3,
+                58.5
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            16,
+            16
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o5",
+      "thread": "t2",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                66,
+                34.2
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            24,
+            24
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o6",
+      "thread": "t2",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                58.2,
+                107.4
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            34,
+            34
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o7",
+      "thread": "t2",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                112.2,
+                47.2
+              ]
+            },
+            {
+              "p": [
+                112.3,
+                47.2
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 0.1,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            45,
+            46
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o8",
+      "thread": "t3",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                44.9,
+                106.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            59,
+            59
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o9",
+      "thread": "t3",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                114.9,
+                56.1
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            70,
+            70
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o10",
+      "thread": "t3",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                27.6,
+                90.9
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            82,
+            82
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o11",
+      "thread": "t4",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                85.4,
+                108.8
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            91,
+            91
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o12",
+      "thread": "t4",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                122.4,
+                74
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            98,
+            98
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o13",
+      "thread": "t4",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                104.6,
+                26.6
+              ]
+            },
+            {
+              "p": [
+                104.5,
+                26.6
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 0.1,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            105,
+            106
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o14",
+      "thread": "t5",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                79.5,
+                55.8
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            112,
+            112
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o15",
+      "thread": "t5",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                57.5,
+                108.6
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            120,
+            120
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o16",
+      "thread": "t5",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                118.8,
+                39.4
+              ]
+            },
+            {
+              "p": [
+                118.8,
+                39.3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 0.1,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            132,
+            133
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o17",
+      "thread": "t6",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                53.3,
+                90.4
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            145,
+            145
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o18",
+      "thread": "t6",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                33.1,
+                115.3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            149,
+            149
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o19",
+      "thread": "t6",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                71.3,
+                33.1
+              ]
+            },
+            {
+              "p": [
+                71.4,
+                33.1
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 0.1,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            161,
+            162
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o20",
+      "thread": "t7",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                60.5,
+                58.8
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            167,
+            167
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o21",
+      "thread": "t7",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                65.9,
+                83.3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "link": "jump",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            171,
+            171
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o22",
+      "thread": "t7",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                56.2,
+                60.7
+              ]
+            },
+            {
+              "p": [
+                56.2,
+                60.6
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 0.1,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            174,
+            175
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o23",
+      "thread": "t8",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                81.1,
+                38
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            181,
+            181
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o24",
+      "thread": "t8",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                67,
+                72.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            186,
+            186
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o25",
+      "thread": "t8",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                44.6,
+                123.4
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            193,
+            193
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o26",
+      "thread": "t9",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                51.7,
+                63.3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            202,
+            202
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o27",
+      "thread": "t9",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                94.3,
+                90.8
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            209,
+            209
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o28",
+      "thread": "t9",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                34.4,
+                87.2
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            217,
+            217
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o29",
+      "thread": "t10",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                111.1,
+                93
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            228,
+            228
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o30",
+      "thread": "t10",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                56.6,
+                39.2
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            238,
+            238
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o31",
+      "thread": "t10",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                71.9,
+                61.2
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            242,
+            242
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o32",
+      "thread": "t10",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                71.9,
+                61.3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            246,
+            246
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1,
+    "app": {
+      "name": "dst2nsd",
+      "version": "0.3.0"
+    },
+    "ext": {
+      "io.github.effepol.recognition": {
+        "version": 1,
+        "engine": {
+          "name": "dst2nsd",
+          "version": "0.3.0"
+        },
+        "source": {
+          "name": "disegno.dst",
+          "format": "dst",
+          "sha256": "5bcc7dcfad897592f65d0bc7581ad6cee219a026d2b23f52e722748b7d2f3a30",
+          "bytes": 1257
+        },
+        "config": {
+          "classify": {
+            "accept": 0.6,
+            "fill": {
+              "angleTolerance": 2,
+              "minRows": 4
+            },
+            "fitTolerance": 0.2,
+            "link": {
+              "maxLength": 15
+            },
+            "maxResplitDepth": 3,
+            "minFit": 0.7,
+            "running": {
+              "lengthCv": 0.35,
+              "maxReversal": 0.1,
+              "maxTurn": 45
+            },
+            "satin": {
+              "fragmentAcross": 0.8,
+              "maxSpacing": 1,
+              "maxWidth": 15,
+              "minAspect": 2,
+              "minReversal": 0.8,
+              "regularWindow": 5,
+              "rowAngleVariation": 10
+            },
+            "tie": {
+              "lengthTolerance": 0.08,
+              "maxAmplitude": 1.5,
+              "maxStitches": 9,
+              "profileTolerance": 0.15,
+              "returnTolerance": 0.3,
+              "shapeMatch": 0.35
+            },
+            "underlay": {
+              "centerBand": 0.2,
+              "coveredShare": 0.9,
+              "minInset": 0.15,
+              "minSpan": 0.75,
+              "minZigzagSpacing": 1
+            }
+          },
+          "cover": {
+            "fillAngleSpread": 10,
+            "letterShare": 0.25,
+            "rowRatio": 2,
+            "splitShare": 0.5,
+            "unevenRatio": 3,
+            "wide": 8
+          },
+          "coverage": {
+            "cell": 0.1,
+            "directionBreak": 35,
+            "directionTolerance": 30,
+            "fieldStep": 1,
+            "hiddenShare": 0.9,
+            "minArea": 1,
+            "minDensity": 3.4,
+            "minShare": 0.6,
+            "minStitches": 6,
+            "minWidth": 1,
+            "sparseRatio": 2,
+            "sparseStep": 1,
+            "threadWidth": 0.4
+          },
+          "params": {
+            "angleStep": 1,
+            "lengthStep": 0.01,
+            "maxStitch": {
+              "above": 12.1,
+              "cap": 17.2,
+              "step": 0.1
+            },
+            "percentStep": 1
+          },
+          "read": {
+            "trimJumps": 3
+          },
+          "segment": {
+            "changePoint": {
+              "angleChange": 20,
+              "lengthRatio": 1.6,
+              "reversalStep": 0.5,
+              "spacingRatio": 1.6,
+              "window": 8
+            },
+            "minLayerStitches": 3,
+            "reversalAngle": 150,
+            "tie": {
+              "maxStitches": 8,
+              "radius": 2
+            }
+          },
+          "service": {
+            "bulgeDepth": 1,
+            "centerBand": 0.15,
+            "centerShare": 0.75,
+            "contourInset": 1.6,
+            "doubtShare": 0.4,
+            "fillDensity": 0.5,
+            "kindShare": 0.6,
+            "linkDetour": 1.5,
+            "linkMaxLength": 15,
+            "tieMaxStitches": 8,
+            "tieRadius": 1.5,
+            "zigzagAcross": 0.3
+          },
+          "shape": {
+            "bezierMaxDeviation": 0.3,
+            "bezierTolerance": 0.1,
+            "cornerAngle": 30,
+            "fillStripFactor": 1,
+            "joinDistance": 1.5,
+            "lineAngleTolerance": 20,
+            "lineMaxTurn": 150,
+            "simplifyTolerance": 0.1
+          },
+          "version": 1,
+          "write": {
+            "groupName": "Colore {thread} · tratto {run}",
+            "groupRuns": true,
+            "hoopSizes": [
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400,
+              450,
+              500
+            ],
+            "hoopStepAfter": 50,
+            "margin": 10,
+            "palette": [
+              "#1f3a93",
+              "#cc1219",
+              "#2e8b57",
+              "#f2b705",
+              "#6a1b9a",
+              "#e67e22",
+              "#00838f",
+              "#5d4037",
+              "#c2185b",
+              "#7cb342",
+              "#455a64",
+              "#f06292",
+              "#3949ab",
+              "#8d6e63",
+              "#26a69a",
+              "#212121"
+            ],
+            "placeholderLabels": [
+              "Untitled"
+            ],
+            "snapOffset": 0.1,
+            "threadName": "Colore {n}",
+            "useHeaderColors": true
+          }
+        },
+        "hoop": {
+          "content": {
+            "width": 94.8,
+            "height": 96.8
+          },
+          "margin": 10,
+          "size": 150
+        },
+        "transform": {
+          "unit": 0.1,
+          "flipY": true,
+          "offset": [
+            75.5,
+            76.5
+          ]
+        },
+        "summary": {
+          "records": 248,
+          "stitches": 38,
+          "objects": 32,
+          "manualObjects": 26,
+          "manualStitches": 26,
+          "meanConfidence": 0.1875
+        },
+        "warnings": [
+          {
+            "code": "header.stCount",
+            "message": "ST dice 245, i record sono 248"
+          }
+        ]
+      }
+    }
+  }
+}

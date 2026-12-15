@@ -1,0 +1,1397 @@
+{
+  "version": 1,
+  "name": "spiralbo",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    },
+    {
+      "id": "t2",
+      "name": "Colore 2",
+      "color": "#cc1219",
+      "weight": 40
+    },
+    {
+      "id": "t3",
+      "name": "Colore 3",
+      "color": "#2e8b57",
+      "weight": 40
+    },
+    {
+      "id": "t4",
+      "name": "Colore 4",
+      "color": "#f2b705",
+      "weight": 40
+    },
+    {
+      "id": "t5",
+      "name": "Colore 5",
+      "color": "#6a1b9a",
+      "weight": 40
+    },
+    {
+      "id": "t6",
+      "name": "Colore 6",
+      "color": "#e67e22",
+      "weight": 40
+    },
+    {
+      "id": "t7",
+      "name": "Colore 7",
+      "color": "#00838f",
+      "weight": 40
+    },
+    {
+      "id": "t8",
+      "name": "Colore 8",
+      "color": "#5d4037",
+      "weight": 40
+    },
+    {
+      "id": "t9",
+      "name": "Colore 9",
+      "color": "#c2185b",
+      "weight": 40
+    },
+    {
+      "id": "t10",
+      "name": "Colore 10",
+      "color": "#7cb342",
+      "weight": 40
+    },
+    {
+      "id": "t11",
+      "name": "Colore 11",
+      "color": "#455a64",
+      "weight": 40
+    },
+    {
+      "id": "t12",
+      "name": "Colore 12",
+      "color": "#f06292",
+      "weight": 40
+    },
+    {
+      "id": "t13",
+      "name": "Colore 13",
+      "color": "#3949ab",
+      "weight": 40
+    },
+    {
+      "id": "t14",
+      "name": "Colore 14",
+      "color": "#8d6e63",
+      "weight": 40
+    },
+    {
+      "id": "t15",
+      "name": "Colore 15",
+      "color": "#26a69a",
+      "weight": 40
+    },
+    {
+      "id": "t16",
+      "name": "Colore 16",
+      "color": "#212121",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 10 × 10 cm",
+    "width": 100,
+    "height": 100,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      57.6,
+      45
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                57.6,
+                45
+              ]
+            },
+            {
+              "p": [
+                57.6,
+                55
+              ]
+            },
+            {
+              "p": [
+                67.6,
+                55
+              ]
+            },
+            {
+              "p": [
+                67.6,
+                45
+              ]
+            },
+            {
+              "p": [
+                57.6,
+                45
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            0,
+            4
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o2",
+      "thread": "t2",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                59,
+                48.3
+              ]
+            },
+            {
+              "p": [
+                55.1,
+                57.5
+              ]
+            },
+            {
+              "p": [
+                64.4,
+                61.3
+              ]
+            },
+            {
+              "p": [
+                68.2,
+                52.1
+              ]
+            },
+            {
+              "p": [
+                59,
+                48.3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            7,
+            11
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o3",
+      "thread": "t3",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                59,
+                51.8
+              ]
+            },
+            {
+              "p": [
+                51.9,
+                58.9
+              ]
+            },
+            {
+              "p": [
+                59,
+                65.9
+              ]
+            },
+            {
+              "p": [
+                66,
+                58.9
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 9.97,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0.00903,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            14,
+            18
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "lowConfidence",
+            "detail": "Tipo scelto perché riproduce i punti (adattamento 1.00), con confidenza 0.01"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o4",
+      "thread": "t4",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                57.6,
+                55
+              ]
+            },
+            {
+              "p": [
+                48.4,
+                58.9
+              ]
+            },
+            {
+              "p": [
+                52.2,
+                68.1
+              ]
+            },
+            {
+              "p": [
+                61.5,
+                64.3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 10.02,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0.004838,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            21,
+            25
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "lowConfidence",
+            "detail": "Tipo scelto perché riproduce i punti (adattamento 1.00), con confidenza 0.00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o5",
+      "thread": "t5",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                55.1,
+                57.5
+              ]
+            },
+            {
+              "p": [
+                45.1,
+                57.5
+              ]
+            },
+            {
+              "p": [
+                45.1,
+                67.5
+              ]
+            },
+            {
+              "p": [
+                55.1,
+                67.5
+              ]
+            },
+            {
+              "p": [
+                55.1,
+                57.5
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            28,
+            32
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o6",
+      "thread": "t6",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                51.8,
+                58.9
+              ]
+            },
+            {
+              "p": [
+                42.6,
+                55.1
+              ]
+            },
+            {
+              "p": [
+                38.8,
+                64.3
+              ]
+            },
+            {
+              "p": [
+                48,
+                68.1
+              ]
+            },
+            {
+              "p": [
+                51.8,
+                58.9
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            35,
+            39
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o7",
+      "thread": "t7",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                48.3,
+                58.9
+              ]
+            },
+            {
+              "p": [
+                41.2,
+                51.8
+              ]
+            },
+            {
+              "p": [
+                34.1,
+                58.9
+              ]
+            },
+            {
+              "p": [
+                41.2,
+                66
+              ]
+            },
+            {
+              "p": [
+                48.3,
+                58.9
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            42,
+            46
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o8",
+      "thread": "t8",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                45,
+                57.5
+              ]
+            },
+            {
+              "p": [
+                41.2,
+                48.3
+              ]
+            },
+            {
+              "p": [
+                31.9,
+                52.1
+              ]
+            },
+            {
+              "p": [
+                35.8,
+                61.4
+              ]
+            },
+            {
+              "p": [
+                45,
+                57.5
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            49,
+            53
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o9",
+      "thread": "t9",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42.5,
+                55.1
+              ]
+            },
+            {
+              "p": [
+                42.5,
+                45.1
+              ]
+            },
+            {
+              "p": [
+                32.5,
+                45.1
+              ]
+            },
+            {
+              "p": [
+                32.5,
+                55.1
+              ]
+            },
+            {
+              "p": [
+                42.5,
+                55.1
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            56,
+            60
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o10",
+      "thread": "t10",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                41.2,
+                51.8
+              ]
+            },
+            {
+              "p": [
+                45,
+                42.5
+              ]
+            },
+            {
+              "p": [
+                35.8,
+                38.7
+              ]
+            },
+            {
+              "p": [
+                31.9,
+                48
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 10.05,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0.004838,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            63,
+            67
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "lowConfidence",
+            "detail": "Tipo scelto perché riproduce i punti (adattamento 1.00), con confidenza 0.00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o11",
+      "thread": "t11",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                41.2,
+                48.2
+              ]
+            },
+            {
+              "p": [
+                48.2,
+                41.2
+              ]
+            },
+            {
+              "p": [
+                41.2,
+                34.1
+              ]
+            },
+            {
+              "p": [
+                34.1,
+                41.2
+              ]
+            },
+            {
+              "p": [
+                41.2,
+                48.2
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            70,
+            74
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o12",
+      "thread": "t12",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                42.5,
+                45
+              ]
+            },
+            {
+              "p": [
+                51.8,
+                41.1
+              ]
+            },
+            {
+              "p": [
+                47.9,
+                31.9
+              ]
+            },
+            {
+              "p": [
+                38.7,
+                35.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 10.02,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0.004838,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            77,
+            81
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "lowConfidence",
+            "detail": "Tipo scelto perché riproduce i punti (adattamento 1.00), con confidenza 0.00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o13",
+      "thread": "t13",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                45,
+                42.5
+              ]
+            },
+            {
+              "p": [
+                55,
+                42.5
+              ]
+            },
+            {
+              "p": [
+                55,
+                32.5
+              ]
+            },
+            {
+              "p": [
+                45,
+                32.5
+              ]
+            },
+            {
+              "p": [
+                45,
+                42.5
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            84,
+            88
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o14",
+      "thread": "t14",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                48.3,
+                41.1
+              ]
+            },
+            {
+              "p": [
+                57.5,
+                45
+              ]
+            },
+            {
+              "p": [
+                61.4,
+                35.7
+              ]
+            },
+            {
+              "p": [
+                52.1,
+                31.9
+              ]
+            },
+            {
+              "p": [
+                48.3,
+                41.1
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            91,
+            95
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o15",
+      "thread": "t15",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                51.8,
+                41.1
+              ]
+            },
+            {
+              "p": [
+                58.9,
+                48.2
+              ]
+            },
+            {
+              "p": [
+                66,
+                41.1
+              ]
+            },
+            {
+              "p": [
+                58.9,
+                34.1
+              ]
+            },
+            {
+              "p": [
+                51.8,
+                41.1
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            98,
+            102
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, running, ha confidenza 0.00 e adattamento 1.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o16",
+      "thread": "t16",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                55.1,
+                42.5
+              ]
+            },
+            {
+              "p": [
+                58.9,
+                51.7
+              ]
+            },
+            {
+              "p": [
+                68.2,
+                47.9
+              ]
+            },
+            {
+              "p": [
+                64.3,
+                38.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 9.97,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0.004838,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            105,
+            109
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "lowConfidence",
+            "detail": "Tipo scelto perché riproduce i punti (adattamento 1.00), con confidenza 0.00"
+          }
+        ]
+      }
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1,
+    "app": {
+      "name": "dst2nsd",
+      "version": "0.3.0"
+    },
+    "ext": {
+      "io.github.effepol.recognition": {
+        "version": 1,
+        "engine": {
+          "name": "dst2nsd",
+          "version": "0.3.0"
+        },
+        "source": {
+          "name": "disegno.dst",
+          "format": "dst",
+          "sha256": "7e82090159faf2dd0acaeec104da66a902886d4b614cf1ce2757587d3461dbaf",
+          "bytes": 846
+        },
+        "config": {
+          "classify": {
+            "accept": 0.6,
+            "fill": {
+              "angleTolerance": 2,
+              "minRows": 4
+            },
+            "fitTolerance": 0.2,
+            "link": {
+              "maxLength": 15
+            },
+            "maxResplitDepth": 3,
+            "minFit": 0.7,
+            "running": {
+              "lengthCv": 0.35,
+              "maxReversal": 0.1,
+              "maxTurn": 45
+            },
+            "satin": {
+              "fragmentAcross": 0.8,
+              "maxSpacing": 1,
+              "maxWidth": 15,
+              "minAspect": 2,
+              "minReversal": 0.8,
+              "regularWindow": 5,
+              "rowAngleVariation": 10
+            },
+            "tie": {
+              "lengthTolerance": 0.08,
+              "maxAmplitude": 1.5,
+              "maxStitches": 9,
+              "profileTolerance": 0.15,
+              "returnTolerance": 0.3,
+              "shapeMatch": 0.35
+            },
+            "underlay": {
+              "centerBand": 0.2,
+              "coveredShare": 0.9,
+              "minInset": 0.15,
+              "minSpan": 0.75,
+              "minZigzagSpacing": 1
+            }
+          },
+          "cover": {
+            "fillAngleSpread": 10,
+            "letterShare": 0.25,
+            "rowRatio": 2,
+            "splitShare": 0.5,
+            "unevenRatio": 3,
+            "wide": 8
+          },
+          "coverage": {
+            "cell": 0.1,
+            "directionBreak": 35,
+            "directionTolerance": 30,
+            "fieldStep": 1,
+            "hiddenShare": 0.9,
+            "minArea": 1,
+            "minDensity": 3.4,
+            "minShare": 0.6,
+            "minStitches": 6,
+            "minWidth": 1,
+            "sparseRatio": 2,
+            "sparseStep": 1,
+            "threadWidth": 0.4
+          },
+          "params": {
+            "angleStep": 1,
+            "lengthStep": 0.01,
+            "maxStitch": {
+              "above": 12.1,
+              "cap": 17.2,
+              "step": 0.1
+            },
+            "percentStep": 1
+          },
+          "read": {
+            "trimJumps": 3
+          },
+          "segment": {
+            "changePoint": {
+              "angleChange": 20,
+              "lengthRatio": 1.6,
+              "reversalStep": 0.5,
+              "spacingRatio": 1.6,
+              "window": 8
+            },
+            "minLayerStitches": 3,
+            "reversalAngle": 150,
+            "tie": {
+              "maxStitches": 8,
+              "radius": 2
+            }
+          },
+          "service": {
+            "bulgeDepth": 1,
+            "centerBand": 0.15,
+            "centerShare": 0.75,
+            "contourInset": 1.6,
+            "doubtShare": 0.4,
+            "fillDensity": 0.5,
+            "kindShare": 0.6,
+            "linkDetour": 1.5,
+            "linkMaxLength": 15,
+            "tieMaxStitches": 8,
+            "tieRadius": 1.5,
+            "zigzagAcross": 0.3
+          },
+          "shape": {
+            "bezierMaxDeviation": 0.3,
+            "bezierTolerance": 0.1,
+            "cornerAngle": 30,
+            "fillStripFactor": 1,
+            "joinDistance": 1.5,
+            "lineAngleTolerance": 20,
+            "lineMaxTurn": 150,
+            "simplifyTolerance": 0.1
+          },
+          "version": 1,
+          "write": {
+            "groupName": "Colore {thread} · tratto {run}",
+            "groupRuns": true,
+            "hoopSizes": [
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400,
+              450,
+              500
+            ],
+            "hoopStepAfter": 50,
+            "margin": 10,
+            "palette": [
+              "#1f3a93",
+              "#cc1219",
+              "#2e8b57",
+              "#f2b705",
+              "#6a1b9a",
+              "#e67e22",
+              "#00838f",
+              "#5d4037",
+              "#c2185b",
+              "#7cb342",
+              "#455a64",
+              "#f06292",
+              "#3949ab",
+              "#8d6e63",
+              "#26a69a",
+              "#212121"
+            ],
+            "placeholderLabels": [
+              "Untitled"
+            ],
+            "snapOffset": 0.1,
+            "threadName": "Colore {n}",
+            "useHeaderColors": true
+          }
+        },
+        "hoop": {
+          "content": {
+            "width": 36.3,
+            "height": 36.2
+          },
+          "margin": 10,
+          "size": 100
+        },
+        "transform": {
+          "unit": 0.1,
+          "flipY": true,
+          "offset": [
+            57.6,
+            45
+          ]
+        },
+        "summary": {
+          "records": 111,
+          "stitches": 80,
+          "objects": 16,
+          "manualObjects": 11,
+          "manualStitches": 55,
+          "meanConfidence": 0.001774
+        },
+        "warnings": []
+      }
+    }
+  }
+}

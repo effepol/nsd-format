@@ -1,0 +1,1357 @@
+{
+  "version": 1,
+  "name": "514",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "backForth",
+    "lockEnd": "zigzag",
+    "lockLength": 0.6,
+    "lockScale": 159
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "groupNames": {
+    "b1.r1": "Colore 1 · tratto 1",
+    "b1.r3": "Colore 1 · tratto 3",
+    "b1.r4": "Colore 1 · tratto 4",
+    "b1.r5": "Colore 1 · tratto 5",
+    "b1.r6": "Colore 1 · tratto 6",
+    "b1.r7": "Colore 1 · tratto 7"
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "thread": "t1",
+      "group": "b1.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                21.3,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                11.3,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "link": "join",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            8,
+            12
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o2",
+      "thread": "t1",
+      "group": "b1.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                11.3,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                11.3,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                21.3,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                21.3,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                13.8,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                16.3,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 2,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "end",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running.triple",
+        "equivalent": "running",
+        "records": [
+          [
+            13,
+            60
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              57,
+              60
+            ],
+            "as": "lock.end=zigzag",
+            "confidence": 0.533186
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.20): rigenerata con quella figura"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o3",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40.7,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                41.3,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                31.3,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                31.3,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                41.3,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                41.3,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                31.3,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 2,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "both",
+      "lock": {
+        "end": "bowtie",
+        "endScale": 55,
+        "start": "bowtie",
+        "startScale": 55
+      },
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running.triple",
+        "equivalent": "running",
+        "records": [
+          [
+            65,
+            125
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              65,
+              68
+            ],
+            "as": "lock.start=bowtie",
+            "confidence": 0.853843
+          },
+          {
+            "class": "tie",
+            "records": [
+              122,
+              125
+            ],
+            "as": "lock.end=bowtie",
+            "confidence": 0.883075
+          }
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o4",
+      "thread": "t1",
+      "group": "b1.r3",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                59.6,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                49.6,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                49.6,
+                72.2
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "start",
+      "link": "join",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            130,
+            139
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              130,
+              134
+            ],
+            "as": "lock.start=backForth",
+            "confidence": 0.9
+          }
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o5",
+      "thread": "t1",
+      "group": "b1.r3",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                49.6,
+                72.2
+              ]
+            },
+            {
+              "p": [
+                49.6,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                49.6,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                59.6,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                59.6,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                49.6,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 2,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "end",
+      "lock": {
+        "end": "backForth",
+        "endLength": 0.6
+      },
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running.triple",
+        "equivalent": "running",
+        "records": [
+          [
+            140,
+            190
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              187,
+              190
+            ],
+            "as": "lock.end=backForth",
+            "confidence": 0.9
+          }
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o6",
+      "thread": "t1",
+      "group": "b1.r4",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                76,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                76.5,
+                70
+              ]
+            },
+            {
+              "p": [
+                77.6,
+                69.4
+              ]
+            },
+            {
+              "p": [
+                78.1,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 0.58,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "start",
+      "lock": {
+        "start": "zigzag",
+        "startScale": 63
+      },
+      "link": "join",
+      "io.github.effepol.recognition": {
+        "confidence": 0.721582,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            195,
+            203
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              195,
+              199
+            ],
+            "as": "lock.start=zigzag",
+            "confidence": 0.687798
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.31): rigenerata con quella figura"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o7",
+      "thread": "t1",
+      "group": "b1.r4",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                78.1,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                68.1,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "link": "join",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            204,
+            207
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o8",
+      "thread": "t1",
+      "group": "b1.r4",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                68.1,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                68.1,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                78.1,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                78.1,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 2,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "link": "join",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running.triple",
+        "equivalent": "running",
+        "records": [
+          [
+            208,
+            255
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o9",
+      "thread": "t1",
+      "group": "b1.r4",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                68.1,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                68.6,
+                69.4
+              ]
+            },
+            {
+              "p": [
+                69.7,
+                70
+              ]
+            },
+            {
+              "p": [
+                70.2,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 0.58,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "end",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0.721582,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            256,
+            263
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              260,
+              263
+            ],
+            "as": "lock.end=zigzag",
+            "confidence": 0.687798
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.31): rigenerata con quella figura"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o10",
+      "thread": "t1",
+      "group": "b1.r5",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                89.1,
+                72.2
+              ]
+            },
+            {
+              "p": [
+                89.1,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                98.9,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 2.5,
+        "repeats": 2,
+        "type": "running"
+      },
+      "ties": "none",
+      "link": "join",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running.repeated",
+        "equivalent": "running",
+        "records": [
+          [
+            267,
+            277
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o11",
+      "thread": "t1",
+      "group": "b1.r5",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                89.1,
+                72.2
+              ]
+            },
+            {
+              "p": [
+                89.1,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                89.1,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                99.1,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                99.1,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                89.1,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 2,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "end",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running.triple",
+        "equivalent": "running",
+        "records": [
+          [
+            278,
+            329
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              325,
+              329
+            ],
+            "as": "lock.end=zigzag",
+            "confidence": 0.441214
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.34): rigenerata con quella figura"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o12",
+      "thread": "t1",
+      "group": "b1.r6",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                115.7,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                105.7,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                105.7,
+                72.2
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 2.5,
+        "repeats": 3,
+        "type": "running"
+      },
+      "ties": "none",
+      "link": "join",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running.repeated",
+        "equivalent": "running",
+        "records": [
+          [
+            333,
+            348
+          ]
+        ],
+        "approximations": []
+      }
+    },
+    {
+      "id": "o13",
+      "thread": "t1",
+      "group": "b1.r6",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                105.7,
+                72.2
+              ]
+            },
+            {
+              "p": [
+                105.7,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                105.7,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                115.7,
+                79.7
+              ]
+            },
+            {
+              "p": [
+                115.7,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                105.7,
+                69.7
+              ]
+            },
+            {
+              "p": [
+                110.7,
+                69.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 2,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "end",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 0.888889,
+        "recognized": "running.triple",
+        "equivalent": "running",
+        "records": [
+          [
+            349,
+            405
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              402,
+              405
+            ],
+            "as": "lock.end=zigzag",
+            "confidence": 0.533186
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.20): rigenerata con quella figura"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o14",
+      "thread": "t1",
+      "group": "b1.r7",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                138.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                73
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                138.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                73
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                138.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                73
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "link": "join",
+      "io.github.effepol.recognition": {
+        "confidence": 0.333333,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            410,
+            435
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "lowConfidence",
+            "detail": "Tipo scelto perché riproduce i punti (adattamento 1.00), con confidenza 0.33"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "satin"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o15",
+      "thread": "t1",
+      "group": "b1.r7",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                128.7,
+                73
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                80.6
+              ]
+            },
+            {
+              "p": [
+                138.7,
+                80.6
+              ]
+            },
+            {
+              "p": [
+                138.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                128.7,
+                70.5
+              ]
+            },
+            {
+              "p": [
+                133.7,
+                70.5
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 2,
+        "length": 2.5,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "end",
+      "io.github.effepol.recognition": {
+        "confidence": 0.181818,
+        "recognized": "running.triple",
+        "equivalent": "running",
+        "records": [
+          [
+            436,
+            502
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              499,
+              502
+            ],
+            "as": "lock.end=zigzag",
+            "confidence": 0.533186
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.20): rigenerata con quella figura"
+          },
+          {
+            "code": "lowConfidence",
+            "detail": "Tipo scelto perché riproduce i punti (adattamento 1.00), con confidenza 0.18"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "satin"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1,
+    "app": {
+      "name": "dst2nsd",
+      "version": "0.3.0"
+    },
+    "ext": {
+      "io.github.effepol.recognition": {
+        "version": 1,
+        "engine": {
+          "name": "dst2nsd",
+          "version": "0.3.0"
+        },
+        "source": {
+          "name": "disegno.dst",
+          "format": "dst",
+          "sha256": "b990f7880a4164dab36f5ada6465b0170393acd7b4267b53f3eae3416457b95c",
+          "bytes": 2049
+        },
+        "config": {
+          "classify": {
+            "accept": 0.6,
+            "fill": {
+              "angleTolerance": 2,
+              "minRows": 4
+            },
+            "fitTolerance": 0.2,
+            "link": {
+              "maxLength": 15
+            },
+            "maxResplitDepth": 3,
+            "minFit": 0.7,
+            "running": {
+              "lengthCv": 0.35,
+              "maxReversal": 0.1,
+              "maxTurn": 45
+            },
+            "satin": {
+              "fragmentAcross": 0.8,
+              "maxSpacing": 1,
+              "maxWidth": 15,
+              "minAspect": 2,
+              "minReversal": 0.8,
+              "regularWindow": 5,
+              "rowAngleVariation": 10
+            },
+            "tie": {
+              "lengthTolerance": 0.08,
+              "maxAmplitude": 1.5,
+              "maxStitches": 9,
+              "profileTolerance": 0.15,
+              "returnTolerance": 0.3,
+              "shapeMatch": 0.35
+            },
+            "underlay": {
+              "centerBand": 0.2,
+              "coveredShare": 0.9,
+              "minInset": 0.15,
+              "minSpan": 0.75,
+              "minZigzagSpacing": 1
+            }
+          },
+          "cover": {
+            "fillAngleSpread": 10,
+            "letterShare": 0.25,
+            "rowRatio": 2,
+            "splitShare": 0.5,
+            "unevenRatio": 3,
+            "wide": 8
+          },
+          "coverage": {
+            "cell": 0.1,
+            "directionBreak": 35,
+            "directionTolerance": 30,
+            "fieldStep": 1,
+            "hiddenShare": 0.9,
+            "minArea": 1,
+            "minDensity": 3.4,
+            "minShare": 0.6,
+            "minStitches": 6,
+            "minWidth": 1,
+            "sparseRatio": 2,
+            "sparseStep": 1,
+            "threadWidth": 0.4
+          },
+          "params": {
+            "angleStep": 1,
+            "lengthStep": 0.01,
+            "maxStitch": {
+              "above": 12.1,
+              "cap": 17.2,
+              "step": 0.1
+            },
+            "percentStep": 1
+          },
+          "read": {
+            "trimJumps": 3
+          },
+          "segment": {
+            "changePoint": {
+              "angleChange": 20,
+              "lengthRatio": 1.6,
+              "reversalStep": 0.5,
+              "spacingRatio": 1.6,
+              "window": 8
+            },
+            "minLayerStitches": 3,
+            "reversalAngle": 150,
+            "tie": {
+              "maxStitches": 8,
+              "radius": 2
+            }
+          },
+          "service": {
+            "bulgeDepth": 1,
+            "centerBand": 0.15,
+            "centerShare": 0.75,
+            "contourInset": 1.6,
+            "doubtShare": 0.4,
+            "fillDensity": 0.5,
+            "kindShare": 0.6,
+            "linkDetour": 1.5,
+            "linkMaxLength": 15,
+            "tieMaxStitches": 8,
+            "tieRadius": 1.5,
+            "zigzagAcross": 0.3
+          },
+          "shape": {
+            "bezierMaxDeviation": 0.3,
+            "bezierTolerance": 0.1,
+            "cornerAngle": 30,
+            "fillStripFactor": 1,
+            "joinDistance": 1.5,
+            "lineAngleTolerance": 20,
+            "lineMaxTurn": 150,
+            "simplifyTolerance": 0.1
+          },
+          "version": 1,
+          "write": {
+            "groupName": "Colore {thread} · tratto {run}",
+            "groupRuns": true,
+            "hoopSizes": [
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400,
+              450,
+              500
+            ],
+            "hoopStepAfter": 50,
+            "margin": 10,
+            "palette": [
+              "#1f3a93",
+              "#cc1219",
+              "#2e8b57",
+              "#f2b705",
+              "#6a1b9a",
+              "#e67e22",
+              "#00838f",
+              "#5d4037",
+              "#c2185b",
+              "#7cb342",
+              "#455a64",
+              "#f06292",
+              "#3949ab",
+              "#8d6e63",
+              "#26a69a",
+              "#212121"
+            ],
+            "placeholderLabels": [
+              "Untitled"
+            ],
+            "snapOffset": 0.1,
+            "threadName": "Colore {n}",
+            "useHeaderColors": true
+          }
+        },
+        "hoop": {
+          "content": {
+            "width": 127.4,
+            "height": 11.2
+          },
+          "margin": 10,
+          "size": 150
+        },
+        "transform": {
+          "unit": 0.1,
+          "flipY": true,
+          "offset": [
+            75,
+            75
+          ]
+        },
+        "summary": {
+          "records": 512,
+          "stitches": 473,
+          "objects": 15,
+          "manualObjects": 0,
+          "manualStitches": 0,
+          "meanConfidence": 0.85648
+        },
+        "warnings": []
+      }
+    }
+  }
+}

@@ -1,0 +1,6536 @@
+{
+  "version": 1,
+  "name": "disegno",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    },
+    {
+      "id": "t2",
+      "name": "Colore 2",
+      "color": "#cc1219",
+      "weight": 40
+    },
+    {
+      "id": "t3",
+      "name": "Colore 3",
+      "color": "#2e8b57",
+      "weight": 40
+    },
+    {
+      "id": "t4",
+      "name": "Colore 4",
+      "color": "#f2b705",
+      "weight": 40
+    },
+    {
+      "id": "t5",
+      "name": "Colore 5",
+      "color": "#6a1b9a",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 10 × 10 cm",
+    "width": 100,
+    "height": 100,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "simple",
+    "lockEnd": "backForth",
+    "lockLength": 1.08,
+    "lockScale": 165
+  },
+  "options": {
+    "origin": [
+      34.6,
+      37.3
+    ],
+    "threadWeight": 40
+  },
+  "groupNames": {
+    "b2.r1": "Colore 2 · tratto 1",
+    "b3.r1": "Colore 3 · tratto 1",
+    "b4.r1": "Colore 4 · tratto 1",
+    "b5.r1": "Colore 5 · tratto 1"
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                36.9,
+                60.1
+              ],
+              "o": [
+                37.775775,
+                58.751259
+              ]
+            },
+            {
+              "p": [
+                40.25,
+                58.7
+              ],
+              "i": [
+                38.889508,
+                59.437604
+              ],
+              "o": [
+                41.418757,
+                59.437594
+              ]
+            },
+            {
+              "p": [
+                43.6,
+                59
+              ],
+              "i": [
+                42.358444,
+                59.121127
+              ]
+            },
+            {
+              "p": [
+                45.2,
+                59.75
+              ]
+            },
+            {
+              "p": [
+                47.85,
+                58.7
+              ],
+              "o": [
+                50.831717,
+                58.274982
+              ]
+            },
+            {
+              "p": [
+                55.45,
+                59.4
+              ],
+              "i": [
+                52.673783,
+                58.683433
+              ],
+              "o": [
+                58.321119,
+                58.416119
+              ]
+            },
+            {
+              "p": [
+                63.6,
+                58.8
+              ],
+              "i": [
+                60.39524,
+                59.743252
+              ]
+            },
+            {
+              "p": [
+                65.3,
+                58.4
+              ]
+            },
+            {
+              "p": [
+                63.75,
+                58.8
+              ]
+            },
+            {
+              "p": [
+                62.4,
+                60
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                37.7,
+                62
+              ]
+            },
+            {
+              "p": [
+                40.65,
+                62.2
+              ]
+            },
+            {
+              "p": [
+                43.9,
+                62.4
+              ]
+            },
+            {
+              "p": [
+                45.66087,
+                62.869565
+              ]
+            },
+            {
+              "p": [
+                48.2,
+                61.6
+              ]
+            },
+            {
+              "p": [
+                55.2,
+                61.9
+              ],
+              "o": [
+                58.083777,
+                62.092027
+              ]
+            },
+            {
+              "p": [
+                62.65,
+                61.45
+              ],
+              "i": [
+                59.545235,
+                62.063069
+              ]
+            },
+            {
+              "p": [
+                64,
+                61.3
+              ]
+            },
+            {
+              "p": [
+                62.4,
+                62.05
+              ]
+            },
+            {
+              "p": [
+                61.6,
+                61.4
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.78,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "end",
+      "lock": {
+        "end": "zigzag",
+        "endScale": 67
+      },
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1,
+            138
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              1,
+              16
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              17,
+              22
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              23,
+              24
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              133,
+              134
+            ],
+            "as": "link=join",
+            "confidence": 0
+          },
+          {
+            "class": "tie",
+            "records": [
+              135,
+              138
+            ],
+            "as": "lock.end=zigzag",
+            "confidence": 0.723031
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.28): rigenerata con quella figura"
+          },
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 0.88 mm, deviazione 0.36 mm): usata la mediana 0.78 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.246 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o2",
+      "thread": "t2",
+      "group": "b2.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                61.2,
+                59.9
+              ]
+            },
+            {
+              "p": [
+                60.7,
+                61.1
+              ]
+            },
+            {
+              "p": [
+                62.110588,
+                60.458824
+              ]
+            },
+            {
+              "p": [
+                62.2,
+                58.05
+              ]
+            },
+            {
+              "p": [
+                62.4,
+                57.25
+              ]
+            },
+            {
+              "p": [
+                60.75,
+                56
+              ]
+            },
+            {
+              "p": [
+                59,
+                55.3
+              ]
+            },
+            {
+              "p": [
+                58.35,
+                57.95
+              ]
+            },
+            {
+              "p": [
+                58,
+                60.65
+              ]
+            },
+            {
+              "p": [
+                59.1,
+                58.9
+              ]
+            },
+            {
+              "p": [
+                59.15,
+                58.7
+              ]
+            },
+            {
+              "p": [
+                59.2,
+                57.2
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                60.2,
+                60.6
+              ]
+            },
+            {
+              "p": [
+                60.3,
+                60.25
+              ]
+            },
+            {
+              "p": [
+                60.6,
+                58.7
+              ]
+            },
+            {
+              "p": [
+                61,
+                56.5
+              ]
+            },
+            {
+              "p": [
+                60.7,
+                55.55
+              ]
+            },
+            {
+              "p": [
+                60.4,
+                54.6
+              ]
+            },
+            {
+              "p": [
+                59.5,
+                56.45
+              ]
+            },
+            {
+              "p": [
+                57.543704,
+                59.281481
+              ]
+            },
+            {
+              "p": [
+                57.543704,
+                59.281481
+              ]
+            },
+            {
+              "p": [
+                57.75,
+                57.6
+              ]
+            },
+            {
+              "p": [
+                57.7,
+                57.2
+              ]
+            },
+            {
+              "p": [
+                58.1,
+                56.5
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.6,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            142,
+            206
+          ],
+          [
+            210,
+            213
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              195,
+              197
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              198,
+              206
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              210,
+              211
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              212,
+              213
+            ],
+            "as": "link=join",
+            "confidence": 0
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 1.07 mm, deviazione 1.25 mm): usata la mediana 0.60 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.206 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o3",
+      "thread": "t2",
+      "group": "b2.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                44.2,
+                60.3
+              ],
+              "o": [
+                44.881622,
+                59.005352
+              ]
+            },
+            {
+              "p": [
+                44.85,
+                56.45
+              ],
+              "i": [
+                45.154408,
+                57.905558
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                45.8,
+                61
+              ]
+            },
+            {
+              "p": [
+                46.8,
+                57.8
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.51,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            207,
+            209
+          ],
+          [
+            214,
+            228
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              207,
+              209
+            ],
+            "as": "link=join",
+            "confidence": 1
+          }
+        ],
+        "approximations": [
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «centerWalk» su 3 satin su 22: preso per un tragitto sotto la colonna"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.063 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o4",
+      "thread": "t2",
+      "group": "b2.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                46.8,
+                57.8
+              ]
+            },
+            {
+              "p": [
+                46.8,
+                56.85
+              ]
+            },
+            {
+              "p": [
+                44.85,
+                55.35
+              ]
+            },
+            {
+              "p": [
+                42.9,
+                54.3
+              ]
+            },
+            {
+              "p": [
+                42.55,
+                57.65
+              ]
+            },
+            {
+              "p": [
+                42.35,
+                60.85
+              ]
+            },
+            {
+              "p": [
+                43.3,
+                59.8
+              ]
+            },
+            {
+              "p": [
+                43.5,
+                57
+              ]
+            },
+            {
+              "p": [
+                43.6,
+                56.2
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                44.85,
+                56.45
+              ]
+            },
+            {
+              "p": [
+                44.8,
+                55.1
+              ]
+            },
+            {
+              "p": [
+                44.6,
+                54.5
+              ]
+            },
+            {
+              "p": [
+                43.35,
+                57.35
+              ]
+            },
+            {
+              "p": [
+                41.45,
+                60.2
+              ]
+            },
+            {
+              "p": [
+                41.2,
+                59.9
+              ]
+            },
+            {
+              "p": [
+                41.75,
+                58.15
+              ]
+            },
+            {
+              "p": [
+                41.8,
+                55.3
+              ]
+            },
+            {
+              "p": [
+                42.6,
+                55.4
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.51,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            229,
+            275
+          ],
+          [
+            283,
+            286
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              268,
+              275
+            ],
+            "as": "link=join",
+            "confidence": 0.752179
+          },
+          {
+            "class": "link",
+            "records": [
+              283,
+              286
+            ],
+            "as": "link=join",
+            "confidence": 0.817894
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 1.21 mm, deviazione 1.74 mm): usata la mediana 0.51 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.178 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o5",
+      "thread": "t2",
+      "group": "b2.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                37.1,
+                39.6
+              ]
+            },
+            {
+              "p": [
+                35.8,
+                41.5
+              ]
+            },
+            {
+              "p": [
+                35.8,
+                42.4
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                39.2,
+                40.7
+              ]
+            },
+            {
+              "p": [
+                39,
+                42
+              ]
+            },
+            {
+              "p": [
+                38.1,
+                43
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 1.33,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 0.824522,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            287,
+            295
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              295,
+              295
+            ],
+            "as": "link=join",
+            "confidence": 1
+          }
+        ],
+        "approximations": [
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o6",
+      "thread": "t2",
+      "group": "b2.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                36.4,
+                44.2
+              ]
+            },
+            {
+              "p": [
+                37.3,
+                45.1
+              ],
+              "o": [
+                37.998164,
+                44.932561
+              ]
+            },
+            {
+              "p": [
+                39.2,
+                44.3
+              ],
+              "i": [
+                38.741812,
+                44.919708
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                34.7,
+                41.5
+              ]
+            },
+            {
+              "p": [
+                34.9,
+                41.35
+              ]
+            },
+            {
+              "p": [
+                36.4,
+                40.1
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.42,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "start",
+      "lock": {
+        "start": "zigzag",
+        "startScale": 85
+      },
+      "forceLock": true,
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            276,
+            282
+          ],
+          [
+            296,
+            313
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              276,
+              282
+            ],
+            "as": "link=join",
+            "confidence": 0.752179
+          },
+          {
+            "class": "tie",
+            "records": [
+              296,
+              300
+            ],
+            "as": "lock.start=zigzag",
+            "confidence": 0.693166
+          }
+        ],
+        "approximations": [
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «centerWalk» su 3 satin su 22: preso per un tragitto sotto la colonna"
+          },
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.31): rigenerata con quella figura"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o7",
+      "thread": "t2",
+      "group": "b2.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                37.2,
+                40.7
+              ]
+            },
+            {
+              "p": [
+                36.5,
+                39.4
+              ]
+            },
+            {
+              "p": [
+                39.4,
+                43.7
+              ]
+            },
+            {
+              "p": [
+                37.6,
+                40.7
+              ]
+            },
+            {
+              "p": [
+                36.6,
+                39
+              ]
+            },
+            {
+              "p": [
+                39.5,
+                43.2
+              ]
+            },
+            {
+              "p": [
+                37.7,
+                40.2
+              ]
+            },
+            {
+              "p": [
+                36.8,
+                38.5
+              ]
+            },
+            {
+              "p": [
+                39.8,
+                42.8
+              ]
+            },
+            {
+              "p": [
+                38.5,
+                40.6
+              ]
+            },
+            {
+              "p": [
+                37.2,
+                38.3
+              ]
+            },
+            {
+              "p": [
+                39.9,
+                42
+              ]
+            },
+            {
+              "p": [
+                38.7,
+                40
+              ]
+            },
+            {
+              "p": [
+                37.7,
+                38
+              ]
+            },
+            {
+              "p": [
+                39.7,
+                40.5
+              ]
+            },
+            {
+              "p": [
+                38.3,
+                38.4
+              ]
+            },
+            {
+              "p": [
+                39.8,
+                40.2
+              ]
+            },
+            {
+              "p": [
+                39.2,
+                39.1
+              ]
+            },
+            {
+              "p": [
+                39.9,
+                40.1
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            314,
+            332
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              329,
+              332
+            ],
+            "as": "lock.end=bowtie",
+            "confidence": 0.732705
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «bowtie» (distanza 0.27): rigenerata con quella figura"
+          },
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, satin, ha confidenza 0.25 e adattamento 0.00"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0.252964,
+            "stitch": {
+              "type": "satin"
+            }
+          },
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o8",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                60.1,
+                53.8
+              ]
+            },
+            {
+              "p": [
+                58.7,
+                52.3
+              ]
+            },
+            {
+              "p": [
+                57.9,
+                51
+              ]
+            },
+            {
+              "p": [
+                57.396303,
+                51.379473
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                59,
+                57.2
+              ]
+            },
+            {
+              "p": [
+                57.9,
+                57.6
+              ]
+            },
+            {
+              "p": [
+                57.1,
+                57.3
+              ]
+            },
+            {
+              "p": [
+                55.764201,
+                54.66216
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.7,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            339,
+            358
+          ],
+          [
+            362,
+            363
+          ],
+          [
+            372,
+            375
+          ],
+          [
+            379,
+            398
+          ],
+          [
+            403,
+            405
+          ],
+          [
+            412,
+            412
+          ],
+          [
+            420,
+            422
+          ],
+          [
+            428,
+            447
+          ],
+          [
+            451,
+            451
+          ],
+          [
+            455,
+            472
+          ],
+          [
+            476,
+            479
+          ],
+          [
+            493,
+            509
+          ],
+          [
+            519,
+            533
+          ],
+          [
+            539,
+            540
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              339,
+              340
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              341,
+              358
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              362,
+              363
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              372,
+              375
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              379,
+              394
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              395,
+              397
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              398,
+              398
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              403,
+              405
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              412,
+              412
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              420,
+              422
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              428,
+              447
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              451,
+              451
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              455,
+              472
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              476,
+              479
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              493,
+              507
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              508,
+              509
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              519,
+              520
+            ],
+            "as": "link=join",
+            "confidence": 0
+          },
+          {
+            "class": "link",
+            "records": [
+              539,
+              540
+            ],
+            "as": "link=join",
+            "confidence": 0.916544
+          }
+        ],
+        "approximations": [
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.221 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o9",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                48.4,
+                53.1
+              ]
+            },
+            {
+              "p": [
+                48.45,
+                53.7
+              ]
+            },
+            {
+              "p": [
+                50.15,
+                54.65
+              ]
+            },
+            {
+              "p": [
+                52.05,
+                54.95
+              ],
+              "o": [
+                55.553936,
+                54.940741
+              ]
+            },
+            {
+              "p": [
+                58.65,
+                52.45
+              ],
+              "i": [
+                56.113051,
+                55.0777
+              ]
+            },
+            {
+              "p": [
+                58.9,
+                48.8
+              ],
+              "o": [
+                60.138894,
+                50.117573
+              ]
+            },
+            {
+              "p": [
+                63.1,
+                51
+              ],
+              "i": [
+                61.044069,
+                51.434909
+              ]
+            },
+            {
+              "p": [
+                62.7,
+                47.85
+              ],
+              "o": [
+                61.603938,
+                47.882237
+              ]
+            },
+            {
+              "p": [
+                59.55,
+                48.3
+              ],
+              "i": [
+                60.527247,
+                47.702321
+              ]
+            },
+            {
+              "p": [
+                58.8,
+                48.7
+              ]
+            },
+            {
+              "p": [
+                65.5,
+                47.8
+              ]
+            },
+            {
+              "p": [
+                64.85,
+                49.15
+              ],
+              "o": [
+                62.319546,
+                51.959915
+              ]
+            },
+            {
+              "p": [
+                51.7,
+                51.05
+              ],
+              "i": [
+                55.256464,
+                51.506196
+              ]
+            },
+            {
+              "p": [
+                49.3,
+                48.8
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                49.13837,
+                49.859375
+              ]
+            },
+            {
+              "p": [
+                48,
+                49.6
+              ]
+            },
+            {
+              "p": [
+                49.3,
+                47.3
+              ]
+            },
+            {
+              "p": [
+                51.4,
+                48
+              ],
+              "o": [
+                53.652542,
+                48.034461
+              ]
+            },
+            {
+              "p": [
+                57.8,
+                48.1
+              ],
+              "i": [
+                55.640209,
+                47.215606
+              ]
+            },
+            {
+              "p": [
+                58.75,
+                54.7
+              ],
+              "o": [
+                60.035043,
+                56.116007
+              ]
+            },
+            {
+              "p": [
+                63.2,
+                56.45
+              ],
+              "i": [
+                61.227087,
+                57.483129
+              ]
+            },
+            {
+              "p": [
+                63.35,
+                55.15
+              ],
+              "o": [
+                62.356807,
+                54.517176
+              ]
+            },
+            {
+              "p": [
+                59.55,
+                52.25
+              ],
+              "i": [
+                59.918804,
+                53.642502
+              ]
+            },
+            {
+              "p": [
+                59.45,
+                49
+              ],
+              "o": [
+                61.12304,
+                46.980814
+              ]
+            },
+            {
+              "p": [
+                64.6,
+                44
+              ],
+              "i": [
+                62.161458,
+                45.046511
+              ]
+            },
+            {
+              "p": [
+                63.2,
+                42.8
+              ],
+              "o": [
+                60.401129,
+                43.608763
+              ]
+            },
+            {
+              "p": [
+                49.4,
+                43.3
+              ],
+              "i": [
+                52.123004,
+                44.697512
+              ]
+            },
+            {
+              "p": [
+                48.850976,
+                44.332913
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourInset": 0.68,
+        "contourUnderlay": true,
+        "contourUnderlayRepeats": 1,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.71,
+        "type": "satin",
+        "underlayAuto": false,
+        "underlayStitchLength": 3.27,
+        "zigzagUnderlay": true,
+        "zigzagUnderlayInset": 0.28,
+        "zigzagUnderlaySpacing": 2.71
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin+contourUnderlay+zigzagUnderlay",
+        "records": [
+          [
+            359,
+            361
+          ],
+          [
+            364,
+            368
+          ],
+          [
+            448,
+            450
+          ],
+          [
+            452,
+            454
+          ],
+          [
+            473,
+            475
+          ],
+          [
+            480,
+            492
+          ],
+          [
+            510,
+            518
+          ],
+          [
+            534,
+            538
+          ],
+          [
+            541,
+            706
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              359,
+              361
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              364,
+              368
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "underlay",
+            "records": [
+              448,
+              450
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 0.675642
+          },
+          {
+            "class": "underlay",
+            "records": [
+              452,
+              454
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              473,
+              475
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "link",
+            "records": [
+              480,
+              492
+            ],
+            "as": "link=join",
+            "confidence": 0.675642
+          },
+          {
+            "class": "underlay",
+            "records": [
+              510,
+              518
+            ],
+            "as": "stitch.zigzagUnderlay",
+            "confidence": 0.430868
+          },
+          {
+            "class": "link",
+            "records": [
+              534,
+              538
+            ],
+            "as": "link=join",
+            "confidence": 0.916544
+          },
+          {
+            "class": "link",
+            "records": [
+              705,
+              706
+            ],
+            "as": "link=join",
+            "confidence": 0
+          }
+        ],
+        "approximations": [
+          {
+            "code": "underlay.consistency",
+            "detail": "Zig-zag rado, incerto come satin (0.43), per 78 % dentro il satin che lo segue: suo sottopunto"
+          },
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 0.99 mm, deviazione 0.62 mm): usata la mediana 0.71 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.242 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o10",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                49.3,
+                48.8
+              ]
+            },
+            {
+              "p": [
+                49.15,
+                46.65
+              ]
+            },
+            {
+              "p": [
+                49,
+                44.5
+              ]
+            },
+            {
+              "p": [
+                47.35,
+                42.65
+              ]
+            },
+            {
+              "p": [
+                46.4,
+                47.2
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                48.5,
+                46.1
+              ]
+            },
+            {
+              "p": [
+                48.5,
+                46.1
+              ]
+            },
+            {
+              "p": [
+                49.55,
+                47.95
+              ]
+            },
+            {
+              "p": [
+                49.3,
+                49.15
+              ]
+            },
+            {
+              "p": [
+                48.4,
+                53.1
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.99,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            707,
+            731
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              724,
+              724
+            ],
+            "as": "link=join",
+            "confidence": 0
+          },
+          {
+            "class": "link",
+            "records": [
+              725,
+              731
+            ],
+            "as": "link=join",
+            "confidence": 0
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 1.52 mm, deviazione 1.23 mm): usata la mediana 0.99 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.132 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o11",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                41.8,
+                52.6
+              ]
+            },
+            {
+              "p": [
+                44.1,
+                50.85
+              ]
+            },
+            {
+              "p": [
+                47.15,
+                51.3
+              ]
+            },
+            {
+              "p": [
+                46.2,
+                47.35
+              ]
+            },
+            {
+              "p": [
+                44.85,
+                48.7
+              ]
+            },
+            {
+              "p": [
+                43.6,
+                48.5
+              ]
+            },
+            {
+              "p": [
+                42.85,
+                47.5
+              ],
+              "o": [
+                42.810486,
+                47.440032
+              ]
+            },
+            {
+              "p": [
+                41.8,
+                46.9
+              ],
+              "i": [
+                41.722266,
+                45.715802
+              ]
+            },
+            {
+              "p": [
+                41.15,
+                47.75
+              ]
+            },
+            {
+              "p": [
+                38.7,
+                50.05
+              ]
+            },
+            {
+              "p": [
+                37.8,
+                51.15
+              ],
+              "o": [
+                38.141812,
+                52.020067
+              ]
+            },
+            {
+              "p": [
+                39.9,
+                51.7
+              ],
+              "i": [
+                39.2005,
+                51.570509
+              ]
+            },
+            {
+              "p": [
+                40.45,
+                51.95
+              ]
+            },
+            {
+              "p": [
+                41.9,
+                49.7
+              ],
+              "o": [
+                43.40941,
+                51.08916
+              ]
+            },
+            {
+              "p": [
+                46.5,
+                51.6
+              ],
+              "i": [
+                44.489625,
+                51.518952
+              ]
+            },
+            {
+              "p": [
+                48.15,
+                47.3
+              ]
+            },
+            {
+              "p": [
+                49.149354,
+                46.640743
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42.6,
+                56.1
+              ]
+            },
+            {
+              "p": [
+                44.8,
+                56.5
+              ],
+              "o": [
+                45.964036,
+                56.663084
+              ]
+            },
+            {
+              "p": [
+                47.6,
+                55.1
+              ],
+              "i": [
+                47.331551,
+                56.431247
+              ]
+            },
+            {
+              "p": [
+                47.8,
+                54.15
+              ]
+            },
+            {
+              "p": [
+                46.15,
+                54.9
+              ]
+            },
+            {
+              "p": [
+                44.4,
+                53.7
+              ]
+            },
+            {
+              "p": [
+                43.05,
+                54.6
+              ]
+            },
+            {
+              "p": [
+                42,
+                55.05
+              ]
+            },
+            {
+              "p": [
+                41.2,
+                55.5
+              ],
+              "o": [
+                38.958767,
+                54.710209
+              ]
+            },
+            {
+              "p": [
+                38.55,
+                49.45
+              ],
+              "i": [
+                38.823062,
+                50.843237
+              ]
+            },
+            {
+              "p": [
+                37.8,
+                45.1
+              ],
+              "o": [
+                38.810552,
+                45.1
+              ]
+            },
+            {
+              "p": [
+                39.75,
+                45.4
+              ],
+              "i": [
+                38.722371,
+                45.268426
+              ]
+            },
+            {
+              "p": [
+                40.4,
+                45.35
+              ]
+            },
+            {
+              "p": [
+                41.45,
+                44.75
+              ],
+              "o": [
+                42.928641,
+                45.201006
+              ]
+            },
+            {
+              "p": [
+                45.1,
+                43.8
+              ],
+              "i": [
+                43.879585,
+                44.539549
+              ]
+            },
+            {
+              "p": [
+                47.1,
+                42.9
+              ]
+            },
+            {
+              "p": [
+                47.289539,
+                42.939574
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourInset": 0.5,
+        "contourUnderlay": true,
+        "contourUnderlayRepeats": 5,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "secondRail": {
+          "contourInset": 0.21
+        },
+        "shortStitchInset": 0,
+        "spacing": 0.81,
+        "type": "satin",
+        "underlayAuto": false,
+        "underlayStitchLength": 2.94,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin+contourUnderlay",
+        "records": [
+          [
+            369,
+            371
+          ],
+          [
+            376,
+            378
+          ],
+          [
+            399,
+            402
+          ],
+          [
+            406,
+            411
+          ],
+          [
+            413,
+            419
+          ],
+          [
+            423,
+            427
+          ],
+          [
+            732,
+            841
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "underlay",
+            "records": [
+              369,
+              371
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 1
+          },
+          {
+            "class": "underlay",
+            "records": [
+              376,
+              378
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 1
+          },
+          {
+            "class": "underlay",
+            "records": [
+              399,
+              402
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 0.675642
+          },
+          {
+            "class": "underlay",
+            "records": [
+              406,
+              411
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 0.675642
+          },
+          {
+            "class": "underlay",
+            "records": [
+              413,
+              419
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 0.675642
+          },
+          {
+            "class": "underlay",
+            "records": [
+              423,
+              427
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 0.675642
+          }
+        ],
+        "approximations": [
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «contour» sulla maggioranza dei satin (2 su 22): questo passaggio dentro la colonna è il suo"
+          },
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «contour» sulla maggioranza dei satin (2 su 22): questo passaggio dentro la colonna è il suo"
+          },
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «contour» sulla maggioranza dei satin (2 su 22): questo passaggio dentro la colonna è il suo"
+          },
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «contour» sulla maggioranza dei satin (2 su 22): questo passaggio dentro la colonna è il suo"
+          },
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «contour» sulla maggioranza dei satin (2 su 22): questo passaggio dentro la colonna è il suo"
+          },
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «contour» sulla maggioranza dei satin (2 su 22): questo passaggio dentro la colonna è il suo"
+          },
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 1.02 mm, deviazione 0.68 mm): usata la mediana 0.81 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.299 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o12",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                48.3,
+                46.7
+              ]
+            },
+            {
+              "p": [
+                47.5,
+                42.9
+              ]
+            },
+            {
+              "p": [
+                49.2,
+                42.5
+              ]
+            },
+            {
+              "p": [
+                53.1,
+                42.9
+              ]
+            },
+            {
+              "p": [
+                58.8,
+                42.9
+              ]
+            },
+            {
+              "p": [
+                62.6,
+                43.2
+              ]
+            },
+            {
+              "p": [
+                63,
+                42.4
+              ]
+            },
+            {
+              "p": [
+                63.6,
+                44.4
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 1.91,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "none",
+      "link": "join",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            842,
+            852
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.058 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o13",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                63.657078,
+                44.489784
+              ]
+            },
+            {
+              "p": [
+                63,
+                46.45
+              ],
+              "o": [
+                62.097391,
+                46.837956
+              ]
+            },
+            {
+              "p": [
+                61,
+                47.6
+              ],
+              "i": [
+                61.312877,
+                46.416523
+              ],
+              "o": [
+                58.186069,
+                44.984959
+              ]
+            },
+            {
+              "p": [
+                53.4,
+                45.9
+              ],
+              "i": [
+                56.244541,
+                48.422714
+              ]
+            },
+            {
+              "p": [
+                52.8,
+                47.2
+              ],
+              "o": [
+                50.588079,
+                46.711623
+              ]
+            },
+            {
+              "p": [
+                47.1,
+                46.3
+              ],
+              "i": [
+                48.910077,
+                44.824743
+              ]
+            },
+            {
+              "p": [
+                45.1,
+                46.35
+              ]
+            },
+            {
+              "p": [
+                44.1,
+                47.5
+              ]
+            },
+            {
+              "p": [
+                42.6,
+                47.3
+              ]
+            },
+            {
+              "p": [
+                40.65,
+                48.8
+              ]
+            },
+            {
+              "p": [
+                39,
+                48.6
+              ]
+            },
+            {
+              "p": [
+                37.1,
+                44.1
+              ]
+            },
+            {
+              "p": [
+                37.6,
+                44.2
+              ]
+            },
+            {
+              "p": [
+                38.8,
+                41.5
+              ]
+            },
+            {
+              "p": [
+                40,
+                38.8
+              ]
+            },
+            {
+              "p": [
+                38.254664,
+                39.187852
+              ]
+            },
+            {
+              "p": [
+                40.2,
+                44
+              ],
+              "o": [
+                40.296466,
+                42.578613
+              ]
+            },
+            {
+              "p": [
+                42.3,
+                39.4
+              ],
+              "i": [
+                41.152195,
+                40.393218
+              ]
+            },
+            {
+              "p": [
+                42.7,
+                39.2
+              ]
+            },
+            {
+              "p": [
+                42.920877,
+                39.190601
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                62.583002,
+                42.961136
+              ]
+            },
+            {
+              "p": [
+                62.3,
+                41.7
+              ],
+              "o": [
+                61.538845,
+                41.414567
+              ]
+            },
+            {
+              "p": [
+                59.4,
+                41
+              ],
+              "i": [
+                60.323314,
+                40.730088
+              ],
+              "o": [
+                57.128833,
+                41.66393
+              ]
+            },
+            {
+              "p": [
+                52.6,
+                41.55
+              ],
+              "i": [
+                54.871855,
+                41.519627
+              ]
+            },
+            {
+              "p": [
+                50.7,
+                41.3
+              ]
+            },
+            {
+              "p": [
+                46.1,
+                40.6
+              ]
+            },
+            {
+              "p": [
+                44.35,
+                41.8
+              ]
+            },
+            {
+              "p": [
+                43.1,
+                42.65
+              ]
+            },
+            {
+              "p": [
+                42.55,
+                42.6
+              ]
+            },
+            {
+              "p": [
+                40.55,
+                41.5
+              ]
+            },
+            {
+              "p": [
+                39.25,
+                42.65
+              ]
+            },
+            {
+              "p": [
+                36.45,
+                46.4
+              ]
+            },
+            {
+              "p": [
+                36.9,
+                46.8
+              ]
+            },
+            {
+              "p": [
+                38,
+                45.75
+              ]
+            },
+            {
+              "p": [
+                38.15,
+                41.35
+              ],
+              "o": [
+                37.989952,
+                39.752166
+              ]
+            },
+            {
+              "p": [
+                38.35,
+                37.5
+              ],
+              "i": [
+                36.635992,
+                37.491444
+              ]
+            },
+            {
+              "p": [
+                40.9,
+                37.5
+              ]
+            },
+            {
+              "p": [
+                43.15,
+                42.5
+              ]
+            },
+            {
+              "p": [
+                43.65,
+                42.25
+              ]
+            },
+            {
+              "p": [
+                43.046227,
+                42.136331
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 1.49,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 0.833333,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            853,
+            1013
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              1013,
+              1013
+            ],
+            "as": "link=join",
+            "confidence": 1
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 1.45 mm, deviazione 0.67 mm): usata la mediana 1.49 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.295 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o14",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40,
+                38.8
+              ]
+            },
+            {
+              "p": [
+                40.55,
+                38.6
+              ]
+            },
+            {
+              "p": [
+                40.95,
+                37.75
+              ]
+            },
+            {
+              "p": [
+                41.9,
+                37.4
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42.7,
+                39.2
+              ]
+            },
+            {
+              "p": [
+                43.2,
+                39.5
+              ]
+            },
+            {
+              "p": [
+                44.35,
+                39.1
+              ],
+              "o": [
+                44.497952,
+                39.028904
+              ]
+            },
+            {
+              "p": [
+                44.55,
+                38.65
+              ],
+              "i": [
+                44.7,
+                38.583333
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourInset": 0.3,
+        "contourUnderlay": true,
+        "contourUnderlayRepeats": 1,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "secondRail": {
+          "contourInset": 0.73
+        },
+        "shortStitchInset": 0,
+        "spacing": 0.71,
+        "type": "satin",
+        "underlayAuto": false,
+        "underlayStitchLength": 1.66,
+        "zigzagUnderlay": false
+      },
+      "ties": "start",
+      "lock": {
+        "start": "zigzag",
+        "startScale": 154
+      },
+      "forceLock": true,
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin+contourUnderlay",
+        "records": [
+          [
+            336,
+            338
+          ],
+          [
+            1014,
+            1026
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "underlay",
+            "records": [
+              336,
+              338
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 1
+          },
+          {
+            "class": "tie",
+            "records": [
+              1014,
+              1018
+            ],
+            "as": "lock.start=zigzag",
+            "confidence": 0.837888
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 0.60 mm, deviazione 0.17 mm): usata la mediana 0.71 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.249 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o15",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                41.9,
+                37.4
+              ]
+            },
+            {
+              "p": [
+                45.75,
+                40.65
+              ]
+            },
+            {
+              "p": [
+                45.4,
+                41.6
+              ]
+            },
+            {
+              "p": [
+                44.5,
+                41.3
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                44.55,
+                38.65
+              ]
+            },
+            {
+              "p": [
+                43.8,
+                37.7
+              ]
+            },
+            {
+              "p": [
+                43.65,
+                37.8
+              ]
+            },
+            {
+              "p": [
+                43.05,
+                38.5
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.89,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1027,
+            1039
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              1039,
+              1039
+            ],
+            "as": "link=join",
+            "confidence": 1
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 1.53 mm, deviazione 1.34 mm): usata la mediana 0.89 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.162 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o16",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                44.5,
+                41.3
+              ]
+            },
+            {
+              "p": [
+                43.9,
+                40.7
+              ]
+            },
+            {
+              "p": [
+                44.6,
+                40.4
+              ]
+            },
+            {
+              "p": [
+                45.65,
+                41
+              ]
+            },
+            {
+              "p": [
+                45.616102,
+                40.931816
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                43.05,
+                38.5
+              ]
+            },
+            {
+              "p": [
+                42.9,
+                40.8
+              ]
+            },
+            {
+              "p": [
+                43.1,
+                43.4
+              ]
+            },
+            {
+              "p": [
+                44.3,
+                43
+              ]
+            },
+            {
+              "p": [
+                43.757823,
+                42.202681
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.68,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1040,
+            1061
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              1051,
+              1058
+            ],
+            "as": "link=join",
+            "confidence": 0.325903
+          },
+          {
+            "class": "link",
+            "records": [
+              1059,
+              1061
+            ],
+            "as": "link=join",
+            "confidence": 0
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 1.50 mm, deviazione 1.56 mm): usata la mediana 0.68 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.161 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o17",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                41.462298,
+                40.399902
+              ]
+            },
+            {
+              "p": [
+                41.7,
+                41.6
+              ]
+            },
+            {
+              "p": [
+                40.8,
+                42.5
+              ]
+            },
+            {
+              "p": [
+                40.55,
+                41.5
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42.7,
+                39.2
+              ]
+            },
+            {
+              "p": [
+                42.7,
+                38.8
+              ]
+            },
+            {
+              "p": [
+                42.05,
+                38.85
+              ]
+            },
+            {
+              "p": [
+                41.508108,
+                38.851351
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.77,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1062,
+            1081
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              1072,
+              1080
+            ],
+            "as": "link=join",
+            "confidence": 0.5
+          },
+          {
+            "class": "link",
+            "records": [
+              1081,
+              1081
+            ],
+            "as": "link=join",
+            "confidence": 1
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 0.96 mm, deviazione 0.50 mm): usata la mediana 0.77 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.206 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o18",
+      "thread": "t3",
+      "group": "b3.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                41.8,
+                43.1
+              ]
+            },
+            {
+              "p": [
+                40.7,
+                42.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 1.17,
+        "repeats": 3,
+        "type": "running"
+      },
+      "ties": "end",
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running.repeated",
+        "equivalent": "running",
+        "records": [
+          [
+            1082,
+            1087
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              1085,
+              1087
+            ],
+            "as": "lock.end=backForth",
+            "confidence": 0.7
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.irregular",
+            "detail": "Fermatura avanti e indietro su una linea fuori dal percorso (4 punti, 1.40 mm): tradotta come avanti e indietro"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o19",
+      "thread": "t4",
+      "group": "b4.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                36.6,
+                47.6
+              ]
+            },
+            {
+              "p": [
+                37.1,
+                47.9
+              ]
+            },
+            {
+              "p": [
+                39.7,
+                45.3
+              ]
+            },
+            {
+              "p": [
+                41.6,
+                46.7
+              ]
+            },
+            {
+              "p": [
+                42.4,
+                45.9
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                37.3,
+                46
+              ]
+            },
+            {
+              "p": [
+                37.65,
+                44.95
+              ],
+              "o": [
+                37.834805,
+                43.898831
+              ]
+            },
+            {
+              "p": [
+                39.4,
+                42.5
+              ],
+              "i": [
+                38.682609,
+                43.566444
+              ]
+            },
+            {
+              "p": [
+                41.5,
+                43.7
+              ]
+            },
+            {
+              "p": [
+                42.2,
+                44.3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourInset": 0.25,
+        "contourUnderlay": true,
+        "contourUnderlayRepeats": 1,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "secondRail": {
+          "contourInset": 0.13
+        },
+        "shortStitchInset": 0,
+        "spacing": 0.93,
+        "type": "satin",
+        "underlayAuto": false,
+        "underlayStitchLength": 1.17,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin+contourUnderlay",
+        "records": [
+          [
+            1091,
+            1119
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "underlay",
+            "records": [
+              1091,
+              1094
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              1095,
+              1095
+            ],
+            "as": "link=join",
+            "confidence": 1
+          }
+        ],
+        "approximations": [
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «contour» sulla maggioranza dei satin (2 su 22): questo passaggio dentro la colonna è il suo"
+          },
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 0.94 mm, deviazione 0.24 mm): usata la mediana 0.93 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.212 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o20",
+      "thread": "t4",
+      "group": "b4.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42.7,
+                43.7
+              ]
+            },
+            {
+              "p": [
+                43,
+                45.5
+              ]
+            },
+            {
+              "p": [
+                43.3,
+                46.9
+              ]
+            },
+            {
+              "p": [
+                44,
+                45.1
+              ]
+            },
+            {
+              "p": [
+                44.3,
+                47.2
+              ]
+            },
+            {
+              "p": [
+                44.4,
+                45.2
+              ]
+            },
+            {
+              "p": [
+                45.3,
+                44.7
+              ]
+            },
+            {
+              "p": [
+                45.1,
+                43.2
+              ]
+            },
+            {
+              "p": [
+                45,
+                46
+              ]
+            },
+            {
+              "p": [
+                44.8,
+                44.1
+              ]
+            },
+            {
+              "p": [
+                44.6,
+                46.4
+              ]
+            },
+            {
+              "p": [
+                44.4,
+                45
+              ]
+            },
+            {
+              "p": [
+                44.3,
+                47.2
+              ]
+            },
+            {
+              "p": [
+                44.4,
+                49.1
+              ]
+            },
+            {
+              "p": [
+                43.8,
+                47.9
+              ]
+            },
+            {
+              "p": [
+                44,
+                49.9
+              ]
+            },
+            {
+              "p": [
+                43.5,
+                48.3
+              ]
+            },
+            {
+              "p": [
+                43.4,
+                50.1
+              ]
+            },
+            {
+              "p": [
+                42.8,
+                48.2
+              ]
+            },
+            {
+              "p": [
+                42.5,
+                49.2
+              ]
+            },
+            {
+              "p": [
+                42.3,
+                47.2
+              ]
+            },
+            {
+              "p": [
+                42.9,
+                49.6
+              ]
+            },
+            {
+              "p": [
+                42.8,
+                48.1
+              ]
+            },
+            {
+              "p": [
+                42.9,
+                49.6
+              ]
+            },
+            {
+              "p": [
+                39.7,
+                53.7
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "link": "join",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            1120,
+            1143
+          ],
+          [
+            1148,
+            1148
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              1142,
+              1143
+            ],
+            "as": "link=join",
+            "confidence": 0.333333
+          },
+          {
+            "class": "link",
+            "records": [
+              1148,
+              1148
+            ],
+            "as": "link=join",
+            "confidence": 0.333333
+          }
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: il più vicino, satin, ha confidenza 0.95 e adattamento 0.67"
+          }
+        ],
+        "alternatives": [
+          {
+            "confidence": 0.947196,
+            "stitch": {
+              "type": "satin"
+            }
+          },
+          {
+            "confidence": 0,
+            "stitch": {
+              "type": "running"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "o21",
+      "thread": "t4",
+      "group": "b4.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                39.7,
+                53.7
+              ]
+            },
+            {
+              "p": [
+                41.4,
+                54.15
+              ]
+            },
+            {
+              "p": [
+                42.35,
+                54.2
+              ]
+            },
+            {
+              "p": [
+                43.2,
+                54.9
+              ]
+            },
+            {
+              "p": [
+                43.865622,
+                55.322683
+              ]
+            },
+            {
+              "p": [
+                45.75,
+                52.2
+              ]
+            },
+            {
+              "p": [
+                45.95,
+                49.3
+              ]
+            },
+            {
+              "p": [
+                45.2,
+                47.7
+              ]
+            },
+            {
+              "p": [
+                47.8,
+                44.2
+              ]
+            },
+            {
+              "p": [
+                47.25,
+                43.3
+              ]
+            },
+            {
+              "p": [
+                47.4,
+                42
+              ]
+            },
+            {
+              "p": [
+                48.1,
+                41.6
+              ]
+            },
+            {
+              "p": [
+                48.5,
+                41.3
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                39.9,
+                51.7
+              ]
+            },
+            {
+              "p": [
+                41.6,
+                52.2
+              ]
+            },
+            {
+              "p": [
+                42.1,
+                51.45
+              ]
+            },
+            {
+              "p": [
+                43.15,
+                51.8
+              ]
+            },
+            {
+              "p": [
+                43.7,
+                52.9
+              ]
+            },
+            {
+              "p": [
+                45.75,
+                49.45
+              ]
+            },
+            {
+              "p": [
+                46.7,
+                48.9
+              ]
+            },
+            {
+              "p": [
+                46.1,
+                48.85
+              ]
+            },
+            {
+              "p": [
+                47.65,
+                45.6
+              ]
+            },
+            {
+              "p": [
+                47.1,
+                44.7
+              ]
+            },
+            {
+              "p": [
+                47.85,
+                44.7
+              ]
+            },
+            {
+              "p": [
+                48.75,
+                44.2
+              ]
+            },
+            {
+              "p": [
+                49.1,
+                42.5
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.88,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1144,
+            1147
+          ],
+          [
+            1149,
+            1206
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              1144,
+              1147
+            ],
+            "as": "link=join",
+            "confidence": 0.5
+          },
+          {
+            "class": "link",
+            "records": [
+              1206,
+              1206
+            ],
+            "as": "link=join",
+            "confidence": 1
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 1.05 mm, deviazione 0.63 mm): usata la mediana 0.88 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.224 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o22",
+      "thread": "t4",
+      "group": "b4.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                49.1,
+                42.5
+              ]
+            },
+            {
+              "p": [
+                50.5875,
+                41.45
+              ]
+            },
+            {
+              "p": [
+                50.5875,
+                41.45
+              ]
+            },
+            {
+              "p": [
+                52.2,
+                41.45
+              ]
+            },
+            {
+              "p": [
+                53.3,
+                42
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                48.75,
+                44.2
+              ]
+            },
+            {
+              "p": [
+                50.4,
+                44.9
+              ]
+            },
+            {
+              "p": [
+                51.85,
+                43.8
+              ]
+            },
+            {
+              "p": [
+                52.6,
+                43.2
+              ],
+              "o": [
+                52.933949,
+                43.366975
+              ]
+            },
+            {
+              "p": [
+                53.6,
+                43.2
+              ],
+              "i": [
+                53.325776,
+                43.708122
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.72,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1207,
+            1223
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 0.79 mm, deviazione 0.22 mm): usata la mediana 0.72 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.063 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o23",
+      "thread": "t4",
+      "group": "b4.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                53.8,
+                42.4
+              ]
+            },
+            {
+              "p": [
+                54.6,
+                43.9
+              ]
+            },
+            {
+              "p": [
+                54,
+                42.6
+              ]
+            },
+            {
+              "p": [
+                54.243617,
+                41.364894
+              ]
+            },
+            {
+              "p": [
+                55.087234,
+                41.429787
+              ],
+              "o": [
+                55.972532,
+                42.190474
+              ]
+            },
+            {
+              "p": [
+                57.25,
+                42.55
+              ],
+              "i": [
+                55.894718,
+                42.421993
+              ]
+            },
+            {
+              "p": [
+                58.2,
+                42.7
+              ]
+            },
+            {
+              "p": [
+                60.05,
+                42.25
+              ]
+            },
+            {
+              "p": [
+                61.3,
+                42.05
+              ]
+            },
+            {
+              "p": [
+                63.711111,
+                44.744444
+              ]
+            },
+            {
+              "p": [
+                62,
+                47.85
+              ]
+            },
+            {
+              "p": [
+                60.95,
+                48.25
+              ],
+              "o": [
+                60.870074,
+                47.602421
+              ]
+            },
+            {
+              "p": [
+                60,
+                48.45
+              ],
+              "i": [
+                60.243104,
+                48.245526
+              ],
+              "o": [
+                57.810239,
+                50.510951
+              ]
+            },
+            {
+              "p": [
+                54.8,
+                54.1
+              ],
+              "i": [
+                56.64897,
+                51.832395
+              ]
+            },
+            {
+              "p": [
+                53.95,
+                54.7
+              ]
+            },
+            {
+              "p": [
+                48.3,
+                53.55
+              ]
+            },
+            {
+              "p": [
+                50.573573,
+                54.348823
+              ]
+            },
+            {
+              "p": [
+                51.25,
+                46.7
+              ],
+              "o": [
+                52.093602,
+                48.168667
+              ]
+            },
+            {
+              "p": [
+                54.1,
+                48.5
+              ],
+              "i": [
+                52.885843,
+                48.014337
+              ]
+            },
+            {
+              "p": [
+                54.9,
+                47.6
+              ]
+            },
+            {
+              "p": [
+                57.25,
+                47.35
+              ],
+              "o": [
+                58.724095,
+                49.03468
+              ]
+            },
+            {
+              "p": [
+                60.6,
+                52.3
+              ],
+              "i": [
+                60.152984,
+                50.070994
+              ]
+            },
+            {
+              "p": [
+                61.55,
+                51.95
+              ]
+            },
+            {
+              "p": [
+                62.5,
+                51.6
+              ]
+            },
+            {
+              "p": [
+                61.95,
+                50.65
+              ]
+            },
+            {
+              "p": [
+                62,
+                50.2
+              ]
+            },
+            {
+              "p": [
+                62.95,
+                50.75
+              ]
+            },
+            {
+              "p": [
+                64.3,
+                49.6
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                55,
+                45.2
+              ]
+            },
+            {
+              "p": [
+                54.75,
+                45.25
+              ]
+            },
+            {
+              "p": [
+                54.5,
+                45.3
+              ]
+            },
+            {
+              "p": [
+                54.65,
+                44.2
+              ]
+            },
+            {
+              "p": [
+                55.2,
+                43.3
+              ]
+            },
+            {
+              "p": [
+                56.816949,
+                45.933898
+              ]
+            },
+            {
+              "p": [
+                58.7,
+                44.65
+              ]
+            },
+            {
+              "p": [
+                60.6,
+                45.65
+              ]
+            },
+            {
+              "p": [
+                61.6,
+                44.9
+              ]
+            },
+            {
+              "p": [
+                63.2,
+                42.6
+              ]
+            },
+            {
+              "p": [
+                61.65,
+                45.1
+              ]
+            },
+            {
+              "p": [
+                60.9,
+                46.7
+              ]
+            },
+            {
+              "p": [
+                59.7,
+                46.5
+              ]
+            },
+            {
+              "p": [
+                54.8,
+                51.8
+              ]
+            },
+            {
+              "p": [
+                54,
+                51.45
+              ]
+            },
+            {
+              "p": [
+                48.6,
+                51.7
+              ]
+            },
+            {
+              "p": [
+                49.6,
+                50.3
+              ]
+            },
+            {
+              "p": [
+                52.35,
+                51.15
+              ]
+            },
+            {
+              "p": [
+                54.6,
+                50.9
+              ]
+            },
+            {
+              "p": [
+                55.9,
+                51
+              ]
+            },
+            {
+              "p": [
+                58.2,
+                52.35
+              ]
+            },
+            {
+              "p": [
+                60.4,
+                54.45
+              ]
+            },
+            {
+              "p": [
+                61.55,
+                54.2
+              ]
+            },
+            {
+              "p": [
+                61.95,
+                52.45
+              ]
+            },
+            {
+              "p": [
+                61.5,
+                51.3
+              ]
+            },
+            {
+              "p": [
+                62.4,
+                52.1
+              ]
+            },
+            {
+              "p": [
+                63.3,
+                52.9
+              ]
+            },
+            {
+              "p": [
+                64.8,
+                51.4
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.88,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "end",
+      "lock": {
+        "end": "zigzag",
+        "endScale": 72
+      },
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1224,
+            1382
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              1379,
+              1382
+            ],
+            "as": "lock.end=zigzag",
+            "confidence": 0.747421
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.25): rigenerata con quella figura"
+          },
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 1.19 mm, deviazione 0.88 mm): usata la mediana 0.88 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.236 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o24",
+      "thread": "t5",
+      "group": "b5.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                63,
+                48.6
+              ]
+            },
+            {
+              "p": [
+                64.619048,
+                47.790476
+              ]
+            },
+            {
+              "p": [
+                64.709524,
+                48.695238
+              ]
+            },
+            {
+              "p": [
+                63.85,
+                51.5
+              ]
+            },
+            {
+              "p": [
+                64.1,
+                51.3
+              ]
+            },
+            {
+              "p": [
+                63.4,
+                54.1
+              ]
+            },
+            {
+              "p": [
+                62.2,
+                55.3
+              ]
+            },
+            {
+              "p": [
+                60.9,
+                55.25
+              ]
+            },
+            {
+              "p": [
+                56.827778,
+                51.672222
+              ]
+            },
+            {
+              "p": [
+                55.1,
+                53.4
+              ],
+              "o": [
+                53.537468,
+                52.992608
+              ]
+            },
+            {
+              "p": [
+                51.3,
+                53.8
+              ],
+              "i": [
+                52.746915,
+                53.489093
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                63.1,
+                49.9
+              ]
+            },
+            {
+              "p": [
+                64.3,
+                50.75
+              ]
+            },
+            {
+              "p": [
+                65,
+                51.5
+              ]
+            },
+            {
+              "p": [
+                63.7,
+                52.6
+              ]
+            },
+            {
+              "p": [
+                64.1,
+                53.6
+              ],
+              "o": [
+                64.228686,
+                54.459538
+              ]
+            },
+            {
+              "p": [
+                63.362069,
+                56.648276
+              ],
+              "i": [
+                64.069422,
+                55.928488
+              ]
+            },
+            {
+              "p": [
+                62.15,
+                56.8
+              ]
+            },
+            {
+              "p": [
+                60.7,
+                57
+              ]
+            },
+            {
+              "p": [
+                56.55,
+                54.4
+              ]
+            },
+            {
+              "p": [
+                54.45,
+                54.95
+              ]
+            },
+            {
+              "p": [
+                50.6,
+                54.6
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourInset": 0.07,
+        "contourUnderlay": true,
+        "contourUnderlayRepeats": 1,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "secondRail": {
+          "contourInset": 0.4
+        },
+        "shortStitchInset": 0,
+        "spacing": 0.89,
+        "type": "satin",
+        "underlayAuto": false,
+        "underlayStitchLength": 0.86,
+        "zigzagUnderlay": false
+      },
+      "ties": "start",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin+contourUnderlay",
+        "records": [
+          [
+            1386,
+            1471
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              1386,
+              1389
+            ],
+            "as": "lock.start=simple",
+            "confidence": 0.857156
+          },
+          {
+            "class": "link",
+            "records": [
+              1390,
+              1390
+            ],
+            "as": "link=join",
+            "confidence": 0
+          },
+          {
+            "class": "underlay",
+            "records": [
+              1391,
+              1393
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 0.5
+          },
+          {
+            "class": "link",
+            "records": [
+              1459,
+              1461
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              1462,
+              1465
+            ],
+            "as": "link=join",
+            "confidence": 0
+          },
+          {
+            "class": "link",
+            "records": [
+              1466,
+              1468
+            ],
+            "as": "link=join",
+            "confidence": 0.5
+          },
+          {
+            "class": "link",
+            "records": [
+              1469,
+              1469
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              1470,
+              1471
+            ],
+            "as": "link=join",
+            "confidence": 1
+          }
+        ],
+        "approximations": [
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «contour» sulla maggioranza dei satin (2 su 22): questo passaggio dentro la colonna è il suo"
+          },
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 1.06 mm, deviazione 0.53 mm): usata la mediana 0.89 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.252 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o25",
+      "thread": "t5",
+      "group": "b5.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                50,
+                49.5
+              ]
+            },
+            {
+              "p": [
+                49.35,
+                52
+              ]
+            },
+            {
+              "p": [
+                48.296026,
+                53.974172
+              ]
+            },
+            {
+              "p": [
+                47.298013,
+                54.337086
+              ]
+            },
+            {
+              "p": [
+                47.05,
+                54.9
+              ]
+            },
+            {
+              "p": [
+                47.35,
+                55.7
+              ],
+              "o": [
+                45.307909,
+                54.934216
+              ]
+            },
+            {
+              "p": [
+                43,
+                53.3
+              ],
+              "i": [
+                44.546707,
+                54.915745
+              ]
+            },
+            {
+              "p": [
+                41.4,
+                54.1
+              ]
+            },
+            {
+              "p": [
+                39.8,
+                52.05
+              ]
+            },
+            {
+              "p": [
+                38.9,
+                51.1
+              ]
+            },
+            {
+              "p": [
+                39.7,
+                50.45
+              ]
+            },
+            {
+              "p": [
+                40.5,
+                49.8
+              ]
+            },
+            {
+              "p": [
+                39.65,
+                50.15
+              ]
+            },
+            {
+              "p": [
+                38.628307,
+                50.570697
+              ]
+            },
+            {
+              "p": [
+                37.05,
+                45.55
+              ]
+            },
+            {
+              "p": [
+                36.85,
+                44.15
+              ]
+            },
+            {
+              "p": [
+                37.6,
+                44
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                50,
+                47.7
+              ]
+            },
+            {
+              "p": [
+                49.4,
+                48.2
+              ],
+              "o": [
+                48.913704,
+                49.875019
+              ]
+            },
+            {
+              "p": [
+                47.587255,
+                52.386601
+              ],
+              "i": [
+                48.900656,
+                51.134954
+              ]
+            },
+            {
+              "p": [
+                46.67451,
+                53.473203
+              ]
+            },
+            {
+              "p": [
+                47.337255,
+                53.086601
+              ]
+            },
+            {
+              "p": [
+                47.65,
+                53.5
+              ],
+              "o": [
+                46.217821,
+                54.574134
+              ]
+            },
+            {
+              "p": [
+                42.9,
+                56.25
+              ],
+              "i": [
+                44.788268,
+                55.966842
+              ]
+            },
+            {
+              "p": [
+                41.1,
+                55.95
+              ]
+            },
+            {
+              "p": [
+                39.85,
+                54.65
+              ]
+            },
+            {
+              "p": [
+                39.65,
+                52.35
+              ]
+            },
+            {
+              "p": [
+                40.4,
+                51.1
+              ]
+            },
+            {
+              "p": [
+                40.15,
+                51.45
+              ]
+            },
+            {
+              "p": [
+                39.45,
+                51.95
+              ]
+            },
+            {
+              "p": [
+                38.15,
+                51.65
+              ]
+            },
+            {
+              "p": [
+                36.75,
+                48.05
+              ]
+            },
+            {
+              "p": [
+                36.7,
+                45.65
+              ]
+            },
+            {
+              "p": [
+                37.2,
+                45.4
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.73,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1472,
+            1565
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              1472,
+              1476
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              1559,
+              1559
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              1560,
+              1565
+            ],
+            "as": "link=join",
+            "confidence": 1
+          }
+        ],
+        "approximations": [
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 0.99 mm, deviazione 0.58 mm): usata la mediana 0.73 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.223 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o26",
+      "thread": "t5",
+      "group": "b5.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                41.2,
+                41.2
+              ]
+            },
+            {
+              "p": [
+                41.9,
+                40.4
+              ]
+            },
+            {
+              "p": [
+                40.3,
+                40.2
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42.1,
+                42
+              ]
+            },
+            {
+              "p": [
+                41.85,
+                42
+              ]
+            },
+            {
+              "p": [
+                40.5,
+                41.8
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.58,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1566,
+            1579
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "link",
+            "records": [
+              1574,
+              1574
+            ],
+            "as": "link=join",
+            "confidence": 1
+          },
+          {
+            "class": "link",
+            "records": [
+              1575,
+              1579
+            ],
+            "as": "link=join",
+            "confidence": 0.913144
+          }
+        ],
+        "approximations": [
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o27",
+      "thread": "t5",
+      "group": "b5.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                43.8,
+                41.6
+              ]
+            },
+            {
+              "p": [
+                44.5,
+                42.9
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42.7,
+                42.4
+              ]
+            },
+            {
+              "p": [
+                43.3,
+                43.6
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.51,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "end",
+      "lock": {
+        "end": "zigzag",
+        "endScale": 134
+      },
+      "forceLock": true,
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1580,
+            1591
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              1588,
+              1591
+            ],
+            "as": "lock.end=zigzag",
+            "confidence": 0.727525
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.27): rigenerata con quella figura"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.135 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o28",
+      "thread": "t5",
+      "group": "b5.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                44.4,
+                41.3
+              ]
+            },
+            {
+              "p": [
+                45.8,
+                41.6
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                44.6,
+                39.6
+              ]
+            },
+            {
+              "p": [
+                45.7,
+                39.9
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.6,
+        "type": "satin",
+        "underlayAuto": false,
+        "zigzagUnderlay": false
+      },
+      "ties": "end",
+      "lock": {
+        "end": "zigzag",
+        "endScale": 145
+      },
+      "forceLock": true,
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin",
+        "records": [
+          [
+            1592,
+            1611
+          ],
+          [
+            1618,
+            1619
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              1599,
+              1602
+            ],
+            "as": "lock.end=zigzag",
+            "confidence": 0.757632
+          },
+          {
+            "class": "link",
+            "records": [
+              1603,
+              1604
+            ],
+            "as": "link=join",
+            "confidence": 0
+          },
+          {
+            "class": "link",
+            "records": [
+              1605,
+              1609
+            ],
+            "as": "link=join",
+            "confidence": 0.5
+          },
+          {
+            "class": "link",
+            "records": [
+              1610,
+              1611
+            ],
+            "as": "link=join",
+            "confidence": 0.888889
+          },
+          {
+            "class": "link",
+            "records": [
+              1618,
+              1619
+            ],
+            "as": "link=join",
+            "confidence": 0.888889
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.nearestShape",
+            "detail": "Fermatura vicina alla figura «zigzag» (distanza 0.24): rigenerata con quella figura"
+          },
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 0.49 mm, deviazione 0.21 mm): usata la mediana 0.60 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o29",
+      "thread": "t5",
+      "group": "b5.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                37.3,
+                40.7
+              ]
+            },
+            {
+              "p": [
+                37.2,
+                40.3
+              ]
+            },
+            {
+              "p": [
+                37.5,
+                39
+              ]
+            },
+            {
+              "p": [
+                38.123333,
+                37.3
+              ]
+            },
+            {
+              "p": [
+                38.6,
+                37.3
+              ]
+            },
+            {
+              "p": [
+                40.5,
+                37.3
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.2,
+                40.7
+              ]
+            },
+            {
+              "p": [
+                37.45,
+                40.05
+              ]
+            },
+            {
+              "p": [
+                37.25,
+                39.2
+              ]
+            },
+            {
+              "p": [
+                38.05,
+                38.9
+              ]
+            },
+            {
+              "p": [
+                38.3,
+                38.8
+              ],
+              "o": [
+                39.244805,
+                39.271459
+              ]
+            },
+            {
+              "p": [
+                40.1,
+                38.2
+              ],
+              "i": [
+                39.659425,
+                38.457002
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "centerWalk": false,
+        "contourInset": 0,
+        "contourUnderlay": true,
+        "contourUnderlayRepeats": 1,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "secondRail": {
+          "contourInset": 0.47
+        },
+        "shortStitchInset": 0,
+        "spacing": 0.72,
+        "type": "satin",
+        "underlayAuto": false,
+        "underlayStitchLength": 1,
+        "zigzagUnderlay": false
+      },
+      "ties": "none",
+      "link": "join",
+      "nova": {
+        "edited": [
+          "stitch.pullComp",
+          "stitch.pullCompPct"
+        ]
+      },
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "satin",
+        "equivalent": "satin+contourUnderlay",
+        "records": [
+          [
+            1612,
+            1617
+          ],
+          [
+            1620,
+            1635
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "underlay",
+            "records": [
+              1612,
+              1617
+            ],
+            "as": "stitch.contourUnderlay",
+            "confidence": 0.888889
+          }
+        ],
+        "approximations": [
+          {
+            "code": "underlay.consistency",
+            "detail": "Sottopunto «contour» sulla maggioranza dei satin (2 su 22): questo passaggio dentro la colonna è il suo"
+          },
+          {
+            "code": "satin.variableSpacing",
+            "detail": "Densità variabile lungo la colonna (media 0.87 mm, deviazione 0.49 mm): usata la mediana 0.72 mm"
+          },
+          {
+            "code": "compensation.inShape",
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+          },
+          {
+            "code": "shape.simplified",
+            "detail": "Forma semplificata: scarto massimo 0.120 mm (tolleranza 0.1 mm)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o30",
+      "thread": "t5",
+      "group": "b5.r1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                40.5,
+                37.3
+              ]
+            },
+            {
+              "p": [
+                41.2,
+                37.6
+              ]
+            },
+            {
+              "p": [
+                40.5,
+                38.6
+              ]
+            },
+            {
+              "p": [
+                41.1,
+                37.7
+              ]
+            },
+            {
+              "p": [
+                42.6,
+                37.3
+              ]
+            },
+            {
+              "p": [
+                44,
+                37.6
+              ]
+            },
+            {
+              "p": [
+                45.3,
+                38.5
+              ]
+            },
+            {
+              "p": [
+                46,
+                40.1
+              ]
+            },
+            {
+              "p": [
+                45.8,
+                41.9
+              ]
+            },
+            {
+              "p": [
+                44.8,
+                43.1
+              ]
+            },
+            {
+              "p": [
+                43.6,
+                43.6
+              ]
+            },
+            {
+              "p": [
+                41.9,
+                43.6
+              ]
+            },
+            {
+              "p": [
+                40.8,
+                42.7
+              ]
+            },
+            {
+              "p": [
+                40.2,
+                41.5
+              ]
+            },
+            {
+              "p": [
+                40.2,
+                40.1
+              ]
+            },
+            {
+              "p": [
+                41.2,
+                38.9
+              ]
+            },
+            {
+              "p": [
+                42.5,
+                38.8
+              ]
+            },
+            {
+              "p": [
+                43.6,
+                39.3
+              ]
+            },
+            {
+              "p": [
+                44,
+                39.9
+              ]
+            },
+            {
+              "p": [
+                44,
+                41.3
+              ]
+            },
+            {
+              "p": [
+                43.6,
+                40.7
+              ]
+            },
+            {
+              "p": [
+                43,
+                40.5
+              ]
+            },
+            {
+              "p": [
+                42.1,
+                41.1
+              ]
+            },
+            {
+              "p": [
+                42.5,
+                41.8
+              ]
+            },
+            {
+              "p": [
+                43.3,
+                41.6
+              ]
+            },
+            {
+              "p": [
+                43.6,
+                40.7
+              ]
+            },
+            {
+              "p": [
+                43.9,
+                41.3
+              ]
+            },
+            {
+              "p": [
+                44,
+                39.9
+              ]
+            },
+            {
+              "p": [
+                43.1,
+                38.9
+              ]
+            },
+            {
+              "p": [
+                41.6,
+                38.9
+              ]
+            },
+            {
+              "p": [
+                40.5,
+                39.5
+              ]
+            },
+            {
+              "p": [
+                40.1,
+                40.7
+              ]
+            },
+            {
+              "p": [
+                38.6,
+                41.4
+              ]
+            },
+            {
+              "p": [
+                38.4,
+                42.2
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "beanRepeats": 0,
+        "length": 1.3,
+        "repeats": 1,
+        "type": "running"
+      },
+      "ties": "end",
+      "trimAfter": true,
+      "io.github.effepol.recognition": {
+        "confidence": 1,
+        "recognized": "running",
+        "equivalent": "running",
+        "records": [
+          [
+            1636,
+            1675
+          ]
+        ],
+        "absorbed": [
+          {
+            "class": "tie",
+            "records": [
+              1670,
+              1675
+            ],
+            "as": "lock.end=backForth",
+            "confidence": 0.7
+          }
+        ],
+        "approximations": [
+          {
+            "code": "tie.irregular",
+            "detail": "Fermatura avanti e indietro su una linea fuori dal percorso (7 punti, 2.91 mm): tradotta come avanti e indietro"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o31",
+      "thread": "t5",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                50,
+                50
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "manual"
+      },
+      "ties": "none",
+      "io.github.effepol.recognition": {
+        "confidence": 0,
+        "recognized": "unknown",
+        "equivalent": "manual",
+        "records": [
+          [
+            1680,
+            1680
+          ]
+        ],
+        "approximations": [
+          {
+            "code": "manual.unrecognized",
+            "detail": "Nessuna traduzione riproduce questi punti: nessun tipo candidato"
+          }
+        ]
+      }
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1,
+    "app": {
+      "name": "dst2nsd",
+      "version": "0.3.0"
+    },
+    "ext": {
+      "io.github.effepol.recognition": {
+        "version": 1,
+        "engine": {
+          "name": "dst2nsd",
+          "version": "0.3.0"
+        },
+        "source": {
+          "name": "disegno.dst",
+          "format": "dst",
+          "sha256": "30c1e5c42a16a22993b30b2fa73fb4c7d63c20e2410b4b130ac5b113c2081525",
+          "bytes": 5558
+        },
+        "config": {
+          "classify": {
+            "accept": 0.6,
+            "fill": {
+              "angleTolerance": 2,
+              "minRows": 4
+            },
+            "fitTolerance": 0.2,
+            "link": {
+              "maxLength": 15
+            },
+            "maxResplitDepth": 3,
+            "minFit": 0.7,
+            "running": {
+              "lengthCv": 0.35,
+              "maxReversal": 0.1,
+              "maxTurn": 45
+            },
+            "satin": {
+              "fragmentAcross": 0.8,
+              "maxSpacing": 1,
+              "maxWidth": 15,
+              "minAspect": 2,
+              "minReversal": 0.8,
+              "regularWindow": 5,
+              "rowAngleVariation": 10
+            },
+            "tie": {
+              "lengthTolerance": 0.08,
+              "maxAmplitude": 1.5,
+              "maxStitches": 9,
+              "profileTolerance": 0.15,
+              "returnTolerance": 0.3,
+              "shapeMatch": 0.35
+            },
+            "underlay": {
+              "centerBand": 0.2,
+              "coveredShare": 0.9,
+              "minInset": 0.15,
+              "minSpan": 0.75,
+              "minZigzagSpacing": 1
+            }
+          },
+          "cover": {
+            "fillAngleSpread": 10,
+            "letterShare": 0.25,
+            "rowRatio": 2,
+            "splitShare": 0.5,
+            "unevenRatio": 3,
+            "wide": 8
+          },
+          "coverage": {
+            "cell": 0.1,
+            "directionBreak": 35,
+            "directionTolerance": 30,
+            "fieldStep": 1,
+            "hiddenShare": 0.9,
+            "minArea": 1,
+            "minDensity": 3.4,
+            "minShare": 0.6,
+            "minStitches": 6,
+            "minWidth": 1,
+            "sparseRatio": 2,
+            "sparseStep": 1,
+            "threadWidth": 0.4
+          },
+          "params": {
+            "angleStep": 1,
+            "lengthStep": 0.01,
+            "maxStitch": {
+              "above": 12.1,
+              "cap": 17.2,
+              "step": 0.1
+            },
+            "percentStep": 1
+          },
+          "read": {
+            "trimJumps": 3
+          },
+          "segment": {
+            "changePoint": {
+              "angleChange": 20,
+              "lengthRatio": 1.6,
+              "reversalStep": 0.5,
+              "spacingRatio": 1.6,
+              "window": 8
+            },
+            "minLayerStitches": 3,
+            "reversalAngle": 150,
+            "tie": {
+              "maxStitches": 8,
+              "radius": 2
+            }
+          },
+          "service": {
+            "bulgeDepth": 1,
+            "centerBand": 0.15,
+            "centerShare": 0.75,
+            "contourInset": 1.6,
+            "doubtShare": 0.4,
+            "fillDensity": 0.5,
+            "kindShare": 0.6,
+            "linkDetour": 1.5,
+            "linkMaxLength": 15,
+            "tieMaxStitches": 8,
+            "tieRadius": 1.5,
+            "zigzagAcross": 0.3
+          },
+          "shape": {
+            "bezierMaxDeviation": 0.3,
+            "bezierTolerance": 0.1,
+            "cornerAngle": 30,
+            "fillStripFactor": 1,
+            "joinDistance": 1.5,
+            "lineAngleTolerance": 20,
+            "lineMaxTurn": 150,
+            "simplifyTolerance": 0.1
+          },
+          "version": 1,
+          "write": {
+            "groupName": "Colore {thread} · tratto {run}",
+            "groupRuns": true,
+            "hoopSizes": [
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400,
+              450,
+              500
+            ],
+            "hoopStepAfter": 50,
+            "margin": 10,
+            "palette": [
+              "#1f3a93",
+              "#cc1219",
+              "#2e8b57",
+              "#f2b705",
+              "#6a1b9a",
+              "#e67e22",
+              "#00838f",
+              "#5d4037",
+              "#c2185b",
+              "#7cb342",
+              "#455a64",
+              "#f06292",
+              "#3949ab",
+              "#8d6e63",
+              "#26a69a",
+              "#212121"
+            ],
+            "placeholderLabels": [
+              "Untitled"
+            ],
+            "snapOffset": 0.1,
+            "threadName": "Colore {n}",
+            "useHeaderColors": true
+          }
+        },
+        "hoop": {
+          "content": {
+            "width": 30.9,
+            "height": 25.5
+          },
+          "margin": 10,
+          "size": 100
+        },
+        "transform": {
+          "unit": 0.1,
+          "flipY": true,
+          "offset": [
+            34.6,
+            37.3
+          ]
+        },
+        "summary": {
+          "records": 1682,
+          "stitches": 1664,
+          "objects": 31,
+          "manualObjects": 3,
+          "manualStitches": 45,
+          "meanConfidence": 0.892189
+        },
+        "warnings": [
+          {
+            "code": "header.stCount",
+            "message": "ST dice 1680, i record sono 1682"
+          },
+          {
+            "code": "header.extentsSwapped",
+            "message": "+Y e −Y dell'intestazione corrispondono ai record solo scambiati"
+          }
+        ]
+      }
+    }
+  }
+}
