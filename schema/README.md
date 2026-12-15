@@ -139,6 +139,16 @@ Designer, alignment rule below):
   field and not from its shape, which depended on the fabric of the day. If no
   object has this id, the field is ignored; without it, as before, no
   fallback. `nova.schemaVersion` stays 1.
+- 15/12/2026 (pending, with module 0 of NOVAstitch Designer): satin corner
+  styles (contract rev 2180-2186). `SatinParams.cornerStyle` (`CornerStyle`:
+  `normal`, `mitred`, `capped`, `overlap`), the style of all the satin's sharp
+  corners; missing: a file from before the field, whose style the program
+  finds from the lines and writes at the first opening, so `normal` is written
+  explicitly. `Node.corner` (`NodeCorner`: the same plus `free`, lines drawn by
+  hand), on the corner node (first rail for a two-rail satin, the path for a
+  centre-line satin), for a corner unlike `cornerStyle`; on a node that is not
+  a sharp corner it is ignored. `core.schema.json` copied from
+  novastitch-designer `4484a55`. `nova.schemaVersion` stays 1.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
   (contract rev 1911). An optimization keeps `before.objects`, the user's
   sequence before it (the objects in scope, whole, in the user's order, with

@@ -232,6 +232,46 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn("examples/minimal.nsd", err)
                 self.assertIn("$.nova.splitGroups[0].underlay", err)
 
+    # Satin corner styles (contract rev 2180-2186).
+    def test_satin_corners(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+        design = json.loads((ROOT / "examples" / "minimal.nsd").read_text(encoding="utf-8"))
+        satin = copy.deepcopy(design["objects"][0])
+        satin["stitch"] = {"type": "satin", "width": 2}
+        satin["paths"] = [{"closed": False, "nodes": [{"p": [10, 10]}, {"p": [30, 10]}, {"p": [30, 30]}]}]
+
+        def check(style=None, corner=None):
+            doc = copy.deepcopy(design)
+            obj = copy.deepcopy(satin)
+            if style is not None:
+                obj["stitch"]["cornerStyle"] = style
+            if corner is not None:
+                obj["paths"][0]["nodes"][1]["corner"] = corner
+            doc["objects"] = [obj]
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        valid = [("missing: a file from before the field", None, None)]
+        valid += [(f"cornerStyle {v}", v, None) for v in ("normal", "mitred", "capped", "overlap")]
+        valid += [(f"node corner {v}", "normal", v) for v in ("mitred", "capped", "overlap", "free")]
+        for what, style, corner in valid:
+            with self.subTest(valid=what):
+                code, err = check(style, corner)
+                self.assertEqual(code, 0, err)
+        for what, style, corner, where in (
+            ("cornerStyle free: only per node", "free", None, "$.objects[0].stitch"),
+            ("cornerStyle round", "round", None, "$.objects[0].stitch"),
+            ("node corner round", "normal", "round", "$.objects[0].paths[0].nodes[1]"),
+            ("node corner a number", "normal", 1, "$.objects[0].paths[0].nodes[1]"),
+        ):
+            with self.subTest(refused=what):
+                code, err = check(style, corner)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn(where, err)
+
     # The group's contour underlay, by id (contract rev 2150, 2151).
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_split_group_contour_underlay_id(self):
