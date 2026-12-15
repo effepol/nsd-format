@@ -25,8 +25,10 @@ fn hashes() -> String {
     for (name, bytes) in common::FILES {
         let r = nsd_recognize::recognize(bytes, &format!("{name}.dst"), &cfg).unwrap();
         let nsd = hex(&r.nsd.unwrap());
-        let [regions, covers, outlines] = common::steps(bytes, &cfg).map(|b| hex(&b));
-        out.push_str(&format!("{name} {nsd} {regions} {covers} {outlines}\n"));
+        let [regions, covers, outlines, columns] = common::steps(bytes, &cfg).map(|b| hex(&b));
+        out.push_str(&format!(
+            "{name} {nsd} {regions} {covers} {outlines} {columns}\n"
+        ));
     }
     out
 }

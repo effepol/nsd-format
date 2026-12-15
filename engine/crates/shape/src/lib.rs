@@ -24,6 +24,7 @@
 //!
 //! Every shape declares its `deviation` from the penetrations it comes from.
 
+pub mod columns;
 pub mod fit;
 pub mod geom;
 pub mod outline;

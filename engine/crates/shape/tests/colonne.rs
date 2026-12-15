@@ -1,0 +1,126 @@
+//! Columns (CONTRATTO.md §2.4, K.6): the boards the Signor Poletti corrected
+//! on 15/12.
+
+use nsd_rec_classify::covers::{covers, Kind};
+use nsd_rec_model::Config;
+use nsd_rec_read_dst::read_dst;
+use nsd_rec_shape::columns::{columns, Column};
+use nsd_rec_testkit::check;
+
+/// The columns of every satin cover of a file, with the name of the cover.
+fn real(prefix: &str) -> Vec<(String, Vec<Column>)> {
+    let f = check::dst_files()
+        .into_iter()
+        .find(|f| f.name.starts_with(prefix))
+        .unwrap();
+    let cfg = Config::default();
+    let st = read_dst(&f.bytes(), &f.file_name(), &cfg.read).unwrap();
+    let rg = nsd_rec_segment::regions(&st, &cfg.coverage);
+    let out = covers(&st, &rg, &cfg);
+    let satin = out.covers.into_iter().filter(|c| c.kind != Kind::Fill);
+    satin
+        .map(|c| (c.id, columns(&st, &c.records, cfg.coverage.direction_break)))
+        .collect()
+}
+
+fn counts(prefix: &str) -> Vec<usize> {
+    real(prefix).iter().map(|c| c.1.len()).collect()
+}
+
+/// The corner of the L is sewn as a fan: one column.
+#[test]
+fn board_507() {
+    assert_eq!(counts("507"), [1]);
+}
+
+/// Crossbar, two legs, the B in one column (its bowl is sewn in two pieces
+/// that meet), the C.
+#[test]
+fn boards_508_509() {
+    for f in ["508", "509"] {
+        let c = real(f);
+        let n: Vec<usize> = c.iter().map(|c| c.1.len()).collect();
+        assert_eq!(n, [1, 2, 1, 1], "{f}");
+        assert_eq!(c[2].1[0].pieces.len(), 2, "{f}");
+    }
+}
+
+/// R: its leg, and the stem with the bowl. G, S, strip and ring: one.
+#[test]
+fn board_602() {
+    assert_eq!(counts("602"), [2, 1, 1, 1, 1]);
+}
+
+/// The zigzag underlay of split stitches inside the cover is told apart.
+#[test]
+fn underlay_of_510() {
+    let c = &real("510")[0].1;
+    let cover: Vec<_> = c.iter().filter(|c| !c.underlay).collect();
+    assert_eq!(
+        cover.len(),
+        1,
+        "{:?}",
+        c.iter().map(|c| &c.pieces).collect::<Vec<_>>()
+    );
+    assert!(cover[0].pieces.iter().all(|r| r.0 >= 514));
+    assert!(c.iter().any(|c| c.underlay));
+}
+
+/// K.6 on the alphabet with serifs: serifs and stems sewn in two halves are
+/// one column; M and W have four legs, N and K three, V, X, A and Y two (the stem of the Y goes on into an arm).
+#[test]
+fn board_612() {
+    let c = real("612");
+    let of = |id: &str| c.iter().find(|c| c.0 == id).unwrap().1.len();
+    for (id, n) in [
+        ("b1.r1.a1", 1),
+        ("b1.r1.a2", 2),
+        ("b1.r2.a3", 1),
+        ("b1.r8.a3", 1),
+        ("b1.r11.a3", 3),
+        ("b1.r13.a2", 4),
+        ("b1.r14.a3", 3),
+        ("b1.r14.a1", 1),
+        ("b1.r15.a1", 1),
+        ("b1.r21.a1", 1),
+        ("b1.r17.a1", 2),
+        ("b1.r18.a2", 4),
+        ("b1.r19.a1", 2),
+        ("b1.r20.a1", 2),
+    ] {
+        assert_eq!(of(id), n, "{id}");
+    }
+}
+
+/// The letters of BABBINI RACING: the B in one column, the A in two legs, the
+/// N in three, the R in its stem with the bowl and its bar with the leg; no scrap of passes sewn back over a column.
+#[test]
+fn board_605() {
+    let c = real("605");
+    let n: Vec<usize> = c.iter().take(16).map(|c| c.1.len()).collect();
+    assert_eq!(n, [1, 1, 2, 1, 1, 1, 3, 1, 2, 1, 2, 1, 1, 3, 1, 1]);
+}
+
+/// Every pass of a cover is in one column at most, and the columns are the
+/// same twice.
+#[test]
+fn every_file() {
+    for f in check::dst_files() {
+        let c = real(&f.name);
+        assert_eq!(c, real(&f.name), "G.1 {}", f.name);
+        for (id, c) in &c {
+            assert!(!c.is_empty(), "{} {id}", f.name);
+            let mut records: Vec<_> = c
+                .iter()
+                .flat_map(|c| &c.passes)
+                .map(|p| p.records)
+                .collect();
+            records.sort_unstable_by_key(|r| r.0);
+            assert!(
+                records.windows(2).all(|w| w[0].1 < w[1].0),
+                "{} {id}",
+                f.name
+            );
+        }
+    }
+}

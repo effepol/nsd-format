@@ -29,8 +29,11 @@ fn a1_same_bytes_as_native() {
         let (expected_name, expected) = line.split_once(' ').unwrap();
         assert_eq!(expected_name, *name);
         let r = nsd_recognize::recognize(bytes, &format!("{name}.dst"), &cfg).unwrap();
-        let [regions, covers, outlines] = common::steps(bytes, &cfg).map(|b| hex(&b));
-        let found = format!("{} {regions} {covers} {outlines}", hex(&r.nsd.unwrap()));
+        let [regions, covers, outlines, columns] = common::steps(bytes, &cfg).map(|b| hex(&b));
+        let found = format!(
+            "{} {regions} {covers} {outlines} {columns}",
+            hex(&r.nsd.unwrap())
+        );
         if found != expected {
             differ.push(*name);
         }

@@ -2,9 +2,10 @@
 //! files). Kept equal to the folders of `engine/tests/dst/` by the native
 //! test `a1_file_list_is_complete`.
 
-/// `regions.json`, the covers and the outlines of a DST (K.1). The chain does not write
+/// `regions.json`, the covers, the outlines and the rails of the columns of a
+/// DST (K.1). The chain does not write
 /// them yet.
-pub fn steps(bytes: &[u8], cfg: &nsd_rec_model::Config) -> [Vec<u8>; 3] {
+pub fn steps(bytes: &[u8], cfg: &nsd_rec_model::Config) -> [Vec<u8>; 4] {
     let st = nsd_rec_read_dst::read_dst(bytes, "disegno.dst", &cfg.read).unwrap();
     let regions = nsd_rec_segment::regions(&st, &cfg.coverage);
     let covers = nsd_rec_classify::covers::covers(&st, &regions, cfg);
@@ -14,10 +15,15 @@ pub fn steps(bytes: &[u8], cfg: &nsd_rec_model::Config) -> [Vec<u8>; 3] {
         .flat_map(|r| nsd_rec_shape::outline::region_outlines(&st, r, false))
         .map(|o| o.path)
         .collect();
+    let columns: Vec<_> = (covers.covers.iter())
+        .flat_map(|c| nsd_rec_shape::columns::columns(&st, &c.records, 35.0))
+        .map(|c| c.rails())
+        .collect();
     [
         nsd_rec_model::to_json_bytes(&regions),
         nsd_rec_model::to_json_bytes(&covers),
         nsd_rec_model::to_json_bytes(&outlines),
+        nsd_rec_model::to_json_bytes(&columns),
     ]
 }
 
