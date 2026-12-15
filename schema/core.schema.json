@@ -155,6 +155,16 @@
       ],
       "type": "object"
     },
+    "CornerStyle": {
+      "description": "NOVAstitch (module 0, contract rev 2180–2183): the style of a satin's corners («Angoli del\nsatin»): \"normal\" no cut, one direction line from the inner vertex to the outer one;\n\"mitred\" one cut from the outer vertex to the inner one; \"capped\" one cut across the\ncorner through the inner vertex; \"overlap\" no cut, each arm goes on to the outer tip.",
+      "enum": [
+        "normal",
+        "mitred",
+        "capped",
+        "overlap"
+      ],
+      "type": "string"
+    },
     "CoverKind": {
       "enum": [
         "none",
@@ -1341,6 +1351,17 @@
           "minimum": 0,
           "type": "integer"
         },
+        "cornerStyle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CornerStyle"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "NOVAstitch (module 0, contract rev 2180–2183): the style chosen for the satin's corners.\nMissing: a file from before the field (the style is recognised from its lines). The\nengine does not read it: the corners are sewn from their lines."
+        },
         "foam": {
           "anyOf": [
             {
@@ -1888,6 +1909,17 @@
     "Node": {
       "description": "A cubic-bezier node: anchor plus optional absolute in/out handles.",
       "properties": {
+        "corner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeCorner"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "NOVAstitch (module 0, contract rev 2180–2183): the style of the satin's corner at this\nnode, when it differs from the satin's `cornerStyle`; \"free\": the corner's lines are the\nuser's own. Missing: the satin's style. The engine does not read it."
+        },
         "i": {
           "items": {
             "format": "double",
@@ -1926,6 +1958,17 @@
         "p"
       ],
       "type": "object"
+    },
+    "NodeCorner": {
+      "description": "NOVAstitch (module 0, contract rev 2180–2183): the style of one corner of a satin: a\n`CornerStyle`, or \"free\" (its lines drawn by hand).",
+      "enum": [
+        "normal",
+        "mitred",
+        "capped",
+        "overlap",
+        "free"
+      ],
+      "type": "string"
     },
     "Object": {
       "properties": {
@@ -2573,6 +2616,17 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "cornerStyle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CornerStyle"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "NOVAstitch (module 0, contract rev 2180–2183): the style chosen for the satin's corners.\nMissing: a file from before the field (the style is recognised from its lines). The\nengine does not read it: the corners are sewn from their lines."
         },
         "foam": {
           "anyOf": [

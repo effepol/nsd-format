@@ -88,7 +88,7 @@ A shape is a list of sub-paths. A sub-path is `{ "closed": bool, "nodes": [ … 
 |---|---|
 | `none` | Shape shown, not stitched (artwork reference). |
 | `running` | Running stitch along the path (also bean, motifs, zig-zag, stem, ripple variants). |
-| `satin` | Satin column: from a centre line with a width, or between two rails (two sub-paths whose node pairs are the rungs). Optional `foam` block: satin over 3D foam (contour passes 1–2, density factor, end caps). |
+| `satin` | Satin column: from a centre line with a width, or between two rails (two sub-paths whose node pairs are the rungs). Corners: `stitch.cornerStyle` (`normal`, `mitred`, `capped`, `overlap`) is the style of all its sharp corners (a turn of 30° or more); a node's `corner` gives one corner another style, or `free` (its lines drawn by hand). A missing `cornerStyle` means a file from before the field: the program finds the style from the lines. Optional `foam` block: satin over 3D foam (contour passes 1–2, density factor, end caps). |
 | `fill` | Area fill: tatami and other methods (curved, guided, flow, meander, patterns, gradients, cross stitch). Includes underlay, pull compensation and `expand` (overlap with neighbours). |
 | `applique` | Automatic appliqué sequence: placement line, stop, tack-down, stop, cover. `freeEdge` = frayed-edge appliqué without tack-down. |
 | `layered3d` | Layered 3D satin: inner layers generated from the column (2–4 user layers plus the final one), with its own base thread. |
