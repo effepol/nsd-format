@@ -243,13 +243,19 @@ Tutti gli schemi sono JSON Schema 2020-12 e fanno riferimento a `common.schema.j
 1. **Blocchi:** si taglia a ogni record `color`.
 2. **Tratti:** dentro un blocco si taglia a ogni rasafilo e a ogni gruppo di 1–2 salti. `end` dice cosa segue il tratto. **Dentro un tratto non si taglia più** (niente punti di cambiamento sulla sequenza): è il taglio fine che spezzava i satin di Pulse con punti interi e spezzati alternati (602).
 3. **Dipingere** (D8). Ogni tratto si dipinge sulla sua griglia, limitata al riquadro del tratto, con passo `coverage.cell` (0,1 mm, la risoluzione del DST: ogni penetrazione cade su una cella). Ogni punto è un segmento largo `coverage.threadWidth` (0,4 mm per il titolo 40, proporzionale agli altri titoli). Per ogni cella:
-   - **densità:** mm di filo per mm² di cella;
-   - **direzione:** media dei punti che la attraversano, su 0–180°, pesata con la lunghezza;
-   - **ordine:** il primo e l'ultimo indice di record che la toccano.
+   - **copertura per direzione:** 12 piani di 15°; ogni punto si dipinge nei piani entro `coverage.directionTolerance` (30°) dalla sua direzione;
+   - **ordine:** il punto cucito per ultimo.
 
-   La griglia è a numeri interi e deterministica (nativo = WebAssembly, `libm`); si libera dopo il passo. In `regions.json` vanno i poligoni, non la griglia.
-4. **Regioni:** zone connesse di celle con densità ≥ `coverage.minDensity` (1,2 mm/mm²: un satin o un tatami con distanza 0,4 mm fa circa 2,5; uno zigzag di sottopunto con passo 2 mm circa 0,5). Dentro una regione dello stesso tratto le parti cucite in tempi diversi si separano quando la direzione cambia oltre `shape.directionBreak` (35°) e l'ordine è diverso: chi è cucito dopo sta sopra (Signor Poletti, 13/12).
-5. Il resto del tratto (densità sotto la soglia: righe singole, punti radi) resta **servizio candidato** per il passo 3, con i suoi record.
+   La griglia è a numeri interi e deterministica (nativo = WebAssembly, `libm`); si libera dopo il passo. In `regions.json` vanno i poligoni, non la griglia, e la direzione campionata ogni `coverage.fieldStep` (1 mm).
+4. **Regioni** (rivisto in M3B, tavole del 15/12). La densità da sola non distingue una copertura da una riga: un filo dipinto largo 0,4 mm vale 1/0,4 = 2,5 mm/mm² sotto di sé, e un satin con distanza 0,4 mm circa 5 (due traversate per passo), non 2,5 come diceva la bozza 7. Conta il **filo parallelo affiancato**:
+   1. **copertura** è, in ogni piano di direzione, ciò che è largo almeno `coverage.minWidth` (1,0 mm); un punto è di copertura se almeno `coverage.minShare` (60%) della sua lunghezza sta nella copertura della sua direzione;
+   2. uno **zigzag rado** non è copertura: passo sullo stesso lato ≥ `coverage.sparseStep` (1,0 mm), oppure ≥ `coverage.sparseRatio` (2) volte il passo della copertura cucita sopra (509);
+   3. pochi punti scartati in un **ventaglio** stretto tornano nella copertura (605, B piccole);
+   4. i punti di copertura consecutivi o vicini si uniscono se la direzione cambia meno di `coverage.directionBreak` (35°); oltre, sono regioni diverse, salvo che il contatto sia cucito di seguito. Chi è cucito dopo sta sopra;
+   5. una colonna cucita in **due metà**, con un tragitto dritto in mezzo, stessa direzione e stessi bordi, è una regione sola (612);
+   6. ciò che è largo quanto un filo (un tragitto nella direzione dei punti) si taglia dalla regione (605);
+   7. una regione ha area ≥ `coverage.minArea`, densità ≥ `coverage.minDensity` misurata sui soli suoi punti, e almeno `coverage.minStitches` punti; se sta per almeno `coverage.hiddenShare` (90%) sotto una regione successiva dello stesso tratto è sottopunto, cioè servizio.
+5. Il resto del tratto (righe singole, punti radi) resta **servizio candidato** per il passo 3, con i suoi record.
 
 Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7).
 
@@ -468,7 +474,15 @@ Valori approvati dal Signor Poletti il 15/12 per cominciare; si tarano in opera 
 |---|---|---|
 | `coverage.cell` | 0,1 mm | Passo della griglia (§2.2) |
 | `coverage.threadWidth` | 0,4 mm (titolo 40) | Larghezza con cui si dipinge un punto; proporzionale per gli altri titoli |
-| `coverage.minDensity` | 1,2 mm/mm² | Sopra: copertura; sotto: servizio candidato |
+| `coverage.minDensity` | 3,4 mm/mm² (era 1,2) | Densità minima di una regione, sui soli suoi punti. Sulle tavole le coperture partono da 4,9; i sottopunti radi arrivano a 3,3 |
+| `coverage.minWidth` | 1,0 mm | Filo parallelo più stretto è una riga, non una copertura |
+| `coverage.minShare` | 0,6 | Quota di un punto dentro la copertura della sua direzione |
+| `coverage.minArea`, `coverage.minStitches` | 1,0 mm², 6 | Regione minima |
+| `coverage.directionTolerance` | 30° | Due punti entro questo angolo sono filo parallelo |
+| `coverage.directionBreak` | 35° | Come `shape.directionBreak`, per le regioni |
+| `coverage.sparseStep`, `coverage.sparseRatio` | 1,0 mm, 2 | Zigzag rado, da solo o rispetto alla copertura cucita sopra |
+| `coverage.hiddenShare` | 0,9 | Una regione coperta per questa quota da una successiva dello stesso tratto è servizio |
+| `coverage.fieldStep` | 1,0 mm | Passo dei campioni di direzione in `regions.json` |
 | `cover.satinSpan` | 0,8 | Quota di punti da bordo a bordo per un satin |
 | `cover.fillAngleSpread` | 10° | Variazione massima della direzione in un riempimento a direzione costante |
 | `shape.directionBreak` | 35° | Salto di direzione che separa due colonne o due coperture dello stesso filo |

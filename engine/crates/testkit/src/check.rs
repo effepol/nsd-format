@@ -157,10 +157,17 @@ fn validators() -> &'static Validators {
                 .build(schema)
                 .unwrap()
         };
-        let intermediates = ["stitches", "segments", "classified", "shapes", "objects"]
-            .into_iter()
-            .map(|kind| (kind, build(&load(rec.join(format!("{kind}.schema.json"))))))
-            .collect();
+        let intermediates = [
+            "stitches",
+            "segments",
+            "regions",
+            "classified",
+            "shapes",
+            "objects",
+        ]
+        .into_iter()
+        .map(|kind| (kind, build(&load(rec.join(format!("{kind}.schema.json"))))))
+        .collect();
         Validators {
             intermediates,
             nsd: build(&load(std_dir.join("nsd.schema.json"))),

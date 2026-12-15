@@ -16,6 +16,8 @@
 
 pub mod changes;
 mod features;
+pub mod grid;
+pub mod regions;
 
 use nsd_rec_model::{
     engine, Block, Command, Layer, Position, Range, Run, RunEnd, SegmentConfig, Segments, Stitches,
@@ -25,6 +27,7 @@ use serde_json::Map;
 
 use changes::ChangePointConfig;
 pub use features::features;
+pub use regions::regions;
 
 /// `segment.changePoint` of `cfg`; the defaults of `config.default.json` if
 /// the section is missing or unreadable.

@@ -12,6 +12,8 @@ use crate::types::{Bounds, Engine, Range, Source, Warning};
 
 /// `format` of segments.json.
 pub const SEGMENTS_FORMAT: &str = "nsd-recognition/segments";
+/// `format` of regions.json.
+pub const REGIONS_FORMAT: &str = "nsd-recognition/regions";
 /// `format` of classified.json.
 pub const CLASSIFIED_FORMAT: &str = "nsd-recognition/classified";
 /// `format` of shapes.json.
@@ -133,6 +135,75 @@ pub struct Features {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width: Option<f64>,
     pub extent: Bounds,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+// ----------------------------------------------------------------- regions
+
+/// regions.json: blocks → runs → painted regions and service (step 2).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Regions {
+    pub format: String,
+    pub version: u32,
+    pub source: Source,
+    pub engine: Engine,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config: Option<Value>,
+    pub warnings: Vec<Warning>,
+    pub blocks: Vec<RegionBlock>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A colour block of regions.json.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegionBlock {
+    pub id: String,
+    pub thread: u32,
+    pub records: Range,
+    pub runs: Vec<RegionRun>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A run of regions.json.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegionRun {
+    pub id: String,
+    pub records: Range,
+    pub end: RunEnd,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_records: Option<Range>,
+    /// In the order of their first record.
+    pub regions: Vec<Region>,
+    /// Records in no region: candidates for underlay, tie, link and visible
+    /// running stitch.
+    pub service: Vec<Range>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A connected area covered by parallel thread.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Region {
+    /// `b1.r1.a1`…
+    pub id: String,
+    pub records: Vec<Range>,
+    /// Closed, first point not repeated.
+    pub outline: Vec<Point>,
+    pub holes: Vec<Vec<Point>>,
+    /// mm², holes excluded.
+    pub area: f64,
+    /// mm of the region's own thread per mm².
+    pub density: f64,
+    /// Samples `[x, y, direction]`, direction 0–180 counter-clockwise on
+    /// screen.
+    pub field: Vec<[f64; 3]>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

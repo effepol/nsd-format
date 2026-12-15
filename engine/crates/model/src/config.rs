@@ -22,6 +22,7 @@ pub struct Config {
     pub version: u32,
     pub read: ReadConfig,
     pub segment: SegmentConfig,
+    pub coverage: CoverageConfig,
     pub classify: ClassifyConfig,
     pub shape: ShapeConfig,
     pub params: ParamsConfig,
@@ -67,6 +68,43 @@ pub struct TieSegmentConfig {
     /// Every penetration of a tie is within this distance (mm) of the end
     /// of the run.
     pub radius: f64,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `coverage` (step 2, regions: CONTRATTO.md §2.2 and §2.9).
+/// Lengths in mm, angles in degrees.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CoverageConfig {
+    /// Side of a cell of the grid.
+    pub cell: f64,
+    /// Width a stitch is painted with.
+    pub thread_width: f64,
+    /// Least density of a region (mm of its own thread per mm²).
+    pub min_density: f64,
+    /// Parallel thread narrower than this is a line, not a cover.
+    pub min_width: f64,
+    /// Least area of a region (mm²).
+    pub min_area: f64,
+    /// Least number of stitches of a region.
+    pub min_stitches: u32,
+    /// Share of a stitch that lies in cover for the stitch to be cover.
+    pub min_share: f64,
+    /// Two stitches within this angle are parallel thread.
+    pub direction_tolerance: f64,
+    /// A jump of direction beyond this separates two regions.
+    pub direction_break: f64,
+    /// A zigzag with at least this step on both sides is not a cover.
+    pub sparse_step: f64,
+    /// A zigzag sewn over by a cover is sparse from this many times the step
+    /// of the cover.
+    pub sparse_ratio: f64,
+    /// A region with this share of its area under a later one of the same
+    /// run is service.
+    pub hidden_share: f64,
+    /// Distance between the samples of the direction field.
+    pub field_step: f64,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -166,6 +204,20 @@ impl Config {
         if self.segment.tie.radius < 0.0 || !self.segment.tie.radius.is_finite() {
             return invalid("segment.tie.radius deve essere un numero ≥ 0");
         }
+        let c = &self.coverage;
+        let positive = [
+            c.cell,
+            c.thread_width,
+            c.min_width,
+            c.direction_tolerance,
+            c.field_step,
+        ];
+        if positive.iter().any(|v| !(v.is_finite() && *v > 0.0)) {
+            return invalid("coverage: cell, threadWidth, minWidth, directionTolerance e fieldStep devono essere > 0");
+        }
+        if c.cell > c.thread_width {
+            return invalid("coverage.cell non può superare coverage.threadWidth");
+        }
         let w = &self.write;
         if w.hoop_sizes.is_empty() || w.hoop_sizes.iter().any(|s| !(s.is_finite() && *s > 0.0)) {
             return invalid("write.hoopSizes deve avere almeno un lato > 0");
@@ -219,6 +271,12 @@ impl Default for ReadConfig {
 impl Default for SegmentConfig {
     fn default() -> Self {
         Config::default().segment
+    }
+}
+
+impl Default for CoverageConfig {
+    fn default() -> Self {
+        Config::default().coverage
     }
 }
 
@@ -307,6 +365,8 @@ mod tests {
             "{\"write\":{\"hoopSizes\":[]}}",
             "{\"write\":{\"hoopStepAfter\":0}}",
             "{\"write\":{\"palette\":[]}}",
+            "{\"coverage\":{\"cell\":0}}",
+            "{\"coverage\":{\"cell\":0.5}}",
             "{\"segment\":{\"tie\":{\"radius\":-1}}}",
         ] {
             assert!(

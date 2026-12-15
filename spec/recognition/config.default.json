@@ -9,6 +9,21 @@
     "changePoint": { "window": 8, "lengthRatio": 1.6, "spacingRatio": 1.6, "angleChange": 20, "reversalStep": 0.5 },
     "minLayerStitches": 3
   },
+  "coverage": {
+    "cell": 0.1,
+    "threadWidth": 0.4,
+    "minDensity": 3.4,
+    "minWidth": 1.0,
+    "minArea": 1.0,
+    "minStitches": 6,
+    "minShare": 0.6,
+    "directionTolerance": 30,
+    "directionBreak": 35,
+    "sparseStep": 1.0,
+    "sparseRatio": 2.0,
+    "hiddenShare": 0.9,
+    "fieldStep": 1.0
+  },
   "classify": {
     "accept": 0.6,
     "minFit": 0.7,

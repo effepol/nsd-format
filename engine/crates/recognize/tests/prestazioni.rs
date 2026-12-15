@@ -80,3 +80,22 @@ fn g2_hundred_thousand_stitches() {
     );
     assert!(t < limit(), "G.2: {t:?}");
 }
+
+/// K.12, first part: time of the regions alone on the largest real file. The
+/// limit is the one of the whole chain (G.2) until the chain uses them.
+#[test]
+#[cfg_attr(debug_assertions, ignore = "solo con --release")]
+fn k12_regions() {
+    let f = check::dst_files()
+        .into_iter()
+        .max_by_key(|f| (std::fs::metadata(&f.path).unwrap().len(), f.name.clone()))
+        .unwrap();
+    let cfg = nsd_rec_model::Config::default();
+    let st = nsd_rec_read_dst::read_dst(&f.bytes(), &f.file_name(), &cfg.read).unwrap();
+    let t = std::time::Instant::now();
+    let r = nsd_rec_segment::regions(&st, &cfg.coverage);
+    let t = t.elapsed();
+    println!("K.12 regioni di {}: {t:?}", f.name);
+    assert!(!r.blocks.is_empty());
+    assert!(t < limit(), "K.12: {t:?}");
+}

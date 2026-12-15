@@ -1,0 +1,80 @@
+{
+  "format": "nsd-recognition/regions",
+  "version": 1,
+  "source": {
+    "name": "esempio.dst",
+    "format": "dst",
+    "sha256": "0aff1d816392f5db13c01d2c6264f32b66ad04aaa393baeff2f763d9ff0f7cea",
+    "bytes": 671
+  },
+  "engine": {
+    "name": "dst2nsd",
+    "version": "0.0.0-esempio"
+  },
+  "config": {
+    "cell": 0.1,
+    "directionBreak": 35,
+    "directionTolerance": 30,
+    "fieldStep": 1,
+    "hiddenShare": 0.9,
+    "minArea": 1,
+    "minDensity": 3.4,
+    "minShare": 0.6,
+    "minStitches": 6,
+    "minWidth": 1,
+    "sparseRatio": 2,
+    "sparseStep": 1,
+    "threadWidth": 0.4
+  },
+  "warnings": [],
+  "blocks": [
+    {
+      "id": "b1",
+      "thread": 1,
+      "records": [
+        0,
+        52
+      ],
+      "runs": [
+        {
+          "id": "b1.r1",
+          "records": [
+            0,
+            12
+          ],
+          "end": "trim",
+          "endRecords": [
+            13,
+            16
+          ],
+          "regions": [],
+          "service": [
+            [
+              0,
+              12
+            ]
+          ]
+        },
+        {
+          "id": "b1.r2",
+          "records": [
+            17,
+            51
+          ],
+          "end": "end",
+          "endRecords": [
+            52,
+            52
+          ],
+          "regions": [],
+          "service": [
+            [
+              17,
+              51
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

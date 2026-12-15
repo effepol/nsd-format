@@ -10,7 +10,7 @@ Oggi (tappa M2) la catena funziona da un capo all'altro, ma non riconosce ancora
 |---|---|---|
 | `nsd-rec-model` | `crates/model` | Tipi degli intermedi, configurazione, scrittura del JSON |
 | `nsd-rec-read-dst` | `crates/read-dst` | Lettore DST → `stitches.json` (passo 1) |
-| `nsd-rec-segment` | `crates/segment` | Blocchi, tratti, strati e misure → `segments.json` (passo 2) |
+| `nsd-rec-segment` | `crates/segment` | Blocchi, tratti, strati e misure → `segments.json`; regioni dipinte → `regions.json` (passo 2) |
 | `nsd-rec-classify` | `crates/classify` | Classificazione → `classified.json` (passo 3; in M2 solo lo scheletro) |
 | `nsd-rec-shape` | `crates/shape` | Forme → `shapes.json` (passo 4; in M2 solo `manual`) |
 | `nsd-rec-params` | `crates/params` | Oggetti NSD → `objects.json` (passo 5) |
@@ -58,7 +58,7 @@ Today (milestone M2) the chain runs end to end but recognises nothing yet: every
 |---|---|---|
 | `nsd-rec-model` | `crates/model` | Intermediate types, configuration, JSON writing |
 | `nsd-rec-read-dst` | `crates/read-dst` | DST reader → `stitches.json` (step 1) |
-| `nsd-rec-segment` | `crates/segment` | Blocks, runs, layers and measurements → `segments.json` (step 2) |
+| `nsd-rec-segment` | `crates/segment` | Blocks, runs, layers and measurements → `segments.json`; painted regions → `regions.json` (step 2) |
 | `nsd-rec-classify` | `crates/classify` | Classification → `classified.json` (step 3; skeleton only in M2) |
 | `nsd-rec-shape` | `crates/shape` | Shapes → `shapes.json` (step 4; `manual` only in M2) |
 | `nsd-rec-params` | `crates/params` | NSD objects → `objects.json` (step 5) |

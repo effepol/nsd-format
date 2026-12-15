@@ -742,6 +742,8 @@ name = "nsd-recognize-wasm"
 version = "0.3.0"
 dependencies = [
  "nsd-rec-model",
+ "nsd-rec-read-dst",
+ "nsd-rec-segment",
  "nsd-recognize",
  "serde",
  "serde_json",

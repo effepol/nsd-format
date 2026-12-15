@@ -7,7 +7,7 @@
 //!   `spec/recognition/config.default.json`;
 //! - [`to_json_bytes`]: the only function of the engine that writes JSON.
 //!
-//! - [`Segments`], [`Classified`], [`Shapes`], [`Objects`]: the files of
+//! - [`Segments`], [`Regions`], [`Classified`], [`Shapes`], [`Objects`]: the files of
 //!   steps 2–5 (M2).
 
 mod chain;
@@ -18,12 +18,13 @@ mod types;
 pub use chain::{
     Absorbed, Approximation, Area, Block, Candidate, Classified, ClassifiedLayer, Deviation,
     Features, Geometry, Layer, LayerClass, LengthStats, Machine, Node, Object, ObjectRecognition,
-    Objects, Point, Position, Run, RunEnd, Segments, Shape, ShapeKind, Shapes, SubPath, TieAt,
-    TieInfo, CLASSIFIED_FORMAT, OBJECTS_FORMAT, SEGMENTS_FORMAT, SHAPES_FORMAT,
+    Objects, Point, Position, Region, RegionBlock, RegionRun, Regions, Run, RunEnd, Segments,
+    Shape, ShapeKind, Shapes, SubPath, TieAt, TieInfo, CLASSIFIED_FORMAT, OBJECTS_FORMAT,
+    REGIONS_FORMAT, SEGMENTS_FORMAT, SHAPES_FORMAT,
 };
 pub use config::{
-    ClassifyConfig, Config, ConfigError, ParamsConfig, ReadConfig, SegmentConfig, ShapeConfig,
-    TieSegmentConfig, WriteConfig, DEFAULT_CONFIG_JSON,
+    ClassifyConfig, Config, ConfigError, CoverageConfig, ParamsConfig, ReadConfig, SegmentConfig,
+    ShapeConfig, TieSegmentConfig, WriteConfig, DEFAULT_CONFIG_JSON,
 };
 pub use json::{format_number, to_json_bytes};
 pub use types::{

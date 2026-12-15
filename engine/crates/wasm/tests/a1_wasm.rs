@@ -1,6 +1,6 @@
 //! A.1, WebAssembly side: the chain runs in Node (wasm-bindgen-test) on
 //! every test file and gives the same `.nsd`, byte for byte, as the native
-//! build: same SHA-256 as `attesi.txt`.
+//! build: same SHA-256 as `attesi.txt`. So does `regions.json` (K.1).
 //!
 //! `cargo test --target wasm32-unknown-unknown -p nsd-recognize-wasm`, with
 //! `wasm-bindgen-test-runner` as runner (CI job `wasm-a1`).
@@ -15,6 +15,11 @@ use wasm_bindgen_test::wasm_bindgen_test;
 
 const EXPECTED: &str = include_str!("attesi.txt");
 
+fn hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
 #[wasm_bindgen_test]
 fn a1_same_bytes_as_native() {
     let cfg = Config::default();
@@ -23,9 +28,12 @@ fn a1_same_bytes_as_native() {
         let (expected_name, expected) = line.split_once(' ').unwrap();
         assert_eq!(expected_name, *name);
         let r = nsd_recognize::recognize(bytes, &format!("{name}.dst"), &cfg).unwrap();
-        let digest = Sha256::digest(r.nsd.unwrap());
-        let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
-        if hex != expected {
+        let found = format!(
+            "{} {}",
+            hex(&r.nsd.unwrap()),
+            hex(&common::regions(bytes, &cfg))
+        );
+        if found != expected {
             differ.push(*name);
         }
     }

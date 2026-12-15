@@ -1,5 +1,6 @@
-//! A.1, native side: the SHA-256 of the `.nsd` of every test file, as the
-//! native build writes it, is in `attesi.txt`; the WebAssembly test
+//! A.1 and K.1, native side: the SHA-256 of the `.nsd` and of the
+//! `regions.json` of every test file, as the native build writes them, are in
+//! `attesi.txt`; the WebAssembly test
 //! (`a1_wasm.rs`) must find the same.
 //!
 //! When the engine changes its output on purpose, rewrite the list with
@@ -14,14 +15,19 @@ use sha2::{Digest, Sha256};
 
 const EXPECTED: &str = "tests/attesi.txt";
 
+fn hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
 fn hashes() -> String {
     let cfg = Config::default();
     let mut out = String::new();
     for (name, bytes) in common::FILES {
         let r = nsd_recognize::recognize(bytes, &format!("{name}.dst"), &cfg).unwrap();
-        let digest = Sha256::digest(r.nsd.unwrap());
-        let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
-        out.push_str(&format!("{name} {hex}\n"));
+        let nsd = hex(&r.nsd.unwrap());
+        let regions = hex(&common::regions(bytes, &cfg));
+        out.push_str(&format!("{name} {nsd} {regions}\n"));
     }
     out
 }

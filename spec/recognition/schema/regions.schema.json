@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nsd:recognition:regions",
+  "title": "regions.json — step 2 (painted regions)",
+  "description": "The records cut into colour blocks and runs. Every run is painted on a grid of `coverage.cell`; its regions are the connected areas covered by parallel thread, the rest is service. Every `stitch` record belongs to one region or to the service of its run, never to both. The grid itself is not written.",
+  "allOf": [{ "$ref": "urn:nsd:recognition:common#/$defs/fileHead" }],
+  "type": "object",
+  "required": ["blocks"],
+  "properties": {
+    "format": { "const": "nsd-recognition/regions" },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "thread", "records", "runs"],
+        "properties": {
+          "id": { "description": "`b1`, `b2`… in sewing order.", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+          "thread": { "description": "Thread number, 1-based, one per block.", "type": "integer", "minimum": 1 },
+          "records": { "$ref": "urn:nsd:recognition:common#/$defs/range" },
+          "runs": { "type": "array", "items": { "$ref": "#/$defs/run" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ring": {
+      "description": "Closed polygon, the first point not repeated.",
+      "type": "array",
+      "items": { "$ref": "urn:nsd:recognition:common#/$defs/point" },
+      "minItems": 4
+    },
+    "run": {
+      "type": "object",
+      "required": ["id", "records", "end", "regions", "service"],
+      "properties": {
+        "id": { "description": "`b1.r1`, `b1.r2`…", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+        "records": { "description": "The stitch records of the run.", "$ref": "urn:nsd:recognition:common#/$defs/range" },
+        "end": {
+          "description": "What follows the run: a trim, 1–2 jumps without trim, a colour change, the end of the file.",
+          "enum": ["trim", "jump", "color", "end"]
+        },
+        "endRecords": { "description": "The jump / colour / end records after the run.", "$ref": "urn:nsd:recognition:common#/$defs/range" },
+        "regions": { "description": "In the order of their first record. Regions may overlap: the one sewn later is on top.", "type": "array", "items": { "$ref": "#/$defs/region" } },
+        "service": { "description": "Records in no region: underlay, ties, links and visible running stitch, told apart in step 3.", "$ref": "urn:nsd:recognition:common#/$defs/ranges" }
+      }
+    },
+    "region": {
+      "type": "object",
+      "required": ["id", "records", "outline", "holes", "area", "density", "field"],
+      "properties": {
+        "id": { "description": "`b1.r1.a1`, `b1.r1.a2`…", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+        "records": { "description": "Records whose stitches make the region, in order.", "$ref": "urn:nsd:recognition:common#/$defs/ranges", "minItems": 1 },
+        "outline": { "description": "Outer boundary, along the cells of the grid.", "$ref": "#/$defs/ring" },
+        "holes": { "type": "array", "items": { "$ref": "#/$defs/ring" } },
+        "area": { "description": "mm², holes excluded.", "type": "number", "exclusiveMinimum": 0 },
+        "density": { "description": "mm of the region's own thread per mm² of its area.", "type": "number", "exclusiveMinimum": 0 },
+        "field": {
+          "description": "Direction of the stitches sampled every `coverage.fieldStep`: [x, y, direction], direction 0–180 in degrees, counter-clockwise on screen.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [{ "type": "number" }, { "type": "number" }, { "type": "number", "minimum": 0, "exclusiveMaximum": 180 }],
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    }
+  }
+}
