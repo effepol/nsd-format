@@ -22,5 +22,6 @@ wasm-bindgen.workspace = true
 nsd-rec-classify.workspace = true
 nsd-rec-read-dst.workspace = true
 nsd-rec-segment.workspace = true
+nsd-rec-shape.workspace = true
 sha2.workspace = true
 wasm-bindgen-test.workspace = true

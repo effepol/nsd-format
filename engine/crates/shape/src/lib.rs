@@ -26,6 +26,7 @@
 
 pub mod fit;
 pub mod geom;
+pub mod outline;
 
 use nsd_rec_model::{
     engine, Classified, ClassifiedLayer, Deviation, Geometry, LayerClass, Point, Range, Shape,
