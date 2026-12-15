@@ -46,3 +46,8 @@ nsd-rec-shape = { path = "crates/shape" }
 nsd-rec-params = { path = "crates/params" }
 nsd-rec-write-nsd = { path = "crates/write-nsd" }
 nsd-recognize = { path = "crates/recognize" }
+
+# The tests read every DST of the collection: without optimisation they take
+# half an hour. Checks and assertions of the debug build stay on.
+[profile.dev]
+opt-level = 2

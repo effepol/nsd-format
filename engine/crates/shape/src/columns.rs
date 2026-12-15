@@ -375,11 +375,11 @@ fn end(c: &Column, last: bool) -> (Pass, Point, f64) {
 /// How far apart the ends of two columns are. With stitches long and short in
 /// turn the last one may be a short one: the nearest of the last few count.
 fn gap(a: &Column, x: bool, b: &Column, y: bool) -> f64 {
-    let tip = |c: &Column, last: bool| {
+    fn tip(c: &Column, last: bool) -> &[Pass] {
         let (n, k) = (c.passes.len(), (WINDOW - 1).min(c.passes.len()));
         let from = if last { n - k } else { 0 };
-        c.passes[from..from + k].to_vec()
-    };
+        &c.passes[from..from + k]
+    }
     let (a, b) = (tip(a, x), tip(b, y));
     let pairs = a.iter().flat_map(|p| b.iter().map(move |q| (p, q)));
     pairs
@@ -433,16 +433,19 @@ fn join(mut columns: Vec<Column>, direction_break: f64) -> Vec<Column> {
                     continue;
                 }
                 for (x, y) in [(true, false), (true, true), (false, false), (false, true)] {
+                    let gap = gap(&columns[i], x, &columns[j], y);
+                    if gap > TOUCH {
+                        continue;
+                    }
                     let (p, u, a) = end(&columns[i], x);
                     let (q, v, b) = end(&columns[j], y);
-                    let gap = gap(&columns[i], x, &columns[j], y);
                     let dot = u[0] * v[0] + u[1] * v[1];
                     let cross = u[0] * v[1] - u[1] * v[0];
                     let apart = libm::atan2(cross, dot).abs().to_degrees();
                     let least = if gap <= 0.5 { ONWARDS_MET } else { ONWARDS };
                     let on = (apart >= least && between(a, b) <= direction_break)
                         || (gap <= ONE_ROW && opposite((u, a), (v, b)));
-                    let closer = on && gap <= TOUCH && best.is_none_or(|k| gap < k.0);
+                    let closer = on && best.is_none_or(|k| gap < k.0);
                     if closer && !crossed(&columns, i, j, &p, &q) {
                         best = Some((gap, i, j, x, y));
                     }
