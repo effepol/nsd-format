@@ -214,6 +214,15 @@ fn stitches_that_stick_out() {
     assert!(visible(&real("603")).contains(&(2015, 2018)));
 }
 
+/// The colour decides a doubt by the number of its columns; at par, by their
+/// area: a scrap does not weigh as much as a letter.
+#[test]
+fn the_colour_decides_a_doubt() {
+    let c = real("015");
+    assert_eq!(at(&c, 2800).underlay, [Center]);
+    assert!(at(&c, 2800).doubtful);
+}
+
 /// The truth files of the reference editor.
 #[test]
 fn truth_underlays() {

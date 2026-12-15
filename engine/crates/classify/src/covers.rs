@@ -804,14 +804,25 @@ fn switch_on(d: &Design, areas: &mut [Area], places: &BTreeMap<usize, Place>, cf
             }
         }
         // Doubts: the kinds most of the sure columns have.
-        let sure: Vec<&BTreeSet<Underlay>> = members
+        let sure: Vec<usize> = members
             .iter()
-            .map(|&k| &on[k])
-            .filter(|s| !s.is_empty())
+            .copied()
+            .filter(|&k| !on[k].is_empty())
             .collect();
+        // More than half of them; at par, more than half of the area.
+        let most = |u: Underlay| -> bool {
+            let with: Vec<usize> = sure
+                .iter()
+                .copied()
+                .filter(|&k| on[k].contains(&u))
+                .collect();
+            let area = |v: &[usize]| v.iter().map(|&k| areas[k].area).sum::<f64>();
+            2 * with.len() > sure.len()
+                || 2 * with.len() == sure.len() && 2.0 * area(&with) > area(&sure)
+        };
         let usual: BTreeSet<Underlay> = [Underlay::Center, Underlay::Contour, Underlay::Zigzag]
             .into_iter()
-            .filter(|u| 2 * sure.iter().filter(|s| s.contains(u)).count() > sure.len())
+            .filter(|u| most(*u))
             .collect();
         for &k in members {
             let missing: Vec<Underlay> = usual

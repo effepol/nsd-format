@@ -229,3 +229,43 @@ fn board_612() {
         assert_ne!(id(first), id(leg), "gamba {leg}");
     }
 }
+
+/// Board of the stitches that stick out: a column goes on into its tip, even
+/// under 1 mm (601), and keeps the stitches of its own zigzag that are
+/// longer than the others (010) or next to a gap (605).
+#[test]
+fn board_tips() {
+    let r = real("601");
+    for i in [7133, 10155] {
+        assert!(region_of(&r, i).is_some(), "601 record {i}");
+    }
+    let r = real("010");
+    for i in [78, 85] {
+        assert!(region_of(&r, i).is_some(), "010 record {i}");
+    }
+    assert!(region_of(&real("605"), 5683).is_some());
+    // The way to the crossbar of the A leans 55° from its stitches.
+    assert!(region_of(&real("508"), 135).is_none());
+    assert!(region_of(&real("509"), 256).is_none());
+    // The drawn lines of the portrait are no column.
+    assert!(region_of(&real("603"), 2016).is_none());
+}
+
+/// A satin that ends in a point is one region down to the point, and the
+/// centre underlay under it stays service.
+#[test]
+fn satin_with_a_point() {
+    let mut s = Seq::new();
+    s.st(0, 0).run_to(300, 0, 25).run_to(0, 0, 25);
+    let mut top = true;
+    for x in (0..=300).step_by(2) {
+        let h = 3 + 17 * (300 - x) / 300;
+        s.st(x, if top { h } else { -h });
+        top = !top;
+    }
+    let (st, r) = synth(&s);
+    assert_eq!(all(&r).len(), 1);
+    let last = st.records.iter().rposition(|r| r.command.is_penetration());
+    assert!(region_of(&r, last.unwrap() - 2).is_some());
+    assert!(region_of(&r, 12).is_none());
+}

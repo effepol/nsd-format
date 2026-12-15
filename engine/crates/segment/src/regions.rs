@@ -409,7 +409,118 @@ fn find(run: &Run, cfg: &CoverageConfig) -> Vec<Draft> {
         split(run, &group, &joined, width, half, cfg, &mut out);
     }
     out.sort_by_key(|d| d.stitches[0]);
-    hide(out, cfg)
+    let mut out = hide(out, cfg);
+    follow(run, &mut out, width, half, cfg);
+    out
+}
+
+/// A column goes on as far as its zigzag does: into a tip narrower than
+/// `coverage.minWidth`, through a stitch longer than its neighbours, across a
+/// gap of few stitches. From both ends of every piece of zigzag, the next
+/// stitch is of the column if it turns back on the one before, its step is
+/// that of a cover, its direction that of the column and it goes on in the same
+/// sense (a tie stays in place or
+/// comes back, an underlay zigzag is sparse).
+fn follow(run: &Run, drafts: &mut [Draft], width: f64, half: i32, cfg: &CoverageConfig) {
+    let n = run.len();
+    let side = 2 * WINDOW;
+    let mut owner: Vec<Option<usize>> = vec![None; n];
+    for (k, d) in drafts.iter().enumerate() {
+        d.stitches.iter().for_each(|&i| owner[i] = Some(k));
+    }
+    // How far the zigzag goes on across stitch i, seen from stitch j next to
+    // it; the sign tells the sense along the column.
+    let advance = |j: usize, i: usize| -> f64 {
+        let middle = |s: &Strand| (f64::from(s.a.0 + s.b.0), f64::from(s.a.1 + s.b.1));
+        let (p, q) = (middle(&run.strands[j]), middle(&run.strands[i]));
+        let (dx, dy) = run.strands[i].delta();
+        let flip = if i & 1 == 0 { 0.5 } else { -0.5 };
+        flip * ((q.0 - p.0) * f64::from(dy) - (q.1 - p.1) * f64::from(dx)) / run.length[i].max(1.0)
+    };
+    // In a narrow tip the stitches turn back less sharply than 120°.
+    let turns: Vec<bool> = (0..n.saturating_sub(1))
+        .map(|i| {
+            let (u, v) = (run.strands[i].delta(), run.strands[i + 1].delta());
+            u.0 * v.0 + u.1 * v.1 < 0
+        })
+        .chain([false])
+        .collect();
+    let mut grown = vec![false; drafts.len()];
+    for (k, draft) in drafts.iter_mut().enumerate() {
+        let mut pieces: Vec<(usize, usize)> = Vec::new();
+        for &i in &draft.stitches {
+            match pieces.last_mut() {
+                Some(p) if p.1 + 1 == i => p.1 = i,
+                _ => pieces.push((i, i)),
+            }
+        }
+        for (first, last) in pieces {
+            for forward in [true, false] {
+                // The stitches next to the end, most of them of the column.
+                let end = if forward {
+                    (last + 1).saturating_sub(side)..last + 1
+                } else {
+                    first..(first + side).min(n)
+                };
+                let own = end.clone().filter(|&i| owner[i] == Some(k)).count();
+                if end.len() < side || 2 * own < side {
+                    continue;
+                }
+                let turning = end.clone().filter(|&i| turns[i]).count();
+                if 4 * turning < 3 * side {
+                    continue;
+                }
+                let limit = (cfg.sparse_ratio * median(&run.step[end.clone()]))
+                    .min(cfg.sparse_step / cfg.cell);
+                let sense: f64 = end.clone().skip(1).map(|i| advance(i - 1, i)).sum();
+                let longest = end.clone().map(|i| run.length[i]).fold(0.0, f64::max);
+                let mut walk: Vec<usize> = Vec::new();
+                let mut at = if forward { last } else { first };
+                let mut closed = false;
+                loop {
+                    let next = if forward { at + 1 } else { at.wrapping_sub(1) };
+                    if next >= n || owner[next].is_some() || run.length[next] == 0.0 {
+                        closed = next < n && owner[next] == Some(k);
+                        break;
+                    }
+                    let (a, b) = (at.min(next), at.max(next));
+                    let beside = if forward {
+                        next.saturating_sub(WINDOW)..next
+                    } else {
+                        next + 1..(next + 1 + WINDOW).min(n)
+                    };
+                    let aside = between(run.angle[next], run.mean_angle(beside));
+                    if !turns[a]
+                        || run.step[next] >= limit
+                        || advance(a, b) * sense <= 0.0
+                        || aside > cfg.direction_break
+                    {
+                        break;
+                    }
+                    walk.push(next);
+                    at = next;
+                }
+                // A longer stitch is an uneven edge inside the column, the
+                // way to somewhere else at its end.
+                if !closed {
+                    let long = |&i: &usize| run.length[i] > 1.25 * longest;
+                    walk.truncate(walk.iter().position(long).unwrap_or(walk.len()));
+                }
+                grown[k] |= !walk.is_empty();
+                walk.iter().for_each(|&i| owner[i] = Some(k));
+                draft.stitches.extend(walk);
+            }
+        }
+    }
+    for (draft, _) in drafts.iter_mut().zip(grown).filter(|(_, g)| *g) {
+        draft.stitches.sort_unstable();
+        let margin = 2 * half + width.ceil() as i32;
+        draft.window = Window::around(run, &draft.stitches, margin);
+        let painted = draft.window.mask(run, &draft.stitches, width);
+        draft.mask = largest(&draft.window.frame, painted);
+        draft.cells = draft.mask.iter().filter(|c| **c != 0).count();
+    }
+    drafts.sort_by_key(|d| d.stitches[0]);
 }
 
 /// Share of a stitch on cells where `f` holds.
