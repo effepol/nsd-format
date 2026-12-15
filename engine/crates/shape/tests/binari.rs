@@ -100,3 +100,12 @@ fn letters_of_508() {
         }
     }
 }
+
+/// The fans of G and S of 602 turn around one point, whatever the short
+/// stitches: few lines.
+#[test]
+fn fans_of_602() {
+    let c = real("602");
+    assert!(at(&c, 900).1.rungs.len() <= 7, "G");
+    assert!(at(&c, 3700).1.rungs.len() <= 8, "S");
+}

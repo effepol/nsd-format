@@ -173,6 +173,11 @@ pub fn trim_ends(a: &[Point], b: &[Point]) -> (usize, usize) {
     (first, last)
 }
 
+/// Passes on each side among which a short stitch of a fan has long ones.
+const FAN: usize = 12;
+/// Least turn of the stitches over those passes in a fan, degrees.
+const FAN_TURN: f64 = 25.0;
+
 /// Rungs left after the short stitches are taken out (step 1): an end of a
 /// rung that lies inside the column sewn by the rungs around it, more than
 /// `margin` from its edge, is the end of a short stitch, not a point of the
@@ -209,11 +214,27 @@ pub fn clean(a: &[Point], b: &[Point], margin: f64) -> Vec<usize> {
         let right = d[i + 1..(i + 4).min(n)].iter().copied().fold(0.0, f64::max);
         d[i] < left.min(right) - 2.5 * margin
     };
+    // In a tight fan most of the stitches are short, in two or three lengths:
+    // shorter than the longest on both sides, a dozen away at most (G and S of
+    // 602). Where the stitches do not turn it is the column that narrows.
+    let width: Vec<f64> = (0..n).map(|i| dist(a[i], b[i])).collect();
+    let short = |i: usize| -> bool {
+        let longest = |w: &[f64]| w.iter().copied().fold(0.0, f64::max);
+        let left = longest(&width[i.saturating_sub(FAN)..i]);
+        let right = longest(&width[i + 1..(i + 1 + FAN).min(n)]);
+        let (p, q) = (i.saturating_sub(FAN), (i + FAN).min(n - 1));
+        let turn = orientation_diff(rung_angle(a[p], b[p]), rung_angle(a[q], b[q]));
+        turn >= FAN_TURN && width[i] < 0.85 * left.min(right)
+    };
     (0..n)
         .filter(|&i| {
             i == 0
                 || i + 1 == n
-                || !(covered(a[i], i) || covered(b[i], i) || shallow(&da, i) || shallow(&db, i))
+                || !(covered(a[i], i)
+                    || covered(b[i], i)
+                    || shallow(&da, i)
+                    || shallow(&db, i)
+                    || short(i))
         })
         .collect()
 }
@@ -673,6 +694,62 @@ fn straight_sides(pts: &[Point], tol: f64, min_len: f64) -> Vec<(usize, usize)> 
         .collect()
 }
 
+/// The pivots of the fans of a rail: where the needle goes back and forth
+/// within `reach` while the stitches turn, it goes around one point and stops
+/// short of it now and then. All of them become that point, the one that best
+/// goes on from the rail before to the rail after. A small round goes on instead, and stays.
+fn pivots(pts: &mut [Point], other: &[Point], reach: f64) {
+    let n = pts.len().min(other.len());
+    let raw = pts.to_vec();
+    let angle = |i: usize| rung_angle(raw[i], other[i]);
+    let mut free = vec![true; n];
+    loop {
+        let mut best: Option<(usize, usize)> = None;
+        for s in 0..n {
+            if !free[s] {
+                continue;
+            }
+            let (mut way, mut e, mut turn) = (0.0, s, 0.0);
+            while e + 1 < n && free[e + 1] && dist(raw[s], raw[e + 1]) <= reach {
+                way += dist(raw[e], raw[e + 1]);
+                turn += orientation_diff(angle(e), angle(e + 1));
+                e += 1;
+            }
+            let wide = (s..=e).map(|i| dist(raw[s], raw[i])).fold(0.0, f64::max);
+            let back_and_forth = wide > 1e-9 && way >= 2.5 * wide;
+            if e >= s + 4
+                && turn >= FAN_TURN
+                && back_and_forth
+                && best.is_none_or(|(a, b)| e - s > b - a)
+            {
+                best = Some((s, e));
+            }
+        }
+        let Some((s, e)) = best else {
+            return;
+        };
+        // The ones next to it may stop short too: the longest of a few.
+        let deep = |r: std::ops::RangeInclusive<usize>, none: usize| {
+            r.max_by(|&i, &j| dist(raw[i], other[i]).total_cmp(&dist(raw[j], other[j])))
+                .unwrap_or(none)
+        };
+        let i = deep(s.saturating_sub(FAN / 2)..=s.saturating_sub(1), s);
+        let j = deep((e + 1).min(n - 1)..=(e + FAN / 2).min(n - 1), e);
+        let (p, q) = (raw[i], raw[j]);
+        let off = |i: usize| dist(raw[i], p) + dist(raw[i], q);
+        let (pivot, s, e) = if dist(p, q) <= reach {
+            (mul(add(p, q), 0.5), i.min(s), j.max(e))
+        } else {
+            let best = (s..=e).min_by(|&i, &j| off(i).total_cmp(&off(j)));
+            (best.map_or(raw[s], |i| raw[i]), s, e)
+        };
+        for i in s..=e {
+            pts[i] = pivot;
+            free[i] = false;
+        }
+    }
+}
+
 /// Sharp corners of a rail rebuilt: where two straight stretches meet at
 /// `corner_angle` or more, and the needle went within `3·tol` of the point
 /// where their lines cross, the points between the two stretches (ends of
@@ -1024,6 +1101,9 @@ pub fn fit_satin_with(
     let mut b: Vec<Point> = kept.iter().map(|&i| b[i]).collect();
     let widths: Vec<f64> = a.iter().zip(&b).map(|(p, q)| dist(*p, *q)).collect();
     let gap = 0.5 * crate::geom::median(&widths).unwrap_or(0.0);
+    let (ra, rb) = (a.clone(), b.clone());
+    pivots(&mut a, &rb, 0.4 * gap);
+    pivots(&mut b, &ra, 0.4 * gap);
     sharp_corners(&mut a, cfg.tolerance, cfg.corner_angle, gap);
     sharp_corners(&mut b, cfg.tolerance, cfg.corner_angle, gap);
     let (mut a, mut b) = balanced(&a, &b);
