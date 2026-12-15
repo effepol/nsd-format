@@ -71,7 +71,7 @@ struct Run {
     length: Vec<f64>,
     /// Orientation in degrees, 0–180, y down.
     angle: Vec<f64>,
-    /// The stitch turns back on the one before.
+    /// The next stitch turns back on this one.
     back: Vec<bool>,
     /// Step across the stitch between penetrations of the same side, the
     /// smaller of the two sides (cells).
@@ -98,11 +98,14 @@ impl Run {
             .collect();
         let mut back = vec![false; n];
         let mut step = vec![0.0; n];
-        for i in 1..n.saturating_sub(2) {
+        for i in 0..n.saturating_sub(1) {
             let (u, v) = (strands[i].delta(), strands[i + 1].delta());
             let dot = f64::from(u.0 * v.0 + u.1 * v.1);
             // Turns by more than 120°.
             back[i] = dot < -0.5 * length[i] * length[i + 1];
+        }
+        for i in 1..n.saturating_sub(2) {
+            let u = strands[i].delta();
             let across = |a: (i32, i32), b: (i32, i32)| {
                 f64::from(((b.0 - a.0) * u.1 - (b.1 - a.1) * u.0).abs()) / length[i].max(1.0)
             };
@@ -329,6 +332,7 @@ fn find(run: &Run, cfg: &CoverageConfig) -> Vec<Draft> {
         }
     }
     let halves = mend(run, &mut cover, &sparse, cells);
+    trim(run, &mut cover);
 
     // Local direction of the cover.
     let direction: Vec<f64> = (0..n)
@@ -461,6 +465,42 @@ fn mend(
         i = j;
     }
     halves
+}
+
+/// The way to or from a column may go in the direction of its stitches. In a
+/// zigzag every stitch turns back: those at the ends of a piece that go
+/// straight on are the way, not the column.
+fn trim(run: &Run, cover: &mut [bool]) {
+    let n = run.len();
+    let side = 2 * WINDOW;
+    let mut i = 0;
+    while i < n {
+        if !cover[i] {
+            i += 1;
+            continue;
+        }
+        let mut j = i;
+        while j < n && cover[j] {
+            j += 1;
+        }
+        if j - i > 2 * side {
+            // `back[k]`: stitch k + 1 turns back on stitch k.
+            let zigzag = |w: std::ops::Range<usize>| {
+                let turning = w.clone().filter(|&k| run.back[k]).count();
+                4 * turning >= 3 * w.len()
+            };
+            let straight = |k: usize| !run.back[k];
+            let tail = (i + 1..j).rev().take_while(|&k| straight(k - 1)).count();
+            if tail <= WINDOW && zigzag(j - 1 - tail - side..j - 1 - tail) {
+                cover[j - tail..j].iter_mut().for_each(|c| *c = false);
+            }
+            let head = (i..j - 1).take_while(|&k| straight(k)).count();
+            if head <= WINDOW && zigzag(i + head..i + head + side) {
+                cover[i..i + head].iter_mut().for_each(|c| *c = false);
+            }
+        }
+        i = j;
+    }
 }
 
 /// The stitches before `i` and from `j` on are two halves of a column: same

@@ -193,6 +193,31 @@ fn board_605() {
     assert!((5476..=5490).all(|i| region_of(&r, i).map(|a| &a.id) == Some(&b.id)));
 }
 
+/// Board 605, small BABBINI: the last two stitches of the A go straight on to
+/// the B, in the direction of its stitches. They are the way between the two
+/// letters, so the letters are two regions.
+#[test]
+fn board_605_small_a_and_b() {
+    let r = real("605");
+    let a = region_of(&r, 5590).unwrap();
+    let b = region_of(&r, 5660).unwrap();
+    assert_ne!(a.id, b.id);
+    assert!(region_of(&r, 5603).is_none());
+    // Seven letters, seven regions.
+    let letters = runs(&r).find(|r| r.id == "b5.r1").unwrap();
+    assert_eq!(letters.regions.len(), 7);
+}
+
+/// The way to the next letter keeps nothing together in 003 either: R and A
+/// of SARA, L and E of ELENA.
+#[test]
+fn letters_of_003() {
+    let r = real("003");
+    let id = |i: usize| region_of(&r, i).unwrap().id.clone();
+    assert_ne!(id(1850), id(2060));
+    assert_ne!(id(3760), id(3950));
+}
+
 /// Board 612: a serif sewn in two halves is one region, not the leg's.
 #[test]
 fn board_612() {

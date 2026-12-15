@@ -253,7 +253,7 @@ Tutti gli schemi sono JSON Schema 2020-12 e fanno riferimento a `common.schema.j
    3. pochi punti scartati in un **ventaglio** stretto tornano nella copertura (605, B piccole);
    4. i punti di copertura consecutivi o vicini si uniscono se la direzione cambia meno di `coverage.directionBreak` (35°); oltre, sono regioni diverse, salvo che il contatto sia cucito di seguito. Chi è cucito dopo sta sopra;
    5. una colonna cucita in **due metà**, con un tragitto dritto in mezzo, stessa direzione e stessi bordi, è una regione sola (612);
-   6. ciò che è largo quanto un filo (un tragitto nella direzione dei punti) si taglia dalla regione (605);
+   6. ciò che è largo quanto un filo (un tragitto nella direzione dei punti) si taglia dalla regione; così pure, all'inizio e alla fine di un pezzo a zigzag, i punti che proseguono dritti invece di tornare indietro: sono il tragitto verso la colonna vicina, anche quando finisce nascosto sotto di essa (605, A e B piccole; 003);
    7. una regione ha area ≥ `coverage.minArea`, densità ≥ `coverage.minDensity` misurata sui soli suoi punti, e almeno `coverage.minStitches` punti; se sta per almeno `coverage.hiddenShare` (90%) sotto una regione successiva dello stesso tratto è sottopunto, cioè servizio.
 5. Il resto del tratto (righe singole, punti radi) resta **servizio candidato** per il passo 3, con i suoi record.
 
