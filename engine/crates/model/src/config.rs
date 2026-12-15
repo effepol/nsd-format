@@ -139,6 +139,9 @@ pub struct ServiceConfig {
     pub link_detour: f64,
     /// …and at most this long.
     pub link_max_length: f64,
+    /// A few stitches out of a cover and back are no detail if they stay
+    /// within this distance of it.
+    pub bulge_depth: f64,
     /// Centre walk: distance from the middle, as a share of the width.
     pub center_band: f64,
     /// Contour underlay: greatest distance from the edge.

@@ -35,6 +35,7 @@
     "tieMaxStitches": 8,
     "linkDetour": 1.5,
     "linkMaxLength": 15,
+    "bulgeDepth": 1.0,
     "centerBand": 0.15,
     "contourInset": 1.6,
     "zigzagAcross": 0.3,

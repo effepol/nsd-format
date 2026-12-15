@@ -184,14 +184,34 @@ fn alphabets() {
     assert_eq!(ties, 22);
 }
 
-/// Stitches that come out of the shape between two covered ones and go back
-/// are no line; the sparse stars and the drawings of 601 stay visible.
+/// A few stitches that come out of the shape and go back are dropped only if
+/// they stay next to it: a short detail of 2–5 stitches is kept.
 #[test]
 fn stitches_that_stick_out() {
-    let c = real("601");
-    let v = visible(&c);
-    assert!(v.iter().all(|r| r.1 - r.0 + 1 >= 6), "{v:?}");
-    assert!(!v.is_empty());
+    // Out of the column by `out` and back, three stitches, between two
+    // halves of its underlay.
+    let detail = |out: i32| {
+        let mut s = Seq::new();
+        s.run_to(200, 20, 25)
+            .run_to(200, 40 + out, 100)
+            .run_to(210, 40 + out, 100)
+            .run_to(210, 20, 100)
+            .run_to(400, 20, 25)
+            .run_to(0, 20, 25)
+            .satin_x(0, 0, 400, 40, 4);
+        let st = read_dst(
+            &nsd_rec_testkit::build(&s.desc()).unwrap(),
+            "e.dst",
+            &Config::default().read,
+        )
+        .unwrap();
+        visible(&run(&st)).len()
+    };
+    assert_eq!(detail(6), 0);
+    assert_eq!(detail(30), 1);
+    // 605: 0.2 mm out of the small letters. 603: lines of the portrait.
+    assert_eq!(visible(&real("605")).len(), 1);
+    assert!(visible(&real("603")).contains(&(2015, 2018)));
 }
 
 /// The truth files of the reference editor.

@@ -109,7 +109,7 @@ pub fn covers(st: &Stitches, rg: &Regions, cfg: &Config) -> Covers {
 
     let mut service = Vec::new();
     for (run, _) in &runs {
-        let roles = roles(&design, run, &places, cfg);
+        let roles = roles(&design, run, &areas, &places, cfg);
         for range in &run.service {
             let mut open: Option<Service> = None;
             for i in (range.0..=range.1).filter(|&i| design.sewn[i]) {
@@ -832,10 +832,27 @@ fn switch_on(d: &Design, areas: &mut [Area], places: &BTreeMap<usize, Place>, cf
     }
 }
 
+/// The whole stitch runs within `reach` mm of the covers of its run.
+fn close_to(d: &Design, run: &RegionRun, areas: &[Area], i: usize, reach: f64) -> bool {
+    let Some((a, b)) = d.stitch(i) else {
+        return true;
+    };
+    let r = cell(reach);
+    let steps = (cell(distance(a, b)) / 2).max(1);
+    (0..=steps).all(|k| {
+        let t = f64::from(k) / f64::from(steps);
+        let (x, y) = (cell(a.0 + t * (b.0 - a.0)), cell(a.1 + t * (b.1 - a.1)));
+        areas.iter().filter(|a| a.cover.run == run.id).any(|a| {
+            (-r..=r).any(|v| (-r..=r).any(|u| u * u + v * v <= r * r && a.has(x + u, y + v)))
+        })
+    })
+}
+
 /// The last two questions: link or visible running stitch.
 fn roles(
     d: &Design,
     run: &RegionRun,
+    areas: &[Area],
     places: &BTreeMap<usize, Place>,
     cfg: &Config,
 ) -> BTreeMap<usize, Role> {
@@ -867,7 +884,13 @@ fn roles(
         let covered = |i: usize| {
             run.records.0 < i && i <= run.records.1 && places.get(&i) != Some(&Place::Open)
         };
-        let bulge = group.len() < least && covered(first - 1) && covered(last + 1);
+        let bulge = group.len() < least
+            && length <= cfg.link_max_length
+            && covered(first - 1)
+            && covered(last + 1)
+            && group
+                .iter()
+                .all(|&i| close_to(d, run, areas, i, cfg.bulge_depth));
         let link = !run.regions.is_empty() && (short || bulge || length < cfg.tie_radius);
         let role = if link { Role::Link } else { Role::Running };
         group.into_iter().for_each(|i| {

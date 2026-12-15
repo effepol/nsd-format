@@ -290,7 +290,7 @@ mod tests {
     #[test]
     fn the_example_reads() {
         let s: Stitches = serde_json::from_str(EXAMPLE).unwrap();
-        assert_eq!(s.records.len(), 53);
+        assert_eq!(s.records.len(), 83);
         assert_eq!(
             s.records[13],
             Record {
@@ -299,7 +299,7 @@ mod tests {
                 command: Command::Jump
             }
         );
-        assert_eq!(s.blocks, [Range(0, 52)]);
+        assert_eq!(s.blocks, [Range(0, 82)]);
         assert_eq!(s.header.fields.get("AX"), Some("+  300"));
         assert_eq!(s.header.last, Some([30.0, 3.0]));
     }
