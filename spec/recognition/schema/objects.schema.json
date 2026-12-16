@@ -26,6 +26,8 @@
         "lockEnd"
       ],
       "properties": {
+        "start": { "description": "Where the object begins (NSD `start`); never on a travel or a `manual`.", "$ref": "urn:nsd:recognition:common#/$defs/point" },
+        "end": { "description": "Where it ends (NSD `end`).", "$ref": "urn:nsd:recognition:common#/$defs/point" },
         "ties": {
           "type": "boolean"
         },

@@ -267,7 +267,7 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 | Classe | Criteri |
 |---|---|
 | `satin` | Meno di `cover.splitShare` (50%) delle passate ha penetrazioni interne. Una passata va da un'inversione all'altra |
-| `satin` spezzato | Passate con penetrazioni interne e direzione che gira, oppure direzione costante in una sagoma che per almeno `cover.letterShare` (25%) è satin, con passate da bordo a bordo (le più lunghe sotto `cover.rowRatio` volte la mediana: gamba della R di 602). Una sagoma con satin e tatami, ognuno almeno `cover.letterShare`, dà due coperture (pennello di 602). Un'area larga e **frastagliata** è tatami anche se la direzione gira: almeno 100 passate, le più lunghe (90° percentile) almeno `cover.wide` e almeno `cover.unevenRatio` volte le più corte (10° percentile); una foglia stretta cucita a parte accanto resta satin (fronda di 601, caso limite, Signor Poletti 15/12). Altrimenti resta un satin, con `maxStitchLength` e `splitStaggers` (§2.6) |
+| `satin` spezzato | Passate con penetrazioni interne e direzione che gira, oppure direzione costante in una sagoma che per almeno `cover.letterShare` (25%) è satin, con passate da bordo a bordo (le più lunghe sotto `cover.rowRatio` volte la mediana: gamba della R di 602). Una sagoma con satin e tatami, ognuno almeno `cover.letterShare`, dà due coperture (pennello di 602). Un'area larga e **frastagliata** è tatami anche se la direzione gira: almeno 100 passate, le più lunghe (90° percentile) almeno `cover.wide` e almeno `cover.unevenRatio` volte le più corte (10° percentile); una foglia stretta cucita a parte accanto resta satin (fronda di 601, caso limite, Signor Poletti 15/12). Con direzione costante, righe interrotte tutte nello stesso punto (entro 0,6 mm da una riga all'altra, cioè senza sfalsamento) sono le passate di un satin, se non superano `cover.maxSatinWidth` (file di verità `satin-spezzato`). Altrimenti resta un satin, con `maxStitchLength` e `splitStaggers` (§2.6) |
 | `fill` | Direzione costante entro `cover.fillAngleSpread` (10°) su tutta la regione, penetrazioni interne sfalsate. Altri riempimenti (curvo, contorno…) se la direzione varia con regola: il più vicino, altrimenti tatami con `fill.otherMethod` |
 | `running` visibile | Riga singola del servizio candidato che non risponde alle prime tre domande qui sotto: segue un bordo o un disegno, cucita dopo e sopra una copertura, o fuori da ogni copertura (Signor Poletti, 13/12) |
 | `unknown` | Nessuna classe con confidenza ≥ `accept` (0,6) e adattamento ≥ `minFit`: si applica la scala (§3.4) |
@@ -336,7 +336,9 @@ Un percorso solo, invece di due binari. Sotto i 2 mm il Designer non spezza i pu
 
 Ogni forma dichiara quanto la sua area e la sua direzione rigenerate coincidono con la regione (§4.9). Lo scarto dalle penetrazioni (`deviation`) si riporta, non decide (D6).
 
-**Ordine e collegamenti (fatti [D], Architetto NOVASTITCH 16/12, r-motore `d22f232`; provati con cli-v0.5.0).** Un satin a due binari entra dal capo più vicino a `start` ed esce dall'altro, salvo `centerWalkRepeats` dispari (esce da dove è entrato); un anello esce da dove entra. Con `start` scritto il satin non si gira verso gli oggetti vicini. Un `join` è sempre una linea retta e può vedersi. Perciò il motore scrive `start` ed `end` al centro dei due capi (entro 1 mm), sceglie per ogni tratto i versi che chiedono meno tagli, e dove la retta si vedrebbe aggiunge un oggetto a punto dritto che corre sotto ciò che si cuce dopo; senza una strada nascosta, rasafilo. Uscire a metà colonna (le grazie di 612, che finiscono sopra l'asta): oggi succede solo se anche `start` è a più di 1 mm dai capi; diventa regola (`start` al centro del capo, `end` sopra l'asta, poi `join`) quando il CLI contiene la PR del modulo 0 che lo permette con `start` su un capo. Per ora solo nel `.nsd` di prova (`prova_nsd`).
+**Ordine e collegamenti (fatti [D], Architetto NOVASTITCH 16/12, r-motore `d22f232`; provati con cli-v0.5.0).** Un satin a due binari entra dal capo più vicino a `start` ed esce dall'altro, salvo `centerWalkRepeats` dispari (esce da dove è entrato); un anello esce da dove entra. Con `start` scritto il satin non si gira verso gli oggetti vicini. Un `join` è sempre una linea retta e può vedersi. Perciò il motore scrive `start` ed `end` al centro dei due capi (entro 1 mm), sceglie per ogni tratto i versi che chiedono meno tagli, e dove la retta si vedrebbe aggiunge un oggetto a punto dritto che corre sotto ciò che si cuce dopo; senza una strada nascosta, rasafilo. Uscire a metà colonna (le grazie di 612, che finiscono sopra l'asta): oggi succede solo se anche `start` è a più di 1 mm dai capi; diventa regola (`start` al centro del capo, `end` sopra l'asta, poi `join`) quando il CLI contiene la PR del modulo 0 che lo permette con `start` su un capo. Se l'originale lasciava in vista il filo tra i due oggetti, il motore lo lascia allo stesso modo invece di tagliare (estremi entro 4 mm). Un rasafilo aggiunto porta la fermatura da tutt'e due le parti. Dal 16/12 è nel passo 5 della catena (`params::order`); le coppie possibili di inizio e fine stanno in `shapes.json` (`ways`).
+
+**Niente buchi (16/12).** Se oltre il 10% del filo di una copertura resta a più di 0,6 mm dalle passate delle sue colonne, la copertura resta un `manual`: meglio i punti com'erano che un pezzo di disegno perso (corona di 013).
 
 ### 2.5 Parametri (passo 5) e ordine
 
@@ -452,6 +454,8 @@ Il documento porta un riepilogo: record, penetrazioni, oggetti, oggetti e penetr
 Codici delle approssimazioni (elenco aperto: ogni codice nuovo si aggiunge qui):
 `tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento), `m2.manualOnly` (tappa tecnica M2: ogni tratto è un `manual`, nessun riconoscimento). Da M3: `fill.notYet` (riempimento riconosciuto, tradotto da M4: per ora i punti restano in un `manual`), `manual.unrecognized` (nessuna traduzione basta: il testo dice il candidato più vicino con confidenza e adattamento). `underlay.consistency` (sottopunto reso coerente con gli altri satin del file: un centrale che la maggioranza non ha diventa un tragitto, un contorno o uno zigzag mancante si prende dai passaggi dentro la colonna; regola del Signor Poletti, 05/12).
 
+Dal 16/12: `fill.plainTatami` (riempimento scritto come il tatami più semplice: contorno, direzione, passo delle file, lunghezza del punto, sottopunto sì o no; metodo e varietà arrivano con M4). Una forma a più colonne dà più oggetti dalla stessa copertura: `records` in `shapes.json` dice quali penetrazioni sono di ognuna.
+
 Dalla bozza 7: `service.dropped` (punti di servizio non tradotti in un parametro, per esempio un collegamento: si dice quanti record), `underlay.multiCover` (un sottopunto sotto più coperture, dato a ciascuna), `variety.generic` (varietà non riconosciuta: nessun parametro di varietà, D9), `corner.reconstructed` (spigolo ricostruito oltre l'arrotondamento del programma d'origine, D11: si dice di quanto), `corner.styleUnknown` (tipo d'angolo non chiaro, campo non scritto), `line.constantWidth` (forma scritta come linea, D10: si dice lo scarto di larghezza). `underlay.consistency` non si usa più: il sottopunto si decide colonna per colonna (§2.3).
 
 Nel `manual` il rapporto dice perché nessuna traduzione è bastata.
@@ -502,6 +506,8 @@ Valori approvati dal Signor Poletti il 15/12 per cominciare; si tarano in opera 
 | `cover.rowRatio` | 2 | Passate più lunghe rispetto alla mediana: sopra, non vanno da bordo a bordo |
 | `cover.wide` | 8,0 mm | Passate da cui un'area può essere tatami per la sua larghezza disuguale (fronda di 601: un solo esempio, provvisoria) |
 | `cover.unevenRatio` | 3 | Passate lunghe rispetto alle corte, da cui l'area è frastagliata (come sopra) |
+| `cover.maxSatinWidth` | 15 mm | Oltre questa larghezza righe di direzione costante sono un riempimento anche senza sfalsamento |
+| `params.fills` | `"tatami"` | Riempimenti come tatami semplice (`fill.plainTatami`); con `"manual"` restano punto per punto (`fill.notYet`) |
 | `cover.fillAngleSpread` | 10° | Variazione massima della direzione in un riempimento a direzione costante |
 | `shape.directionBreak` | 35° | Salto di direzione che separa due colonne o due coperture dello stesso filo |
 | `shape.rungTurn` | 15° | Rotazione della direzione oltre la quale si aggiunge una linea di direzione |
@@ -572,9 +578,9 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 
 ### 3.4 classify (passo 3), con la scala che riduce il `manual`
 
-- **Ingressi:** `Stitches`, `Segments`, `config.classify`.
+- **Ingressi:** `Stitches`, `Regions`, la configurazione.
 - **Uscite:** `Classified`.
-- **Interfaccia:** `pub fn classify(st: &Stitches, rg: &Regions, cfg: &ClassifyConfig) -> Classified`. Il trait `pub trait LayerClassifier { fn classify(&self, ctx: &LayerContext) -> Vec<Candidate>; }` resta, con `LayerContext` che dà la regione invece dello strato: permette di mettere un classificatore diverso, anche ad apprendimento automatico.
+- **Interfaccia:** `layers::layers(st: &Stitches, rg: &Regions, cfg: &Config) -> Classified`, dalle coperture di `covers::covers`. Il trait `pub trait LayerClassifier { fn classify(&self, ctx: &LayerContext) -> Vec<Candidate>; }` resta, con `LayerContext` che dà la regione invece dello strato: permette di mettere un classificatore diverso, anche ad apprendimento automatico.
 - **Servizio:** le domande del §2.3, nell'ordine; il risultato è un tipo con la copertura a cui appartiene, mai un oggetto.
 - **La scala** (decisione 2: il `manual` va ridotto al minimo). Per uno strato si scende un gradino solo se quello prima non basta:
   1. **Classe migliore:** confidenza ≥ `accept` (0,6) e adattamento ≥ `minFit` (0,7).
@@ -591,7 +597,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 - **Ingressi:** `Stitches`, `Classified`, `config.shape`.
 - **Uscite:** `Shapes`.
 - **Interfaccia:**
-  - `pub fn shapes(st: &Stitches, cl: &Classified, cfg: &ShapeConfig) -> Shapes`;
+  - `chain::shapes(st: &Stitches, cl: &Classified, cfg: &ShapeConfig, direction_break: f64) -> Shapes`;
   - funzioni pubbliche per oggetto: `running_path`, `satin_rails`, `centre_line` (D10), `corners` (D11), `fill_areas`, `fit_bezier`.
 - **Regole:** §2.4.
 - **Confini:** non stima parametri di cucitura.

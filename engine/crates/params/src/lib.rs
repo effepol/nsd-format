@@ -21,6 +21,8 @@
 //!   `params.maxStitch.step`, at most `params.maxStitch.cap` (§1.3);
 //! - the loss report (§2.7).
 
+pub mod order;
+
 use std::collections::BTreeMap;
 
 use nsd_rec_model::{
@@ -36,6 +38,8 @@ use serde_json::{json, Map, Value};
 pub const SEQUINS: &str = "sequins.notInNsd";
 /// Fills are recognised but translated from M4: until then `manual`.
 pub const FILL_NOT_YET: &str = "fill.notYet";
+/// A fill written as the simplest tatami, whatever its method.
+pub const FILL_PLAIN: &str = "fill.plainTatami";
 /// Underlay made coherent with the other satins of the file (05/12).
 pub const UNDERLAY_CONSISTENCY: &str = "underlay.consistency";
 /// A `manual` because no translation was good enough (the report says why).
@@ -52,6 +56,8 @@ struct Cfg {
     max_stitch_step: f64,
     max_stitch_cap: f64,
     accept: f64,
+    /// Fills as a plain tatami; otherwise a `manual`.
+    plain_fills: bool,
 }
 
 impl Cfg {
@@ -74,6 +80,7 @@ impl Cfg {
             max_stitch_step: get(&["maxStitch", "step"]),
             max_stitch_cap: get(&["maxStitch", "cap"]),
             accept,
+            plain_fills: cfg.extra.get("fills").and_then(Value::as_str) != Some("manual"),
         }
     }
 
@@ -259,6 +266,23 @@ pub fn params(st: &Stitches, cl: &Classified, sh: &Shapes, cfg: &ParamsConfig) -
         objects.push(o);
     }
 
+    let mut items: Vec<order::Item> = (sh.shapes.iter()).map(|s| item(st, &layers, s)).collect();
+    for (i, o) in items.iter_mut().zip(&objects) {
+        // With an odd number of passes along the middle a satin ends where it
+        // begins **[D]**.
+        let odd = o.stitch.get("centerWalkRepeats").and_then(Value::as_u64);
+        if odd.is_some_and(|n| n % 2 == 1) && i.ways.len() > 1 {
+            let (a, b) = (i.ways[0][0], i.ways[1][0]);
+            i.ways = vec![[a, a], [b, b]];
+        }
+    }
+    for (i, s) in items.iter_mut().skip(1).zip(sh.shapes.windows(2)) {
+        i.before = thread_between(st, &layers, &s[0], &s[1]);
+    }
+    if items.len() == objects.len() {
+        objects = order::order(objects, &items);
+    }
+
     // machine.maxStitch (§1.3, rule of M3).
     let mut extra = Map::new();
     if let Some(m) = max_stitch(st, &c) {
@@ -281,6 +305,75 @@ pub fn params(st: &Stitches, cl: &Classified, sh: &Shapes, cfg: &ParamsConfig) -
         },
         objects,
         extra: Map::new(),
+    }
+}
+
+/// The records of a shape that are its own cover.
+fn own_records(shape: &Shape, cover: &[&ClassifiedLayer]) -> Vec<Range> {
+    match &shape.records {
+        Some(r) => r.clone(),
+        None => cover.iter().map(|l| l.records).collect(),
+    }
+}
+
+/// The penetrations from the last one of shape `a` to the first one of shape
+/// `b`; empty if `a` goes on after `b` began.
+fn thread_between(
+    st: &Stitches,
+    layers: &BTreeMap<&str, &ClassifiedLayer>,
+    a: &Shape,
+    b: &Shape,
+) -> Vec<Point> {
+    let records = |s: &Shape| {
+        let cover: Vec<&ClassifiedLayer> = (s.cover.iter())
+            .filter_map(|id| layers.get(id.as_str()).copied())
+            .collect();
+        own_records(s, &cover)
+    };
+    let last = records(a).iter().map(|r| r.1).max();
+    let first = records(b).iter().map(|r| r.0).min();
+    match (last, first) {
+        (Some(x), Some(y)) if a.run == b.run && x < y => {
+            nsd_rec_shape::moving(&penetrations(st, Range(x, y)))
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// What `order` needs of a shape: its ends, the cloth it covers.
+fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape) -> order::Item {
+    let cover: Vec<&ClassifiedLayer> = (shape.cover.iter())
+        .filter_map(|id| layers.get(id.as_str()).copied())
+        .collect();
+    let satin = shape.kind == ShapeKind::Satin;
+    let mut cloth = Vec::new();
+    for r in own_records(shape, &cover) {
+        let pts = nsd_rec_shape::moving(&penetrations(st, r));
+        if shape.kind == ShapeKind::Running {
+            continue;
+        }
+        if satin {
+            // Row by row: the stitches of a split row together.
+            let rows = geom::crossings(&pts);
+            cloth.extend(rows.iter().map(|c| (pts[c.first], pts[c.last])));
+        } else {
+            cloth.extend(pts.windows(2).map(|w| (w[0], w[1])));
+        }
+    }
+    let mut ways = shape.ways.clone().unwrap_or_default();
+    if ways.is_empty() {
+        if let Geometry::Manual { points } = &shape.geometry {
+            if let (Some(a), Some(b)) = (points.first(), points.last()) {
+                ways.push([*a, *b]);
+            }
+        }
+    }
+    order::Item {
+        run: shape.run.clone(),
+        satin,
+        ways,
+        cloth,
+        before: Vec::new(),
     }
 }
 
@@ -368,7 +461,8 @@ fn object(
     grouped: bool,
     index: usize,
 ) -> (Object, Vec<Tie>) {
-    let mut records = vec![cover.records];
+    let own = own_records(shape, &[cover]);
+    let mut records = own.clone();
     records.extend(absorbed.iter().map(|l| l.records));
     let records = join_ranges(records);
     let first = records[0].0;
@@ -423,7 +517,7 @@ fn object(
             paths = vec![subpath(polyline, *closed)];
         }
         (Geometry::Satin { rails }, ShapeKind::Satin) => {
-            let (s, e, approx) = satin_stitch(st, c, cover, absorbed, rails, run);
+            let (s, e, approx) = satin_stitch(st, c, cover, absorbed, &own, run);
             stitch = s;
             equivalent = e;
             approximations.extend(approx);
@@ -442,6 +536,23 @@ fn object(
                 _ => rails.iter().map(|r| subpath(r, false)).collect(),
             };
         }
+        (Geometry::Fill { .. }, ShapeKind::Fill) if c.plain_fills && shape.paths.is_some() => {
+            stitch = fill_stitch(st, c, run, cover, &own);
+            equivalent = if stitch["underlay"] == true {
+                "fill.tatami+underlay"
+            } else {
+                "fill.tatami"
+            }
+            .to_owned();
+            "fill.tatami".clone_into(&mut recognized);
+            nova = Some(json!({"edited": ["stitch.pullComp"]}));
+            approximations.push(Approximation::new(
+                FILL_PLAIN,
+                "Riempimento tradotto nel tatami semplice: contorno, direzione e passo delle \
+                 file; il metodo e la varietà arrivano con la tappa M4",
+            ));
+            paths = shape.paths.clone().unwrap_or_default();
+        }
         (Geometry::Manual { points }, _) => {
             stitch.insert("type".into(), "manual".into());
             equivalent = "manual".to_owned();
@@ -452,7 +563,7 @@ fn object(
                     "Riempimento riconosciuto: la traduzione dei riempimenti arriva con la \
                      tappa M4, per ora i punti restano in un manual",
                 ));
-            } else {
+            } else if !cover.candidates.is_empty() {
                 let best = cover
                     .candidates
                     .iter()
@@ -478,7 +589,15 @@ fn object(
         _ => {
             stitch.insert("type".into(), "manual".into());
             equivalent = "manual".to_owned();
-            paths = vec![subpath(&penetrations(st, Range(first, last)), false)];
+            if cover.class == LayerClass::Fill {
+                "fill.tatami".clone_into(&mut recognized);
+                approximations.push(Approximation::new(
+                    FILL_NOT_YET,
+                    "Riempimento riconosciuto ma lasciato punto per punto (params.fills = manual)",
+                ));
+            }
+            let pts: Vec<Point> = records.iter().flat_map(|r| penetrations(st, *r)).collect();
+            paths = vec![subpath(&pts, false)];
         }
     }
     let is_manual = stitch.get("type") == Some(&Value::from("manual"));
@@ -560,6 +679,8 @@ fn object(
         force_lock,
         trim_after,
         link,
+        start: None,
+        end: None,
         nova: if is_manual { None } else { nova },
         recognition: ObjectRecognition {
             confidence: cover.confidence,
@@ -628,13 +749,14 @@ fn satin_stitch(
     c: &Cfg,
     cover: &ClassifiedLayer,
     absorbed: &[&ClassifiedLayer],
-    rails: &[Vec<Point>],
+    own: &[Range],
     run: &[&ClassifiedLayer],
 ) -> (Map<String, Value>, String, Vec<Approximation>) {
-    let _ = run;
     let mut s = Map::new();
     let mut approx = Vec::new();
-    let pts = nsd_rec_shape::moving(&penetrations(st, cover.records));
+    // The longest piece of the column says the spacing and the split.
+    let piece = own.iter().max_by_key(|r| penetrations(st, **r).len());
+    let pts = nsd_rec_shape::moving(&penetrations(st, *piece.unwrap_or(&cover.records)));
     let raw = Rails::from_points(&pts);
     // Spacing on the longer rail (RD2): median distance between consecutive
     // penetrations.
@@ -686,18 +808,43 @@ fn satin_stitch(
             s.insert("splitStaggers".into(), 0.into());
         }
     }
-    s.insert("shortStitchInset".into(), 0.into());
+    // Short stitches on the inside of the turns, as sewn; otherwise none.
+    if !raw.as_ref().is_some_and(short_rows) {
+        s.insert("shortStitchInset".into(), 0.into());
+    }
     approx.push(Approximation::new(
         "compensation.inShape",
         "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0",
     ));
 
     // Underlay from the absorbed layers.
-    let under: Vec<&ClassifiedLayer> = absorbed
-        .iter()
-        .copied()
-        .filter(|l| l.class == LayerClass::Underlay)
-        .collect();
+    let kinds = cover_kinds(run, cover);
+    // One column: its underlay is all its own, and its passes can be counted.
+    let alone = kinds.is_none() || {
+        let id = cover.extra.get("cover");
+        let all = run.iter().filter(|l| l.extra.get("cover") == id);
+        let n: usize = all.map(|l| penetrations(st, l.records).len()).sum();
+        let own: usize = own.iter().map(|r| penetrations(st, *r).len()).sum();
+        own == n
+    };
+    let under: Vec<&ClassifiedLayer> = match &kinds {
+        Some(_) => cover_underlay(run, cover),
+        None => (absorbed.iter().copied())
+            .filter(|l| l.class == LayerClass::Underlay)
+            .collect(),
+    };
+    // Its penetrations that lie in this column.
+    let inside = |l: &ClassifiedLayer| -> Vec<Point> {
+        let pts = penetrations(st, l.records);
+        match raw.as_ref().filter(|_| !alone) {
+            Some(r) => pts.into_iter().filter(|p| r.contains(*p, 0.3)).collect(),
+            None => pts,
+        }
+    };
+    let on = |found: bool, name: &str| match &kinds {
+        Some(k) => k.iter().any(|x| x == name),
+        None => found,
+    };
     let kind = |l: &ClassifiedLayer| {
         l.underlay
             .as_ref()
@@ -728,18 +875,25 @@ fn satin_stitch(
         .iter()
         .copied()
         .filter(|l| !matches!(kind(l).as_str(), "centerWalk" | "contour"))
+        .filter(|l| kinds.is_none() || kind(l) == "zigzag")
         .collect();
     let mut equivalent = "satin".to_owned();
     let mut lens: Vec<f64> = Vec::new();
-    s.insert("centerWalk".into(), (!cw.is_empty()).into());
-    if !cw.is_empty() {
+    let center = on(!cw.is_empty(), "centerWalk");
+    s.insert("centerWalk".into(), center.into());
+    if center {
+        equivalent.push_str("+centerWalk");
+    }
+    if center && !cw.is_empty() {
         let n: u64 = cw.iter().map(|l| passes(l)).sum();
         let ts: Vec<f64> = cw
             .iter()
-            .flat_map(|l| penetrations(st, l.records))
+            .flat_map(|l| inside(l))
             .filter_map(|p| full.as_ref().map(|r| r.across(p).2))
             .collect();
-        s.insert("centerWalkRepeats".into(), n.into());
+        if alone {
+            s.insert("centerWalkRepeats".into(), n.into());
+        }
         s.insert(
             "centerWalkPosition".into(),
             step(geom::median(&ts).unwrap_or(0.5), 0.01).into(),
@@ -747,12 +901,15 @@ fn satin_stitch(
         for l in &cw {
             lens.extend(stitch_lengths(st, l.records));
         }
-        equivalent.push_str("+centerWalk");
     }
-    s.insert("contourUnderlay".into(), (!ct.is_empty()).into());
-    if !ct.is_empty() {
+    let contour = on(!ct.is_empty(), "contour");
+    s.insert("contourUnderlay".into(), contour.into());
+    if contour {
+        equivalent.push_str("+contourUnderlay");
+    }
+    if contour && !ct.is_empty() {
         let (mut ia, mut ib) = (Vec::new(), Vec::new());
-        for p in ct.iter().flat_map(|l| penetrations(st, l.records)) {
+        for p in ct.iter().flat_map(|l| inside(l)) {
             if let Some(r) = &full {
                 let (da, db, _) = r.across(p);
                 if da <= db {
@@ -769,29 +926,30 @@ fn satin_stitch(
             s.insert("secondRail".into(), json!({"contourInset": c.len(b)}));
         }
         let n: u64 = ct.iter().map(|l| passes(l)).sum();
-        s.insert("contourUnderlayRepeats".into(), n.div_ceil(2).max(1).into());
+        if alone {
+            let n = n.div_ceil(2).max(1);
+            s.insert("contourUnderlayRepeats".into(), n.into());
+        }
         for l in &ct {
             lens.extend(stitch_lengths(st, l.records));
         }
-        equivalent.push_str("+contourUnderlay");
     }
-    s.insert("zigzagUnderlay".into(), (!zz.is_empty()).into());
-    if !zz.is_empty() {
-        let zp: Vec<Point> = zz
-            .iter()
-            .flat_map(|l| penetrations(st, l.records))
-            .collect();
+    let zigzag = on(!zz.is_empty(), "zigzag");
+    s.insert("zigzagUnderlay".into(), zigzag.into());
+    if zigzag {
+        equivalent.push_str("+zigzagUnderlay");
+    }
+    if zigzag && !zz.is_empty() {
+        let zp: Vec<Point> = zz.iter().flat_map(|l| inside(l)).collect();
         let zp = nsd_rec_shape::moving(&zp);
-        // Two tips on the same edge in one pass: a penetration and the one two
-        // places on.
-        let tips: Vec<f64> = zp
-            .windows(3)
-            .map(|w| geom::dist(w[0], w[2]))
+        // The tips on each edge, whatever the stitches of a stroke.
+        let tips = Rails::from_points(&zp).map_or(Vec::new(), |r| [r.a, r.b].concat());
+        let gaps: Vec<f64> = (tips.windows(2))
+            .map(|w| geom::dist(w[0], w[1]))
             .filter(|d| *d > 1e-9)
             .collect();
-        let sp = geom::median(&tips).unwrap_or(3.0);
-        let inset: Vec<f64> = zp
-            .iter()
+        let sp = geom::median(&gaps).unwrap_or(3.0);
+        let inset: Vec<f64> = (tips.iter())
             .filter_map(|p| {
                 full.as_ref().map(|r| {
                     let (a, b, _) = r.across(*p);
@@ -810,7 +968,6 @@ fn satin_stitch(
                 "Sottopunto di un altro tipo: tradotto nello zigzag, il più vicino per copertura",
             ));
         }
-        equivalent.push_str("+zigzagUnderlay");
     }
     s.insert("underlayAuto".into(), false.into());
     if let Some(l) = geom::median(&lens) {
@@ -818,10 +975,13 @@ fn satin_stitch(
     }
     // Order of the reference engine (RD2): with an even number of centre
     // passes the centre walk first, with an odd number last.
-    if !cw.is_empty() && (!ct.is_empty() || !zz.is_empty()) {
+    if alone && !cw.is_empty() && (!ct.is_empty() || !zz.is_empty()) {
         let cw_first = cw.iter().map(|l| l.records.0).min().unwrap_or(0);
         let other_first = ct.iter().chain(&zz).map(|l| l.records.0).min().unwrap_or(0);
-        let n = s["centerWalkRepeats"].as_u64().unwrap_or(2);
+        let n = s
+            .get("centerWalkRepeats")
+            .and_then(Value::as_u64)
+            .unwrap_or(2);
         let found_first = cw_first < other_first;
         if found_first != n.is_multiple_of(2) {
             approx.push(Approximation::new(
@@ -834,8 +994,75 @@ fn satin_stitch(
             ));
         }
     }
-    let _ = rails;
     (s, equivalent, approx)
+}
+
+/// Rows shorter than both their neighbours, one after the other at least
+/// three times: the short stitches of a turn.
+fn short_rows(r: &Rails) -> bool {
+    const SHORT: f64 = 0.85;
+    let w: Vec<f64> = (r.a.iter().zip(&r.b))
+        .map(|(a, b)| geom::dist(*a, *b))
+        .collect();
+    let short = |i: usize| w[i] < SHORT * w[i - 1].min(w[i + 1]);
+    let found: Vec<usize> = (1..w.len().max(2) - 1).filter(|&i| short(i)).collect();
+    found.windows(3).any(|x| x[2] - x[0] <= 6)
+}
+
+/// The kinds of underlay the cover of `layer` has, if step 3 says them.
+fn cover_kinds(run: &[&ClassifiedLayer], layer: &ClassifiedLayer) -> Option<Vec<String>> {
+    let id = layer.extra.get("cover")?;
+    let first = run.iter().find(|l| l.extra.get("cover") == Some(id))?;
+    serde_json::from_value(first.extra.get("underlayKinds")?.clone()).ok()
+}
+
+/// The layers of underlay under the same cover as `layer`.
+fn cover_underlay<'a>(
+    run: &[&'a ClassifiedLayer],
+    layer: &ClassifiedLayer,
+) -> Vec<&'a ClassifiedLayer> {
+    let id = layer.extra.get("cover");
+    let of = |l: &&ClassifiedLayer| -> bool {
+        let of = l.underlay.as_ref().and_then(|u| u.get("of"));
+        let top = run
+            .iter()
+            .find(|x| of.and_then(Value::as_str) == Some(&x.id));
+        top.is_some_and(|x| x.extra.get("cover") == id)
+    };
+    run.iter().copied().filter(of).collect()
+}
+
+/// A fill as the simplest tatami of the standard: its outline, the direction
+/// and the spacing of its rows (M3B; the varieties come with M4).
+fn fill_stitch(
+    st: &Stitches,
+    c: &Cfg,
+    run: &[&ClassifiedLayer],
+    cover: &ClassifiedLayer,
+    own: &[Range],
+) -> Map<String, Value> {
+    let get = |k: &str| {
+        let f = cover.fill.as_ref();
+        f.and_then(|f| f.get(k)).and_then(Value::as_f64)
+    };
+    let mut lens: Vec<f64> = own.iter().flat_map(|r| stitch_lengths(st, *r)).collect();
+    lens.sort_by(f64::total_cmp);
+    let longest = lens.get(lens.len() * 9 / 10).copied().unwrap_or(4.0);
+    let rows = c.len(1.0 / get("density").unwrap_or(2.5).max(0.5));
+    let mut s = Map::new();
+    s.insert("type".into(), "fill".into());
+    s.insert("method".into(), "tatami".into());
+    s.insert(
+        "angle".into(),
+        step(get("direction").unwrap_or(0.0), 1.0).into(),
+    );
+    s.insert("rowSpacing".into(), rows.clamp(0.2, 2.0).into());
+    let longest = step(longest, 0.1).clamp(1.0, 7.0);
+    s.insert("maxStitchLength".into(), longest.into());
+    s.insert("pullComp".into(), 0.into());
+    let under = cover_kinds(run, cover).is_some_and(|k| !k.is_empty());
+    s.insert("underlay".into(), under.into());
+    s
 }
 
 fn stitch_lengths(st: &Stitches, r: Range) -> Vec<f64> {

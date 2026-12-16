@@ -9,9 +9,16 @@
   },
   "engine": {
     "name": "dst2nsd",
-    "version": "0.0.0-esempio"
+    "version": "0.3.0"
   },
   "config": {
+    "bezierMaxDeviation": 0.3,
+    "bezierTolerance": 0.1,
+    "cornerAngle": 30,
+    "fillStripFactor": 1,
+    "joinDistance": 1.5,
+    "lineAngleTolerance": 20,
+    "lineMaxTurn": 150,
     "simplifyTolerance": 0.1
   },
   "warnings": [],
@@ -26,6 +33,12 @@
       "absorbed": [
         "b1.r1.l1",
         "b1.r1.l3"
+      ],
+      "records": [
+        [
+          5,
+          8
+        ]
       ],
       "geometry": {
         "polyline": [
@@ -44,18 +57,47 @@
       "deviation": {
         "mean": 0,
         "max": 0
-      }
+      },
+      "ways": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            0
+          ]
+        ],
+        [
+          [
+            10,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ]
     },
     {
       "id": "s2",
       "run": "b1.r2",
       "kind": "satin",
       "cover": [
-        "b1.r2.l2"
+        "b1.r2.l3"
       ],
       "absorbed": [
         "b1.r2.l1",
-        "b1.r2.l3"
+        "b1.r2.l2",
+        "b1.r2.l4"
+      ],
+      "records": [
+        [
+          26,
+          77
+        ]
       ],
       "geometry": {
         "rails": [
@@ -81,11 +123,69 @@
           ]
         ]
       },
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                20,
+                0
+              ]
+            },
+            {
+              "p": [
+                30,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                20,
+                3
+              ]
+            },
+            {
+              "p": [
+                30,
+                3
+              ]
+            }
+          ]
+        }
+      ],
       "tolerance": 0.1,
       "deviation": {
         "mean": 0,
         "max": 0
-      }
+      },
+      "ways": [
+        [
+          [
+            20,
+            1.5
+          ],
+          [
+            30,
+            1.5
+          ]
+        ],
+        [
+          [
+            30,
+            1.5
+          ],
+          [
+            20,
+            1.5
+          ]
+        ]
+      ]
     }
   ]
 }

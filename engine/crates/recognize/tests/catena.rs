@@ -14,7 +14,7 @@ use serde_json::Value;
 
 const STEPS: [Step; 5] = [
     Step::Read,
-    Step::Segment,
+    Step::Regions,
     Step::Classify,
     Step::Shape,
     Step::Params,
@@ -23,7 +23,7 @@ const STEPS: [Step; 5] = [
 fn kind(step: Step) -> &'static str {
     match step {
         Step::Read => "stitches",
-        Step::Segment => "segments",
+        Step::Regions => "regions",
         Step::Classify => "classified",
         Step::Shape => "shapes",
         Step::Params => "objects",
@@ -123,6 +123,7 @@ fn assert_w8(v: &Value, name: &str) {
         let allowed = match o["stitch"]["type"].as_str().unwrap() {
             "running" => params("RunningParams"),
             "satin" => params("SatinParams"),
+            "fill" => params("FillParams"),
             _ => params("ManualParams"),
         };
         check_level(&o["stitch"], &allowed, "stitch");
@@ -344,4 +345,62 @@ fn g4_configuration() {
     assert_eq!(used["read"]["trimJumps"], 4);
     let written: Value = serde_json::from_slice(&to_json_bytes(&cfg)).unwrap();
     assert_eq!(used, &written);
+}
+
+/// K.11: the mode `commands` keeps every run as it is sewn, one `manual`
+/// each, and the `.nsd` says which mode wrote it.
+#[test]
+fn k11_modes() {
+    let commands = Config::from_json(r#"{"mode": "commands"}"#).unwrap();
+    for f in check::dst_files().into_iter().take(6) {
+        let (r, v) = run_mode(&f, &commands);
+        assert_w2_w9(&r, &v, &f.name);
+        let objects = v["objects"].as_array().unwrap();
+        assert!(objects.iter().all(|o| o["stitch"]["type"] == "manual"));
+        let runs: usize = (r.segments.as_ref().unwrap().blocks.iter())
+            .map(|b| b.runs.len())
+            .sum();
+        assert_eq!(objects.len(), runs, "{}", f.name);
+        let rec = |v: &Value| v["nova"]["ext"][RECOGNITION_KEY]["mode"].clone();
+        assert_eq!(rec(&v), "commands");
+        let (_, v) = run_mode(&f, &Config::default());
+        assert_eq!(rec(&v), "recognized");
+    }
+    assert!(Config::from_json(r#"{"mode": "altro"}"#).is_err());
+}
+
+fn run_mode(f: &DstFile, cfg: &Config) -> (Recognition, Value) {
+    let r = recognize(&f.bytes(), &f.file_name(), cfg).unwrap();
+    let nsd = r.nsd.clone().unwrap();
+    check::assert_valid("nsd", &nsd);
+    let v = serde_json::from_slice(&nsd).unwrap();
+    (r, v)
+}
+
+/// A cover whose columns would leave a hole stays stitch by stitch: no file
+/// loses a part of its drawing (the crown of 013).
+#[test]
+fn no_hole() {
+    let f = check::dst_files();
+    let f = f.iter().find(|f| f.name == "013-bert").unwrap();
+    let (_, v) = run_mode(f, &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    assert!(objects.iter().any(|o| o["stitch"]["type"] == "manual"));
+}
+
+/// Where every satin begins and ends is written, at two ends or on the way,
+/// never on a travel or a `manual`.
+#[test]
+fn starts_and_ends() {
+    for f in check::dst_files().into_iter().take(12) {
+        let (_, v) = run_mode(&f, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            let travel = o[RECOGNITION_KEY]["recognized"] == "link";
+            let written = o.get("start").is_some() && o.get("end").is_some();
+            let expected = !travel && o["stitch"]["type"] != "manual";
+            assert_eq!(written, expected, "{} {}", f.name, o["id"]);
+            // A travel is always sewn on to what comes next.
+            assert!(!travel || o["link"] == "join");
+        }
+    }
 }

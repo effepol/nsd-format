@@ -20,6 +20,7 @@ pub const DEFAULT_CONFIG_JSON: &str =
 #[serde(rename_all = "camelCase")]
 pub struct Config {
     pub version: u32,
+    pub mode: Mode,
     pub read: ReadConfig,
     pub segment: SegmentConfig,
     pub coverage: CoverageConfig,
@@ -32,6 +33,33 @@ pub struct Config {
     /// Unknown sections, kept as read.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+/// How far the engine goes (D12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    /// The commands of the machine file translated, every run a `manual`.
+    Commands,
+    /// The whole engine.
+    Recognized,
+}
+
+impl Mode {
+    /// `commands`, `recognized`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Mode::Commands => "commands",
+            Mode::Recognized => "recognized",
+        }
+    }
+
+    /// The mode called `name`.
+    pub fn from_name(name: &str) -> Option<Mode> {
+        [Mode::Commands, Mode::Recognized]
+            .into_iter()
+            .find(|m| m.name() == name)
+    }
 }
 
 /// Section `read` (step 1).
@@ -128,6 +156,9 @@ pub struct CoverConfig {
     /// narrowest is a fill, even if its direction turns.
     pub wide: f64,
     pub uneven_ratio: f64,
+    /// Wider than this, rows of one direction are a fill even without
+    /// stagger, mm.
+    pub max_satin_width: f64,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

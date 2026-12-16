@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "mode": "recognized",
   "read": {
     "trimJumps": 3
   },
@@ -30,7 +31,8 @@
     "letterShare": 0.25,
     "rowRatio": 2.0,
     "wide": 8.0,
-    "unevenRatio": 3.0
+    "unevenRatio": 3.0,
+    "maxSatinWidth": 15.0
   },
   "service": {
     "tieRadius": 1.5,
@@ -69,6 +71,7 @@
     "fillStripFactor": 1.0
   },
   "params": {
+    "fills": "tatami",
     "lengthStep": 0.01,
     "angleStep": 1,
     "percentStep": 1,

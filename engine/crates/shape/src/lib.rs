@@ -24,6 +24,7 @@
 //!
 //! Every shape declares its `deviation` from the penetrations it comes from.
 
+pub mod chain;
 pub mod columns;
 pub mod fit;
 pub mod geom;
@@ -438,6 +439,8 @@ fn build(
         kind,
         cover: vec![cover.id.clone()],
         absorbed: absorbed.iter().map(|l| l.id.clone()).collect(),
+        records: None,
+        ways: None,
         geometry,
         paths,
         tolerance: (kind != ShapeKind::Manual).then_some(used_tol),

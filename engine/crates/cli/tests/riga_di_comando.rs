@@ -7,7 +7,7 @@ use nsd_rec_testkit::check;
 
 const STEPS: [(&str, &str, &str); 5] = [
     ("read", "stitches.json", "stitches"),
-    ("segment", "segments.json", "segments"),
+    ("regions", "regions.json", "regions"),
     ("classify", "classified.json", "classified"),
     ("shape", "shapes.json", "shapes"),
     ("params", "objects.json", "objects"),
@@ -114,7 +114,7 @@ fn stop_after() {
         &"--from",
         &dump.join("shapes.json"),
         &"--stop-after",
-        &"segment",
+        &"regions",
     ]);
     assert_eq!(code(&o), 1);
 }
@@ -249,4 +249,22 @@ fn warnings_exit_zero() {
     let o = dst2nsd(&[&input, &"-o", &dir.join("w.nsd")]);
     assert_eq!(code(&o), 0);
     assert!(String::from_utf8_lossy(&o.stderr).contains("header.stCount"));
+}
+
+/// K.11: `--mode commands` writes segments.json as step 2 and only
+/// `manual`; an unknown mode is wrong use.
+#[test]
+fn k11_mode() {
+    let dir = folder("mode");
+    let input = example(&dir);
+    let (out, dump) = (dir.join("a.nsd"), dir.join("out"));
+    let mode =
+        |m: &str, out: &Path| dst2nsd(&[&input, &"-o", &out, &"--mode", &m, &"--dump", &dump]);
+    assert_eq!(code(&mode("commands", &out)), 0);
+    assert!(dump.join("segments.json").exists());
+    assert!(!dump.join("regions.json").exists());
+    let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    let objects = v["objects"].as_array().unwrap();
+    assert!(objects.iter().all(|o| o["stitch"]["type"] == "manual"));
+    assert_eq!(code(&mode("altro", &dir.join("b.nsd"))), 1);
 }

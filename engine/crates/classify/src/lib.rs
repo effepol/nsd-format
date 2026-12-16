@@ -33,6 +33,7 @@
 mod analyze;
 mod cfg;
 pub mod covers;
+pub mod layers;
 pub mod ties;
 
 use nsd_rec_model::{
@@ -549,15 +550,8 @@ fn looks_like(pts: &[Point], rails: &Rails, c: &Cfg) -> &'static str {
     }
 }
 
-fn classify_run(
-    st: &Stitches,
-    block: &Block,
-    run: &Run,
-    cfg: &ClassifyConfig,
-    c: &Cfg,
-    classifier: &dyn LayerClassifier,
-) -> Vec<Part> {
-    let pens = pens_of(st, run.records);
+/// The ties at the two ends of a run, from its penetrations.
+fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> (Option<ties::TieMatch>, Option<ties::TieMatch>) {
     let n = pens.len();
     let pts: Vec<Point> = pens.iter().map(|p| p.1).collect();
     let tcfg = c.tie();
@@ -619,6 +613,21 @@ fn classify_run(
             end = None;
         }
     }
+    (start, end)
+}
+
+fn classify_run(
+    st: &Stitches,
+    block: &Block,
+    run: &Run,
+    cfg: &ClassifyConfig,
+    c: &Cfg,
+    classifier: &dyn LayerClassifier,
+) -> Vec<Part> {
+    let pens = pens_of(st, run.records);
+    let n = pens.len();
+    let (start, end) = end_ties(&pens, c);
+    let used = |s: &Option<ties::TieMatch>| s.as_ref().map_or(0, |m| m.count);
     // Start tie: pens[0 ..= cs-1]; end tie: the penetrations after the
     // anchor pens[n - ce], i.e. pens[n-ce+1 ..= n-1].
     let cs = used(&start);

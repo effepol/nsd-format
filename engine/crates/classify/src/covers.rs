@@ -77,6 +77,11 @@ pub struct Service {
     pub run: String,
     pub records: Range,
     pub role: Role,
+    /// Underlay: the cover it is under and its kind, where it is clear.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub of: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<Underlay>,
 }
 
 /// Result of step 3 on the regions. It becomes `classified.json` when the
@@ -121,14 +126,29 @@ pub fn covers(st: &Stitches, rg: &Regions, cfg: &Config) -> Covers {
                     .or_else(|| roles.get(&(i + 1)))
                     .copied()
                     .unwrap_or(Role::Link);
+                let (of, kind) = match places.get(&i) {
+                    Some(Place::Under(u, k)) if role == Role::Underlay => {
+                        (Some(areas[u[0]].cover.id.clone()), *k)
+                    }
+                    _ => (None, None),
+                };
                 match &mut open {
-                    Some(s) if s.role == role => s.records.1 = i,
+                    Some(s)
+                        if s.role == role
+                            && s.of == of
+                            && (kind.is_none() || s.kind.is_none() || s.kind == kind) =>
+                    {
+                        s.records.1 = i;
+                        s.kind = s.kind.or(kind);
+                    }
                     _ => {
                         service.extend(open.take());
                         open = Some(Service {
                             run: run.id.clone(),
                             records: Range(i, i),
                             role,
+                            of,
+                            kind,
                         });
                     }
                 }
@@ -293,6 +313,14 @@ impl Piece {
             (false, _) => Kind::Satin,
             (true, true) if uneven => Kind::Fill,
             (true, true) => Kind::SplitSatin,
+            // Rows broken all at the same place are the passes of a satin.
+            (true, false)
+                if pass <= cfg.cover.max_satin_width
+                    && quantile(&lengths, 0.95) < cfg.cover.row_ratio * pass
+                    && aligned(d, &long) =>
+            {
+                Kind::SplitSatin
+            }
             (true, false) => Kind::Fill,
         };
         Piece {
@@ -304,6 +332,25 @@ impl Piece {
             uneven: uneven && split && turns,
         }
     }
+}
+
+/// The stitches of a row end beside those of the row before: no stagger.
+fn aligned(d: &Design, ways: &[&Pass]) -> bool {
+    /// Half a stagger of a tatami, at least, mm.
+    const BESIDE: f64 = 0.6;
+    let inner = |p: &Pass| -> Vec<(f64, f64)> {
+        let all = (p.first..p.last).filter(|&i| d.sewn[i]);
+        all.map(|i| d.at[i]).collect()
+    };
+    let mut off: Vec<f64> = Vec::new();
+    for w in ways.windows(2) {
+        let (a, b) = (inner(w[0]), inner(w[1]));
+        for p in &a {
+            let near = b.iter().map(|q| distance(*p, *q));
+            off.push(near.fold(f64::INFINITY, f64::min));
+        }
+    }
+    off.len() >= 10 && quantile(&off, 0.8) <= BESIDE
 }
 
 /// Deviation from the mean direction that holds 90% of the thread, degrees.
@@ -438,7 +485,7 @@ impl Area {
                     id: if n == 1 {
                         region.id.clone()
                     } else {
-                        format!("{}.{}", region.id, j + 1)
+                        format!("{}.p{}", region.id, j + 1)
                     },
                     region: region.id.clone(),
                     run: run.id.clone(),

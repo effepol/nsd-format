@@ -9,10 +9,18 @@
   },
   "engine": {
     "name": "dst2nsd",
-    "version": "0.0.0-esempio"
+    "version": "0.3.0"
   },
   "config": {
-    "lengthStep": 0.01
+    "angleStep": 1,
+    "fills": "tatami",
+    "lengthStep": 0.01,
+    "maxStitch": {
+      "above": 12.1,
+      "cap": 17.2,
+      "step": 0.1
+    },
+    "percentStep": 1
   },
   "warnings": [],
   "machine": {
@@ -46,15 +54,23 @@
         }
       ],
       "stitch": {
-        "type": "running",
+        "beanRepeats": 0,
         "length": 2.5,
         "repeats": 1,
-        "beanRepeats": 0
+        "type": "running"
       },
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        10,
+        0
+      ],
       "ties": "both",
       "trimAfter": true,
       "recognition": {
-        "confidence": 0.95,
+        "confidence": 1,
         "recognized": "running",
         "equivalent": "running",
         "records": [
@@ -71,7 +87,7 @@
               4
             ],
             "as": "lock.start=backForth",
-            "confidence": 0.92
+            "confidence": 0.9
           },
           {
             "class": "tie",
@@ -126,29 +142,38 @@
           ]
         }
       ],
+      "stitch": {
+        "centerWalk": true,
+        "centerWalkPosition": 0.5,
+        "centerWalkRepeats": 2,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.4,
+        "type": "satin",
+        "underlayAuto": false,
+        "underlayStitchLength": 2.5,
+        "zigzagUnderlay": false
+      },
+      "start": [
+        20,
+        1.5
+      ],
+      "end": [
+        30,
+        1.5
+      ],
+      "ties": "end",
       "nova": {
         "edited": [
           "stitch.pullComp",
           "stitch.pullCompPct"
         ]
       },
-      "stitch": {
-        "type": "satin",
-        "spacing": 0.4,
-        "pullComp": 0,
-        "pullCompPct": 0,
-        "centerWalk": true,
-        "centerWalkRepeats": 2,
-        "centerWalkPosition": 0.5,
-        "contourUnderlay": false,
-        "zigzagUnderlay": false,
-        "underlayAuto": false,
-        "underlayStitchLength": 2.5,
-        "shortStitchInset": 0
-      },
-      "ties": "end",
       "recognition": {
-        "confidence": 0.94,
+        "confidence": 0.9,
         "recognized": "satin",
         "equivalent": "satin+centerWalk",
         "records": [
@@ -159,13 +184,22 @@
         ],
         "absorbed": [
           {
-            "class": "underlay",
+            "class": "link",
             "records": [
               17,
+              17
+            ],
+            "as": "link=join",
+            "confidence": 0.9
+          },
+          {
+            "class": "underlay",
+            "records": [
+              18,
               25
             ],
             "as": "stitch.centerWalk",
-            "confidence": 0.88
+            "confidence": 0.9
           },
           {
             "class": "tie",
@@ -174,13 +208,13 @@
               81
             ],
             "as": "lock.end=backForth",
-            "confidence": 0.85
+            "confidence": 0.9
           }
         ],
         "approximations": [
           {
             "code": "compensation.inShape",
-            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0."
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
           }
         ]
       }

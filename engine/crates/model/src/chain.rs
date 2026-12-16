@@ -378,6 +378,10 @@ pub struct Shape {
     pub kind: ShapeKind,
     pub cover: Vec<String>,
     pub absorbed: Vec<String>,
+    /// The records of the cover layers that are this shape: one cover can
+    /// give more than one (the columns of a letter). Without it, all of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub records: Option<Vec<Range>>,
     pub geometry: Geometry,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paths: Option<Vec<SubPath>>,
@@ -385,6 +389,9 @@ pub struct Shape {
     pub tolerance: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deviation: Option<Deviation>,
+    /// Where it can begin and end, the order of the original first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ways: Option<Vec<[Point; 2]>>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -470,6 +477,11 @@ pub struct Object {
     pub paths: Vec<SubPath>,
     /// NSD `stitch` (SPEC §7), `type` first.
     pub stitch: Map<String, Value>,
+    /// Where the object begins and ends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<Point>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<Point>,
     /// `both`, `start`, `end`, `none`.
     pub ties: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -579,7 +591,7 @@ mod tests {
         let seg: Segments = round_trip("segments.json");
         assert_eq!(seg.blocks[0].runs.len(), 2);
         let cl: Classified = round_trip("classified.json");
-        assert_eq!(cl.layers.len(), 6);
+        assert_eq!(cl.layers.len(), 7);
         let sh: Shapes = round_trip("shapes.json");
         assert!(matches!(sh.shapes[1].geometry, Geometry::Satin { .. }));
         let ob: Objects = round_trip("objects.json");

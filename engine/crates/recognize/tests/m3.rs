@@ -186,6 +186,8 @@ fn group5(name: &str) -> (Vec<Kind>, Vec<Kind>, usize) {
         .as_array()
         .unwrap()
         .iter()
+        // A way from one object to the next is not an object of the drawing.
+        .filter(|o| o[RECOGNITION_KEY]["recognized"] != "link")
         .map(|o| {
             let t = o["stitch"]["type"].as_str().unwrap().to_owned();
             let u = if t == "satin" {

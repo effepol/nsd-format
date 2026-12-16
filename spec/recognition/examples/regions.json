@@ -9,7 +9,7 @@
   },
   "engine": {
     "name": "dst2nsd",
-    "version": "0.0.0-esempio"
+    "version": "0.3.0"
   },
   "config": {
     "cell": 0.1,

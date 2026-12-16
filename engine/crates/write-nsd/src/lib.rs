@@ -195,6 +195,8 @@ pub fn write_nsd(st: &Stitches, obj: &Objects, cfg: &Config) -> Result<Vec<u8>, 
             group,
             paths: o.paths.iter().map(|p| moved(p, place.offset)).collect(),
             stitch: &o.stitch,
+            start: o.start.map(|p| at(p, place.offset)),
+            end: o.end.map(|p| at(p, place.offset)),
             ties: &o.ties,
             lock: o.lock.as_ref(),
             force_lock: o.force_lock,
@@ -235,6 +237,7 @@ pub fn write_nsd(st: &Stitches, obj: &Objects, cfg: &Config) -> Result<Vec<u8>, 
                 recognition: Provenance {
                     version: RECOGNITION_VERSION,
                     engine: nsd_rec_model::engine(),
+                    mode: cfg.mode.name(),
                     source: &st.source,
                     config: serde_json::to_value(cfg).expect("Config is JSON"),
                     hoop: ProvenanceHoop {
@@ -257,6 +260,12 @@ pub fn write_nsd(st: &Stitches, obj: &Objects, cfg: &Config) -> Result<Vec<u8>, 
         },
     };
     Ok(to_json_bytes(&doc))
+}
+
+/// A point moved into the hoop, to a tenth of a micron.
+fn at(p: [f64; 2], offset: [f64; 2]) -> [f64; 2] {
+    let r4 = |v: f64| (v * 1e4).round() / 1e4;
+    [r4(shift(p[0], offset[0])), r4(shift(p[1], offset[1]))]
 }
 
 fn moved(p: &SubPath, offset: [f64; 2]) -> SubPath {
@@ -387,6 +396,10 @@ struct NsdObject<'a> {
     group: Option<String>,
     paths: Vec<SubPath>,
     stitch: &'a Map<String, Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    start: Option<[f64; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    end: Option<[f64; 2]>,
     ties: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     lock: Option<&'a Value>,
@@ -426,6 +439,7 @@ struct Ext<'a> {
 struct Provenance<'a> {
     version: u32,
     engine: Engine,
+    mode: &'static str,
     source: &'a Source,
     config: Value,
     hoop: ProvenanceHoop,

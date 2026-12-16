@@ -1,7 +1,7 @@
 //! The whole recognition chain (spec/recognition/CONTRATTO.md §2.1, §3.8):
 //!
 //! ```text
-//! file.dst ─1─▶ stitches ─2─▶ segments ─3─▶ classified ─4─▶ shapes ─5─▶ objects ─6─▶ .nsd
+//! file.dst ─1─▶ stitches ─2─▶ regions ─3─▶ classified ─4─▶ shapes ─5─▶ objects ─6─▶ .nsd
 //! ```
 //!
 //! [`recognize`] runs every step; [`run_from`] starts again from an
@@ -12,8 +12,9 @@
 use std::fmt;
 
 use nsd_rec_model::{
-    Classified, Config, Objects, Segments, Shapes, Stitches, Warning, CLASSIFIED_FORMAT,
-    OBJECTS_FORMAT, SEGMENTS_FORMAT, SHAPES_FORMAT, STITCHES_FORMAT,
+    Classified, Config, Mode, Objects, Range, Regions, Segments, Shapes, Stitches, Warning,
+    CLASSIFIED_FORMAT, OBJECTS_FORMAT, REGIONS_FORMAT, SEGMENTS_FORMAT, SHAPES_FORMAT,
+    STITCHES_FORMAT,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -27,18 +28,18 @@ pub use nsd_rec_write_nsd::WriteError;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Step {
     Read,
-    Segment,
+    Regions,
     Classify,
     Shape,
     Params,
 }
 
 impl Step {
-    /// `read`, `segment`, `classify`, `shape`, `params`.
+    /// `read`, `regions`, `classify`, `shape`, `params`.
     pub fn name(self) -> &'static str {
         match self {
             Step::Read => "read",
-            Step::Segment => "segment",
+            Step::Regions => "regions",
             Step::Classify => "classify",
             Step::Shape => "shape",
             Step::Params => "params",
@@ -49,7 +50,7 @@ impl Step {
     pub fn from_name(name: &str) -> Option<Step> {
         [
             Step::Read,
-            Step::Segment,
+            Step::Regions,
             Step::Classify,
             Step::Shape,
             Step::Params,
@@ -62,7 +63,7 @@ impl Step {
     pub fn file_name(self) -> &'static str {
         match self {
             Step::Read => "stitches.json",
-            Step::Segment => "segments.json",
+            Step::Regions => "regions.json",
             Step::Classify => "classified.json",
             Step::Shape => "shapes.json",
             Step::Params => "objects.json",
@@ -76,6 +77,8 @@ impl Step {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Intermediate {
     Stitches(Stitches),
+    Regions(Regions),
+    /// Step 2 of the mode `commands`.
     Segments(Segments),
     Classified(Classified),
     Shapes(Shapes),
@@ -87,7 +90,7 @@ impl Intermediate {
     pub fn step(&self) -> Step {
         match self {
             Intermediate::Stitches(_) => Step::Read,
-            Intermediate::Segments(_) => Step::Segment,
+            Intermediate::Regions(_) | Intermediate::Segments(_) => Step::Regions,
             Intermediate::Classified(_) => Step::Classify,
             Intermediate::Shapes(_) => Step::Shape,
             Intermediate::Objects(_) => Step::Params,
@@ -97,6 +100,7 @@ impl Intermediate {
     fn sha256(&self) -> &str {
         match self {
             Intermediate::Stitches(x) => &x.source.sha256,
+            Intermediate::Regions(x) => &x.source.sha256,
             Intermediate::Segments(x) => &x.source.sha256,
             Intermediate::Classified(x) => &x.source.sha256,
             Intermediate::Shapes(x) => &x.source.sha256,
@@ -118,6 +122,7 @@ impl Intermediate {
         }
         Ok(match format.as_str() {
             STITCHES_FORMAT => Intermediate::Stitches(typed(value)?),
+            REGIONS_FORMAT => Intermediate::Regions(typed(value)?),
             SEGMENTS_FORMAT => Intermediate::Segments(typed(value)?),
             CLASSIFIED_FORMAT => Intermediate::Classified(typed(value)?),
             SHAPES_FORMAT => Intermediate::Shapes(typed(value)?),
@@ -165,6 +170,8 @@ impl std::error::Error for Error {}
 #[derive(Debug, Clone, PartialEq)]
 pub struct Recognition {
     pub stitches: Stitches,
+    pub regions: Option<Regions>,
+    /// Instead of `regions` in the mode `commands`.
     pub segments: Option<Segments>,
     pub classified: Option<Classified>,
     pub shapes: Option<Shapes>,
@@ -178,6 +185,7 @@ impl Recognition {
     pub fn warnings(&self) -> Vec<Warning> {
         let mut out = self.stitches.warnings.clone();
         let rest = [
+            self.regions.as_ref().map(|x| &x.warnings),
             self.segments.as_ref().map(|x| &x.warnings),
             self.classified.as_ref().map(|x| &x.warnings),
             self.shapes.as_ref().map(|x| &x.warnings),
@@ -189,12 +197,23 @@ impl Recognition {
         out
     }
 
+    /// The name of the intermediate file written by `step`.
+    pub fn file_name(&self, step: Step) -> &'static str {
+        match step {
+            Step::Regions if self.segments.is_some() => "segments.json",
+            _ => step.file_name(),
+        }
+    }
+
     /// The bytes of the intermediate file written by `step`, if it ran.
     pub fn intermediate_bytes(&self, step: Step) -> Option<Vec<u8>> {
         use nsd_rec_model::to_json_bytes;
         match step {
             Step::Read => Some(to_json_bytes(&self.stitches)),
-            Step::Segment => self.segments.as_ref().map(to_json_bytes),
+            Step::Regions => match &self.regions {
+                Some(r) => Some(to_json_bytes(r)),
+                None => self.segments.as_ref().map(to_json_bytes),
+            },
             Step::Classify => self.classified.as_ref().map(to_json_bytes),
             Step::Shape => self.shapes.as_ref().map(to_json_bytes),
             Step::Params => self.objects.as_ref().map(to_json_bytes),
@@ -231,6 +250,7 @@ pub fn run_from(
     let full = stop_after.is_none();
     let mut out = Recognition {
         stitches: st,
+        regions: None,
         segments: None,
         classified: None,
         shapes: None,
@@ -238,10 +258,14 @@ pub fn run_from(
         nsd: None,
     };
     let start = match from {
-        None => Step::Segment,
+        None => Step::Regions,
         Some(Intermediate::Stitches(s)) => {
             out.stitches = s;
-            Step::Segment
+            Step::Regions
+        }
+        Some(Intermediate::Regions(r)) => {
+            out.regions = Some(r);
+            Step::Classify
         }
         Some(Intermediate::Segments(s)) => {
             out.segments = Some(s);
@@ -264,28 +288,40 @@ pub fn run_from(
         }
     };
     let st = &out.stitches;
-    if start <= Step::Segment && stop >= Step::Segment {
-        out.segments = Some(nsd_rec_segment::segment(st, &cfg.segment));
+    if start <= Step::Regions && stop >= Step::Regions {
+        match cfg.mode {
+            Mode::Commands => out.segments = Some(nsd_rec_segment::segment(st, &cfg.segment)),
+            Mode::Recognized => out.regions = Some(nsd_rec_segment::regions(st, &cfg.coverage)),
+        }
     }
     if start <= Step::Classify && stop >= Step::Classify {
-        let seg = out.segments.as_ref().expect("segments");
-        out.classified = Some(nsd_rec_classify::classify(st, seg, &cfg.classify));
+        out.classified = Some(match (&out.regions, &out.segments) {
+            (Some(r), _) => nsd_rec_classify::layers::layers(st, r, cfg),
+            (None, s) => commands(st, s.as_ref().expect("step 2"), cfg),
+        });
     }
     if start <= Step::Shape && stop >= Step::Shape {
         let cl = out.classified.as_ref().expect("classified");
-        out.shapes = Some(nsd_rec_shape::shapes(st, cl, &cfg.shape));
+        let turn = cfg.coverage.direction_break;
+        out.shapes = Some(nsd_rec_shape::chain::shapes(st, cl, &cfg.shape, turn));
     }
     if stop >= Step::Params {
-        let cl = out.classified.as_ref();
         let sh = out.shapes.as_ref().expect("shapes");
         // Starting from shapes.json, the layers come from a fresh step 3:
         // shapes point at layer ids, never copy them.
         let fresh;
-        let cl = match cl {
+        let cl = match &out.classified {
             Some(c) => c,
             None => {
-                let seg = nsd_rec_segment::segment(st, &cfg.segment);
-                fresh = nsd_rec_classify::classify(st, &seg, &cfg.classify);
+                fresh = match cfg.mode {
+                    Mode::Commands => {
+                        commands(st, &nsd_rec_segment::segment(st, &cfg.segment), cfg)
+                    }
+                    Mode::Recognized => {
+                        let r = nsd_rec_segment::regions(st, &cfg.coverage);
+                        nsd_rec_classify::layers::layers(st, &r, cfg)
+                    }
+                };
                 &fresh
             }
         };
@@ -295,6 +331,14 @@ pub fn run_from(
         write(&mut out, cfg)?;
     }
     Ok(out)
+}
+
+/// Step 3 of the mode `commands`: every run as it is.
+fn commands(st: &Stitches, sg: &Segments, cfg: &Config) -> Classified {
+    let runs: Vec<(String, Range)> = (sg.blocks.iter())
+        .flat_map(|b| b.runs.iter().map(|r| (r.id.clone(), r.records)))
+        .collect();
+    nsd_rec_classify::layers::unrecognised(st, &runs, cfg)
 }
 
 fn write(out: &mut Recognition, cfg: &Config) -> Result<(), Error> {
