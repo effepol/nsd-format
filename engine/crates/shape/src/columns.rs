@@ -26,6 +26,11 @@ const ONWARDS_MET: f64 = 140.0;
 /// between the edges, greatest angle between the stitches.
 const ONE_ROW: f64 = 1.0;
 const PARALLEL: f64 = 10.0;
+/// How far off its edge the last stitch of a column must end to be the way to
+/// the next one, at least, mm.
+const EXIT: f64 = 0.6;
+/// Rows of a column long enough to say where its edges go.
+const ROWS: usize = 8;
 /// Columns narrower than this are joined even under another one that crosses
 /// them: only in very small letters the double thickness is no harm.
 const SMALL: f64 = 1.5;
@@ -146,8 +151,10 @@ pub fn columns(st: &Stitches, records: &[Range], direction_break: f64) -> Vec<Co
     absorb(&mut out, direction_break);
     for c in &mut out {
         from_the_edge(&mut c.passes);
+        without_exit(&mut c.passes);
         c.passes.reverse();
         from_the_edge(&mut c.passes);
+        without_exit(&mut c.passes);
         c.passes.reverse();
     }
     out
@@ -217,6 +224,39 @@ fn from_the_edge(p: &mut Vec<Pass>) {
     let edge = (0..WINDOW).fold(0, |k, i| if far(&p[i]) > far(&p[k]) { i } else { k });
     if far(&p[edge]) > far(&p[0]) + 0.15 {
         p.drain(..edge);
+    }
+}
+
+/// The last stitch of a column may go straight on to where the next one
+/// begins: one end in line with the column, the other far from its edge
+/// (first leg of the small A of 605). It is a way, not a pass.
+fn without_exit(p: &mut Vec<Pass>) {
+    if p.len() < ROWS {
+        return;
+    }
+    // Of three rows: how far the first one is from where the two after it
+    // say, at each end.
+    let side = |q: &Pass, r: &Pass| {
+        if dist(q.from, r.from) + dist(q.to, r.to) <= dist(q.from, r.to) + dist(q.to, r.from) {
+            (q.from, q.to)
+        } else {
+            (q.to, q.from)
+        }
+    };
+    let (a, b) = (side(&p[0], &p[1]), (p[1].from, p[1].to));
+    let c = side(&p[2], &p[1]);
+    // At one end the rows of a zigzag share their hole.
+    let off = |a: Point, b: Point, c: Point| {
+        dist(a, b).min(dist(a, [2.0 * b[0] - c[0], 2.0 * b[1] - c[1]]))
+    };
+    let (x, y) = (off(a.0, b.0, c.0), off(a.1, b.1, c.1));
+    let width = p[1].width();
+    if x.max(y) >= EXIT.max(0.45 * width)
+        && x.min(y) <= 0.5 * EXIT
+        && p[0].width() > 1.25 * width
+        && between(orientation(&p[..1]), orientation(&p[1..2])) > 15.0
+    {
+        p.remove(0);
     }
 }
 

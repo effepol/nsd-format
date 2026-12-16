@@ -123,6 +123,22 @@ fn letters_of_614() {
     assert_eq!(of("b1.r24.a3"), 3);
 }
 
+/// The last stitch of the first leg of the small A of 605 goes on to the top
+/// of the other: it is not a row of the leg.
+#[test]
+fn leg_of_605() {
+    let c = real("605");
+    let leg = (c.iter().flat_map(|c| &c.1))
+        .find(|c| {
+            c.passes
+                .iter()
+                .any(|p| p.records.0 <= 5570 && p.records.1 >= 5570)
+        })
+        .unwrap();
+    assert!(leg.passes.iter().all(|p| p.records.1 < 5578));
+    assert!(leg.passes.iter().all(|p| p.width() < 1.6));
+}
+
 /// Every pass of a cover is in one column at most, and the columns are the
 /// same twice.
 #[test]
