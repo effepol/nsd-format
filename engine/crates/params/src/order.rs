@@ -80,7 +80,7 @@ impl Cloth {
             search: RefCell::default(),
             tracks: BTreeMap::new(),
         };
-        for i in items.iter().filter(|i| !i.line.is_empty()) {
+        for i in (items.iter()).filter(|i| in_sight && !i.line.is_empty()) {
             if !c.tracks.contains_key(&i.run) {
                 let same = items.iter().filter(|x| x.run == i.run);
                 let track = Track::new(same.map(|x| &x.line));

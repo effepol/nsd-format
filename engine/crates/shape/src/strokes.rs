@@ -73,6 +73,13 @@ pub fn strokes(path: &[Point]) -> Option<Vec<Stroke>> {
     if length(path) < LEAST {
         return None;
     }
+    // A quick look first: most long paths never go over themselves.
+    let (_, stretches) = sharp_parts(path);
+    let rough = sample(path, &stretches, 4.0 * STEP);
+    let again = passes(&rough).iter().filter(|l| l.is_some()).count();
+    if (again as f64) < 0.7 * AGAIN * rough.len() as f64 {
+        return None;
+    }
     let n = path.len();
     let back: Vec<Point> = path.iter().rev().copied().collect();
     let a = read(path);
@@ -102,7 +109,7 @@ pub fn strokes(path: &[Point]) -> Option<Vec<Stroke>> {
 /// The strokes, and how far on average the passes are from their lines.
 fn read(path: &[Point]) -> Option<(Vec<Stroke>, f64)> {
     let (stars, stretches) = sharp_parts(path);
-    let samples = sample(path, &stretches);
+    let samples = sample(path, &stretches, STEP);
     let mut line = passes(&samples);
     smooth(&samples, &mut line);
     let again = line.iter().filter(|l| l.is_some()).count();
@@ -232,7 +239,7 @@ fn sharp_parts(path: &[Point]) -> (Vec<(usize, usize)>, Vec<(usize, usize)>) {
     (stars, rest)
 }
 
-fn sample(path: &[Point], stretches: &[(usize, usize)]) -> Vec<Sample> {
+fn sample(path: &[Point], stretches: &[(usize, usize)], step: f64) -> Vec<Sample> {
     let mut out = Vec::new();
     let (mut at, mut turns) = (0.0, 0);
     for (stretch, &(a, b)) in stretches.iter().enumerate() {
@@ -245,7 +252,7 @@ fn sample(path: &[Point], stretches: &[(usize, usize)]) -> Vec<Sample> {
             if l < 1e-9 {
                 continue;
             }
-            let n = (l / STEP).ceil() as usize;
+            let n = (l / step).ceil() as usize;
             for t in 0..n {
                 // Every penetration is a sample: the corners are there.
                 let t = (t + 1) as f64 / n as f64;
