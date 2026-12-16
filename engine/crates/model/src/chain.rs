@@ -493,6 +493,9 @@ pub struct Object {
     pub paths: Vec<SubPath>,
     /// NSD `stitch` (SPEC §7), `type` first.
     pub stitch: Map<String, Value>,
+    /// The line goes back over itself on purpose (NSD `routed`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub routed: Option<bool>,
     /// Where the object begins and ends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start: Option<Point>,

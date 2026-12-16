@@ -1,25 +1,44 @@
-//! A running line that goes over itself, taken apart into what was drawn
-//! (CONTRATTO.md §2.4, M3B): a ring sewn more than once is one ring with its
-//! passes, what leaves it is a line of its own, a star stays as it is sewn.
+//! Running stitch as it was drawn, as far as a machine file can tell
+//! (CONTRATTO.md §2.4, M3B; Signor Poletti, 16/12): what is attached is one
+//! path. A dot sewn on its own is an object, the thread from one dot to the
+//! next a join. A ring gone over again is drawn once, and the path through it
+//! and all that hangs on it goes back over itself as little as it can.
 
-use std::collections::BTreeMap;
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BinaryHeap};
 
-use nsd_rec_model::Point;
+use nsd_rec_model::{Node, Point, SubPath};
+use serde_json::Map;
 
 use crate::geom::{dist, length, orientation, orientation_diff, turn};
+use crate::outline::smooth_line;
 
-/// A piece of the drawing.
+/// A part of a running line.
 #[derive(Debug, Clone)]
-pub struct Stroke {
-    pub line: Vec<Point>,
-    pub closed: bool,
-    pub repeats: u64,
-    /// A star or a scribble: sharp turns only.
-    pub sharp: bool,
-    /// Where other strokes touch it.
-    pub touches: Vec<Point>,
+pub enum Part {
+    /// A star: its penetrations from the first to the last.
+    Dot(usize, usize),
+    /// Drawn as it is sewn, from the first to the last point.
+    Line(usize, usize),
+    /// Passes over one another brought together: one path, gone over
+    /// `repeats` times.
+    Route {
+        points: (usize, usize),
+        path: SubPath,
+        repeats: u64,
+    },
+}
+
+/// A line of the drawing, inside the search of a route.
+#[derive(Debug, Clone)]
+struct Stroke {
+    line: Vec<Point>,
+    closed: bool,
+    repeats: u64,
+    /// A scribble: sharp turns only.
+    sharp: bool,
     /// The points of the path sewn on it.
-    pub points: Vec<usize>,
+    points: Vec<usize>,
 }
 
 /// Distance between two samples of the path, mm.
@@ -67,9 +86,102 @@ struct Sample {
     stretch: usize,
 }
 
-/// The strokes of `path`, in sewing order; None if it does not go over itself
-/// the way a drawing does.
-pub fn strokes(path: &[Point]) -> Option<Vec<Stroke>> {
+/// A dot: its stitches go across its middle, so it is no wider than this many
+/// of them.
+const ACROSS: f64 = 0.75;
+/// A stretch between two dots this long at most (mm), and at most this many
+/// times the straight way, is a way and not a line.
+const WAY: f64 = 15.0;
+const WAY_ROUND: f64 = 1.5;
+/// A ring gone over again is what the drawing is about when it is this share
+/// of its lines.
+const RING: f64 = 0.4;
+/// More ends that meet oddly than these are not looked at.
+const ODD: usize = 10;
+/// A corner of a line, degrees; how near its curves keep to it, mm.
+const CORNER: f64 = 30.0;
+const KEEP: f64 = 0.08;
+
+/// The parts of `path` in sewing order; None if it is one line as it is.
+pub fn parts(path: &[Point]) -> Option<Vec<Part>> {
+    let n = path.len();
+    let dots: Vec<(usize, usize)> = (sharp_parts(path).0.into_iter())
+        .filter_map(|(a, b)| dot(path, a, b))
+        .collect();
+    // One dot with its first and last stitch: nothing else is drawn.
+    if let [(a, b)] = dots[..] {
+        if wide(path) <= 1.5 * wide(&path[a..=b]) {
+            return None;
+        }
+    }
+    let mut out = Vec::new();
+    let mut from = 0;
+    let rest = |a: usize, b: usize, out: &mut Vec<Part>| {
+        if b <= a {
+            return;
+        }
+        let long = length(&path[a..=b]);
+        // From a dot to the next, or to the first one from where the thread
+        // came in.
+        let beside = !dots.is_empty() && b < n - 1;
+        let straight = long <= WAY_ROUND * dist(path[a], path[b]);
+        if beside && long <= WAY && straight {
+            return;
+        }
+        out.push(match merged(&path[a..=b]) {
+            Some((path, repeats)) => Part::Route {
+                points: (a, b),
+                path,
+                repeats,
+            },
+            None => Part::Line(a, b),
+        });
+    };
+    for &(a, b) in &dots {
+        rest(from, a, &mut out);
+        out.push(Part::Dot(a, b));
+        from = b;
+    }
+    rest(from, n - 1, &mut out);
+    let whole = matches!(out[..], [Part::Line(..) | Part::Dot(..)]);
+    (!out.is_empty() && !whole).then_some(out)
+}
+
+/// The greater side of the box around `p`.
+fn wide(p: &[Point]) -> f64 {
+    let side = |d: usize| {
+        let v = || p.iter().map(|q| q[d]);
+        v().fold(f64::NEG_INFINITY, f64::max) - v().fold(f64::INFINITY, f64::min)
+    };
+    side(0).max(side(1))
+}
+
+/// The dot between two points of the path, without the stitches that come to
+/// it and leave it.
+fn dot(path: &[Point], mut a: usize, mut b: usize) -> Option<(usize, usize)> {
+    while b - a >= SPIKES {
+        let p = &path[a..=b];
+        let n = p.len() as f64;
+        let c = [0, 1].map(|d| p.iter().map(|q| q[d]).sum::<f64>() / n);
+        let mut far: Vec<f64> = p.iter().map(|q| dist(*q, c)).collect();
+        let (first, last) = (far[0], far[far.len() - 1]);
+        far.sort_by(f64::total_cmp);
+        let (middle, most) = (far[far.len() / 2], far[far.len() - 1]);
+        if first.max(last) > 1.5 * middle {
+            if first > last {
+                a += 1;
+            } else {
+                b -= 1;
+            }
+            continue;
+        }
+        return (most <= ACROSS * length(p) / (n - 1.0)).then_some((a, b));
+    }
+    None
+}
+
+/// `path` as one route over its lines, if it goes round a ring again.
+fn merged(path: &[Point]) -> Option<(SubPath, u64)> {
     if length(path) < LEAST {
         return None;
     }
@@ -80,30 +192,301 @@ pub fn strokes(path: &[Point]) -> Option<Vec<Stroke>> {
     if (again as f64) < 0.7 * AGAIN * rough.len() as f64 {
         return None;
     }
-    let n = path.len();
     let back: Vec<Point> = path.iter().rev().copied().collect();
-    let a = read(path);
-    let b = read(&back);
     // The line is the pass the others are nearest to.
-    let (mut out, turned) = match (a, b) {
-        (Some(a), Some(b)) if b.1 < a.1 => (b.0, true),
-        (Some(a), _) => (a.0, false),
-        (None, b) => (b?.0, true),
+    let strokes = match (read(path), read(&back)) {
+        (Some(a), Some(b)) if b.1 < a.1 => b.0,
+        (Some(a), _) => a.0,
+        (None, b) => b?.0,
     };
-    if turned {
-        for s in &mut out {
-            s.line.reverse();
-            // The stitch that ended at a point begins there now.
-            for p in &mut s.points {
-                *p = n - *p;
+    let all: f64 = strokes.iter().map(|s| length(&s.line)).sum();
+    let ring = |s: &&Stroke| s.closed && s.repeats > 1;
+    let rings: f64 = strokes.iter().filter(ring).map(|s| length(&s.line)).sum();
+    if rings < RING * all {
+        return None;
+    }
+    let (route, long) = route(&strokes, path[0])?;
+    let repeats = (length(path) / long).round().max(1.0) as u64;
+    Some((route, repeats))
+}
+
+/// A stretch of line between two junctions.
+struct Edge {
+    ends: [usize; 2],
+    long: f64,
+    nodes: Vec<Node>,
+}
+
+/// One path over all the strokes, from where the thread came in, going back
+/// over as little as it can; and its length.
+fn route(strokes: &[Stroke], from: Point) -> Option<(SubPath, f64)> {
+    let (edges, start) = edges(strokes, from);
+    let n = edges.iter().flat_map(|e| e.ends).max()? + 1;
+    let mut at: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for (k, e) in edges.iter().enumerate() {
+        at[e.ends[0]].push(k);
+        at[e.ends[1]].push(k);
+    }
+    let other = |k: usize, v: usize| edges[k].ends[usize::from(edges[k].ends[0] == v)];
+    // The shortest ways from a junction: length in microns, edge come by.
+    let ways = |from: usize| -> Vec<(u64, usize)> {
+        let mut best = vec![(u64::MAX, usize::MAX); n];
+        best[from].0 = 0;
+        let mut open = BinaryHeap::from([Reverse((0_u64, from))]);
+        while let Some(Reverse((c, v))) = open.pop() {
+            if c > best[v].0 {
+                continue;
             }
-            s.points.sort_unstable();
+            for &k in &at[v] {
+                let c = c + (edges[k].long * 1000.0).round() as u64 + 1;
+                let w = other(k, v);
+                if c < best[w].0 {
+                    best[w] = (c, k);
+                    open.push(Reverse((c, w)));
+                }
+            }
+        }
+        best
+    };
+    if ways(0).iter().any(|w| w.0 == u64::MAX) {
+        return None;
+    }
+    // It begins at `start` and ends at another junction where an odd number
+    // of lines meet, or at `start` again.
+    let odd: Vec<usize> = (0..n)
+        .filter(|&v| (at[v].len() % 2 == 1) != (v == start))
+        .collect();
+    if odd.len() > ODD {
+        return None;
+    }
+    let far: Vec<Vec<(u64, usize)>> = odd.iter().map(|&v| ways(v)).collect();
+    // One of them is the end; the others go in pairs, joined by going over
+    // the lines between them again.
+    let cost = |i: usize, j: usize| far[i][odd[j]].0;
+    let all: Vec<usize> = (0..odd.len()).collect();
+    let (_, pairs) = pair(&all, odd.len() % 2 == 1, &cost);
+    let mut left: Vec<usize> = vec![1; edges.len()];
+    for &(i, j) in &pairs {
+        let mut v = odd[j];
+        while v != odd[i] {
+            let k = far[i][v].1;
+            left[k] += 1;
+            v = other(k, v);
         }
     }
-    // In the order of the middle of their stitches: a first touch is not yet
-    // the stroke.
-    out.sort_by_key(|s| s.points.get(s.points.len() / 2).copied());
-    out.iter().all(|s| !s.points.is_empty()).then_some(out)
+    // One trail over every edge as many times as it must.
+    let mut trail: Vec<(usize, usize)> = Vec::new();
+    let mut open: Vec<(usize, usize)> = vec![(start, usize::MAX)];
+    while let Some(&(v, by)) = open.last() {
+        if let Some(&k) = at[v].iter().find(|&&k| left[k] > 0) {
+            left[k] -= 1;
+            open.push((other(k, v), k));
+        } else {
+            open.pop();
+            trail.push((v, by));
+        }
+    }
+    // Backwards: every entry says the edge that comes to it.
+    let mut nodes: Vec<Node> = Vec::new();
+    let mut long = 0.0;
+    for &(v, by) in &trail {
+        if by == usize::MAX {
+            continue;
+        }
+        long += edges[by].long;
+        let mut part = edges[by].nodes.clone();
+        if edges[by].ends[0] != v {
+            part.reverse();
+            for x in &mut part {
+                std::mem::swap(&mut x.i, &mut x.o);
+            }
+        }
+        if let Some(l) = nodes.last_mut() {
+            l.o = part.remove(0).o;
+        }
+        nodes.extend(part);
+    }
+    let closed = nodes.len() > 3 && nodes[0].p == nodes[nodes.len() - 1].p;
+    if closed {
+        let last = nodes.pop().expect("a node");
+        nodes[0].i = last.i;
+    }
+    let path = SubPath {
+        closed,
+        nodes,
+        extra: Map::new(),
+    };
+    Some((path, long))
+}
+
+/// The cheapest way to put `all` in pairs; with `alone` one of them has none.
+fn pair(
+    all: &[usize],
+    alone: bool,
+    cost: &impl Fn(usize, usize) -> u64,
+) -> (u64, Vec<(usize, usize)>) {
+    let Some((&first, others)) = all.split_first() else {
+        return (0, Vec::new());
+    };
+    let mut best = if alone {
+        pair(others, false, cost)
+    } else {
+        (u64::MAX, Vec::new())
+    };
+    for k in 0..others.len() {
+        let mut rest = others.to_vec();
+        let with = rest.remove(k);
+        let (c, mut p) = pair(&rest, alone, cost);
+        let c = c.saturating_add(cost(first, with));
+        if c < best.0 {
+            p.push((first, with));
+            best = (c, p);
+        }
+    }
+    best
+}
+
+/// The strokes cut where others meet them and where the thread comes in at
+/// `from`, with their junctions; and the junction of `from`.
+fn edges(strokes: &[Stroke], from: Point) -> (Vec<Edge>, usize) {
+    // Every end goes to the nearest point of another stroke (of a scribble
+    // only its ends).
+    let mut same: Vec<[(usize, usize); 2]> = Vec::new();
+    for (i, s) in strokes.iter().enumerate().filter(|s| !s.1.closed) {
+        for e in [0, s.line.len() - 1] {
+            let mut best: Option<(f64, usize, usize)> = None;
+            for (j, t) in strokes.iter().enumerate().filter(|t| t.0 != i) {
+                for (k, p) in t.line.iter().enumerate() {
+                    if t.sharp && k > 0 && k + 1 < t.line.len() {
+                        continue;
+                    }
+                    let d = dist(s.line[e], *p);
+                    if d <= NEAR && best.is_none_or(|b| d < b.0) {
+                        best = Some((d, j, k));
+                    }
+                }
+            }
+            if let Some((_, j, k)) = best {
+                same.push([(i, e), (j, k)]);
+            }
+        }
+    }
+    // And where two lines cross.
+    for (i, s) in strokes.iter().enumerate().filter(|s| !s.1.sharp) {
+        for (j, t) in strokes.iter().enumerate().skip(i + 1) {
+            if t.sharp {
+                continue;
+            }
+            let mut best: Option<(f64, usize, usize)> = None;
+            for (k, p) in s.line.iter().enumerate() {
+                let near = (t.line.iter().enumerate())
+                    .map(|(l, q)| (dist(*p, *q), l))
+                    .fold((f64::INFINITY, 0), |m, x| if x.0 < m.0 { x } else { m });
+                if near.0 <= TOUCH {
+                    if best.is_none_or(|b| near.0 < b.0) {
+                        best = Some((near.0, k, near.1));
+                    }
+                } else if let Some((_, k, l)) = best.take() {
+                    same.push([(i, k), (j, l)]);
+                }
+            }
+            if let Some((_, k, l)) = best {
+                same.push([(i, k), (j, l)]);
+            }
+        }
+    }
+    // Junctions: ends and cuts that are one place.
+    let mut place: BTreeMap<(usize, usize), usize> = BTreeMap::new();
+    for (i, s) in strokes.iter().enumerate() {
+        if !s.closed {
+            let k = place.len();
+            place.insert((i, 0), k);
+            place.insert((i, s.line.len() - 1), k + 1);
+        }
+    }
+    let mut begin = (f64::INFINITY, (0, 0));
+    for (i, s) in strokes.iter().enumerate() {
+        for (k, p) in s.line.iter().enumerate() {
+            let free = !s.sharp || k == 0 || k + 1 == s.line.len();
+            if free && dist(*p, from) < begin.0 {
+                begin = (dist(*p, from), (i, k));
+            }
+        }
+    }
+    for p in same.iter().flatten().chain([&begin.1]) {
+        let k = place.len();
+        place.entry(*p).or_insert(k);
+    }
+    for (i, s) in strokes.iter().enumerate() {
+        let k = place.len();
+        if s.closed && !place.keys().any(|p| p.0 == i) {
+            place.insert((i, 0), k);
+        }
+    }
+    for [a, b] in &same {
+        let (x, y) = (place[a], place[b]);
+        for v in place.values_mut() {
+            if *v == x {
+                *v = y;
+            }
+        }
+    }
+    let names: BTreeMap<usize, usize> = {
+        let mut all: Vec<usize> = place.values().copied().collect();
+        all.sort_unstable();
+        all.dedup();
+        all.into_iter().enumerate().map(|(k, v)| (v, k)).collect()
+    };
+    // A junction is where the line that goes through it is.
+    let mut spot: BTreeMap<usize, (bool, Point)> = BTreeMap::new();
+    for (&(i, k), v) in &place {
+        let s = &strokes[i];
+        let through = s.closed || (k > 0 && k + 1 < s.line.len());
+        let own = spot.entry(names[v]).or_insert((through, s.line[k]));
+        if through && !own.0 {
+            *own = (true, s.line[k]);
+        }
+    }
+    let mut out = Vec::new();
+    for (i, s) in strokes.iter().enumerate() {
+        let cuts: Vec<(usize, usize)> = (place.range((i, 0)..(i + 1, 0)))
+            .map(|(k, v)| (k.1, names[v]))
+            .collect();
+        let mut add = |line: Vec<Point>, a: usize, b: usize| {
+            let mut line = line;
+            let last = line.len() - 1;
+            line[0] = spot[&a].1;
+            line[last] = spot[&b].1;
+            let long = length(&line);
+            if long < 1e-6 {
+                return;
+            }
+            let nodes = if s.sharp {
+                line.iter().map(|p| Node::at(r4(*p))).collect()
+            } else {
+                smooth_line(&line, false, KEEP, CORNER).nodes
+            };
+            out.push(Edge {
+                ends: [a, b],
+                long,
+                nodes,
+            });
+        };
+        for w in cuts.windows(2) {
+            add(s.line[w[0].0..=w[1].0].to_vec(), w[0].1, w[1].1);
+        }
+        if s.closed {
+            let (first, last) = (cuts[0], cuts[cuts.len() - 1]);
+            let mut line = s.line[last.0..].to_vec();
+            line.extend(&s.line[..=first.0]);
+            add(line, last.1, first.1);
+        }
+    }
+    (out, names[&place[&begin.1]])
+}
+
+fn r4(p: Point) -> Point {
+    p.map(|v| (v * 1e4).round() / 1e4)
 }
 
 /// The strokes, and how far on average the passes are from their lines.
@@ -123,7 +506,6 @@ fn read(path: &[Point]) -> Option<(Vec<Stroke>, f64)> {
             closed: false,
             repeats: 1,
             sharp: true,
-            touches: Vec::new(),
             points: (a + 1..=b).collect(),
         });
     }
@@ -199,7 +581,6 @@ fn join(all: &mut Vec<Stroke>) {
         a.line.extend(more);
         let mean = (la * a.repeats as f64 + lb * b.repeats as f64) / (la + lb).max(1e-9);
         a.repeats = mean.round().max(1.0) as u64;
-        a.touches.extend(b.touches);
         a.points.extend(b.points);
         a.points.sort_unstable();
         a.points.dedup();
@@ -364,7 +745,6 @@ fn curves(s: &[Sample], line: &[Option<usize>]) -> Vec<Stroke> {
         .filter(|g| line[g.0].is_none())
         .collect();
     let mut pieces: Vec<(usize, usize, bool)> = Vec::new();
-    let mut touches: Vec<(usize, Point)> = Vec::new();
     let before = |a: usize| {
         let i = a.checked_sub(1)?;
         (s[i].stretch == s[a].stretch).then(|| line[i]).flatten()
@@ -410,11 +790,6 @@ fn curves(s: &[Sample], line: &[Option<usize>]) -> Vec<Stroke> {
         }
         pieces.push((from, open.1, false));
     }
-    for &(a, b) in &own {
-        for j in [before(a), after(b)].into_iter().flatten() {
-            touches.push((j, s[j].p));
-        }
-    }
     let mut out = Vec::new();
     for &(a, b, closed) in &pieces {
         let mut l: Vec<Point> = Vec::new();
@@ -434,13 +809,11 @@ fn curves(s: &[Sample], line: &[Option<usize>]) -> Vec<Stroke> {
             .collect();
         points.sort_unstable();
         points.dedup();
-        let here = touches.iter().filter(|t| (a..=b).contains(&t.0));
         out.push(Stroke {
             line: l,
             closed,
             repeats: mean.round().max(1.0) as u64,
             sharp: false,
-            touches: here.map(|t| t.1).collect(),
             points,
         });
     }

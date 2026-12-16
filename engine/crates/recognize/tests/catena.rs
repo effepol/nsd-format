@@ -437,23 +437,37 @@ fn by_name(name: &str, cfg: &Config) -> (Recognition, Value) {
     run_mode(f.iter().find(|f| f.name.starts_with(name)).unwrap(), cfg)
 }
 
-/// The drawing in running stitch of 605, gone over more than once with laps
-/// up to a millimetre apart: one ring with its passes, the three stars as
-/// they are sewn, the tabs on their own (Signor Poletti, 16/12).
+/// The drawing in running stitch of 605 (Signor Poletti, 16/12): what is
+/// attached is one path, the oval drawn once with the belt that hangs on it;
+/// the three dots are apart and the thread between them is a join.
 #[test]
-fn strokes_of_605() {
-    let (r, _) = by_name("605", &Config::default());
-    let shapes = &r.shapes.as_ref().unwrap().shapes;
-    let strokes: Vec<_> = shapes.iter().filter(|s| s.repeats.is_some()).collect();
-    assert!((8..=16).contains(&strokes.len()), "{}", strokes.len());
-    let rings: Vec<_> = (strokes.iter())
-        .filter(|s| s.paths.as_ref().is_some_and(|p| p[0].closed))
-        .collect();
-    assert_eq!(rings.len(), 1);
-    assert!(rings[0].repeats >= Some(3));
-    assert!(rings[0].paths.as_ref().unwrap()[0].nodes.len() <= 24);
-    // Three stars and the scribble keep their stitches.
-    assert_eq!(strokes.iter().filter(|s| s.paths.is_none()).count(), 4);
+fn attached_is_one_path_605() {
+    let (_, v) = by_name("605", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    let k = objects.iter().position(|o| o["routed"] == true).unwrap();
+    assert_eq!(objects.iter().filter(|o| o["routed"] == true).count(), 1);
+    let path = &objects[k];
+    assert_eq!(path["stitch"]["repeats"], 3);
+    assert_eq!(path["paths"].as_array().unwrap().len(), 1);
+    assert!(path["paths"][0]["nodes"].as_array().unwrap().len() <= 80);
+    for dot in &objects[k - 3..k] {
+        let nodes = dot["paths"][0]["nodes"].as_array().unwrap();
+        assert!((11..=12).contains(&nodes.len()), "{}", nodes.len());
+        assert_eq!(dot["link"], "join");
+    }
+}
+
+/// 603: every path as it is sewn, its double lines kept; a freckle is whole,
+/// not two ties with a stitch between them.
+#[test]
+fn portrait_603() {
+    let (_, v) = by_name("603", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    assert!(objects.len() <= 25, "{}", objects.len());
+    assert!(objects.iter().all(|o| o.get("routed").is_none()));
+    let nodes = |o: &Value| o["paths"][0]["nodes"].as_array().unwrap().len();
+    let freckles = objects.iter().filter(|o| (7..=10).contains(&nodes(o)));
+    assert!(freckles.count() >= 11);
 }
 
 /// The green brush of 602 (Architetto TIMEMACHINE, 16/12): records 4764–4874

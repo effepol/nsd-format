@@ -398,16 +398,7 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
         satin,
         ways,
         cloth,
-        line: match (&shape.geometry, shape.repeats) {
-            (Geometry::Running { polyline, closed }, Some(_)) => {
-                let mut l = polyline.clone();
-                if *closed {
-                    l.push(l[0]);
-                }
-                l
-            }
-            _ => Vec::new(),
-        },
+        part: shape.repeats.is_some(),
         before: Vec::new(),
     }
 }
@@ -735,6 +726,7 @@ fn object(
         force_lock,
         trim_after,
         link,
+        routed: (shape.repeats.is_some() && shape.paths.is_some()).then_some(true),
         start: None,
         end: None,
         nova: if is_manual { None } else { nova },

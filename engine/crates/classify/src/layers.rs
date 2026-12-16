@@ -22,6 +22,9 @@ const DOUBTFUL: f64 = 0.65;
 /// Penetrations of a visible line next to a cover.
 const MIN_LINE: usize = 3;
 
+/// A run at most this many times as wide as its ties is all drawing.
+const TIE_SIZED: f64 = 1.5;
+
 /// What the records of a run are.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Part {
@@ -223,8 +226,21 @@ fn parts(
         infos[1] = Some((tie_info(TieAt::End, t, false), t.confidence));
     }
 
-    // Nothing but ties: the whole run is what it was.
-    if !what.iter().any(body) {
+    // Nothing but ties, or so small a thing that its ties are as big as it is
+    // (a dot, a freckle of 603): the whole run is what it was.
+    let size = |r: std::ops::Range<usize>| {
+        let p = &pens[r];
+        let side = |d: usize| {
+            let v = || p.iter().map(|x| x.1[d]);
+            v().fold(f64::NEG_INFINITY, f64::max) - v().fold(f64::INFINITY, f64::min)
+        };
+        side(0).max(side(1))
+    };
+    let tie = (start.iter().map(|t| size(0..t.count)))
+        .chain(end.iter().map(|t| size(m - t.count..m)))
+        .fold(0.0, f64::max);
+    let dot = own.is_empty() && tie > 0.0 && size(0..m) <= TIE_SIZED * tie;
+    if dot || !what.iter().any(body) {
         what = before;
     }
 

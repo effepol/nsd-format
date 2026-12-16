@@ -11,22 +11,7 @@ fn main() {
             [v.next().unwrap(), v.next().unwrap()]
         })
         .collect();
-    match nsd_rec_shape::strokes::strokes(&path) {
-        None => println!("none"),
-        Some(all) => {
-            for s in all {
-                println!(
-                    "{} points, {:.1} mm, closed {}, x{}, sharp {}, sewn {}, from {:.1?} to {:.1?}",
-                    s.line.len(),
-                    nsd_rec_shape::geom::length(&s.line),
-                    s.closed,
-                    s.repeats,
-                    s.sharp,
-                    s.points.len(),
-                    s.line[0],
-                    s.line[s.line.len() - 1]
-                );
-            }
-        }
+    for p in nsd_rec_shape::strokes::parts(&path).unwrap_or_default() {
+        println!("{p:?}");
     }
 }

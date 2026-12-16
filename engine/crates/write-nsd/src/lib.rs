@@ -195,6 +195,7 @@ pub fn write_nsd(st: &Stitches, obj: &Objects, cfg: &Config) -> Result<Vec<u8>, 
             group,
             paths: o.paths.iter().map(|p| moved(p, place.offset)).collect(),
             stitch: &o.stitch,
+            routed: o.routed,
             start: o.start.map(|p| at(p, place.offset)),
             end: o.end.map(|p| at(p, place.offset)),
             ties: &o.ties,
@@ -396,6 +397,8 @@ struct NsdObject<'a> {
     group: Option<String>,
     paths: Vec<SubPath>,
     stitch: &'a Map<String, Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    routed: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     start: Option<[f64; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
