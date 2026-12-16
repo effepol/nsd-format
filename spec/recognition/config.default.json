@@ -34,7 +34,8 @@
     "unevenRatio": 3.0,
     "maxSatinWidth": 15.0,
     "alignedRows": 0.6,
-    "unevenRows": 100
+    "unevenRows": 100,
+    "borderRows": 20
   },
   "service": {
     "tieRadius": 1.5,

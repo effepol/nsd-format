@@ -326,11 +326,15 @@ fn run_layers(
                     l.extra.insert("underlayKinds".into(), json!(kinds));
                     if class == LayerClass::Fill {
                         let region = regions.iter().find(|r| r.id == cover.region);
-                        l.fill = region.map(|r| {
-                            json!({
+                        l.fill = region.map(|r| match &cover.own {
+                            Some(o) => json!({
+                                "method": "tatami", "outline": o.outline, "holes": o.holes,
+                                "direction": o.direction, "density": o.density,
+                            }),
+                            None => json!({
                                 "method": "tatami", "outline": r.outline, "holes": r.holes,
                                 "direction": direction(r), "density": r.density,
-                            })
+                            }),
                         });
                     }
                 }

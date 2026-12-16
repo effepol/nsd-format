@@ -167,6 +167,8 @@ pub struct CoverConfig {
     pub aligned_rows: f64,
     /// Passes it takes to say that an area is uneven.
     pub uneven_rows: usize,
+    /// Passes on each side of the cut between a fill and its border.
+    pub border_rows: usize,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

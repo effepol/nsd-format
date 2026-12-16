@@ -283,3 +283,36 @@ fn c16_link_or_detail() {
     .unwrap();
     assert!(!visible(&run(&st)).is_empty());
 }
+
+/// The crown of 013: the fill (four points and the body) and the satin border
+/// sewn right after it are two covers, and the fill has its own outline. The
+/// star of 504, all fill, stays whole: the short rows of a tip go around
+/// nothing.
+#[test]
+fn fill_and_border_013() {
+    let c = real("013");
+    assert_eq!(kinds(&c), [Kind::Fill, Kind::Satin]);
+    for (i, kind) in [
+        (50, Kind::Fill),
+        (600, Kind::Fill),
+        (800, Kind::Satin),
+        (1400, Kind::Satin),
+    ] {
+        assert_eq!(at(&c, i).kind, kind, "{i}");
+    }
+    let own = c.covers[0].own.as_ref().unwrap();
+    let wide = |r: &[nsd_rec_model::Point], d: usize| {
+        let v = r.iter().map(|p| p[d]);
+        v.clone().fold(f64::NEG_INFINITY, f64::max) - v.fold(f64::INFINITY, f64::min)
+    };
+    assert!(
+        own.holes.is_empty() && wide(&own.outline, 0) > 25.0,
+        "{own:?}"
+    );
+    assert!(
+        own.direction.min(180.0 - own.direction) < 2.0,
+        "{}",
+        own.direction
+    );
+    assert_eq!(kinds(&real("504")), [Kind::Fill]);
+}

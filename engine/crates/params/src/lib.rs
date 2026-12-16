@@ -1250,7 +1250,7 @@ fn fill_stitch(
     s.insert("method".into(), "tatami".into());
     s.insert(
         "angle".into(),
-        step(get("direction").unwrap_or(0.0), 1.0).into(),
+        (step(get("direction").unwrap_or(0.0), 1.0) % 180.0).into(),
     );
     s.insert(
         "rowSpacing".into(),

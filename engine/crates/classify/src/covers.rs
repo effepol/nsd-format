@@ -7,8 +7,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use nsd_rec_model::{Config, Range, Region, RegionRun, Regions, ServiceConfig, Stitches};
-use nsd_rec_segment::grid::{paint, Frame, Strand};
+use nsd_rec_model::{Config, Point, Range, Region, RegionRun, Regions, ServiceConfig, Stitches};
+use nsd_rec_segment::grid::{close, open, paint, rings, Frame, Strand};
 use serde::Serialize;
 
 /// Cells of the masks, mm.
@@ -66,6 +66,22 @@ pub struct Cover {
     pub underlay: Vec<Underlay>,
     /// The kinds above were decided by the other columns of the colour.
     pub doubtful: bool,
+    /// A fill that shares its region with a satin, from its own stitches.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub own: Option<OwnShape>,
+}
+
+/// What a region says of itself ([`Region`]), for a fill that is a part of it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnShape {
+    pub outline: Vec<Point>,
+    /// Holes, and the outlines of any other piece.
+    pub holes: Vec<Vec<Point>>,
+    /// Degrees, counter-clockwise.
+    pub direction: f64,
+    /// Thread per area, mm/mm².
+    pub density: f64,
 }
 
 /// A stretch of service.
@@ -258,6 +274,8 @@ struct Piece {
     ratio: f64,
     /// A fill by its uneven width.
     uneven: bool,
+    /// The satin around a fill sewn just before or after it.
+    border: bool,
 }
 
 fn passes(d: &Design, first: usize, last: usize) -> Vec<Pass> {
@@ -328,8 +346,65 @@ impl Piece {
             pass,
             ratio: quantile(&lengths, 0.95) / pass.max(CELL),
             uneven: uneven && split && turns,
+            border: false,
         }
     }
+}
+
+/// A fill and its satin border sewn in one go (the crown of 013): where the
+/// rows, broken by penetrations, give way to passes from edge to edge, at
+/// most half as long. Each side has enough passes and is what it seems alone.
+fn bordered(d: &Design, r: Range, cfg: &Config) -> Option<[Piece; 2]> {
+    let ways = passes(d, r.0, r.1);
+    let n = ways.len();
+    let least = cfg.cover.border_rows;
+    if n < 2 * least {
+        return None;
+    }
+    // The cut that leaves the most broken passes on one side and the most
+    // whole ones on the other.
+    let broken: Vec<i64> = (ways.iter())
+        .map(|p| if p.last > p.first { 1 } else { -1 })
+        .collect();
+    let all: i64 = broken.iter().sum();
+    let mut sum: i64 = broken[..least].iter().sum();
+    let (mut best, mut cut) = (0, 0);
+    for (k, next) in broken.iter().enumerate().take(n - least + 1).skip(least) {
+        let apart = (2 * sum - all).abs();
+        if apart > best {
+            (best, cut) = (apart, k);
+        }
+        sum += next;
+    }
+    if cut == 0 {
+        return None;
+    }
+    let at = ways[cut].first;
+    let mut two = [Range(r.0, at - 1), Range(at, r.1)].map(|r| Piece::new(d, r, cfg));
+    let fill = two.iter().position(|p| p.kind == Kind::Fill)?;
+    let border = 1 - fill;
+    if two[border].kind != Kind::Satin || 2.0 * two[border].pass > two[fill].pass {
+        return None;
+    }
+    // It goes around it: the narrow passes of a tip do not (504).
+    let size = |r: Range| {
+        let mut b = [
+            f64::INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+        ];
+        for p in (r.0..=r.1).filter(|&i| d.sewn[i]).map(|i| d.at[i]) {
+            b = [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)];
+        }
+        b
+    };
+    let (f, b) = (size(two[fill].records), size(two[border].records));
+    if b[0] > f[0] || b[1] > f[1] || b[2] < f[2] || b[3] < f[3] {
+        return None;
+    }
+    two[border].border = true;
+    Some(two)
 }
 
 /// The stitches of a row end beside those of the row before: no stagger.
@@ -407,7 +482,13 @@ impl Area {
                 _ => ranges.push(*r),
             }
         }
-        let mut pieces: Vec<Piece> = ranges.iter().map(|r| Piece::new(d, *r, cfg)).collect();
+        let mut pieces: Vec<Piece> = Vec::new();
+        for r in &ranges {
+            match bordered(d, *r, cfg) {
+                Some(two) => pieces.extend(two),
+                None => pieces.push(Piece::new(d, *r, cfg)),
+            }
+        }
         // The whole letter decides: a column of constant direction next to one
         // that turns is satin too, if its passes go from edge to edge.
         let count = |p: &[Piece], f: &dyn Fn(Kind) -> bool| -> f64 {
@@ -417,7 +498,12 @@ impl Area {
                 .sum()
         };
         let all = count(&pieces, &|_| true);
-        if count(&pieces, &|k| k != Kind::Fill) >= cfg.cover.letter_share * all {
+        // A border says nothing about what it goes around.
+        let around: f64 = (pieces.iter().filter(|p| p.border))
+            .map(|p| p.stitches as f64)
+            .sum();
+        let satin = count(&pieces, &|k| k != Kind::Fill) - around;
+        if satin >= cfg.cover.letter_share * (all - around) && all > around {
             for p in &mut pieces {
                 if p.kind == Kind::Fill && !p.uneven && p.ratio < cfg.cover.row_ratio {
                     p.kind = Kind::SplitSatin;
@@ -440,7 +526,7 @@ impl Area {
         let satin = pieces.iter().filter(|p| p.kind != Kind::Fill);
         let columns = uneven && satin.map(|p| p.stitches).max().unwrap_or(0) >= 2 * SMALL_PIECE;
         let two = fill >= cfg.cover.letter_share * all
-            && (all - fill >= cfg.cover.letter_share * all || columns);
+            && (all - fill >= cfg.cover.letter_share * all || columns || around > 0.0);
         let groups: Vec<Vec<Piece>> = if two {
             let (a, b): (Vec<Piece>, Vec<Piece>) =
                 pieces.into_iter().partition(|p| p.kind != Kind::Fill);
@@ -470,12 +556,13 @@ impl Area {
                 let records = if n == 1 {
                     region.records.clone()
                 } else {
-                    let inside = |r: &&Range| {
-                        pieces
-                            .iter()
-                            .any(|p| p.records.0 <= r.0 && r.1 <= p.records.1)
+                    let own = |r: &Range| -> Vec<Range> {
+                        (pieces.iter())
+                            .map(|p| Range(r.0.max(p.records.0), r.1.min(p.records.1)))
+                            .filter(|r| r.0 <= r.1)
+                            .collect()
                     };
-                    region.records.iter().filter(inside).copied().collect()
+                    region.records.iter().flat_map(own).collect()
                 };
                 let cover = Cover {
                     id: if n == 1 {
@@ -490,6 +577,7 @@ impl Area {
                     records,
                     underlay: Vec::new(),
                     doubtful: false,
+                    own: None,
                 };
                 Area::new(cover, k, pieces, region, cfg)
             })
@@ -566,6 +654,47 @@ impl Area {
         }
         self.mask.iter_mut().zip(own).for_each(|(m, o)| *m &= o);
         self.area = self.mask.iter().filter(|m| **m).count() as f64 * CELL * CELL;
+        if self.cover.kind == Kind::Fill {
+            self.cover.own = self.own_shape(d);
+        }
+    }
+
+    /// The edge of the cells of a fill, without the ways across (half a
+    /// millimetre wide), its direction and its density.
+    fn own_shape(&self, d: &Design) -> Option<OwnShape> {
+        const GAP: i32 = 5;
+        const WAY: i32 = 3;
+        let cells: Vec<u16> = self.mask.iter().map(|m| u16::from(*m)).collect();
+        let cells = open(&self.frame, &close(&self.frame, &cells, GAP), WAY);
+        let mut found = rings(&self.frame, &cells);
+        let least = (1.0 / (CELL * CELL)) as i64;
+        found.retain(|r| r.1.abs() >= least);
+        found.sort_by_key(|r| std::cmp::Reverse(r.1));
+        let area = found.iter().map(|r| r.1).sum::<i64>() as f64 * CELL * CELL;
+        let mut rings = found.iter().map(|(ring, _)| -> Vec<Point> {
+            (ring.iter())
+                .map(|&(x, y)| self.frame.corner(x, y, CELL))
+                .collect()
+        });
+        let outline = rings.next()?;
+        let (mut x, mut y, mut thread) = (0.0, 0.0, 0.0);
+        for p in &self.pieces {
+            for i in p.records.0 + 1..=p.records.1 {
+                let Some((a, b)) = d.stitch(i) else { continue };
+                let l = distance(a, b);
+                let t = 2.0 * libm::atan2(a.1 - b.1, b.0 - a.0);
+                x += l * libm::cos(t);
+                y += l * libm::sin(t);
+                thread += l;
+            }
+        }
+        let direction = (libm::atan2(y, x).to_degrees() / 2.0).rem_euclid(180.0);
+        Some(OwnShape {
+            outline,
+            holes: rings.collect(),
+            direction: (direction * 1e6).round() / 1e6,
+            density: thread / area,
+        })
     }
 
     fn has(&self, x: i32, y: i32) -> bool {

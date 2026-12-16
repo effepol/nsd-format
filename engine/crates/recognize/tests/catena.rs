@@ -378,14 +378,21 @@ fn run_mode(f: &DstFile, cfg: &Config) -> (Recognition, Value) {
 }
 
 /// A cover whose columns would leave a hole stays stitch by stitch: no file
-/// loses a part of its drawing (the crown of 013).
+/// loses a part of its drawing (the crown of 013, when its fill and its border
+/// are not told apart). Told apart, nothing is left stitch by stitch.
 #[test]
 fn no_hole() {
     let f = check::dst_files();
     let f = f.iter().find(|f| f.name == "013-bert").unwrap();
-    let (_, v) = run_mode(f, &Config::default());
-    let objects = v["objects"].as_array().unwrap();
-    assert!(objects.iter().any(|o| o["stitch"]["type"] == "manual"));
+    let mut cfg = Config::default();
+    let has_manual = |cfg: &Config| {
+        let (_, v) = run_mode(f, cfg);
+        let objects = v["objects"].as_array().unwrap();
+        objects.iter().any(|o| o["stitch"]["type"] == "manual")
+    };
+    assert!(!has_manual(&cfg));
+    cfg.cover.border_rows = 1000;
+    assert!(has_manual(&cfg));
 }
 
 /// Where every satin begins and ends is written, at two ends or on the way,
@@ -546,4 +553,21 @@ fn fills_as_points() {
     let objects = v["objects"].as_array().unwrap();
     assert!(objects.iter().all(|o| o["stitch"]["type"] != "fill"));
     assert!(objects.iter().any(|o| o["stitch"]["type"] == "manual"));
+}
+
+/// ELENA of 003: the second E and the N touch and are one region, but no
+/// object holds both letters.
+#[test]
+fn elena_003() {
+    let (_, v) = by_name("003", &Config::default());
+    for o in v["objects"].as_array().unwrap() {
+        let has = |a: u64, b: u64| {
+            (o[RECOGNITION_KEY]["records"]
+                .as_array()
+                .into_iter()
+                .flatten())
+            .any(|r| r[0].as_u64().unwrap() <= b && a <= r[1].as_u64().unwrap())
+        };
+        assert!(!(has(3850, 3980) && has(4000, 4170)), "{}", o["id"]);
+    }
 }
