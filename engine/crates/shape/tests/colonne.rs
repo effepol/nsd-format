@@ -162,3 +162,24 @@ fn every_file() {
         }
     }
 }
+
+/// The zigzag under the first letters of 020 goes on from one to the next:
+/// no column sewn later is as long, but all of it is under their rows.
+#[test]
+fn zigzag_under_a_word_020() {
+    for (name, c) in real("020") {
+        let sparse = |c: &&Column| {
+            let l: f64 = (c.passes.windows(2))
+                .map(|w| {
+                    let m =
+                        |p: &nsd_rec_shape::columns::Pass, d: usize| 0.5 * (p.from[d] + p.to[d]);
+                    libm::hypot(m(&w[1], 0) - m(&w[0], 0), m(&w[1], 1) - m(&w[0], 1))
+                })
+                .sum();
+            c.passes.len() >= 20 && l > c.passes.len() as f64
+        };
+        for s in c.iter().filter(sparse) {
+            assert!(s.underlay, "{name}: {:?}", s.pieces);
+        }
+    }
+}

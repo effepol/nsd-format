@@ -40,6 +40,15 @@ pub struct FitConfig {
     /// Distance within which two column ends share one cut, or an end goes
     /// onto the rail of another column (`shape.joinDistance`).
     pub join: f64,
+    /// Stitches that lean less than this between two parallel sides are meant
+    /// to be square to them, degrees (`shape.squareAngle`),
+    pub square_angle: f64,
+    /// unless they lean by more than this (`shape.leanAngle`) and
+    pub lean_angle: f64,
+    /// by the same all along the column, within this (`shape.leanSpread`).
+    pub lean_spread: f64,
+    /// The stitches of a line lie square to it within this (`shape.lineSquare`).
+    pub line_square: f64,
 }
 
 impl FitConfig {
@@ -53,10 +62,14 @@ impl Default for FitConfig {
         FitConfig {
             tolerance: 0.1,
             max_deviation: 0.3,
-            angle_tolerance: 20.0,
+            angle_tolerance: 15.0,
             max_turn: 150.0,
             corner_angle: 30.0,
             join: 1.5,
+            square_angle: 25.0,
+            lean_angle: 5.0,
+            lean_spread: 8.0,
+            line_square: 8.0,
         }
     }
 }
@@ -789,10 +802,6 @@ pub fn sharp_corners(pts: &mut [Point], tol: f64, corner_angle: f64, max_gap: f6
     }
 }
 
-/// Stitches that lean less than this between two parallel sides are meant to be
-/// square to them, degrees.
-const SQUARE: f64 = 25.0;
-
 /// A rung that turns the stitches by less than this says nothing, degrees.
 const IDLE: f64 = 8.0;
 
@@ -802,7 +811,12 @@ const IDLE: f64 = 8.0;
 /// go, and a square rung goes at each end of it, from the end of the rail
 /// that ends later (the inner corner) to its foot on the other rail. A band
 /// that reaches an end of the column keeps the cut of the column there.
-pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Point>, Vec<bool>) {
+pub fn square_bands(
+    a: &[Point],
+    b: &[Point],
+    cfg: &FitConfig,
+) -> (Vec<Point>, Vec<Point>, Vec<bool>) {
+    let tol = cfg.tolerance;
     let n = a.len().min(b.len());
     if n < 3 {
         return (a[..n].to_vec(), b[..n].to_vec(), vec![false; n]);
@@ -810,6 +824,7 @@ pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Poin
     let widths: Vec<f64> = (0..n).map(|i| dist(a[i], b[i])).collect();
     let width = crate::geom::median(&widths).unwrap_or(0.0);
     let min_len = width.max(2.0);
+    let spread = turn_of(&a[..n], &b[..n]);
     let (ca, cb) = (chords(&a[..n]), chords(&b[..n]));
     // Rungs as (position on A, position on B, A, B).
     let mut rungs: Vec<(f64, f64, Point, Point)> =
@@ -847,7 +862,9 @@ pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Poin
                 .filter(|&i| (ia..=ja).contains(&i) || (ib..=jb).contains(&i))
                 .map(|i| orientation_diff(rung_angle(a[i], b[i]), square))
                 .collect();
-            if crate::geom::median(&lean).is_some_and(|m| m > SQUARE) {
+            let keeps =
+                |m: f64| m > cfg.square_angle || m > cfg.lean_angle && spread <= cfg.lean_spread;
+            if crate::geom::median(&lean).is_some_and(keeps) {
                 continue;
             }
             let on_a = |tt: f64| add(a[ia], mul(da, tt));
@@ -902,6 +919,23 @@ pub fn square_bands(a: &[Point], b: &[Point], tol: f64) -> (Vec<Point>, Vec<Poin
         rungs.iter().map(|r| r.3).collect(),
         fixed,
     )
+}
+
+/// How much the stitches turn along a column, degrees: four rungs in five
+/// (the ends and a corner may turn), measured from the middle one.
+fn turn_of(a: &[Point], b: &[Point]) -> f64 {
+    let angles: Vec<f64> = a.iter().zip(b).map(|(p, q)| rung_angle(*p, *q)).collect();
+    let (x, y) = angles.iter().fold((0.0, 0.0), |s, t| {
+        let t = 2.0 * t.to_radians();
+        (s.0 + libm::cos(t), s.1 + libm::sin(t))
+    });
+    let mean = (0.5 * libm::atan2(y, x)).to_degrees();
+    let mut off: Vec<f64> = (angles.iter())
+        .map(|t| (t - mean + 90.0).rem_euclid(180.0) - 90.0)
+        .collect();
+    off.sort_by(f64::total_cmp);
+    let n = off.len();
+    off[n - 1 - n / 10] - off[n / 10]
 }
 
 /// Corners of the two rails at almost the same height, less than a quarter of
@@ -1120,7 +1154,7 @@ pub fn fit_satin_with(
         a[l] = p;
         b[l] = q;
     }
-    let (mut a, mut b, mut fixed) = square_bands(&a, &b, cfg.tolerance);
+    let (mut a, mut b, mut fixed) = square_bands(&a, &b, cfg);
     let seam = if ends == [None, None] {
         ring_seam(&a, &b, cfg.join)
     } else {

@@ -22,6 +22,7 @@
 //! - the loss report (§2.7).
 
 pub mod order;
+pub mod sides;
 
 use std::collections::BTreeMap;
 
@@ -880,6 +881,9 @@ fn satin_stitch(
     let piece = own.iter().max_by_key(|r| penetrations(st, **r).len());
     let pts = nsd_rec_shape::moving(&penetrations(st, *piece.unwrap_or(&cover.records)));
     let raw = Rails::from_points(&pts);
+    // The rails are those of this piece, not of two halves.
+    let sewn: usize = own.iter().map(|r| penetrations(st, *r).len()).sum();
+    let whole = 10 * pts.len() >= 8 * sewn;
     // Spacing on the longer rail (RD2): median distance between consecutive
     // penetrations.
     let spacing = raw.as_ref().map_or(0.4, |r| {
@@ -891,8 +895,9 @@ fn satin_stitch(
             .collect();
         // Edges in and out like fur: the way between two tips is longer than
         // the column goes on. Evened out, the rail says how much.
-        const JAGGED: f64 = 0.7;
-        const SPARSE: f64 = 0.6;
+        const JAGGED: f64 = 0.9;
+        const SPARSE: f64 = 0.55;
+        const EVEN: usize = 20;
         let rail = r.longer();
         let even: Vec<Point> = (0..rail.len())
             .map(|i| {
@@ -901,12 +906,19 @@ fn satin_stitch(
                 [0, 1].map(|d| w.iter().map(|p| p[d]).sum::<f64>() / n)
             })
             .collect();
-        let along = geom::length(&even);
+        // A short one is evened out already by its rails.
+        let drawn = rails.iter().map(|r| geom::length(r));
+        let along = drawn.fold(0.0, f64::max);
+        let along = if rail.len() >= EVEN {
+            along.max(geom::length(&even))
+        } else {
+            along
+        };
         let med = geom::median(&gaps).unwrap_or(0.4);
         let sp = along / gaps.len().max(1) as f64;
         // Only where it is sewn wide apart: the corners of a letter look the
         // same.
-        if rail.len() >= 20 && med > SPARSE && sp < JAGGED * med {
+        if whole && med > SPARSE && sp < JAGGED * med {
             approx.push(Approximation::new(
                 "satin.variableSpacing",
                 &format!("Bordi frastagliati: usata la densità media lungo la colonna {sp:.2} mm"),

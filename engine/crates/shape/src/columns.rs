@@ -35,6 +35,9 @@ const ROWS: usize = 8;
 /// them: only in very small letters the double thickness is no harm.
 const SMALL: f64 = 1.5;
 
+/// A point this near to a row is under it, mm.
+const UNDER: f64 = 0.5;
+
 /// One way across the column, from edge to edge.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pass {
@@ -464,8 +467,29 @@ fn underlay(columns: &mut [Column]) {
             });
             alike && along && b.passes.len() >= 2 * a.passes.len()
         });
-        columns[i].underlay = under;
+        columns[i].underlay = under || hidden(columns, i);
     }
+}
+
+/// A sparse zigzag that runs under more than one later column (the underlay
+/// of a whole word sewn in one go, 020): nine passes in ten have their middle
+/// under rows at least twice as close.
+fn hidden(columns: &[Column], i: usize) -> bool {
+    let a = &columns[i];
+    let step = |c: &Column| c.length() / c.passes.len() as f64;
+    let after = a.pieces.iter().map(|r| r.1).max();
+    let later: Vec<&Pass> = (columns.iter().enumerate())
+        .filter(|(j, b)| *j != i && 2.0 * step(b) <= step(a))
+        .flat_map(|(_, b)| &b.passes)
+        .filter(|q| Some(q.records.0) > after)
+        .collect();
+    let under = |p: &&Pass| {
+        let m = p.middle();
+        later
+            .iter()
+            .any(|q| point_segment(m, q.from, q.to).0 <= UNDER)
+    };
+    !later.is_empty() && 10 * a.passes.iter().filter(under).count() >= 9 * a.passes.len()
 }
 
 /// A few passes back over a column, at the end of it, are of the column.

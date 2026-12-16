@@ -131,3 +131,28 @@ fn stems_of_612_reach_the_serif() {
         );
     }
 }
+
+/// A leaning leg sewn level all along (W of 611 and 612) keeps its stitches
+/// level (Signor Poletti, 15/12); one whose stitches turn little by little is
+/// squared (the band of 604).
+#[test]
+fn constant_lean_is_kept() {
+    for (file, record) in [("611", 7090), ("612", 13240)] {
+        let c = real(file);
+        for l in lines(&at(&c, record).1) {
+            let a = angle(&l);
+            assert!(a.min(180.0 - a) <= 8.0, "{file}: {a}");
+        }
+    }
+    let c = real("604");
+    let l = lines(&at(&c, 12500).1);
+    let square = l
+        .iter()
+        .map(angle)
+        .filter(|a| (a - 121.0).abs() <= 8.0 || (a - 59.0).abs() <= 8.0);
+    assert!(
+        square.count() >= 1,
+        "{:?}",
+        l.iter().map(angle).collect::<Vec<_>>()
+    );
+}

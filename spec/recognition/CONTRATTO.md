@@ -301,7 +301,7 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 - satin di larghezza costante, festone, zigzag: satin da linea di mezzo, `stitch.width` = larghezza misurata, metodo `satin` / `eStitch` / `sStitch` / `zigzag`; percorso aperto o chiuso (bordo);
 - punto steso e varianti: la linea con la sua varietà (§2.5).
 
-**M3B (16/12):** è una linea la colonna sola nella sua copertura (bordo o fascia), lunga almeno 6 volte la larghezza, con 9 passate su 10 entro la tolleranza e i punti in squadra entro 20° (il Designer cuce una linea sempre in squadra). Le aste delle lettere restano tra due binari, come nelle tavole approvate. Linea e larghezza stanno in `shapes.json` (`line`).
+**M3B (16/12):** è una linea la colonna sola nella sua copertura (bordo o fascia), lunga almeno 6 volte la larghezza, con 9 passate su 10 entro la tolleranza e i punti in squadra entro 8° (`shape.lineSquare`) (il Designer cuce una linea sempre in squadra). Le aste delle lettere restano tra due binari, come nelle tavole approvate. Linea e larghezza stanno in `shapes.json` (`line`).
 
 Un percorso solo, invece di due binari. Sotto i 2 mm il Designer non spezza i punti; sopra entra la sua regola dei punti lunghi **[D]**.
 
@@ -331,7 +331,7 @@ Un percorso solo, invece di due binari. Sotto i 2 mm il Designer non spezza i pu
   1. una colonna finisce dove la direzione salta oltre `coverage.directionBreak` (un ventaglio che gira poco per volta non è un salto: la L di 507 è una colonna); dove la cucitura torna indietro su sé stessa con la stessa direzione dei punti (le gambe della A), o girando di oltre 35° con una o due passate di passaggio (braccio e gamba della K di 612); dove la interrompe un tragitto, cioè passate che avanzano molto più delle **vicine** (non della mediana della colonna: negli angoli cuciti con punti alternati lunghi e corti tutti i mezzi saltano, punte della stella di 601);
   2. due pezzi sono **una colonna** se i capi si toccano (entro 1,5 mm) e proseguono l'uno nell'altro, con un'apertura di almeno 155°, o 140° se i bordi combaciano entro 0,5 mm: grazie e aste cucite in due metà (612), pancia della B (509, 605). Contano le ultime quattro passate di ogni capo, perché l'ultima può essere quella corta. Bastano punti paralleli (entro 10°), bordi entro 1 mm e colonne che partono da parti opposte, anche in una curva stretta (614);
   3. poche passate che tornano sopra una colonna sono di quella colonna;
-  4. uno zigzag con meno della metà delle passate, lungo una colonna cucita dopo, è il suo sottopunto (510);
+  4. uno zigzag con meno della metà delle passate, lungo una colonna cucita dopo, è il suo sottopunto (510); lo è anche quello che corre sotto più lettere di seguito, se nove passate su dieci stanno sotto righe cucite dopo e fitte almeno il doppio (020);
   5. due pezzi separati da un'altra colonna che passa **attraverso** il punto d'incontro non si uniscono: la X è una colonna o tre, mai due (612, 614). Sotto 1,5 mm di larghezza si uniscono: solo lì il doppio spessore non dà fastidio;
   6. la prima e l'ultima passata di un pezzo, che cominciano o finiscono in un buco del sottopunto, sono della colonna se la attraversano come le vicine (grazie di K, P, Y di 612); una colonna che parte una riga più dentro, va al bordo e torna, comincia dal bordo (B).
 - **Riempimento:** la sagoma è il contorno della regione, con i buchi (D8). Le sezioni di uno stesso riempimento cucite nello stesso tratto, o in tratti diversi dello stesso filo che si toccano, si uniscono. (Fino alla bozza 6: unione delle strisce delle righe con `i_overlay`; resta come controllo.)
@@ -340,7 +340,7 @@ Un percorso solo, invece di due binari. Sotto i 2 mm il Designer non spezza i pu
 
 Ogni forma dichiara quanto la sua area e la sua direzione rigenerate coincidono con la regione (§4.9). Lo scarto dalle penetrazioni (`deviation`) si riporta, non decide (D6).
 
-**Ordine e collegamenti (fatti [D], Architetto NOVASTITCH 16/12, r-motore `d22f232`; provati con cli-v0.5.0).** Un satin a due binari entra dal capo più vicino a `start` ed esce dall'altro, salvo `centerWalkRepeats` dispari (esce da dove è entrato); un anello esce da dove entra. Con `start` scritto il satin non si gira verso gli oggetti vicini. Un `join` è sempre una linea retta e può vedersi. Perciò il motore scrive `start` ed `end` al centro dei due capi (entro 1 mm), sceglie per ogni tratto i versi che chiedono meno tagli, e dove la retta si vedrebbe aggiunge un oggetto a punto dritto che corre sotto ciò che si cuce dopo; senza una strada nascosta, rasafilo. Uscire a metà colonna (le grazie di 612, che finiscono sopra l'asta): oggi succede solo se anche `start` è a più di 1 mm dai capi; diventa regola (`start` al centro del capo, `end` sopra l'asta, poi `join`) quando il CLI contiene la PR del modulo 0 che lo permette con `start` su un capo. Per i passaggi in vista vedi §2.4, «Passaggi in vista». Un rasafilo aggiunto porta la fermatura da tutt'e due le parti. Dal 16/12 è nel passo 5 della catena (`params::order`); le coppie possibili di inizio e fine stanno in `shapes.json` (`ways`).
+**Ordine e collegamenti (fatti [D], Architetto NOVASTITCH 16/12, r-motore `d22f232`; provati con cli-v0.5.0).** Un satin a due binari entra dal capo più vicino a `start` ed esce dall'altro, salvo `centerWalkRepeats` dispari (esce da dove è entrato); un anello esce da dove entra. Con `start` scritto il satin non si gira verso gli oggetti vicini. Un `join` è sempre una linea retta e può vedersi. Perciò il motore scrive `start` ed `end` al centro dei due capi (entro 1 mm), sceglie per ogni tratto i versi che chiedono meno tagli, e dove la retta si vedrebbe aggiunge un oggetto a punto dritto che corre sotto ciò che si cuce dopo; senza una strada nascosta, rasafilo. Uscire a metà colonna (le grazie di 612, che finiscono sopra l'asta): oggi succede solo se anche `start` è a più di 1 mm dai capi; diventa regola (`start` al centro del capo, `end` sopra l'asta, poi `join`) quando il CLI contiene la PR del modulo 0 che lo permette con `start` su un capo. Per i passaggi in vista vedi §2.4, «Passaggi in vista». **Lato di partenza (16/12):** il Designer cuce una passata lungo i pioli e il ritorno obliquo di una riga; il motore ordina i due binari in modo che l'obliqua penda dalla parte dell'originale (nei satin sotto i 2 mm sono oltre 10°). Un rasafilo aggiunto porta la fermatura da tutt'e due le parti. Dal 16/12 è nel passo 5 della catena (`params::order`); le coppie possibili di inizio e fine stanno in `shapes.json` (`ways`).
 
 **Niente buchi (16/12).** Se oltre il 10% del filo di una copertura resta a più di 0,6 mm dalle passate delle sue colonne, la copertura resta un `manual`: meglio i punti com'erano che un pezzo di disegno perso (corona di 013).
 
@@ -390,7 +390,7 @@ Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lo
 
 | Nel DST | NSD | Approssimazione dichiarata |
 |---|---|---|
-| Distanza tra coppie di penetrazioni consecutive, misurata sul binario più lungo | `spacing` | Densità variabile lungo la colonna → mediana, `satin.variableSpacing` |
+| Distanza tra coppie di penetrazioni consecutive, misurata sul binario più lungo | `spacing` | Densità variabile lungo la colonna → mediana, `satin.variableSpacing`; un satin rado (oltre 0,55 mm) a bordi frastagliati prende la densità media, lunghezza della colonna diviso il numero di righe |
 | Traversate spezzate | `maxStitchLength` = lunghezza massima del pezzo; `splitStaggers` se lo sfalsamento si ripete | — |
 | Un punto sì e uno no accorciato nelle curve | `shortStitchInset` = accorciamento medio (0–1) | — |
 | Binari dalle penetrazioni | Satin tra due binari, `pullComp: 0` | `compensation.inShape` |
@@ -483,9 +483,12 @@ Tutte in `config.default.json` (PR di M3):
 | `params.maxStitch` | `above` 12,1, `step` 0,1, `cap` 17,2 | Regola di `machine.maxStitch` (§1.3) |
 | `shape.bezierTolerance` | 0,1 mm | Satin: scarto medio delle penetrazioni di un binario dal suo tratto tra due pioli (§2.4) |
 | `shape.bezierMaxDeviation` | 0,3 mm | Satin: scarto massimo, nei due versi; le penetrazioni di un binario si spargono di un passo del DST e dei punti corti rimasti |
-| `shape.lineAngleTolerance` | 20° | Satin: tra due pioli la direzione dei punti dell'originale resta entro questo angolo da quella che farebbe il motore di riferimento |
+| `shape.lineAngleTolerance` | 15° | Satin: tra due pioli la direzione dei punti dell'originale resta entro questo angolo da quella che farebbe il motore di riferimento |
 | `shape.lineMaxTurn` | 150° | Satin: rotazione massima dei punti tra due pioli |
 | `shape.cornerAngle` | 30° | Satin: svolta da cui un binario ha uno spigolo (nodo senza maniglie, piolo che lo tocca) |
+| `shape.squareAngle` | 25° | Satin: tra due lati dritti e paralleli i punti inclinati meno di così si mettono in squadra… |
+| `shape.leanAngle`, `shape.leanSpread` | 5°, 8° | …salvo quando sono inclinati più del primo valore e in modo uguale lungo tutta la colonna (quattro passate su cinque entro il secondo): allora l'inclinazione è voluta e resta (Signor Poletti, 15/12) |
+| `shape.lineSquare` | 8° | Una colonna è una linea (D10) solo se i punti sono in squadra entro questo angolo |
 | `shape.joinDistance` | 1,5 mm | Satin: due estremi di colonne a meno di questa distanza prendono lo stesso taglio; un estremo a meno di questa distanza da un binario di un'altra colonna va su quel binario; una colonna che torna a meno di questa distanza dal suo primo piolo è un anello (§2.4 punto 9) |
 
 ### 2.9 Soglie del metodo «prima le coperture» (M3B)
@@ -856,7 +859,7 @@ Le soglie sono quelle approvate il 25/11 «per cominciare», riviste il 06/12 co
 |---|---|---|
 | B.1 | Parti del ricamo mancanti nel file (anche come `manual`) | 0 (W.9) |
 | B.2 | Scarto medio dei punti rigenerati sugli oggetti riconosciuti | < 0,3 mm, **indicazione e non limite** (D6): il banco lo riporta per file, non fallisce |
-| B.6 | Area coperta in comune tra copertura originale e oggetto rigenerato (D8) | ≥ 90% (`check.areaMatch`) per oggetto riconosciuto |
+| B.6 | Area coperta in comune tra copertura originale e oggetto rigenerato (D8) | ≥ 90% (`check.areaMatch`) per oggetto; un oggetto dentro B.6 e B.7 è «buono», e per chiudere M3B deve esserlo almeno il 90% di ogni tipo (Architetto TIMEMACHINE, 16/12). La prova è `b6_b7_novastitch` (job `w3-novastitch`): elenca ogni oggetto fuori soglia con la sua misura e conta a parte i passaggi («link»), file per file |
 | B.7 | Errore medio di direzione nelle zone coperte (D8) | ≤ 10° (`check.directionError`) |
 | B.3 | Tipo giusto su quadrati, cerchi, lettere in satin, riempimenti semplici | ≥ 90% |
 | B.4 | Sottopunto e fermature del tipo giusto sugli oggetti riconosciuti | ≥ 90% |

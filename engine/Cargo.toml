@@ -51,3 +51,8 @@ nsd-recognize = { path = "crates/recognize" }
 # half an hour. Checks and assertions of the debug build stay on.
 [profile.dev]
 opt-level = 2
+
+# One crate at a time, all together: the whole chain is a fifth faster (G.2).
+[profile.release]
+lto = "fat"
+codegen-units = 1

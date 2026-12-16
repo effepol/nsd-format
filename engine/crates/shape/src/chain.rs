@@ -33,7 +33,6 @@ const OUTSIDE: f64 = 0.6;
 const LONG: f64 = 6.0;
 const WIDTH_MM: f64 = 0.3;
 const WIDTH_SHARE: f64 = 0.15;
-const SQUARE: f64 = 20.0;
 /// A start on the way is this far from both ends at least, mm.
 const ON_THE_WAY: f64 = 1.5;
 
@@ -347,7 +346,7 @@ impl Build<'_> {
             ];
             let mut s = self.shape(layers, own, ShapeKind::Satin, Geometry::Satin { rails });
             s.ways = Some(self.ways(col, &f));
-            s.line = line(col, &f, cols.len() == 1);
+            s.line = line(col, &f, cols.len() == 1, self.fc.line_square);
             s.paths = Some(f.paths.to_vec());
             s.tolerance = Some(self.fc.tolerance);
             s.deviation = Some(deviation(f.mean, f.max));
@@ -430,7 +429,7 @@ impl Build<'_> {
 /// A border, or a long column on its own, whose width does not change, is a
 /// line with that width (D10). Its stitches must lie square to it, as the
 /// editor sews a line.
-fn line(col: &Column, f: &fit::SatinFit, alone: bool) -> Option<Line> {
+fn line(col: &Column, f: &fit::SatinFit, alone: bool, within: f64) -> Option<Line> {
     let mut widths: Vec<f64> = col.passes.iter().map(Pass::width).collect();
     widths.sort_by(f64::total_cmp);
     let n = widths.len();
@@ -451,7 +450,7 @@ fn line(col: &Column, f: &fit::SatinFit, alone: bool) -> Option<Line> {
     let square = |i: &usize| {
         let (a, b) = (middle[i.saturating_sub(4)], middle[(i + 4).min(n - 1)]);
         let p = &col.passes[*i];
-        (orientation_diff(orientation(a, b), orientation(p.from, p.to)) - 90.0).abs() <= SQUARE
+        (orientation_diff(orientation(a, b), orientation(p.from, p.to)) - 90.0).abs() <= within
     };
     let ends = f.closed || [0, n - 1].iter().all(square);
     if !ends || 10 * (0..n).filter(square).count() < 8 * n {

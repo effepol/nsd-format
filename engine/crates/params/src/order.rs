@@ -48,7 +48,7 @@ pub struct Cloth {
     /// A travel may also run in sight where the original did, this near to
     /// its thread, mm.
     same_road: Option<f64>,
-    last: Vec<usize>,
+    last: Vec<u32>,
     search: RefCell<Search>,
 }
 
@@ -57,7 +57,7 @@ pub struct Cloth {
 struct Search {
     turn: u32,
     /// For every cell the turn that reached it, its cost, the cell before.
-    cost: Vec<(u32, u32, usize)>,
+    cost: Vec<(u32, u32, u32)>,
 }
 
 impl Cloth {
@@ -93,7 +93,7 @@ impl Cloth {
                     let (x, y) = c.cell(p);
                     for at in [(x, y), (x + 1, y), (x, y + 1)] {
                         let at = c.at(at);
-                        c.last[at] = k + 1;
+                        c.last[at] = k as u32 + 1;
                     }
                 }
             }
@@ -112,7 +112,7 @@ impl Cloth {
 
     /// Something sewn from object `k` on covers `p`.
     fn hidden(&self, p: Point, k: usize) -> bool {
-        self.last[self.at(self.cell(p))] > k
+        self.last[self.at(self.cell(p))] > k as u32
     }
 
     /// Length of the straight way that would be seen when object `k` (and
@@ -122,7 +122,7 @@ impl Cloth {
         let n = (l / CELL) as usize + 1;
         let seen = (0..=n).filter(|t| {
             let p = between(a, b, *t as f64 / n as f64);
-            self.last[self.at(self.cell(p))] <= k
+            self.last[self.at(self.cell(p))] <= k as u32
         });
         seen.count() as f64 * l / (n + 1) as f64
     }
@@ -149,7 +149,7 @@ impl Cloth {
         // Hundredths of a cell; a cell in sight counts ten.
         let most = 100 * ((8.0 * dist(a, b) + 40.0) / CELL) as u32;
         let mut open = BinaryHeap::new();
-        cost[from] = (turn, 0, from);
+        cost[from] = (turn, 0, from as u32);
         open.push(Reverse((left(from % w, from / w), 0_u32, from)));
         while let Some(Reverse((whole, c, at))) = open.pop() {
             if at == to || whole > most {
@@ -166,9 +166,13 @@ impl Cloth {
                         continue;
                     }
                     let step = if nx != x && ny != y { 141 } else { 100 };
-                    let next_cost = c + if self.last[next] > k { step } else { 10 * step };
+                    let next_cost = c + if self.last[next] > k as u32 {
+                        step
+                    } else {
+                        10 * step
+                    };
                     if cost[next].0 != turn || next_cost < cost[next].1 {
-                        cost[next] = (turn, next_cost, at);
+                        cost[next] = (turn, next_cost, at as u32);
                         open.push(Reverse((next_cost + left(nx, ny), next_cost, next)));
                     }
                 }
@@ -180,7 +184,7 @@ impl Cloth {
         let mut way = vec![b];
         let mut at = to;
         while at != from {
-            at = cost[at].2;
+            at = cost[at].2 as usize;
             let (x, y) = (at % self.size[0], at / self.size[0]);
             way.push([
                 self.low[0] + (x as f64 + 0.5) * CELL,
@@ -362,6 +366,9 @@ pub fn order(
         // A manual begins and ends where its points do.
         if let Some([a, b]) = ends(k).filter(|_| o.stitch["type"] != "manual") {
             (o.start, o.end) = (Some(a), Some(b));
+        }
+        if items[k].satin && o.stitch["type"] == "satin" {
+            crate::sides::like_original(&mut o, &items[k].cloth);
         }
         let linked = k > 0 && items[k].run == items[k - 1].run;
         if let (true, Some(a), Some(b)) = (linked, k.checked_sub(1).and_then(ends), ends(k)) {

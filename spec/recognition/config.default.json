@@ -64,8 +64,12 @@
     "simplifyTolerance": 0.1,
     "bezierTolerance": 0.1,
     "bezierMaxDeviation": 0.3,
-    "lineAngleTolerance": 20,
+    "lineAngleTolerance": 15,
     "lineMaxTurn": 150,
+    "squareAngle": 25,
+    "leanAngle": 5,
+    "leanSpread": 8,
+    "lineSquare": 8,
     "cornerAngle": 30,
     "joinDistance": 1.5,
     "fillStripFactor": 1.0
