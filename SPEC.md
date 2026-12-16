@@ -114,6 +114,7 @@ Document level (`nova`):
 | `app` | `{ "name", "version" }` of the writer. Required for writers. |
 | `hoopRef`, `hoopKind` | The hoop as chosen in the writer's list; `hoopKind`: `"flat"` or `"cap"` (a cap frame changes sewing order and compensation). |
 | `fabricPreset` | Identifier of the fabric preset used. |
+| `optimizations` | What the path optimizer optimized, one entry per optimization, with the values it was made with. Each entry MAY have `fabric`: `{ "fabric", "preset" }`, the design's `fabric` and `nova.fabricPreset` (`{ "id", "rev" }` or `null`) when the result was applied. A program MAY warn that the optimization should be made again when they differ from the current ones; without `fabric`, no warning. Information only: the embroidery does not change. |
 | `mode` | `"studio"` or `"assisted"`: how the design was edited. |
 | `edit`, `patchGroups`, `lesson` | Editor data (patch grids, lesson state). Readers that do not edit MAY ignore them, and MUST keep them. |
 | `ext` | Third-party extension data (section 9). |

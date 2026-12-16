@@ -670,6 +670,43 @@ class ValidatorTest(unittest.TestCase):
                 self.assertEqual(code, 1, f"{what} must be refused")
                 self.assertIn(where, err)
 
+    # The fabric an optimization was made for (contract rev 2222, 2225).
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_optimization_fabric(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(fabric):
+            doc = copy.deepcopy(self.OPTIMIZED)
+            if fabric is not None:
+                doc["nova"]["optimizations"][0]["fabric"] = fabric
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for what, fabric in (
+            ("missing: made before the field", None),
+            ("no fabric preset", {"fabric": "cotton", "preset": None}),
+            ("with a fabric preset", {"fabric": "denim", "preset": {"id": "f-3b1c", "rev": 2}}),
+        ):
+            with self.subTest(valid=what):
+                code, err = check(fabric)
+                self.assertEqual(code, 0, err)
+        o = "$.nova.optimizations[0].fabric"
+        for what, fabric in (
+            ("a fabric the core does not know", {"fabric": "wool", "preset": None}),
+            ("without preset", {"fabric": "cotton"}),
+            ("without fabric", {"preset": None}),
+            ("preset as a string", {"fabric": "cotton", "preset": "f-3b1c"}),
+            ("preset without rev", {"fabric": "cotton", "preset": {"id": "f-3b1c"}}),
+            ("not an object", "cotton"),
+        ):
+            with self.subTest(refused=what):
+                code, err = check(fabric)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn(o, err)
+
     # The user's order constraints (contract rev 1904, form approved 08/12): on an object's nova
     # block, the objects or groups it is sewn before or after, and first or last in its color.
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")

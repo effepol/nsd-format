@@ -160,6 +160,15 @@ Designer, alignment rule below):
   older reader removes it when it rebuilds the group instead of sewing it
   twice. Next step: when `contourUnderlayId` is removed, the ids leave
   `linkIds` in the same change. `nova.schemaVersion` stays 1.
+- 16/12/2026 (pending, with module 0 of NOVAstitch Designer): the fabric an
+  optimization was made for (contract rev 2222, 2225), in `nsd.schema.json`,
+  `Optimization.fabric`: `{ "fabric", "preset" }`, a copy of `fabric` (the
+  core `Fabric`) and of `nova.fabricPreset` (`{ "id", "rev" }` or `null`)
+  written when the result of Optimize is applied. A program may warn that the
+  optimization should be made again after a change of fabric. Optional:
+  missing, an optimization from before the field, no warning and no error;
+  «De-optimize» removes it with the optimization. Information only.
+  `core.schema.json` unchanged. `nova.schemaVersion` stays 1.
 - 08/12/2026 (pending, with module r of NOVAstitch Designer): «De-optimize»
   (contract rev 1911). An optimization keeps `before.objects`, the user's
   sequence before it (the objects in scope, whole, in the user's order, with
