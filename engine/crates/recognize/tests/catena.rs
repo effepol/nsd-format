@@ -404,3 +404,30 @@ fn starts_and_ends() {
         }
     }
 }
+
+/// K.4: a border, or a long column, of constant width is one line with its
+/// width (D10): closed for the border of 605, open for its band.
+#[test]
+fn k4_lines() {
+    let f = check::dst_files();
+    let of = |name: &str| {
+        let f = f.iter().find(|f| f.name.starts_with(name)).unwrap();
+        run_mode(f, &Config::default()).1
+    };
+    let v = of("605");
+    let lines: Vec<(bool, f64)> = (v["objects"].as_array().unwrap().iter())
+        .filter(|o| o["stitch"].get("width").is_some())
+        .map(|o| {
+            assert_eq!(o["paths"].as_array().unwrap().len(), 1);
+            let closed = o["paths"][0]["closed"].as_bool().unwrap();
+            (closed, o["stitch"]["width"].as_f64().unwrap())
+        })
+        .collect();
+    assert_eq!(lines.len(), 2);
+    assert!(!lines[0].0 && (lines[0].1 - 5.0).abs() <= 0.1);
+    assert!(lines[1].0 && (lines[1].1 - 3.5).abs() <= 0.1);
+    // Letters stay between two rails.
+    let v = of("612");
+    let mut all = v["objects"].as_array().unwrap().iter();
+    assert!(all.all(|o| o["stitch"].get("width").is_none()));
+}

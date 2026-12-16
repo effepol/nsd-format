@@ -17,10 +17,10 @@ mod types;
 
 pub use chain::{
     Absorbed, Approximation, Area, Block, Candidate, Classified, ClassifiedLayer, Deviation,
-    Features, Geometry, Layer, LayerClass, LengthStats, Machine, Node, Object, ObjectRecognition,
-    Objects, Point, Position, Region, RegionBlock, RegionRun, Regions, Run, RunEnd, Segments,
-    Shape, ShapeKind, Shapes, SubPath, TieAt, TieInfo, CLASSIFIED_FORMAT, OBJECTS_FORMAT,
-    REGIONS_FORMAT, SEGMENTS_FORMAT, SHAPES_FORMAT,
+    Features, Geometry, Layer, LayerClass, LengthStats, Line, Machine, Node, Object,
+    ObjectRecognition, Objects, Point, Position, Region, RegionBlock, RegionRun, Regions, Run,
+    RunEnd, Segments, Shape, ShapeKind, Shapes, SubPath, TieAt, TieInfo, CLASSIFIED_FORMAT,
+    OBJECTS_FORMAT, REGIONS_FORMAT, SEGMENTS_FORMAT, SHAPES_FORMAT,
 };
 pub use config::{
     ClassifyConfig, Config, ConfigError, CoverConfig, CoverageConfig, Mode, ParamsConfig,

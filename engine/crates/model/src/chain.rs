@@ -368,6 +368,16 @@ pub struct Deviation {
     pub max: f64,
 }
 
+/// A column of constant width as a line (D10).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Line {
+    pub path: SubPath,
+    /// mm.
+    pub width: f64,
+    /// How far the width goes from it, mm.
+    pub spread: f64,
+}
+
 /// One shape.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -389,6 +399,9 @@ pub struct Shape {
     pub tolerance: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deviation: Option<Deviation>,
+    /// A satin of constant width: its middle line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<Line>,
     /// Where it can begin and end, the order of the original first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ways: Option<Vec<[Point; 2]>>,

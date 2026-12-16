@@ -5,13 +5,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use nsd_rec_model::{
-    engine, Area, Classified, ClassifiedLayer, Deviation, Geometry, LayerClass, Point, Range,
-    Region, Shape, ShapeConfig, ShapeKind, Shapes, Stitches, TieAt, FORMAT_VERSION, SHAPES_FORMAT,
+    engine, Area, Classified, ClassifiedLayer, Deviation, Geometry, LayerClass, Line, Node, Point,
+    Range, Region, Shape, ShapeConfig, ShapeKind, Shapes, Stitches, SubPath, TieAt, FORMAT_VERSION,
+    SHAPES_FORMAT,
 };
 use serde_json::{Map, Value};
 
 use crate::columns::{columns, Column, Pass};
-use crate::geom::{dist, distances_to_simplified, douglas_peucker, point_segment};
+use crate::geom::{
+    dist, distances_to_simplified, douglas_peucker, length, orientation, orientation_diff,
+    point_segment,
+};
 use crate::outline::region_outlines;
 use crate::{fit, fit_config, points, running_path, running_polyline, runs, simplify_tolerance};
 
@@ -22,6 +26,13 @@ const MIN_PASSES_ALONE: usize = 3;
 /// far from their passes it is outside, mm.
 const LOST: f64 = 0.1;
 const OUTSIDE: f64 = 0.6;
+/// A column is a line when it is this many times as long as wide, its width
+/// changes less than this (mm, or share of it) and its stitches are within
+/// this angle of square.
+const LONG: f64 = 6.0;
+const WIDTH_MM: f64 = 0.3;
+const WIDTH_SHARE: f64 = 0.15;
+const SQUARE: f64 = 20.0;
 /// A start on the way is this far from both ends at least, mm.
 const ON_THE_WAY: f64 = 1.5;
 
@@ -122,6 +133,7 @@ impl Build<'_> {
             paths: None,
             tolerance: None,
             deviation: None,
+            line: None,
             ways: None,
             extra: Map::new(),
         }
@@ -242,6 +254,7 @@ impl Build<'_> {
             ];
             let mut s = self.shape(layers, own, ShapeKind::Satin, Geometry::Satin { rails });
             s.ways = Some(self.ways(col, &f));
+            s.line = line(col, &f, cols.len() == 1);
             s.paths = Some(f.paths.to_vec());
             s.tolerance = Some(self.fc.tolerance);
             s.deviation = Some(deviation(f.mean, f.max));
@@ -319,6 +332,71 @@ impl Build<'_> {
         }
         ways
     }
+}
+
+/// A border, or a long column on its own, whose width does not change, is a
+/// line with that width (D10). Its stitches must lie square to it, as the
+/// editor sews a line.
+fn line(col: &Column, f: &fit::SatinFit, alone: bool) -> Option<Line> {
+    let mut widths: Vec<f64> = col.passes.iter().map(Pass::width).collect();
+    widths.sort_by(f64::total_cmp);
+    let n = widths.len();
+    let width = widths[n / 2];
+    let middle: Vec<Point> = (col.passes.iter())
+        .map(|p| between(p.from, p.to, 0.5))
+        .collect();
+    let long = length(&middle) >= LONG * width;
+    if !(alone && long) {
+        return None;
+    }
+    // Nine rows in ten: at the corners a row is longer, in a turn it may be
+    // a short stitch.
+    let spread = (widths[n - 1 - n / 20] - width).max(width - widths[n / 20]);
+    if spread > WIDTH_MM.max(WIDTH_SHARE * width) {
+        return None;
+    }
+    let square = |i: &usize| {
+        let (a, b) = (middle[i.saturating_sub(4)], middle[(i + 4).min(n - 1)]);
+        let p = &col.passes[*i];
+        (orientation_diff(orientation(a, b), orientation(p.from, p.to)) - 90.0).abs() <= SQUARE
+    };
+    let ends = f.closed || [0, n - 1].iter().all(square);
+    if !ends || 10 * (0..n).filter(square).count() < 8 * n {
+        return None;
+    }
+    // Halfway between the two rails, curve by curve.
+    let [a, b] = &f.paths;
+    let k = a.nodes.len();
+    let third = |s: &SubPath, i: usize, j: usize, out: bool| -> Point {
+        let (p, q) = (&s.nodes[i], &s.nodes[j]);
+        let h = if out { p.o } else { q.i };
+        h.unwrap_or_else(|| between(p.p, q.p, if out { 1.0 / 3.0 } else { 2.0 / 3.0 }))
+    };
+    let curve = |i: usize, j: usize| {
+        let h = |s: &SubPath| s.nodes[i].o.is_some() || s.nodes[j].i.is_some();
+        h(a) || h(b)
+    };
+    let mut nodes: Vec<Node> = (0..k)
+        .map(|i| Node::at(between(a.nodes[i].p, b.nodes[i].p, 0.5)))
+        .collect();
+    let last = if f.closed { k } else { k - 1 };
+    for i in 0..last {
+        let j = (i + 1) % k;
+        if curve(i, j) {
+            nodes[i].o = Some(between(third(a, i, j, true), third(b, i, j, true), 0.5));
+            nodes[j].i = Some(between(third(a, i, j, false), third(b, i, j, false), 0.5));
+        }
+    }
+    let path = SubPath {
+        closed: f.closed,
+        nodes,
+        extra: Map::new(),
+    };
+    Some(Line {
+        path,
+        width,
+        spread,
+    })
 }
 
 fn deviation(mean: f64, max: f64) -> Deviation {

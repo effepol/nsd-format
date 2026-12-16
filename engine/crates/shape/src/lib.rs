@@ -440,6 +440,7 @@ fn build(
         cover: vec![cover.id.clone()],
         absorbed: absorbed.iter().map(|l| l.id.clone()).collect(),
         records: None,
+        line: None,
         ways: None,
         geometry,
         paths,

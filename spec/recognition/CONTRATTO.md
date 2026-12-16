@@ -301,6 +301,8 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 - satin di larghezza costante, festone, zigzag: satin da linea di mezzo, `stitch.width` = larghezza misurata, metodo `satin` / `eStitch` / `sStitch` / `zigzag`; percorso aperto o chiuso (bordo);
 - punto steso e varianti: la linea con la sua varietà (§2.5).
 
+**M3B (16/12):** è una linea la colonna sola nella sua copertura (bordo o fascia), lunga almeno 6 volte la larghezza, con 9 passate su 10 entro la tolleranza e i punti in squadra entro 20° (il Designer cuce una linea sempre in squadra). Le aste delle lettere restano tra due binari, come nelle tavole approvate. Linea e larghezza stanno in `shapes.json` (`line`).
+
 Un percorso solo, invece di due binari. Sotto i 2 mm il Designer non spezza i punti; sopra entra la sua regola dei punti lunghi **[D]**.
 
 **Angoli (D11).** Un angolo vivo è dove la linea di mezzo o il contorno gira di almeno 30° (la stessa regola del Designer, MIN_TURN **[D]**). Negli angoli e nelle punte troppo stretti per la lunghezza del punto il programma d'origine arrotonda o accorcia. Il motore allora **prolunga i tratti dritti vicini fino a dove si incontrano** e mette lì il nodo d'angolo, vivo, senza maniglie. Non segue dove cadono i punti: conta il disegno originario. Il tipo d'angolo si sceglie al passo 5.

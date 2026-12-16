@@ -517,7 +517,8 @@ fn object(
             paths = vec![subpath(polyline, *closed)];
         }
         (Geometry::Satin { rails }, ShapeKind::Satin) => {
-            let (s, e, approx) = satin_stitch(st, c, cover, absorbed, &own, run);
+            let closed = (shape.paths.iter().flatten()).any(|p| p.closed);
+            let (s, e, approx) = satin_stitch(st, c, cover, absorbed, &own, rails, closed, run);
             stitch = s;
             equivalent = e;
             approximations.extend(approx);
@@ -531,8 +532,21 @@ fn object(
                 recognized = "satin.split".to_owned();
             }
             nova = Some(json!({"edited": ["stitch.pullComp", "stitch.pullCompPct"]}));
-            paths = match &shape.paths {
-                Some(p) if p.len() == 2 => p.clone(),
+            if let Some(l) = &shape.line {
+                // One line with its width: no second rail.
+                stitch.insert("width".into(), c.len(l.width).into());
+                stitch.remove("secondRail");
+                approximations.push(Approximation::new(
+                    "line.constantWidth",
+                    &format!(
+                        "Larghezza costante: scritta come una linea larga {:.2} mm (scarto {:.2} mm)",
+                        l.width, l.spread
+                    ),
+                ));
+            }
+            paths = match (&shape.line, &shape.paths) {
+                (Some(l), _) => vec![l.path.clone()],
+                (None, Some(p)) if p.len() == 2 => p.clone(),
                 _ => rails.iter().map(|r| subpath(r, false)).collect(),
             };
         }
@@ -743,13 +757,27 @@ fn running_stitches(st: &Stitches, cover: &ClassifiedLayer) -> Vec<Point> {
     out
 }
 
+/// Length of the line halfway between two rails given by their rungs.
+fn middle_length(rails: &[Vec<Point>], closed: bool) -> f64 {
+    let mut m: Vec<Point> = (rails[0].iter().zip(&rails[1]))
+        .map(|(a, b)| [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0])
+        .collect();
+    if closed {
+        m.push(m[0]);
+    }
+    geom::length(&m)
+}
+
 /// The satin stitch, its equivalent and its approximations.
+#[allow(clippy::too_many_arguments)]
 fn satin_stitch(
     st: &Stitches,
     c: &Cfg,
     cover: &ClassifiedLayer,
     absorbed: &[&ClassifiedLayer],
     own: &[Range],
+    rails: &[Vec<Point>],
+    closed: bool,
     run: &[&ClassifiedLayer],
 ) -> (Map<String, Value>, String, Vec<Approximation>) {
     let mut s = Map::new();
@@ -820,6 +848,8 @@ fn satin_stitch(
     // Underlay from the absorbed layers.
     let kinds = cover_kinds(run, cover);
     // One column: its underlay is all its own, and its passes can be counted.
+    // Passes along the middle: their thread against the length of the column.
+    let column = middle_length(rails, closed);
     let alone = kinds.is_none() || {
         let id = cover.extra.get("cover");
         let all = run.iter().filter(|l| l.extra.get("cover") == id);
@@ -885,7 +915,14 @@ fn satin_stitch(
         equivalent.push_str("+centerWalk");
     }
     if center && !cw.is_empty() {
-        let n: u64 = cw.iter().map(|l| passes(l)).sum();
+        let n: u64 = if kinds.is_some() && column > 0.0 {
+            let walked: f64 = (cw.iter())
+                .flat_map(|l| stitch_lengths(st, l.records))
+                .sum();
+            (walked / column).round().max(1.0) as u64
+        } else {
+            cw.iter().map(|l| passes(l)).sum()
+        };
         let ts: Vec<f64> = cw
             .iter()
             .flat_map(|l| inside(l))
