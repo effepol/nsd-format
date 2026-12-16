@@ -362,7 +362,7 @@ Gli oggetti escono **nell'ordine di cucitura** della prima penetrazione della lo
 
 **Angoli (D11).** Il tipo si legge dalla disposizione dei punti nella zona dell'angolo: taglio diagonale = `mitred`, una gamba che passa sopra la fine dell'altra = `capped`, le due gambe sovrapposte = `overlap`, altrimenti `normal`. Si scrive `SatinParams.cornerStyle` con il tipo più frequente del satin, **sempre esplicito**, anche `normal`. Gli angoli diversi vanno in `Node.corner`, sul nodo d'angolo: del primo binario per i satin a due binari, del percorso per quelli da linea di mezzo. Il motore non scrive mai `free`.
 
-*Stato in M3B (16/12, schema di `main` con la PR #23).* In una colonna sola i punti girano attorno all'angolo, quindi i suoi angoli sono `normal`: una linea di direzione va dal vertice interno a quello esterno **[D]**. Gli altri tre tipi tagliano la colonna o ne sovrappongono le braccia: oggi sono colonne separate, e lo dice il gruppo con `cuts` e `laps`. Perciò `cornerStyle` è `normal` in ogni satin e `Node.corner` non serve mai. Il tipo non è chiaro quando i due bordi girano troppo lontano l'uno dall'altro: il campo non si scrive, con `corner.styleUnknown`, e mai `normal` per difetto. Regola (Architetto TIMEMACHINE, 16/12):
+*Stato in M3B (16/12, schema di `main` con la PR #23).* In una colonna sola i punti girano attorno all'angolo, quindi i suoi angoli sono `normal`: una linea di direzione va dal vertice interno a quello esterno **[D]**. Gli altri tre tipi tagliano la colonna o ne sovrappongono le braccia: oggi sono colonne separate, e lo dice il gruppo con `cuts` e `laps`. Perciò `cornerStyle` è `normal` in ogni satin dove il tipo è chiaro, e `Node.corner` non serve mai. Il tipo non è chiaro quando i due bordi girano troppo lontano l'uno dall'altro: il campo non si scrive, con `corner.styleUnknown`, e mai `normal` per difetto. Regola (Architetto TIMEMACHINE, 16/12):
 
 - i nodi entro 0,3 mm sono un vertice solo, perché le linee di un ventaglio finiscono sul vertice interno a un passo o due del DST l'una dall'altra;
 - se una linea unisce i due vertici, l'angolo è `normal`;
@@ -371,7 +371,7 @@ Gli oggetti escono **nell'ordine di cucitura** della prima penetrazione della lo
 - oltre due larghezze sono due svolte separate, non un angolo solo;
 - nel mezzo il tipo non è chiaro: il rapporto porta `apart` (distanza misurata) e `normal` (il massimo di un angolo normale), in mm.
 
- Riconoscere `mitred`, `capped` e `overlap` in un satin solo aspetta il CLI che li cuce (K.7, stili).
+Riconoscere `mitred`, `capped` e `overlap` in un satin solo aspetta il CLI che li cuce (K.7, stili).
 
 **Compensazione.** Forme e binari si ricavano dalle penetrazioni, quindi la compensazione d'origine è già dentro la forma: si scrive `pullComp = 0`, `pullCompPct = 0`, `expand = 0` e si dichiara l'approssimazione `compensation.inShape`. Perché un preset tessuto non aggiunga altra compensazione (D1 → a, 04/12), ogni oggetto riconosciuto ha in `nova.edited` i parametri di compensazione del suo tipo: satin `stitch.pullComp`, `stitch.pullCompPct`; riempimento `stitch.pullComp`, `stitch.expand`; un satin a due binari con valori propri sul secondo binario anche `stitch.secondRail.pullComp`, `stitch.secondRail.pullCompPct` (nomi confermati da NOVASTITCH, RD5). Un `manual` non ne ha.
 
