@@ -271,7 +271,9 @@ fn w3_round_trip_through_novastitch() {
             let (l1, l2) = (longest(&first), longest(&second));
             let (s1, s2) = (splits(&first), splits(&second));
             println!("    M3.6: punto più lungo {l1:.2} → {l2:.2} mm; punti spezzati {s1} → {s2}");
-            if s2 > s1 {
+            // By share of the stitches: a fill is sewn again with its own
+            // rows (M3B), so two long stitches in line are not a split one.
+            if s2 * first.records.len() > s1 * second.records.len() {
                 failed.push(name);
             }
         }

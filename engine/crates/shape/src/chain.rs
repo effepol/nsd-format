@@ -273,8 +273,8 @@ impl Build<'_> {
         let (mut all, mut away) = (0.0, 0.0);
         for r in records {
             let mut before: Option<Point> = None;
-            for i in r.0..=r.1 {
-                let x = &self.st.records[i];
+            let own = self.st.records.iter().enumerate();
+            for (i, x) in own.take(r.1 + 1).skip(r.0) {
                 if !x.command.is_penetration() {
                     continue;
                 }
