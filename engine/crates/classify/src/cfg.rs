@@ -23,36 +23,13 @@ pub struct TieCfg {
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct UnderlayCfg {
-    pub covered_share: f64,
-    pub min_zigzag_spacing: f64,
-    pub min_inset: f64,
-    pub center_band: f64,
-    pub min_span: f64,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct SatinCfg {
     pub max_spacing: f64,
     pub max_width: f64,
-    pub row_angle_variation: f64,
-    pub min_aspect: f64,
     pub min_reversal: f64,
     /// Gaps on each side of a gap along the rail that give its local
     /// spacing (`classify.satin.regularWindow`).
     pub regular_window: usize,
-    /// A short running piece after a satin is tried as part of it when its
-    /// median stitch is at least this share of the satin's width
-    /// (`classify.satin.fragmentAcross`).
-    pub fragment_across: f64,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FillCfg {
-    pub angle_tolerance: f64,
-    pub min_rows: usize,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -63,32 +40,18 @@ pub struct RunningCfg {
     pub max_reversal: f64,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LinkCfg {
-    pub max_length: f64,
-}
-
 /// `classify`, typed.
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Cfg {
     pub accept: f64,
-    pub min_fit: f64,
     pub fit_tolerance: f64,
-    pub max_resplit_depth: u32,
     pub tie: TieCfg,
-    pub underlay: UnderlayCfg,
     pub satin: SatinCfg,
-    pub fill: FillCfg,
     pub running: RunningCfg,
-    pub link: LinkCfg,
     /// `segment.reversalAngle`, from the configuration of segments.json.
     #[serde(skip, default = "default_reversal")]
     pub reversal_angle: f64,
-    /// `segment.minLayerStitches`, from the configuration of segments.json.
-    #[serde(skip, default = "default_min_layer")]
-    pub min_layer_stitches: usize,
     /// The reconstruction that measures the fit simplifies within
     /// `fitTolerance` too.
     #[serde(skip)]
@@ -97,10 +60,6 @@ pub struct Cfg {
 
 fn default_reversal() -> f64 {
     150.0
-}
-
-fn default_min_layer() -> usize {
-    3
 }
 
 impl Cfg {
@@ -118,11 +77,6 @@ impl Cfg {
             .and_then(Value::as_f64)
             .or_else(|| defaults["segment"]["reversalAngle"].as_f64())
             .unwrap_or(150.0);
-        c.min_layer_stitches = segment_config
-            .and_then(|v| v.get("minLayerStitches"))
-            .and_then(Value::as_u64)
-            .or_else(|| defaults["segment"]["minLayerStitches"].as_u64())
-            .unwrap_or(3) as usize;
         c
     }
 

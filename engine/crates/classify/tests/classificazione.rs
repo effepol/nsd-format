@@ -337,8 +337,7 @@ fn c14_satin_ending_in_a_fan() {
 
 /// C.15: the bowl of the R of `602` (Pulse, split satin): where the column
 /// turns towards the leg (records 473–543) a whole and a split stitch
-/// alternate and the segmentation cuts every few stitches; the pieces are
-/// part of the satin, not links (`classify.satin.fragmentAcross`).
+/// alternate: all of it is the satin, no link.
 #[test]
 fn c15_satin_cut_in_pieces() {
     let c = cl(&real("602"));

@@ -14,29 +14,17 @@
   "config": {
     "classify": {
       "accept": 0.6,
-      "fill": {
-        "angleTolerance": 2,
-        "minRows": 4
-      },
       "fitTolerance": 0.2,
-      "link": {
-        "maxLength": 15
-      },
-      "maxResplitDepth": 3,
-      "minFit": 0.7,
       "running": {
         "lengthCv": 0.35,
         "maxReversal": 0.1,
         "maxTurn": 45
       },
       "satin": {
-        "fragmentAcross": 0.8,
         "maxSpacing": 1,
         "maxWidth": 15,
-        "minAspect": 2,
         "minReversal": 0.8,
-        "regularWindow": 5,
-        "rowAngleVariation": 10
+        "regularWindow": 5
       },
       "tie": {
         "lengthTolerance": 0.08,
@@ -45,13 +33,6 @@
         "profileTolerance": 0.15,
         "returnTolerance": 0.3,
         "shapeMatch": 0.35
-      },
-      "underlay": {
-        "centerBand": 0.2,
-        "coveredShare": 0.9,
-        "minInset": 0.15,
-        "minSpan": 0.75,
-        "minZigzagSpacing": 1
       }
     },
     "cover": {

@@ -748,6 +748,7 @@ fn object(
         if shared > 1 && under.iter().any(|k| stitch.get(*k) == Some(&true.into())) {
             approximations.push(report::multi_cover(shared));
         }
+        let kept = report::kept(&paths);
         let mut needles: Vec<Point> = own.iter().flat_map(|r| penetrations(st, *r)).collect();
         if let (Some(_), Geometry::Satin { rails }) = (&shape.line, &shape.geometry) {
             // Between the two edges: where its rows cross the middle.
@@ -763,9 +764,9 @@ fn object(
                     .collect()
             };
         }
-        approximations.extend(report::rebuilt(&paths, &needles, c.corner_rebuilt));
+        approximations.extend(report::rebuilt(&kept, &needles, c.corner_rebuilt));
         if stitch.get("type") == Some(&"satin".into()) {
-            match report::corner_style(&paths) {
+            match report::corner_style(&kept) {
                 Some(style) => {
                     stitch.insert("cornerStyle".into(), style.into());
                 }

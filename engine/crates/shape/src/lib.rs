@@ -1,28 +1,11 @@
 //! Shape reconstruction of the recognition engine: step 4 of the chain
 //! (spec/recognition/CONTRATTO.md §2.4 and §3.5).
 //!
-//! One shape per cover layer of `classified.json` (running, satin; fill and
-//! unknown become `manual` until M4), with the layers it absorbs:
-//!
-//! - a start tie: the first cover of its run (a tie in the middle of a run:
-//!   the cover after it); an end tie: the last cover (in the middle: the one
-//!   before it);
-//! - an underlay: the cover named in its `of`;
-//! - a link: the cover before it (the first of the run if none).
-//!
-//! Geometry (§2.4):
-//!
-//! - **running**: the penetrations, from the point where the needle enters
-//!   the cover, once (a bean stitch's forward path, a repeated path's first
-//!   pass), simplified with Douglas–Peucker within `shape.simplifyTolerance`;
-//!   `closed` when it ends where it starts;
-//! - **satin**: the rails as a designer draws them, few rungs (direction
-//!   lines) and a straight line or a cubic Bézier between two ([`fit`]);
-//!   the rungs in `geometry`, the curves in `paths`;
-//! - **manual**: every penetration of the cover and of what it absorbs, in
-//!   order and as it is (ties stay among the nodes, CONTRATTO.md §2.6).
-//!
-//! Every shape declares its `deviation` from the penetrations it comes from.
+//! [`chain`] makes the shapes of the layers: [`columns`] cuts a satin cover
+//! into columns and [`fit`] draws their rails; [`outline`] draws a fill;
+//! [`strokes`] a running line as a drawing, [`teeth`] a blanket stitch or a
+//! zigzag. Every shape declares its `deviation` from the penetrations it
+//! comes from.
 
 pub mod chain;
 pub mod columns;
@@ -32,13 +15,8 @@ pub mod outline;
 pub mod strokes;
 pub mod teeth;
 
-use nsd_rec_model::{
-    engine, Classified, ClassifiedLayer, Deviation, Geometry, LayerClass, Point, Range, Shape,
-    ShapeConfig, ShapeKind, Shapes, Stitches, TieAt, FORMAT_VERSION, SHAPES_FORMAT,
-};
-use serde_json::{Map, Value};
-
-use geom::Rails;
+use nsd_rec_model::{ClassifiedLayer, LayerClass, Point, Range, ShapeConfig, Stitches};
+use serde_json::Value;
 
 /// `shape.simplifyTolerance` (default of `config.default.json` if missing).
 pub fn simplify_tolerance(cfg: &ShapeConfig) -> f64 {
@@ -77,95 +55,6 @@ pub fn fit_config(cfg: &ShapeConfig) -> fit::FitConfig {
     }
 }
 
-/// The satin columns of each run joined at their ends ([`fit::join_columns`]):
-/// a column with a moved end is fitted again from its crossings with that
-/// end given.
-fn join_runs(out: &mut [Shape], raw: &[Option<(Vec<Point>, Vec<Point>)>], fc: &fit::FitConfig) {
-    let mut runs: Vec<String> = out.iter().map(|s| s.run.clone()).collect();
-    runs.dedup();
-    for run in runs {
-        let idx: Vec<usize> = (0..out.len())
-            .filter(|&i| {
-                out[i].run == run
-                    && out[i].kind == ShapeKind::Satin
-                    && out[i]
-                        .paths
-                        .as_ref()
-                        .is_some_and(|p| p.iter().all(|q| !q.closed))
-                    && raw[i].is_some()
-            })
-            .collect();
-        if idx.len() < 2 {
-            continue;
-        }
-        let cols: Vec<(Vec<Vec<Point>>, Vec<nsd_rec_model::SubPath>)> = idx
-            .iter()
-            .map(|&i| {
-                let Geometry::Satin { rails } = &out[i].geometry else {
-                    unreachable!("satin")
-                };
-                (rails.clone(), out[i].paths.clone().unwrap_or_default())
-            })
-            .collect();
-        let moves = fit::join_columns(&cols, fc.join);
-        for (k, &i) in idx.iter().enumerate() {
-            let mut ends = [None, None];
-            for &(c, last, a, b) in &moves {
-                if c == k {
-                    ends[usize::from(last)] = Some((a, b));
-                }
-            }
-            if ends == [None, None] {
-                continue;
-            }
-            let (ra, rb) = raw[i].as_ref().expect("raw rails");
-            let f = fit::fit_satin_with(ra, rb, fc, ends);
-            out[i].geometry = Geometry::Satin {
-                rails: vec![
-                    f.rungs.iter().map(|&r| f.a[r]).collect(),
-                    f.rungs.iter().map(|&r| f.b[r]).collect(),
-                ],
-            };
-            out[i].paths = Some(f.paths.to_vec());
-            out[i].deviation = Some(Deviation {
-                mean: f.mean,
-                max: f.max,
-            });
-        }
-    }
-}
-
-/// The shapes of `cl`, in sewing order of their covers.
-pub fn shapes(st: &Stitches, cl: &Classified, cfg: &ShapeConfig) -> Shapes {
-    let tol = simplify_tolerance(cfg);
-    let fc = fit_config(cfg);
-    let mut out = Vec::new();
-    let mut raw = Vec::new();
-    for run in runs(&cl.layers) {
-        for (cover, absorbed) in assign(run) {
-            let id = format!("s{}", out.len() + 1);
-            out.push(build(st, id, cover, &absorbed, run, tol, &fc));
-            raw.push(
-                (cover.class == LayerClass::Satin)
-                    .then(|| Rails::from_points(&moving(&satin_points(st, run, cover))))
-                    .flatten()
-                    .map(|r| (r.a, r.b)),
-            );
-        }
-    }
-    join_runs(&mut out, &raw, &fc);
-    Shapes {
-        format: SHAPES_FORMAT.to_owned(),
-        version: FORMAT_VERSION,
-        source: cl.source.clone(),
-        engine: engine(),
-        config: Some(serde_json::to_value(cfg).expect("ShapeConfig is JSON")),
-        warnings: Vec::new(),
-        shapes: out,
-        extra: Map::new(),
-    }
-}
-
 /// Consecutive layers of the same run.
 pub fn runs(layers: &[ClassifiedLayer]) -> Vec<&[ClassifiedLayer]> {
     let mut out = Vec::new();
@@ -185,72 +74,6 @@ pub fn is_cover(l: &ClassifiedLayer) -> bool {
         l.class,
         LayerClass::Running | LayerClass::Satin | LayerClass::Fill | LayerClass::Unknown
     )
-}
-
-/// Covers of a run with the layers each absorbs (indices into `run`).
-pub fn assign(run: &[ClassifiedLayer]) -> Vec<(&ClassifiedLayer, Vec<&ClassifiedLayer>)> {
-    let covers: Vec<usize> = (0..run.len()).filter(|&i| is_cover(&run[i])).collect();
-    if covers.is_empty() {
-        // Nothing to absorb into: the first layer carries the run (step 3
-        // never gives such a run, but a classifier given by the user may).
-        return vec![(&run[0], run[1..].iter().collect())];
-    }
-    let mut absorbed: Vec<Vec<&ClassifiedLayer>> = vec![Vec::new(); covers.len()];
-    let first = 0usize;
-    let last = covers.len() - 1;
-    let before = |i: usize| covers.iter().rposition(|&c| c < i);
-    let after = |i: usize| covers.iter().position(|&c| c > i);
-    for (i, l) in run.iter().enumerate() {
-        if is_cover(l) {
-            continue;
-        }
-        let k = match l.class {
-            LayerClass::Tie => {
-                let tie = l.tie.as_ref();
-                let mid = tie.and_then(|t| t.mid_run).unwrap_or(false);
-                let at = tie.map_or(TieAt::Start, |t| t.at);
-                match (at, mid) {
-                    (TieAt::Start, false) => first,
-                    (TieAt::End, false) => last,
-                    (TieAt::Start, true) => after(i).or(before(i)).unwrap_or(first),
-                    (TieAt::End, true) => before(i).or(after(i)).unwrap_or(last),
-                }
-            }
-            LayerClass::Underlay => {
-                let of = l
-                    .underlay
-                    .as_ref()
-                    .and_then(|u| u.get("of"))
-                    .and_then(Value::as_str);
-                covers
-                    .iter()
-                    .position(|&c| Some(run[c].id.as_str()) == of)
-                    .or(after(i))
-                    .unwrap_or(last)
-            }
-            _ => {
-                // A travel under a cover leads to it; any other link
-                // belongs to the cover before it.
-                let of = l
-                    .link
-                    .as_ref()
-                    .and_then(|u| u.get("of"))
-                    .and_then(Value::as_str);
-                covers
-                    .iter()
-                    .position(|&c| Some(run[c].id.as_str()) == of)
-                    .or(before(i))
-                    .or(after(i))
-                    .unwrap_or(first)
-            }
-        };
-        absorbed[k].push(l);
-    }
-    covers
-        .iter()
-        .zip(absorbed)
-        .map(|(&c, a)| (&run[c], a))
-        .collect()
 }
 
 /// Penetrations of `records`, in order.
@@ -341,131 +164,4 @@ pub fn running_polyline(path: &[Point], tol: f64) -> (Vec<Point>, bool) {
         nodes.pop();
     }
     (nodes, closed)
-}
-
-/// The penetrations of a satin cover; the entry point first when the stitch
-/// from it is a rung like the first one (the start tie ends on the first
-/// rail: the first rung starts there).
-pub fn satin_points(st: &Stitches, run: &[ClassifiedLayer], cover: &ClassifiedLayer) -> Vec<Point> {
-    let pts = moving(&points(st, cover.records));
-    let Some(e) = entry(st, run, cover.records) else {
-        return pts;
-    };
-    let Some(r) = Rails::from_points(&pts) else {
-        return pts;
-    };
-    let w = r.width();
-    let first = pts[0];
-    let rung = geom::dist(e, first);
-    let o1 = geom::orientation(e, first);
-    let o2 = geom::orientation(pts[r.crossings[0].first], pts[r.crossings[0].last]);
-    if (rung - w).abs() <= 0.35 * w && geom::orientation_diff(o1, o2) <= 45.0 && e != first {
-        let mut v = vec![e];
-        v.extend(pts);
-        v
-    } else {
-        pts
-    }
-}
-
-/// The rails of a satin cover, simplified together within `tol`.
-pub fn satin_rails(pts: &[Point], tol: f64) -> Option<(Rails, Vec<Point>, Vec<Point>)> {
-    let r = Rails::from_points(&moving(pts))?;
-    let keep = geom::simplify_together(&r.a, &r.b, tol);
-    let a = keep.iter().map(|&i| r.a[i]).collect();
-    let b = keep.iter().map(|&i| r.b[i]).collect();
-    Some((r, a, b))
-}
-
-fn build(
-    st: &Stitches,
-    id: String,
-    cover: &ClassifiedLayer,
-    absorbed: &[&ClassifiedLayer],
-    run: &[ClassifiedLayer],
-    tol: f64,
-    fc: &fit::FitConfig,
-) -> Shape {
-    let mut paths = None;
-    let mut used_tol = tol;
-    let manual = |records: Vec<Range>| {
-        let mut ranges = records;
-        ranges.sort();
-        let points: Vec<Point> = ranges.iter().flat_map(|r| points(st, *r)).collect();
-        (
-            ShapeKind::Manual,
-            Geometry::Manual { points },
-            Deviation {
-                mean: 0.0,
-                max: 0.0,
-            },
-        )
-    };
-    let all_records = || {
-        let mut v = vec![cover.records];
-        v.extend(absorbed.iter().map(|l| l.records));
-        v
-    };
-    let (kind, geometry, deviation) = match cover.class {
-        LayerClass::Running => {
-            let path = running_path(st, run, cover);
-            if path.len() < 2 {
-                manual(all_records())
-            } else {
-                let (nodes, closed) = running_polyline(&path, tol);
-                let mut line = nodes.clone();
-                if closed {
-                    line.push(nodes[0]);
-                }
-                let (mean, max) = geom::deviation(&path, &line);
-                (
-                    ShapeKind::Running,
-                    Geometry::Running {
-                        polyline: nodes,
-                        closed,
-                    },
-                    Deviation { mean, max },
-                )
-            }
-        }
-        LayerClass::Satin => match Rails::from_points(&moving(&satin_points(st, run, cover))) {
-            Some(r) => {
-                let f = fit::fit_satin(&r.a, &r.b, fc);
-                let a = f.rungs.iter().map(|&i| f.a[i]).collect();
-                let b = f.rungs.iter().map(|&i| f.b[i]).collect();
-                paths = Some(f.paths.to_vec());
-                used_tol = fc.tolerance;
-                (
-                    ShapeKind::Satin,
-                    Geometry::Satin { rails: vec![a, b] },
-                    Deviation {
-                        mean: f.mean,
-                        max: f.max,
-                    },
-                )
-            }
-            None => manual(all_records()),
-        },
-        _ => manual(all_records()),
-    };
-    let r6 = |x: f64| (x * 1e6).round() / 1e6;
-    Shape {
-        id,
-        run: cover.run.clone(),
-        kind,
-        cover: vec![cover.id.clone()],
-        absorbed: absorbed.iter().map(|l| l.id.clone()).collect(),
-        records: None,
-        line: None,
-        repeats: None,
-        ways: None,
-        geometry,
-        paths,
-        tolerance: (kind != ShapeKind::Manual).then_some(used_tol),
-        deviation: Some(Deviation {
-            mean: r6(deviation.mean),
-            max: r6(deviation.max),
-        }),
-        extra: Map::new(),
-    }
 }

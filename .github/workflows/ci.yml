@@ -87,6 +87,10 @@ jobs:
         env:
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
         run: cargo test --locked --target wasm32-unknown-unknown -p nsd-recognize-wasm --test a1_wasm
+      - name: K.12, memory of the module on the largest design
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+        run: cargo test --locked --target wasm32-unknown-unknown -p nsd-recognize-wasm --test k12_memoria -- --nocapture
 
   licenses:
     runs-on: ubuntu-latest

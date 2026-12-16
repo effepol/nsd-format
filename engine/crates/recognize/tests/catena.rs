@@ -803,10 +803,21 @@ fn k8_tips_of_a_and_v() {
         let at_tip = |p: [f64; 2]| ((if on_top { p[1] } else { -p[1] }) - tip).abs() <= 0.3;
         let mut legs = 0;
         for i in 0..n {
-            // A leg: a side that comes to the tip from far.
-            for (from, to) in [(ring[i], ring[(i + 1) % n]), (ring[(i + 1) % n], ring[i])] {
+            // A leg: what comes to the tip from far, straight, on either way
+            // around; a node in the middle of it does not end it.
+            for step in [1, n - 1] {
+                let (to, next) = (ring[i], ring[(i + step) % n]);
+                if !at_tip(to) || at_tip(next) {
+                    continue;
+                }
+                let way = |p: [f64; 2], q: [f64; 2]| (q[1] - p[1]).atan2(q[0] - p[0]).to_degrees();
+                let (mut k, mut from) = ((i + step) % n, next);
+                while (way(from, ring[(k + step) % n]) - way(to, next)).abs() < 3.0 {
+                    k = (k + step) % n;
+                    from = ring[k];
+                }
                 let l = off(from, to);
-                if !at_tip(to) || at_tip(from) || l < 6.0 {
+                if l < 6.0 {
                     continue;
                 }
                 // The needles along it, away from its ends: their line.

@@ -4,7 +4,7 @@
 //! (a geometric reconstruction with the code of the shape module, measured
 //! within `classify.fitTolerance`).
 
-use nsd_rec_model::{LayerClass, Point};
+use nsd_rec_model::Point;
 use nsd_rec_shape::geom::{self, Rails};
 
 use crate::cfg::Cfg;
@@ -49,6 +49,9 @@ pub struct RunningInfo {
     pub fit: f64,
 }
 
+/// Fewer penetrations than this are no satin.
+const LEAST: usize = 6;
+
 /// Satin evidence.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SatinInfo {
@@ -59,39 +62,6 @@ pub struct SatinInfo {
     pub split: bool,
     pub confidence: f64,
     pub fit: f64,
-}
-
-/// Fill evidence (the fill itself arrives with M4).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct FillInfo {
-    pub rows: usize,
-    pub confidence: f64,
-}
-
-/// Everything known of a stretch of penetrations.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Evidence {
-    pub running: Option<RunningInfo>,
-    pub satin: Option<SatinInfo>,
-    pub fill: Option<FillInfo>,
-}
-
-impl Evidence {
-    /// (class, confidence, fit) for every class considered.
-    pub fn candidates(&self) -> Vec<(LayerClass, f64, f64)> {
-        let mut out = Vec::new();
-        if let Some(r) = &self.running {
-            out.push((LayerClass::Running, r.confidence, r.fit));
-        }
-        if let Some(s) = &self.satin {
-            out.push((LayerClass::Satin, s.confidence, s.fit));
-        }
-        if let Some(f) = &self.fill {
-            // M3 does not translate fills: their «fit» is the manual's.
-            out.push((LayerClass::Fill, f.confidence, 1.0));
-        }
-        out
-    }
 }
 
 fn turn_median(pts: &[Point]) -> f64 {
@@ -250,7 +220,7 @@ pub fn satin(pts: &[Point], cfg: &Cfg) -> Option<SatinInfo> {
     let rails = Rails::from_points(pts)?;
     let n = rails.crossings.len();
     // A handful of crossings is not a column (scattered points cross too).
-    if n < 2 * cfg.min_layer_stitches {
+    if n < LEAST {
         return None;
     }
     // Zig-zag: consecutive crossings turn back (more than 90°).
@@ -341,83 +311,4 @@ pub fn satin(pts: &[Point], cfg: &Cfg) -> Option<SatinInfo> {
         confidence,
         fit,
     })
-}
-
-/// Fill evidence: rows (crossings of several stitches, or wider than a
-/// satin) at a constant angle (CONTRATTO.md §2.3, C.7).
-pub fn fill(pts: &[Point], satin: Option<&SatinInfo>, cfg: &Cfg) -> Option<FillInfo> {
-    let s = satin?;
-    let rows = s.rails.crossings.len();
-    if rows < cfg.fill.min_rows {
-        return None;
-    }
-    let orients: Vec<f64> = s
-        .rails
-        .crossings
-        .iter()
-        .map(|c| geom::orientation(pts[c.first], pts[c.last]))
-        .collect();
-    let spread = angle_spread(&orients);
-    let length = geom::length(&s.rails.a).max(geom::length(&s.rails.b));
-    let aspect = length / s.width.max(1e-9);
-    // Satin if the stitches turn along the shape or the shape is long, and
-    // the crossings are not wider than a satin can be.
-    let wide = s.width > cfg.satin.max_width;
-    // One stitch per crossing is a satin, whatever its shape.
-    if !wide && !s.split {
-        return None;
-    }
-    let satin_like =
-        !wide && (spread > cfg.satin.row_angle_variation || aspect >= cfg.satin.min_aspect);
-    if satin_like {
-        return None;
-    }
-    let confidence = up(
-        rows as f64,
-        cfg.fill.min_rows as f64 - 1.0,
-        cfg.fill.min_rows as f64,
-    ) * down(
-        spread,
-        cfg.fill.angle_tolerance,
-        3.0 * cfg.fill.angle_tolerance,
-    )
-    .max(if wide { 0.7 } else { 0.0 });
-    (confidence > 0.0).then_some(FillInfo { rows, confidence })
-}
-
-/// Largest difference between the orientations and their circular mean.
-fn angle_spread(orients: &[f64]) -> f64 {
-    if orients.is_empty() {
-        return 0.0;
-    }
-    let (mut sx, mut sy) = (0.0, 0.0);
-    for o in orients {
-        let a = (2.0 * o).to_radians();
-        sx += libm::cos(a);
-        sy += libm::sin(a);
-    }
-    let mean = libm::atan2(sy, sx).to_degrees() / 2.0;
-    let mut d: Vec<f64> = orients
-        .iter()
-        .map(|o| geom::orientation_diff(*o, mean))
-        .collect();
-    d.sort_by(f64::total_cmp);
-    // 90th percentile: a few odd rows (turns at the ends) do not count.
-    d[((d.len() - 1) as f64 * 0.9).round() as usize]
-}
-
-/// All the evidence of a stretch.
-pub fn evidence(pts: &[Point], cfg: &Cfg) -> Evidence {
-    let m = moving(pts);
-    let running = running(&m, cfg);
-    let satin = satin(&m, cfg);
-    let fill = fill(&m, satin.as_ref(), cfg);
-    // A fill is not a satin (and the other way round): the fill evidence
-    // takes the satin's place only when it is there.
-    let satin = if fill.is_some() { None } else { satin };
-    Evidence {
-        running,
-        satin,
-        fill,
-    }
 }

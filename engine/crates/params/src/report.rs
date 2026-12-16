@@ -23,6 +23,17 @@ pub const CORNER_STYLE_UNKNOWN: &str = "corner.styleUnknown";
 /// A turn from which a corner is sharp, degrees (as the editor, **[D]**).
 const SHARP: f64 = 30.0;
 
+/// The paths as the file keeps them: a restart from `shapes.json` sees the
+/// same.
+pub fn kept(paths: &[SubPath]) -> Vec<SubPath> {
+    let r6 = |p: Point| p.map(|v| (v * 1e6).round() / 1e6);
+    let mut out = paths.to_vec();
+    for n in out.iter_mut().flat_map(|p| &mut p.nodes) {
+        (n.p, n.i, n.o) = (r6(n.p), n.i.map(r6), n.o.map(r6));
+    }
+    out
+}
+
 fn unit(a: Point, b: Point) -> Option<Point> {
     let l = dist(a, b);
     (l > 1e-6).then(|| [(b[0] - a[0]) / l, (b[1] - a[1]) / l])
@@ -190,7 +201,8 @@ pub fn shared_underlay(
     let covers: Vec<Option<Value>> = shapes.iter().map(cover).collect();
     let rings: Vec<Vec<Vec<Point>>> = (shapes.iter())
         .map(|s| {
-            let all = s.paths.iter().flatten().filter(|p| p.nodes.len() > 1);
+            let paths = kept(s.paths.as_deref().unwrap_or_default());
+            let all = paths.iter().filter(|p| p.nodes.len() > 1);
             let mut r: Vec<Vec<Point>> = all.map(|p| sampled(p, PER_PIECE)).collect();
             if let (ShapeKind::Satin, [a, b], Some([p, _])) =
                 (s.kind, &mut r[..], s.paths.as_deref())

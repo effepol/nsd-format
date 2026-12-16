@@ -15,7 +15,6 @@
     "bezierMaxDeviation": 0.3,
     "bezierTolerance": 0.1,
     "cornerAngle": 30,
-    "fillStripFactor": 1,
     "joinDistance": 1.5,
     "lineAngleTolerance": 20,
     "lineMaxTurn": 150,
