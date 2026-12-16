@@ -22,9 +22,6 @@ const DOUBTFUL: f64 = 0.65;
 /// Penetrations of a visible line next to a cover.
 const MIN_LINE: usize = 3;
 
-/// A run at most this many times as wide as its ties is all drawing.
-const TIE_SIZED: f64 = 1.5;
-
 /// What the records of a run are.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Part {
@@ -74,7 +71,16 @@ pub fn layers(st: &Stitches, rg: &Regions, cfg: &Config) -> Classified {
             .filter(|&k| found.covers[k].run == run.id)
             .collect();
         let service: Vec<&Service> = found.service.iter().filter(|s| s.run == run.id).collect();
-        let parts = parts(st, run, &found.covers, &own, &service, &inner, &c);
+        let parts = parts(
+            st,
+            run,
+            &found.covers,
+            &own,
+            &service,
+            &inner,
+            &c,
+            cfg.strokes.tie_sized,
+        );
         out.extend(run_layers(st, run, &found.covers, &regions, parts, &c));
     }
     Classified {
@@ -142,6 +148,7 @@ fn new_layer(
 }
 
 /// Every record of a run with what it is, consecutive equal ones together.
+#[allow(clippy::too_many_arguments)]
 fn parts(
     st: &Stitches,
     run: &RegionRun,
@@ -150,6 +157,7 @@ fn parts(
     service: &[&Service],
     inner: &[(usize, Range)],
     c: &Cfg,
+    tie_sized: f64,
 ) -> Vec<(Range, Part, Option<TieInfo>)> {
     let first = run.records.0;
     let n = run.records.1 - first + 1;
@@ -239,7 +247,7 @@ fn parts(
     let tie = (start.iter().map(|t| size(0..t.count)))
         .chain(end.iter().map(|t| size(m - t.count..m)))
         .fold(0.0, f64::max);
-    let dot = own.is_empty() && tie > 0.0 && size(0..m) <= TIE_SIZED * tie;
+    let dot = own.is_empty() && tie > 0.0 && size(0..m) <= tie_sized * tie;
     if dot || !what.iter().any(body) {
         what = before;
     }

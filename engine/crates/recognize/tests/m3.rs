@@ -66,9 +66,17 @@ fn m3_1_round_trip() {
     {
         let original = t.design();
         let got = nsd(&t.dst_bytes(), &t.file_name());
-        let (oo, go) = (
+        // A way that keeps the road of the original is not an object of the
+        // drawing (`comandi`: from the corner of a satin).
+        let drawn = |o: &&Value| o[RECOGNITION_KEY]["recognized"] != "link";
+        let (oo, go): (_, Vec<&Value>) = (
             original["objects"].as_array().unwrap(),
-            got["objects"].as_array().unwrap(),
+            got["objects"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(drawn)
+                .collect(),
         );
         let name = &t.name;
         assert_eq!(oo.len(), go.len(), "{name}: numero di oggetti");

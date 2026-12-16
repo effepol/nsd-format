@@ -28,6 +28,7 @@ pub struct Config {
     pub service: ServiceConfig,
     pub classify: ClassifyConfig,
     pub shape: ShapeConfig,
+    pub strokes: StrokesConfig,
     pub params: ParamsConfig,
     pub check: CheckConfig,
     pub write: WriteConfig,
@@ -209,6 +210,28 @@ pub struct ClassifyConfig {
 pub struct ShapeConfig {
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+/// Section `strokes`: running stitch as a drawing (step 4, §2.4).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StrokesConfig {
+    /// Two passes of one line are this near at most, mm,
+    pub pass_distance: f64,
+    /// and this parallel, degrees.
+    pub pass_angle: f64,
+    /// A sharp turn, degrees, and how many of them make a star.
+    pub star_turn: f64,
+    pub star_turns: usize,
+    /// A dot is no wider, from its middle, than this many of its stitches.
+    pub star_width: f64,
+    /// The longest way from a dot to the next, mm.
+    pub way_length: f64,
+    /// A ring gone over again is drawn once when it is this share of the
+    /// lines.
+    pub ring_share: f64,
+    /// A piece at most this many times as wide as its ties is all drawing.
+    pub tie_sized: f64,
 }
 
 /// Section `params` (step 5). M2 uses no value of it.

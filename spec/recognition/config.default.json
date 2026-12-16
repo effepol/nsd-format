@@ -70,12 +70,23 @@
     "joinDistance": 1.5,
     "fillStripFactor": 1.0
   },
+  "strokes": {
+    "passDistance": 1.0,
+    "passAngle": 30,
+    "starTurn": 100,
+    "starTurns": 6,
+    "starWidth": 0.75,
+    "wayLength": 15,
+    "ringShare": 0.4,
+    "tieSized": 1.5
+  },
   "params": {
     "fills": "tatami",
     "fillRowSpacing": [0.2, 2.0],
     "fillStitchLength": [1.0, 7.0],
     "linkShown": 2.0,
-    "linkInSight": false,
+    "linkInSight": true,
+    "linkSameRoad": 0.4,
     "lengthStep": 0.01,
     "angleStep": 1,
     "percentStep": 1,

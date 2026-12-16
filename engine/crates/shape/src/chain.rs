@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use nsd_rec_model::{
     engine, Area, Classified, ClassifiedLayer, Deviation, Geometry, LayerClass, Line, Node, Point,
-    Range, Region, Shape, ShapeConfig, ShapeKind, Shapes, Stitches, SubPath, TieAt, FORMAT_VERSION,
-    SHAPES_FORMAT,
+    Range, Region, Shape, ShapeConfig, ShapeKind, Shapes, Stitches, StrokesConfig, SubPath, TieAt,
+    FORMAT_VERSION, SHAPES_FORMAT,
 };
 use serde_json::{Map, Value};
 
@@ -38,9 +38,16 @@ const SQUARE: f64 = 20.0;
 const ON_THE_WAY: f64 = 1.5;
 
 /// The shapes of the layers `cl`, in sewing order.
-pub fn shapes(st: &Stitches, cl: &Classified, cfg: &ShapeConfig, direction_break: f64) -> Shapes {
+pub fn shapes(
+    st: &Stitches,
+    cl: &Classified,
+    cfg: &ShapeConfig,
+    strokes: &StrokesConfig,
+    direction_break: f64,
+) -> Shapes {
     let build = Build {
         st,
+        strokes: *strokes,
         tol: simplify_tolerance(cfg),
         fc: fit_config(cfg),
         direction_break,
@@ -80,6 +87,7 @@ fn between(a: Point, b: Point, t: f64) -> Point {
 
 struct Build<'a> {
     st: &'a Stitches,
+    strokes: StrokesConfig,
     tol: f64,
     fc: fit::FitConfig,
     direction_break: f64,
@@ -213,7 +221,7 @@ impl Build<'_> {
             }
         }
         let pts: Vec<Point> = path.iter().map(|p| p.1).collect();
-        let found = parts(&pts)?;
+        let found = parts(&pts, &self.strokes)?;
         // Every record goes to the part sewn there; the others with the one
         // before.
         let mut owner: BTreeMap<usize, usize> = BTreeMap::new();

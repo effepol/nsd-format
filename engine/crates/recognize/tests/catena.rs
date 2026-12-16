@@ -450,7 +450,14 @@ fn attached_is_one_path_605() {
     assert_eq!(path["stitch"]["repeats"], 3);
     assert_eq!(path["paths"].as_array().unwrap().len(), 1);
     assert!(path["paths"][0]["nodes"].as_array().unwrap().len() <= 80);
-    for dot in &objects[k - 3..k] {
+    let way = |o: &&Value| o[RECOGNITION_KEY]["recognized"] == "link";
+    let dots: Vec<&Value> = objects[..k]
+        .iter()
+        .rev()
+        .filter(|o| !way(o))
+        .take(3)
+        .collect();
+    for dot in dots {
         let nodes = dot["paths"][0]["nodes"].as_array().unwrap();
         assert!((11..=12).contains(&nodes.len()), "{}", nodes.len());
         assert_eq!(dot["link"], "join");
@@ -491,18 +498,44 @@ fn brush_of_602() {
     assert!(absorbed.iter().all(|a| a["class"] == "underlay"));
 }
 
-/// A travel is an object only where what comes after covers it (D7); with
-/// `params.linkInSight` it may also run where the thread is in sight.
+/// A travel in sight is on the road of the original and says so in the report
+/// with its mm (Architetto TIMEMACHINE, 16/12); with `params.linkInSight`
+/// off there is none.
 #[test]
-fn travels_are_hidden() {
-    let loose = Config::from_json(r#"{"params": {"linkInSight": true}}"#).unwrap();
-    let cuts = |v: &Value| {
-        let o = v["objects"].as_array().unwrap();
-        o.iter().filter(|o| o["trimAfter"] == true).count()
+fn travels_in_sight() {
+    const CODE: &str = "link.shownAsOriginal";
+    let shown = |v: &Value| -> Vec<(Value, f64)> {
+        let mut out = Vec::new();
+        for o in v["objects"].as_array().unwrap() {
+            let a = o[RECOGNITION_KEY]["approximations"].as_array();
+            for x in a.into_iter().flatten().filter(|x| x["code"] == CODE) {
+                out.push((o.clone(), x["shown"].as_f64().unwrap()));
+            }
+        }
+        out
     };
-    let (_, strict) = by_name("605", &Config::default());
-    let (_, loose) = by_name("605", &loose);
-    assert!(cuts(&loose) < cuts(&strict));
+    let off = Config::from_json(r#"{"params": {"linkInSight": false}}"#).unwrap();
+    assert!(shown(&by_name("605", &off).1).is_empty());
+    let (r, v) = by_name("605", &Config::default());
+    let found = shown(&v);
+    // To the three dots and on to the path.
+    assert!(found.len() >= 3, "{}", found.len());
+    assert!(found.iter().all(|x| x.1 > 0.0 && x.1 < 20.0));
+    let origin = &v["options"]["origin"];
+    let o = |d: usize| origin[d].as_f64().unwrap();
+    let pens: Vec<[f64; 2]> = r.stitches.records.iter().map(|x| [x.x, x.y]).collect();
+    for (walk, _) in found
+        .iter()
+        .filter(|x| x.0[RECOGNITION_KEY]["recognized"] == "link")
+    {
+        for n in walk["paths"][0]["nodes"].as_array().unwrap() {
+            let p = [0, 1].map(|d| n["p"][d].as_f64().unwrap() - o(d));
+            let off = (pens.windows(2))
+                .map(|w| nsd_rec_shape::geom::point_segment(p, w[0], w[1]).0)
+                .fold(f64::INFINITY, f64::min);
+            assert!(off <= 0.4, "{off}");
+        }
+    }
 }
 
 /// `params.fills = manual` keeps the fills stitch by stitch.

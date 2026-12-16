@@ -23,7 +23,8 @@
     ],
     "fills": "tatami",
     "lengthStep": 0.01,
-    "linkInSight": false,
+    "linkInSight": true,
+    "linkSameRoad": 0.4,
     "linkShown": 2,
     "maxStitch": {
       "above": 12.1,

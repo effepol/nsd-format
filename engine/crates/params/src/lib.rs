@@ -65,7 +65,7 @@ struct Cfg {
     direction_error: f64,
     /// How much of a travel under the stitches may be seen, mm.
     link_shown: f64,
-    in_sight: bool,
+    same_road: Option<f64>,
 }
 
 impl Cfg {
@@ -92,7 +92,8 @@ impl Cfg {
             fill_stitch: pair("fillStitchLength"),
             direction_error: check.direction_error,
             link_shown: get(&["linkShown"]),
-            in_sight: cfg.extra.get("linkInSight") == Some(&Value::Bool(true)),
+            same_road: (cfg.extra.get("linkInSight") != Some(&Value::Bool(false)))
+                .then(|| get(&["linkSameRoad"])),
             length_step: get(&["lengthStep"]),
             percent_step: get(&["percentStep"]),
             max_stitch_above: get(&["maxStitch", "above"]),
@@ -301,11 +302,21 @@ pub fn params(
             i.ways = vec![[a, a], [b, b]];
         }
     }
+    // What every object covers, to know what was sewn between two of them.
+    let mut sewn = vec![false; st.records.len()];
+    for s in &sh.shapes {
+        let cover: Vec<&ClassifiedLayer> = (s.cover.iter())
+            .filter_map(|id| layers.get(id.as_str()).copied())
+            .collect();
+        for r in own_records(s, &cover) {
+            sewn[r.0..=r.1].fill(true);
+        }
+    }
     for (i, s) in items.iter_mut().skip(1).zip(sh.shapes.windows(2)) {
-        i.before = thread_between(st, &layers, &s[0], &s[1]);
+        i.before = thread_between(st, &layers, &sewn, &s[0], &s[1]);
     }
     if items.len() == objects.len() {
-        objects = order::order(objects, &items, c.link_shown, c.in_sight);
+        objects = order::order(objects, &items, c.link_shown, c.same_road);
     }
 
     // machine.maxStitch (§1.3, rule of M3).
@@ -346,17 +357,58 @@ fn own_records(shape: &Shape, cover: &[&ClassifiedLayer]) -> Vec<Range> {
 fn thread_between(
     st: &Stitches,
     layers: &BTreeMap<&str, &ClassifiedLayer>,
+    sewn: &[bool],
     a: &Shape,
     b: &Shape,
 ) -> Vec<Point> {
+    // With their underlay: what is under the next object is no way to it.
     let records = |s: &Shape| {
-        let cover: Vec<&ClassifiedLayer> = (s.cover.iter())
-            .filter_map(|id| layers.get(id.as_str()).copied())
-            .collect();
-        own_records(s, &cover)
+        let layer = |id: &String| layers.get(id.as_str()).copied();
+        let cover: Vec<&ClassifiedLayer> = s.cover.iter().filter_map(layer).collect();
+        let under = s.absorbed.iter().filter_map(layer);
+        let under = under.filter(|l| l.class == LayerClass::Underlay);
+        let mut all = own_records(s, &cover);
+        all.extend(under.map(|l| l.records));
+        all
     };
-    let last = records(a).iter().map(|r| r.1).max();
-    let first = records(b).iter().map(|r| r.0).min();
+    // A part of a drawing is from the first to the last point of its line:
+    // the thread that comes to it and leaves it is the way.
+    let at = |s: &Shape, last: bool| -> Option<usize> {
+        let all = records(s);
+        if let (Geometry::Running { polyline, .. }, Some(_)) = (&s.geometry, s.repeats) {
+            let end = if last {
+                polyline.last()?
+            } else {
+                polyline.first()?
+            };
+            let here = |i: &usize| {
+                let x = &st.records[*i];
+                x.command.is_penetration() && geom::dist([x.x, x.y], *end) < 1e-3
+            };
+            let mut found = all.iter().flat_map(|r| r.0..=r.1).filter(here);
+            let found = if last {
+                found.next_back()
+            } else {
+                found.next()
+            };
+            if found.is_some() {
+                return found;
+            }
+        }
+        if last {
+            all.iter().map(|r| r.1).max()
+        } else {
+            all.iter().map(|r| r.0).min()
+        }
+    };
+    let (last, first) = (at(a, true), at(b, false));
+    // Something else was sewn in between: the thread did not go from one to
+    // the other. (A part of a drawing owns the way that comes to it.)
+    if let (Some(x), Some(y), None) = (last, first, b.repeats) {
+        if x < y && sewn[x + 1..y].contains(&true) {
+            return Vec::new();
+        }
+    }
     match (last, first) {
         (Some(x), Some(y)) if a.run == b.run && x < y => {
             nsd_rec_shape::moving(&penetrations(st, Range(x, y)))
@@ -385,6 +437,14 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
             cloth.extend(pts.windows(2).map(|w| (w[0], w[1])));
         }
     }
+    let rows = match &shape.geometry {
+        Geometry::Running { polyline, closed } => {
+            let ring = closed.then(|| polyline[0]);
+            let line: Vec<Point> = polyline.iter().copied().chain(ring).collect();
+            line.windows(2).map(|w| (w[0], w[1])).collect()
+        }
+        _ => cloth.clone(),
+    };
     let mut ways = shape.ways.clone().unwrap_or_default();
     if ways.is_empty() {
         if let Geometry::Manual { points } = &shape.geometry {
@@ -398,7 +458,7 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
         satin,
         ways,
         cloth,
-        part: shape.repeats.is_some(),
+        rows,
         before: Vec::new(),
     }
 }

@@ -11,7 +11,9 @@ fn main() {
             [v.next().unwrap(), v.next().unwrap()]
         })
         .collect();
-    for p in nsd_rec_shape::strokes::parts(&path).unwrap_or_default() {
+    for p in nsd_rec_shape::strokes::parts(&path, &nsd_rec_model::Config::default().strokes)
+        .unwrap_or_default()
+    {
         println!("{p:?}");
     }
 }
