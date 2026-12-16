@@ -174,6 +174,21 @@
         "algorithm": { "description": "The optimizer's version, e.g. \"r/1\": it goes up when the result changes for the same design and values, so the same optimization can be made again.", "type": "string", "minLength": 1 },
         "params": { "$ref": "#/$defs/OptimizerParams" },
         "thresholds": { "description": "The thresholds this optimization was made with: a copy of the values at that moment (contract rev 1912).", "$ref": "#/$defs/Thresholds" },
+        "fabric": {
+          "description": "The fabric this optimization was made for (contract rev 2222, 2225): a copy, at the moment the result of Optimize is applied, of the design's fabric (doc.fabric) and of nova.fabricPreset. If the user then changes fabric, the program can say the optimization should be made again. Information only: the embroidery does not change. Missing: an optimization made before this field, no warning and no error. «De-optimize» removes it with the optimization.",
+          "type": "object",
+          "required": ["fabric", "preset"],
+          "properties": {
+            "fabric": { "description": "doc.fabric at that moment.", "$ref": "urn:nsd:schema:core#/$defs/Fabric" },
+            "preset": {
+              "description": "nova.fabricPreset at that moment: {id, rev}, or null when no fabric preset was in force.",
+              "oneOf": [
+                { "type": "null" },
+                { "type": "object", "required": ["id", "rev"], "properties": { "id": { "type": "string" }, "rev": { "type": "integer", "minimum": 0 } } }
+              ]
+            }
+          }
+        },
         "status": { "description": "\"optimized\"; \"following\": the user chose «Follow my edits», and the group is no longer shown as optimized.", "enum": ["optimized", "following"] },
         "dontAsk": { "description": "«Do not ask again for this group». Default false.", "type": "boolean", "default": false },
         "text": {
