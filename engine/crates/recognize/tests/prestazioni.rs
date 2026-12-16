@@ -1,7 +1,8 @@
-//! G.2 (whole chain): DST → NSD in less than 3 s with `--release` on the
+//! G.2 (whole chain): DST → NSD in less than 6 s with `--release` on the
 //! largest real DST of the collection (019, 124,914 records) and on a
-//! synthetic file of 100,000 stitches (CONTRATTO.md §3.10). On CI machines
-//! the limit is doubled: 6 s.
+//! synthetic file of 100,000 stitches (CONTRATTO.md §3.10; Signor Poletti,
+//! 16/12). The limit is measured by the CI job; elsewhere the time is only
+//! printed.
 //!
 //! Only meaningful with optimisations:
 //! `cargo test --release -p nsd-recognize --test prestazioni`.
@@ -12,11 +13,14 @@ use nsd_rec_model::Config;
 use nsd_rec_testkit::check;
 use nsd_recognize::recognize;
 
-fn limit() -> Duration {
+const LIMIT: Duration = Duration::from_secs(6);
+
+/// Fails over the limit in the CI job; elsewhere says so.
+fn within(what: &str, t: Duration) {
     if std::env::var_os("CI").is_some() {
-        Duration::from_secs(6)
-    } else {
-        Duration::from_secs(3)
+        assert!(t < LIMIT, "{what}: {t:?}");
+    } else if t >= LIMIT {
+        println!("{what}: {t:?}, oltre il limite del CI (in locale solo indicativo)");
     }
 }
 
@@ -42,12 +46,11 @@ fn g2_largest_real_file() {
     let bytes = f.bytes();
     let t = best_of_three(&bytes, &f.file_name());
     println!(
-        "G.2 catena intera su {} ({} byte): {t:?} (limite {:?})",
+        "G.2 catena intera su {} ({} byte): {t:?} (limite {LIMIT:?})",
         f.name,
-        bytes.len(),
-        limit()
+        bytes.len()
     );
-    assert!(t < limit(), "G.2: {t:?}");
+    within("G.2", t);
 }
 
 #[test]
@@ -74,11 +77,8 @@ fn g2_hundred_thousand_stitches() {
     desc.push_str("end\n");
     let bytes = nsd_rec_testkit::build(&desc).unwrap();
     let t = best_of_three(&bytes, "grande.dst");
-    println!(
-        "G.2 catena intera su 100.000 punti sintetici: {t:?} (limite {:?})",
-        limit()
-    );
-    assert!(t < limit(), "G.2: {t:?}");
+    println!("G.2 catena intera su 100.000 punti sintetici: {t:?} (limite {LIMIT:?})");
+    within("G.2", t);
 }
 
 /// K.12, first part: time of the regions alone on the largest real file. The
@@ -97,5 +97,5 @@ fn k12_regions() {
     let t = t.elapsed();
     println!("K.12 regioni di {}: {t:?}", f.name);
     assert!(!r.blocks.is_empty());
-    assert!(t < limit(), "K.12: {t:?}");
+    within("K.12", t);
 }

@@ -12,6 +12,9 @@
 //! the others are listed with their measure, and so are the travels (`link`),
 //! which are counted apart, file by file, and `manual`.
 //!
+//! Beside the share of good objects stands the share by covered area, which
+//! decides nothing: it tells small sparse objects from large ones.
+//!
 //! The binary is given by `NOVASTITCH`; without it the test says so and
 //! passes.
 
@@ -119,8 +122,8 @@ fn directions(sewn: &[Stitch]) -> BTreeMap<(i64, i64), Point> {
     out
 }
 
-/// B.6 and B.7 of one object.
-fn compare(one: &[Stitch], two: &[Stitch]) -> (f64, f64) {
+/// B.6 and B.7 of one object, and the area of the original, mm².
+fn compare(one: &[Stitch], two: &[Stitch]) -> (f64, f64, f64) {
     let points = || one.iter().chain(two).flat_map(|(a, b)| [*a, *b]);
     let low = [0, 1].map(|d| points().map(|p| p[d]).fold(f64::INFINITY, f64::min) - 1.0);
     let high = [0, 1].map(|d| points().map(|p| p[d]).fold(f64::NEG_INFINITY, f64::max) + 1.0);
@@ -128,6 +131,7 @@ fn compare(one: &[Stitch], two: &[Stitch]) -> (f64, f64) {
     let (a, b) = (covered(one, low, w, h), covered(two, low, w, h));
     let count = |v: &[bool]| v.iter().filter(|c| **c).count();
     let both = a.iter().zip(&b).filter(|(x, y)| **x && **y).count();
+    let size = count(&a) as f64 * CELL * CELL;
     let area = 2.0 * both as f64 / (count(&a) + count(&b)).max(1) as f64;
     let (a, b) = (directions(one), directions(two));
     let off: Vec<f64> = (a.iter())
@@ -138,7 +142,8 @@ fn compare(one: &[Stitch], two: &[Stitch]) -> (f64, f64) {
             cross.atan2(dot).abs().to_degrees() / 2.0
         })
         .collect();
-    (area, off.iter().sum::<f64>() / off.len().max(1) as f64)
+    let off = off.iter().sum::<f64>() / off.len().max(1) as f64;
+    (area, off, size)
 }
 
 fn is_stitch(st: &Stitches, i: usize) -> bool {
@@ -246,6 +251,8 @@ fn b6_b7_every_object_sewn_again() {
     let cfg = ReadConfig::default();
     // For every type: how many, with the area, with the direction, good.
     let mut types: BTreeMap<String, [usize; 4]> = BTreeMap::new();
+    // Area of all of them and of the good ones, mm².
+    let mut areas: BTreeMap<String, [f64; 2]> = BTreeMap::new();
     let (mut links, mut manual) = (Vec::new(), Vec::new());
     println!("Oggetti fuori soglia (area, direzione):");
     for f in check::dst_files() {
@@ -288,13 +295,16 @@ fn b6_b7_every_object_sewn_again() {
                 .filter(|&i| is_stitch(&again, i) && is_stitch(&again, i - 1))
                 .map(|i| stitch(&again, i))
                 .collect();
-            let (area, off) = compare(&one, &two);
+            let (area, off, size) = compare(&one, &two);
             let (a, d) = (area >= limits.area_match, off <= limits.direction_error);
             let t = types.entry(kind.to_owned()).or_default();
             t[0] += 1;
             t[1] += usize::from(a);
             t[2] += usize::from(d);
             t[3] += usize::from(a && d);
+            let s = areas.entry(kind.to_owned()).or_default();
+            s[0] += size;
+            s[1] += if a && d { size } else { 0.0 };
             if !(a && d) {
                 let id = o["id"].as_str().unwrap();
                 let (what, by) = match (a, d) {
@@ -303,7 +313,7 @@ fn b6_b7_every_object_sewn_again() {
                     _ => ("area", " e direzione"),
                 };
                 println!(
-                    "  {} {id} {kind}: {:.0}%, {off:.0}° ({what}{by})",
+                    "  {} {id} {kind}: {:.0}%, {off:.0}° ({what}{by}), {size:.1} mm²",
                     f.name,
                     100.0 * area
                 );
@@ -321,10 +331,11 @@ fn b6_b7_every_object_sewn_again() {
     for (kind, [n, area, direction, good]) in &types {
         let share = |k: &usize| 100.0 * *k as f64 / *n as f64;
         println!(
-            "{kind}: {n} oggetti, area {:.1}%, direzione {:.1}%, buoni {:.1}%",
+            "{kind}: {n} oggetti, area {:.1}%, direzione {:.1}%, buoni {:.1}%, pesati per area {:.1}%",
             share(area),
             share(direction),
-            share(good)
+            share(good),
+            100.0 * areas[kind][1] / areas[kind][0]
         );
         if 100 * good < GOOD * n {
             poor.push(kind.clone());
@@ -343,11 +354,11 @@ fn the_measure() {
             .collect()
     };
     let one = rows(0.0, 20.0, 0.0);
-    let (area, off) = compare(&one, &one);
+    let (area, off, _) = compare(&one, &one);
     assert!(area == 1.0 && off == 0.0, "{area} {off}");
     // Half of it: 2·½ / 1½.
-    let (area, _) = compare(&one, &rows(0.0, 10.0, 0.0));
+    let (area, _, _) = compare(&one, &rows(0.0, 10.0, 0.0));
     assert!((area - 0.667).abs() < 0.03, "{area}");
-    let (_, off) = compare(&one, &rows(0.0, 20.0, 12.0));
+    let (_, off, _) = compare(&one, &rows(0.0, 20.0, 12.0));
     assert!((off - 12.0).abs() < 0.5, "{off}");
 }

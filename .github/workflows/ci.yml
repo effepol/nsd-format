@@ -45,7 +45,7 @@ jobs:
         run: cargo test --locked -p nsd-rec-cli --features validate
       - name: G.2 lettura (release, soglia doppia in CI)
         run: cargo test --locked --release -p nsd-rec-read-dst --test prestazioni -- --nocapture
-      - name: G.2 catena intera (release, soglia doppia in CI)
+      - name: G.2 catena intera (release, limite 6 s)
         run: cargo test --locked --release -p nsd-recognize --test prestazioni -- --nocapture
       - name: dst2nsd senza la funzione validate
         run: cargo build --locked --release -p nsd-rec-cli --bin dst2nsd

@@ -718,9 +718,9 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 |---|---|---|
 | Lettura | < 0,2 s | — |
 | Segmentazione + classificazione | < 1 s | — |
-| Intero DST → NSD | < 3 s | < 8 s |
+| Intero DST → NSD | < 6 s, nel job del CI | < 8 s |
 
-Per stare nei tempi ogni passo deve essere O(n log n) e la ricerca dei vicini passa da una griglia spaziale. Il CI misura i tempi su un file sintetico da 100.000 punti e sul DST reale più grande della raccolta. Una macchina del CI è più lenta di un portatile, quindi lì la soglia è doppia e il test fallisce solo oltre quella.
+Per stare nei tempi ogni passo deve essere O(n log n) e la ricerca dei vicini passa da una griglia spaziale. Il CI misura i tempi su un file sintetico da 100.000 punti e sul DST reale più grande della raccolta. Per la lettura la soglia nel CI è doppia, perché quella macchina può essere più lenta di un portatile. Per la catena intera il limite è di 6 s e vale nel job del CI, per tutti e due i file; in locale il tempo si stampa soltanto (Signor Poletti, 16/12; prima 3 s).
 
 ## 4. Test di accettazione
 
@@ -784,7 +784,7 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 | K.9 | Sottopunto sotto due coperture (602, R) | Ogni copertura ha l'interruttore; `underlay.multiCover` |
 | K.10 | Collegamento per la via corta e dettaglio che segue un bordo, cuciti sopra | Il collegamento sparisce (`service.dropped`), il dettaglio è un punto steso |
 | K.11 | `--mode commands` e `--mode recognized` sullo stesso DST | `source.level` giusto; con `commands` ogni tratto un `manual` e W.9 vero (D12) |
-| K.12 | 019 (oltre 100.000 punti) | G.2: sotto 3 s nativo, 6 s in CI; memoria del WebAssembly riportata |
+| K.12 | 019 (oltre 100.000 punti) | G.2: sotto 6 s nel CI; memoria del WebAssembly riportata |
 
 ### 4.3 C — Classificazione
 
@@ -857,7 +857,7 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 | ID | Ingresso | Uscita attesa |
 |---|---|---|
 | G.1 | Ogni file di prova, due esecuzioni; nativo e WebAssembly | Byte identici |
-| G.2 | File sintetico da 100.000 punti; DST reale più grande | Tempi del §3.10 |
+| G.2 | File sintetico da 100.000 punti; DST reale più grande | Tempi del §3.10; per la catena intera sotto 6 s tutti e due, misurati nel job del CI (in locale solo indicativo; Signor Poletti, 16/12) |
 | G.3 | Ogni intermedio prodotto dai test | Valida contro il suo schema |
 | G.4 | Configurazione con una soglia cambiata | Il risultato cambia come previsto (L.7); la configurazione usata è nella provenienza |
 | G.5 | 10.000 file casuali (proptest) e i file danneggiati della raccolta | Nessun panico: errore o avvisi |
@@ -884,7 +884,7 @@ Le soglie sono quelle approvate il 25/11 «per cominciare», riviste il 06/12 co
 |---|---|---|
 | B.1 | Parti del ricamo mancanti nel file (anche come `manual`) | 0 (W.9) |
 | B.2 | Scarto medio dei punti rigenerati sugli oggetti riconosciuti | < 0,3 mm, **indicazione e non limite** (D6): il banco lo riporta per file, non fallisce |
-| B.6 | Area coperta in comune tra copertura originale e oggetto rigenerato (D8) | ≥ 90% (`check.areaMatch`) per oggetto; un oggetto dentro B.6 e B.7 è «buono», e per chiudere M3B deve esserlo almeno il 90% di ogni tipo (Architetto TIMEMACHINE, 16/12). La prova è `b6_b7_novastitch` (job `w3-novastitch`): elenca ogni oggetto fuori soglia con la sua misura e conta a parte i passaggi («link»), file per file |
+| B.6 | Area coperta in comune tra copertura originale e oggetto rigenerato (D8) | ≥ 90% (`check.areaMatch`) per oggetto; un oggetto dentro B.6 e B.7 è «buono», e per chiudere M3B deve esserlo almeno il 90% di ogni tipo (Architetto TIMEMACHINE, 16/12). La prova è `b6_b7_novastitch` (job `w3-novastitch`): elenca ogni oggetto fuori soglia con la sua misura e conta a parte i passaggi («link»), file per file, e accanto alla quota di oggetti buoni riporta quella pesata per area coperta, che non decide |
 | B.7 | Errore medio di direzione nelle zone coperte (D8) | ≤ 10° (`check.directionError`) |
 | B.3 | Tipo giusto su quadrati, cerchi, lettere in satin, riempimenti semplici | ≥ 90% |
 | B.4 | Sottopunto e fermature del tipo giusto sugli oggetti riconosciuti | ≥ 90% |
