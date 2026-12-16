@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use nsd_rec_model::{format_number, to_json_bytes, Config, Range};
 use nsd_rec_testkit::check::{self, DstFile, RECOGNITION_KEY};
 use nsd_recognize::{recognize, run_from, Error, Intermediate, Recognition, Step};
-use serde_json::Value;
+use serde_json::{json, Value};
 
 const STEPS: [Step; 5] = [
     Step::Read,
@@ -570,4 +570,113 @@ fn elena_003() {
         };
         assert!(!(has(3850, 3980) && has(4000, 4170)), "{}", o["id"]);
     }
+}
+
+fn split_groups(v: &Value) -> &[Value] {
+    v["nova"]["splitGroups"].as_array().map_or(&[], |g| g)
+}
+
+fn point(v: &Value) -> [f64; 2] {
+    [v[0].as_f64().unwrap(), v[1].as_f64().unwrap()]
+}
+
+/// The A of 508 as a «Dividi e dirigi» group (Signor Poletti, 16/12): the
+/// legs whole to the top, one over the other; a cut at each end of the bar;
+/// the density of the longest column; 0.3 mm at the cuts; it begins and ends
+/// where the original does.
+#[test]
+fn group_a_508() {
+    let (_, v) = by_name("508", &Config::default());
+    let g = &split_groups(&v)[0];
+    let nodes = |k: usize| g["source"]["paths"][k]["nodes"].as_array().unwrap().len();
+    assert_eq!((nodes(0), nodes(1)), (8, 3));
+    let count = |k: &str| g[k].as_array().unwrap().len();
+    assert_eq!((count("cuts"), count("laps"), count("pieceIds")), (2, 1, 3));
+    assert_eq!(g["stitch"]["spacing"], 0.45);
+    assert_eq!(
+        (&g["overlap"], &g["underlay"]),
+        (&json!(0.3), &json!("first"))
+    );
+    let o = v["objects"].as_array().unwrap();
+    assert_eq!((&g["start"], &g["end"]), (&o[0]["start"], &o[2]["end"]));
+    let (a, b) = (point(&g["laps"][0][0]), point(&g["laps"][0][1]));
+    assert!((a[1] - b[1]).abs() > 6.0, "{a:?} {b:?}");
+}
+
+/// The X of 612: the thin leg, sewn last, stays whole and the two halves of
+/// the wide one stop at its sides.
+#[test]
+fn group_x_612() {
+    let (_, v) = by_name("612", &Config::default());
+    let all = split_groups(&v);
+    assert_eq!(all.len(), 21);
+    let x = all.iter().find(|g| g["pieceIds"][0] == "o78").unwrap();
+    let count = |k: &str| x[k].as_array().unwrap().len();
+    assert_eq!((count("cuts"), count("laps"), count("pieceIds")), (6, 0, 7));
+    // The two cuts of the crossing run side by side.
+    let slant: Vec<f64> = (x["cuts"].as_array().unwrap().iter())
+        .map(|c| (point(&c[0]), point(&c[1])))
+        .map(|(a, b)| ((b[1] - a[1]) / (b[0] - a[0])).atan().to_degrees())
+        .filter(|t| t.abs() > 20.0)
+        .collect();
+    assert!(
+        slant.len() == 2 && (slant[0] - slant[1]).abs() < 15.0,
+        "{slant:?}"
+    );
+}
+
+/// In every file: the pieces and the links of a group carry its name, no
+/// object is in two, letters that only come near stay apart (E and N of 003),
+/// and every line ends on the outline.
+#[test]
+fn groups_hold_together() {
+    for f in check::dst_files() {
+        let (_, v) = run_mode(&f, &Config::default());
+        let objects = v["objects"].as_array().unwrap();
+        let group = |id: &Value| &objects.iter().find(|o| o["id"] == *id).unwrap()["group"];
+        let mut seen = std::collections::BTreeSet::new();
+        for g in split_groups(&v) {
+            for id in ["pieceIds", "linkIds"]
+                .iter()
+                .flat_map(|k| g[*k].as_array().unwrap())
+            {
+                assert_eq!(group(id), &g["id"], "{}", f.name);
+                assert!(seen.insert(id.to_string()), "{} {id}", f.name);
+            }
+            let mut edge: Vec<[[f64; 2]; 2]> = Vec::new();
+            for p in g["source"]["paths"].as_array().unwrap() {
+                let n = p["nodes"].as_array().unwrap();
+                for (a, b) in n.iter().zip(n.iter().cycle().skip(1)) {
+                    let (p, q) = (point(&a["p"]), point(&b["p"]));
+                    let o = a.get("o").map_or(p, point);
+                    let i = b.get("i").map_or(q, point);
+                    let at = |k: usize| {
+                        let (u, w) = (k as f64 / 32.0, 1.0 - k as f64 / 32.0);
+                        [0, 1].map(|d| {
+                            w * w * w * p[d]
+                                + 3.0 * w * w * u * o[d]
+                                + 3.0 * w * u * u * i[d]
+                                + u * u * u * q[d]
+                        })
+                    };
+                    edge.extend((0..32).map(|k| [at(k), at(k + 1)]));
+                }
+            }
+            for l in ["cuts", "laps"]
+                .iter()
+                .flat_map(|k| g[*k].as_array().unwrap())
+            {
+                for p in [point(&l[0]), point(&l[1])] {
+                    let d = (edge.iter())
+                        .map(|s| nsd_rec_shape::geom::point_segment(p, s[0], s[1]).0)
+                        .fold(f64::INFINITY, f64::min);
+                    assert!(d < 0.02, "{} {} {p:?}: {d}", f.name, g["id"]);
+                }
+            }
+        }
+    }
+    let (_, v) = by_name("003", &Config::default());
+    let pieces: Vec<&Value> = split_groups(&v).iter().map(|g| &g["pieceIds"]).collect();
+    assert!(pieces.contains(&&json!(["o15", "o16"])));
+    assert!(pieces.contains(&&json!(["o17", "o18", "o19"])));
 }

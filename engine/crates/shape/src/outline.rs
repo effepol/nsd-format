@@ -597,14 +597,27 @@ fn side(s: &[Point], t0: Point, t3: Point, [tol, long]: [f64; 2], out: &mut Vec<
 /// A drawn line as curves, its corners kept: where it turns by at least
 /// `corner` degrees.
 pub fn smooth_line(line: &[Point], closed: bool, tol: f64, corner: f64) -> SubPath {
-    let mut s: Vec<Point> = (douglas_peucker(line, 0.02).iter())
+    let line: Vec<Point> = (douglas_peucker(line, 0.02).iter())
         .map(|&i| line[i])
         .collect();
+    smooth_between(&line, closed, tol, |a, b, c| {
+        angle(unit(a, b), unit(b, c)).abs() >= corner
+    })
+}
+
+/// The same, with the corners where `sharp` says: the point before, the point
+/// and the one after.
+pub fn smooth_between(
+    line: &[Point],
+    closed: bool,
+    tol: f64,
+    sharp: impl Fn(Point, Point, Point) -> bool,
+) -> SubPath {
+    let mut s = line.to_vec();
     if closed && s.first() != s.last() {
         s.push(s[0]);
     }
     let end = s.len() - 1;
-    let sharp = |a: Point, b: Point, c: Point| angle(unit(a, b), unit(b, c)).abs() >= corner;
     let seam = closed && end > 2 && !sharp(s[end - 1], s[0], s[1]);
     let mut cuts = vec![0];
     cuts.extend((1..end).filter(|&i| sharp(s[i - 1], s[i], s[i + 1])));

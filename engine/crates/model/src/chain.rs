@@ -460,6 +460,36 @@ pub struct Objects {
     pub warnings: Vec<Warning>,
     pub machine: Machine,
     pub objects: Vec<Object>,
+    /// «Dividi e dirigi» groups (NSD `nova.splitGroups`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub split_groups: Vec<SplitGroup>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// The satin columns of one shape, and what they were made from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SplitGroup {
+    pub id: String,
+    pub thread: u32,
+    /// The shape before the split: its outline, then its holes.
+    pub paths: Vec<SubPath>,
+    /// Lines from edge to edge: where a column ends against another, the
+    /// direction of the stitches, the corners where two lie one on the other.
+    pub cuts: Vec<[Point; 2]>,
+    pub rungs: Vec<[Point; 2]>,
+    pub laps: Vec<[Point; 2]>,
+    pub start: Option<Point>,
+    pub end: Option<Point>,
+    /// The satin settings of the longest column.
+    pub stitch: Map<String, Value>,
+    pub piece_ids: Vec<String>,
+    pub link_ids: Vec<String>,
+    /// How far a column goes into the next at a cut, mm.
+    pub overlap: f64,
+    /// `first` or `perPart`.
+    pub underlay: String,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

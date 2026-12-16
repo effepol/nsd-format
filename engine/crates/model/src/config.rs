@@ -32,6 +32,7 @@ pub struct Config {
     pub outline: OutlineConfig,
     pub strokes: StrokesConfig,
     pub params: ParamsConfig,
+    pub groups: GroupsConfig,
     pub check: CheckConfig,
     pub write: WriteConfig,
     /// Unknown sections, kept as read.
@@ -287,6 +288,28 @@ pub struct ColumnsConfig {
     pub under: f64,
 }
 
+/// Section `groups`: the columns of one letter as a «Dividi e dirigi» group
+/// (step 5, §2.4). Lengths in mm.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupsConfig {
+    /// The end of a column this near another one meets it.
+    pub touch: f64,
+    /// Two ends in a corner lie one over the other when the columns share
+    /// this much, against the square of the narrower.
+    pub lap_share: f64,
+    /// An end is drawn out by this, at most, into the column it meets.
+    pub reach: f64,
+    /// Lines end at a node of the outline this near.
+    pub snap: f64,
+    /// Least overlap at the cuts.
+    pub overlap: f64,
+    /// Smaller holes are gaps between columns, mm².
+    pub hole: f64,
+    /// Deviation of the curves of the outline.
+    pub tolerance: f64,
+}
+
 /// Section `outline`: the edge of a shape from its penetrations (step 4,
 /// §2.4). Lengths in mm, angles in degrees.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -349,6 +372,8 @@ pub struct WriteConfig {
     pub thread_name: String,
     /// Group name, `{thread}` and `{run}` = numbers.
     pub group_name: String,
+    /// Name of a «Dividi e dirigi» group; `{n}` is its number.
+    pub split_name: String,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

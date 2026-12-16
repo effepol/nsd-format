@@ -324,7 +324,9 @@ pub fn run_from(
                 &fresh
             }
         };
-        out.objects = Some(nsd_rec_params::params(st, cl, sh, &cfg.params, &cfg.check));
+        let mut ob = nsd_rec_params::params(st, cl, sh, &cfg.params, &cfg.check);
+        ob.split_groups = nsd_rec_params::groups::groups(&mut ob.objects, &cfg.groups);
+        out.objects = Some(ob);
     }
     if full {
         write(&mut out, cfg)?;

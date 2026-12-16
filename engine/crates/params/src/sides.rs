@@ -24,7 +24,7 @@ fn middle((a, b): (Point, Point)) -> Point {
     [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])]
 }
 
-fn sampled(path: &SubPath) -> Vec<Point> {
+pub(crate) fn sampled(path: &SubPath, per_piece: usize) -> Vec<Point> {
     let n = path.nodes.len();
     let last = if path.closed { n } else { n - 1 };
     let mut out = vec![path.nodes[0].p];
@@ -34,8 +34,8 @@ fn sampled(path: &SubPath) -> Vec<Point> {
             (None, None) => None,
             (o, i) => Some((o.unwrap_or(p.p), i.unwrap_or(q.p))),
         };
-        for k in 1..=PER_PIECE {
-            let u = k as f64 / PER_PIECE as f64;
+        for k in 1..=per_piece {
+            let u = k as f64 / per_piece as f64;
             let v = 1.0 - u;
             out.push([0, 1].map(|d| match c {
                 None => v * p.p[d] + u * q.p[d],
@@ -52,14 +52,17 @@ fn sampled(path: &SubPath) -> Vec<Point> {
 }
 
 /// The rungs as the editor takes them, from the rail it begins on.
-fn rungs(o: &Object) -> Option<Vec<(Point, Point)>> {
+pub(crate) fn rungs(o: &Object, per_piece: usize) -> Option<Vec<(Point, Point)>> {
     match &o.paths[..] {
-        [a, b] if a.nodes.len() == b.nodes.len() && a.nodes.len() > 1 => {
-            Some(sampled(a).into_iter().zip(sampled(b)).collect())
-        }
+        [a, b] if a.nodes.len() == b.nodes.len() && a.nodes.len() > 1 => Some(
+            sampled(a, per_piece)
+                .into_iter()
+                .zip(sampled(b, per_piece))
+                .collect(),
+        ),
         [line] if line.nodes.len() > 1 && !line.closed => {
             let half = 0.5 * o.stitch.get("width")?.as_f64()?;
-            let p = sampled(line);
+            let p = sampled(line, per_piece);
             let last = p.len() - 1;
             let rung = |i: usize| {
                 let d = sub(p[(i + 1).min(last)], p[i.saturating_sub(1)]);
@@ -83,7 +86,7 @@ fn reversed(path: &mut SubPath) {
 /// Begins the satin from the rail that gives its rows (`rows`, in the order
 /// of sewing) the slant of the original.
 pub fn like_original(o: &mut Object, rows: &[(Point, Point)]) {
-    let (Some(rungs), Some(start)) = (rungs(o), o.start) else {
+    let (Some(rungs), Some(start)) = (rungs(o, PER_PIECE), o.start) else {
         return;
     };
     let Some(spacing) = o.stitch.get("spacing").and_then(|v| v.as_f64()) else {

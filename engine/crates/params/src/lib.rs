@@ -21,6 +21,7 @@
 //!   `params.maxStitch.step`, at most `params.maxStitch.cap` (§1.3);
 //! - the loss report (§2.7).
 
+pub mod groups;
 pub mod order;
 pub mod sides;
 
@@ -350,6 +351,7 @@ pub fn params(
             extra,
         },
         objects,
+        split_groups: Vec::new(),
         extra: Map::new(),
     }
 }

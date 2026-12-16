@@ -141,9 +141,11 @@ pub fn columns(
     for c in &mut out {
         from_the_edge(&mut c.passes);
         without_exit(&mut c.passes, cfg);
+        without_entry(&mut c.passes);
         c.passes.reverse();
         from_the_edge(&mut c.passes);
         without_exit(&mut c.passes, cfg);
+        without_entry(&mut c.passes);
         c.passes.reverse();
     }
     out
@@ -213,6 +215,24 @@ fn from_the_edge(p: &mut Vec<Pass>) {
     let edge = (0..WINDOW).fold(0, |k, i| if far(&p[i]) > far(&p[k]) { i } else { k });
     if far(&p[edge]) > far(&p[0]) + 0.15 {
         p.drain(..edge);
+    }
+}
+
+/// The thread enters by a part of a row and goes back over it before the first
+/// whole one (the end of the C of 612): that part is no row.
+fn without_entry(p: &mut Vec<Pass>) {
+    /// On the line of the whole row, mm.
+    const ON: f64 = 0.15;
+    while p.len() >= ROWS {
+        let (a, b) = (p[0], p[2]);
+        let v = b.vector();
+        let l = libm::hypot(v[0], v[1]).max(1e-9);
+        let off = |q: Point| ((q[0] - b.from[0]) * v[1] - (q[1] - b.from[1]) * v[0]).abs() / l;
+        let part = [p[0], p[1]].iter().all(|q| 1.25 * q.width() < b.width());
+        if !(part && off(a.from) <= ON && off(a.to) <= ON) {
+            return;
+        }
+        p.remove(0);
     }
 }
 

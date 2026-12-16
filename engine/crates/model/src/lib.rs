@@ -19,13 +19,13 @@ pub use chain::{
     Absorbed, Approximation, Area, Block, Candidate, Classified, ClassifiedLayer, Deviation,
     Features, Geometry, Layer, LayerClass, LengthStats, Line, Machine, Node, Object,
     ObjectRecognition, Objects, Point, Position, Region, RegionBlock, RegionRun, Regions, Run,
-    RunEnd, Segments, Shape, ShapeKind, Shapes, SubPath, TieAt, TieInfo, CLASSIFIED_FORMAT,
-    OBJECTS_FORMAT, REGIONS_FORMAT, SEGMENTS_FORMAT, SHAPES_FORMAT,
+    RunEnd, Segments, Shape, ShapeKind, Shapes, SplitGroup, SubPath, TieAt, TieInfo,
+    CLASSIFIED_FORMAT, OBJECTS_FORMAT, REGIONS_FORMAT, SEGMENTS_FORMAT, SHAPES_FORMAT,
 };
 pub use config::{
     CheckConfig, ClassifyConfig, ColumnsConfig, Config, ConfigError, CoverConfig, CoverageConfig,
-    Mode, OutlineConfig, ParamsConfig, ReadConfig, SegmentConfig, ServiceConfig, ShapeConfig,
-    StrokesConfig, TieSegmentConfig, WriteConfig, DEFAULT_CONFIG_JSON,
+    GroupsConfig, Mode, OutlineConfig, ParamsConfig, ReadConfig, SegmentConfig, ServiceConfig,
+    ShapeConfig, StrokesConfig, TieSegmentConfig, WriteConfig, DEFAULT_CONFIG_JSON,
 };
 pub use json::{format_number, to_json_bytes};
 pub use types::{

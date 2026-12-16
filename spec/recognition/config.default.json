@@ -144,6 +144,15 @@
     "percentStep": 1,
     "maxStitch": { "above": 12.1, "step": 0.1, "cap": 17.2 }
   },
+  "groups": {
+    "touch": 0.3,
+    "lapShare": 0.25,
+    "reach": 0.35,
+    "snap": 0.45,
+    "overlap": 0.3,
+    "hole": 0.5,
+    "tolerance": 0.05
+  },
   "check": { "areaMatch": 0.9, "directionError": 10 },
   "write": {
     "hoopSizes": [50, 100, 150, 200, 250, 300, 350, 400, 450, 500],
@@ -155,6 +164,7 @@
     "useHeaderColors": true,
     "palette": ["#1f3a93", "#cc1219", "#2e8b57", "#f2b705", "#6a1b9a", "#e67e22", "#00838f", "#5d4037", "#c2185b", "#7cb342", "#455a64", "#f06292", "#3949ab", "#8d6e63", "#26a69a", "#212121"],
     "threadName": "Colore {n}",
-    "groupName": "Colore {thread} · tratto {run}"
+    "groupName": "Colore {thread} · tratto {run}",
+    "splitName": "Forma divisa {n}"
   }
 }
