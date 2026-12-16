@@ -65,13 +65,13 @@ pub fn teeth(p: &[Point], c: &TeethConfig) -> Option<Teeth> {
     // Every other tooth the other way round, so that an edge is one side.
     let turned = |(k, (a, b)): (usize, (Point, Point))| if k % 2 == 0 { (a, b) } else { (b, a) };
     let blanket = |from: usize| {
-        let t = p[from.min(p.len())..].chunks_exact(3);
-        let on = |t: &&[Point]| dist(t[0], t[2]) <= c.back;
+        let t = p[from.min(p.len())..].as_chunks::<3>().0.iter();
+        let on = |t: &&[Point; 3]| dist(t[0], t[2]) <= c.back;
         let (n, back) = (t.len(), t.clone().filter(on).count());
         (back as f64 >= c.share * n as f64).then(|| two(t.map(|t| (t[0], t[1])).collect()))
     };
     let square = |from: usize| {
-        let t = p[from.min(p.len())..].chunks_exact(2);
+        let t = p[from.min(p.len())..].as_chunks::<2>().0.iter();
         two(t.map(|t| (t[0], t[1])).enumerate().map(turned).collect())
     };
     let aslant = two((p.windows(2).map(|w| (w[0], w[1])).enumerate().map(turned)).collect());

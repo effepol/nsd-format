@@ -748,7 +748,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 | Segmentazione + classificazione | < 1 s | — |
 | Intero DST → NSD | < 6 s, nel job del CI | < 8 s |
 
-Per stare nei tempi ogni passo deve essere O(n log n) e la ricerca dei vicini passa da una griglia spaziale. Il CI misura i tempi su un file sintetico da 100.000 punti e sul DST reale più grande della raccolta. Per la lettura la soglia nel CI è doppia, perché quella macchina può essere più lenta di un portatile. Per la catena intera il limite è di 6 s e vale nel job del CI, per tutti e due i file; in locale il tempo si stampa soltanto (Signor Poletti, 16/12; prima 3 s).
+Per stare nei tempi ogni passo deve essere O(n log n) e la ricerca dei vicini passa da una griglia spaziale. Il CI misura i tempi su un file sintetico da 100.000 punti e sul DST reale più grande della raccolta. Per la lettura la soglia nel CI è doppia, perché quella macchina può essere più lenta di un portatile. Per la catena intera il limite è di 6 s e vale nel job del CI, per tutti e due i file; in locale il tempo si stampa soltanto (Signor Poletti, 16/12; prima 3 s). Memoria del WebAssembly dopo 019: 172 MB (K.12, misurata nel job `wasm-a1`; il test ne ammette 1024).
 
 ## 4. Test di accettazione
 
