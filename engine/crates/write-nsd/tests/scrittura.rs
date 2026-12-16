@@ -18,7 +18,7 @@ fn objects(st: &Stitches, cfg: &Config) -> Objects {
     let seg = segment(st, &cfg.segment);
     let cl = classify(st, &seg, &cfg.classify);
     let sh = shapes(st, &cl, &cfg.shape);
-    params(st, &cl, &sh, &cfg.params)
+    params(st, &cl, &sh, &cfg.params, &cfg.check)
 }
 
 /// The `.nsd` of a DST, checked: W.6 (schemas, both validators), W.7.

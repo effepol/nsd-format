@@ -72,11 +72,16 @@
   },
   "params": {
     "fills": "tatami",
+    "fillRowSpacing": [0.2, 2.0],
+    "fillStitchLength": [1.0, 7.0],
+    "linkShown": 2.0,
+    "linkInSight": false,
     "lengthStep": 0.01,
     "angleStep": 1,
     "percentStep": 1,
     "maxStitch": { "above": 12.1, "step": 0.1, "cap": 17.2 }
   },
+  "check": { "areaMatch": 0.9, "directionError": 10 },
   "write": {
     "hoopSizes": [50, 100, 150, 200, 250, 300, 350, 400, 450, 500],
     "hoopStepAfter": 50,

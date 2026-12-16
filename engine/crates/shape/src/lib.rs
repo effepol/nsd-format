@@ -29,6 +29,7 @@ pub mod columns;
 pub mod fit;
 pub mod geom;
 pub mod outline;
+pub mod strokes;
 
 use nsd_rec_model::{
     engine, Classified, ClassifiedLayer, Deviation, Geometry, LayerClass, Point, Range, Shape,
@@ -441,6 +442,7 @@ fn build(
         absorbed: absorbed.iter().map(|l| l.id.clone()).collect(),
         records: None,
         line: None,
+        repeats: None,
         ways: None,
         geometry,
         paths,

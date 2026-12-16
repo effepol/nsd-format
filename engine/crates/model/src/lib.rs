@@ -23,9 +23,9 @@ pub use chain::{
     OBJECTS_FORMAT, REGIONS_FORMAT, SEGMENTS_FORMAT, SHAPES_FORMAT,
 };
 pub use config::{
-    ClassifyConfig, Config, ConfigError, CoverConfig, CoverageConfig, Mode, ParamsConfig,
-    ReadConfig, SegmentConfig, ServiceConfig, ShapeConfig, TieSegmentConfig, WriteConfig,
-    DEFAULT_CONFIG_JSON,
+    CheckConfig, ClassifyConfig, Config, ConfigError, CoverConfig, CoverageConfig, Mode,
+    ParamsConfig, ReadConfig, SegmentConfig, ServiceConfig, ShapeConfig, TieSegmentConfig,
+    WriteConfig, DEFAULT_CONFIG_JSON,
 };
 pub use json::{format_number, to_json_bytes};
 pub use types::{

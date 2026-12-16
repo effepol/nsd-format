@@ -325,7 +325,7 @@ pub fn run_from(
                 &fresh
             }
         };
-        out.objects = Some(nsd_rec_params::params(st, cl, sh, &cfg.params));
+        out.objects = Some(nsd_rec_params::params(st, cl, sh, &cfg.params, &cfg.check));
     }
     if full {
         write(&mut out, cfg)?;

@@ -399,6 +399,9 @@ pub struct Shape {
     pub tolerance: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deviation: Option<Deviation>,
+    /// A line taken from one that goes over itself: its own passes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeats: Option<u64>,
     /// A satin of constant width: its middle line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<Line>,

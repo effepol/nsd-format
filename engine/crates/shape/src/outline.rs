@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use nsd_rec_model::{Node, Point, Region, Stitches, SubPath};
 use serde_json::Map;
 
-use crate::geom::{dist, length, point_polyline, point_segment};
+use crate::geom::{dist, douglas_peucker, length, point_polyline, point_segment};
 
 /// A penetration this far from the painted edge is on it.
 const REACH: f64 = 0.35;
@@ -592,6 +592,63 @@ fn side(s: &[Point], t0: Point, t3: Point, tol: f64, out: &mut Vec<Piece>) {
     out.push((s[a], None, s[b]));
     if b + 1 < n {
         side(&s[b..], t, t3, tol, out);
+    }
+}
+
+/// A drawn line as curves, its corners kept: where it turns by at least
+/// `corner` degrees.
+pub fn smooth_line(line: &[Point], closed: bool, tol: f64, corner: f64) -> SubPath {
+    let mut s: Vec<Point> = (douglas_peucker(line, 0.02).iter())
+        .map(|&i| line[i])
+        .collect();
+    if closed && s.first() != s.last() {
+        s.push(s[0]);
+    }
+    let end = s.len() - 1;
+    let sharp = |a: Point, b: Point, c: Point| angle(unit(a, b), unit(b, c)).abs() >= corner;
+    let seam = closed && end > 2 && !sharp(s[end - 1], s[0], s[1]);
+    let mut cuts = vec![0];
+    cuts.extend((1..end).filter(|&i| sharp(s[i - 1], s[i], s[i + 1])));
+    cuts.push(end);
+    let mut pieces: Vec<Piece> = Vec::new();
+    for w in cuts.windows(2) {
+        let part = &s[w[0]..=w[1]];
+        let rev = reversed(part);
+        let round = unit(s[end - 1], s[1.min(end)]);
+        let t0 = if seam && w[0] == 0 {
+            round
+        } else {
+            tangent(part)
+        };
+        let t3 = if seam && w[1] == end {
+            back(round)
+        } else {
+            tangent(&rev)
+        };
+        if part.len() == 2 {
+            pieces.push((part[0], None, part[1]));
+        } else {
+            curves(part, t0, t3, tol, 0, &mut pieces);
+        }
+    }
+    let r4 = |p: Point| p.map(|v| (v * 1e4).round() / 1e4);
+    let mut nodes: Vec<Node> = vec![Node::at(r4(pieces[0].0))];
+    for (_, handles, b) in &pieces {
+        let mut n = Node::at(r4(*b));
+        if let Some((o, i)) = handles {
+            nodes.last_mut().expect("a node").o = Some(r4(*o));
+            n.i = Some(r4(*i));
+        }
+        nodes.push(n);
+    }
+    if closed && nodes.len() > 2 {
+        let last = nodes.pop().expect("a node");
+        nodes[0].i = last.i;
+    }
+    SubPath {
+        closed,
+        nodes,
+        extra: Map::new(),
     }
 }
 

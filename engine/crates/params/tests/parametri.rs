@@ -4,8 +4,8 @@
 
 use nsd_rec_classify::classify;
 use nsd_rec_model::{
-    to_json_bytes, ClassifyConfig, Object, Objects, ParamsConfig, ReadConfig, SegmentConfig,
-    ShapeConfig, Stitches,
+    to_json_bytes, ClassifyConfig, Config, Object, Objects, ParamsConfig, ReadConfig,
+    SegmentConfig, ShapeConfig, Stitches,
 };
 use nsd_rec_params::{longest_stitch, params, FILL_NOT_YET, SEQUINS};
 use nsd_rec_read_dst::read_dst;
@@ -18,7 +18,13 @@ fn chain(st: &Stitches) -> Objects {
     let seg = segment(st, &SegmentConfig::default());
     let cl = classify(st, &seg, &ClassifyConfig::default());
     let sh = shapes(st, &cl, &ShapeConfig::default());
-    let ob = params(st, &cl, &sh, &ParamsConfig::default());
+    let ob = params(
+        st,
+        &cl,
+        &sh,
+        &ParamsConfig::default(),
+        &Config::default().check,
+    );
     let bytes = to_json_bytes(&ob);
     check::assert_valid("objects", &bytes);
     check::assert_w7(&bytes);

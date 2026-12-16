@@ -29,6 +29,7 @@ pub struct Config {
     pub classify: ClassifyConfig,
     pub shape: ShapeConfig,
     pub params: ParamsConfig,
+    pub check: CheckConfig,
     pub write: WriteConfig,
     /// Unknown sections, kept as read.
     #[serde(flatten)]
@@ -215,6 +216,16 @@ pub struct ShapeConfig {
 pub struct ParamsConfig {
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+/// Section `check`: an object sewn again against its original (§4.9).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckConfig {
+    /// Share of the area the two have in common, at least.
+    pub area_match: f64,
+    /// Mean error of direction, degrees at most.
+    pub direction_error: f64,
 }
 
 /// Section `write` (step 6).

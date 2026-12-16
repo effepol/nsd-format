@@ -26,9 +26,9 @@ pub mod order;
 use std::collections::BTreeMap;
 
 use nsd_rec_model::{
-    engine, Absorbed, Approximation, Classified, ClassifiedLayer, Command, Geometry, LayerClass,
-    Machine, Node, Object, ObjectRecognition, Objects, ParamsConfig, Point, Range, RunEnd, Shape,
-    ShapeKind, Shapes, Stitches, SubPath, TieAt, FORMAT_VERSION, OBJECTS_FORMAT,
+    engine, Absorbed, Approximation, CheckConfig, Classified, ClassifiedLayer, Command, Geometry,
+    LayerClass, Machine, Node, Object, ObjectRecognition, Objects, ParamsConfig, Point, Range,
+    RunEnd, Shape, ShapeKind, Shapes, Stitches, SubPath, TieAt, FORMAT_VERSION, OBJECTS_FORMAT,
 };
 use nsd_rec_segment::{block_of, run_end_of};
 use nsd_rec_shape::geom::{self, Rails};
@@ -58,10 +58,18 @@ struct Cfg {
     accept: f64,
     /// Fills as a plain tatami; otherwise a `manual`.
     plain_fills: bool,
+    /// Row spacing and stitch length a plain tatami may have, mm.
+    fill_rows: [f64; 2],
+    fill_stitch: [f64; 2],
+    /// Above this the text of the plain tatami says the error, degrees.
+    direction_error: f64,
+    /// How much of a travel under the stitches may be seen, mm.
+    link_shown: f64,
+    in_sight: bool,
 }
 
 impl Cfg {
-    fn new(cfg: &ParamsConfig, accept: f64) -> Cfg {
+    fn new(cfg: &ParamsConfig, check: &CheckConfig, accept: f64) -> Cfg {
         let defaults: Value =
             serde_json::from_str(nsd_rec_model::DEFAULT_CONFIG_JSON).expect("default config");
         let get = |path: &[&str]| -> f64 {
@@ -73,7 +81,18 @@ impl Cfg {
             }
             v.as_f64().or(d.as_f64()).unwrap_or(0.0)
         };
+        let pair = |k: &str| -> [f64; 2] {
+            let own = cfg.extra.get(k).cloned();
+            let own = own.and_then(|v| serde_json::from_value(v).ok());
+            own.or_else(|| serde_json::from_value(defaults["params"][k].clone()).ok())
+                .expect("two numbers")
+        };
         Cfg {
+            fill_rows: pair("fillRowSpacing"),
+            fill_stitch: pair("fillStitchLength"),
+            direction_error: check.direction_error,
+            link_shown: get(&["linkShown"]),
+            in_sight: cfg.extra.get("linkInSight") == Some(&Value::Bool(true)),
             length_step: get(&["lengthStep"]),
             percent_step: get(&["percentStep"]),
             max_stitch_above: get(&["maxStitch", "above"]),
@@ -144,14 +163,20 @@ fn found_tie(l: &ClassifiedLayer) -> Option<Tie> {
 }
 
 /// One object per shape of `sh`, in the same order.
-pub fn params(st: &Stitches, cl: &Classified, sh: &Shapes, cfg: &ParamsConfig) -> Objects {
+pub fn params(
+    st: &Stitches,
+    cl: &Classified,
+    sh: &Shapes,
+    cfg: &ParamsConfig,
+    check: &CheckConfig,
+) -> Objects {
     let accept = cl
         .config
         .as_ref()
         .and_then(|c| c.get("accept"))
         .and_then(Value::as_f64)
         .unwrap_or(0.6);
-    let c = Cfg::new(cfg, accept);
+    let c = Cfg::new(cfg, check, accept);
     let layers: BTreeMap<&str, &ClassifiedLayer> =
         cl.layers.iter().map(|l| (l.id.as_str(), l)).collect();
     let run_layers: BTreeMap<&str, Vec<&ClassifiedLayer>> = {
@@ -280,7 +305,7 @@ pub fn params(st: &Stitches, cl: &Classified, sh: &Shapes, cfg: &ParamsConfig) -
         i.before = thread_between(st, &layers, &s[0], &s[1]);
     }
     if items.len() == objects.len() {
-        objects = order::order(objects, &items);
+        objects = order::order(objects, &items, c.link_shown, c.in_sight);
     }
 
     // machine.maxStitch (§1.3, rule of M3).
@@ -373,6 +398,16 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
         satin,
         ways,
         cloth,
+        line: match (&shape.geometry, shape.repeats) {
+            (Geometry::Running { polyline, closed }, Some(_)) => {
+                let mut l = polyline.clone();
+                if *closed {
+                    l.push(l[0]);
+                }
+                l
+            }
+            _ => Vec::new(),
+        },
         before: Vec::new(),
     }
 }
@@ -440,6 +475,7 @@ fn absorbed_as(l: &ClassifiedLayer) -> String {
             match kind {
                 "centerWalk" => "stitch.centerWalk",
                 "contour" => "stitch.contourUnderlay",
+                "fillRows" => "stitch.underlay",
                 _ => "stitch.zigzagUnderlay",
             }
             .to_owned()
@@ -495,7 +531,7 @@ fn object(
                     .and_then(Value::as_u64)
                     .unwrap_or(0)
             };
-            let repeats = get("repeats").max(1);
+            let repeats = shape.repeats.unwrap_or_else(|| get("repeats").max(1));
             let bean = get("beanRepeats");
             let path = running_stitches(st, cover);
             let lens: Vec<f64> = path
@@ -514,7 +550,7 @@ fn object(
                 recognized = "running.repeated".to_owned();
             }
             equivalent = "running".to_owned();
-            paths = vec![subpath(polyline, *closed)];
+            paths = (shape.paths.clone()).unwrap_or_else(|| vec![subpath(polyline, *closed)]);
         }
         (Geometry::Satin { rails }, ShapeKind::Satin) => {
             let closed = (shape.paths.iter().flatten()).any(|p| p.closed);
@@ -560,11 +596,17 @@ fn object(
             .to_owned();
             "fill.tatami".clone_into(&mut recognized);
             nova = Some(json!({"edited": ["stitch.pullComp"]}));
-            approximations.push(Approximation::new(
-                FILL_PLAIN,
-                "Riempimento tradotto nel tatami semplice: contorno, direzione e passo delle \
-                 file; il metodo e la varietà arrivano con la tappa M4",
-            ));
+            let mut text = "Riempimento tradotto nel tatami semplice: contorno, direzione e passo \
+                            delle file; il metodo e la varietà arrivano con la tappa M4"
+                .to_owned();
+            let off = turned(st, &own, stitch["angle"].as_f64().unwrap_or(0.0));
+            if off > c.direction_error {
+                text += &format!(
+                    ". Le file dell'originale hanno più direzioni: con un angolo solo l'errore \
+                     medio è {off:.0}°"
+                );
+            }
+            approximations.push(Approximation::new(FILL_PLAIN, &text));
             paths = shape.paths.clone().unwrap_or_default();
         }
         (Geometry::Manual { points }, _) => {
@@ -795,7 +837,30 @@ fn satin_stitch(
             .map(|w| geom::dist(w[0], w[1]))
             .filter(|d| *d > 1e-9)
             .collect();
+        // Edges in and out like fur: the way between two tips is longer than
+        // the column goes on. Evened out, the rail says how much.
+        const JAGGED: f64 = 0.7;
+        const SPARSE: f64 = 0.6;
+        let rail = r.longer();
+        let even: Vec<Point> = (0..rail.len())
+            .map(|i| {
+                let w = &rail[i.saturating_sub(4)..(i + 5).min(rail.len())];
+                let n = w.len() as f64;
+                [0, 1].map(|d| w.iter().map(|p| p[d]).sum::<f64>() / n)
+            })
+            .collect();
+        let along = geom::length(&even);
         let med = geom::median(&gaps).unwrap_or(0.4);
+        let sp = along / gaps.len().max(1) as f64;
+        // Only where it is sewn wide apart: the corners of a letter look the
+        // same.
+        if rail.len() >= 20 && med > SPARSE && sp < JAGGED * med {
+            approx.push(Approximation::new(
+                "satin.variableSpacing",
+                &format!("Bordi frastagliati: usata la densità media lungo la colonna {sp:.2} mm"),
+            ));
+            return sp.max(0.2);
+        }
         let mean = gaps.iter().sum::<f64>() / gaps.len().max(1) as f64;
         let sd = libm::sqrt(gaps.iter().map(|g| (g - mean) * (g - mean)).sum::<f64>() / gaps.len().max(1) as f64);
         if sd > 0.25 * mean {
@@ -1069,6 +1134,29 @@ fn cover_underlay<'a>(
     run.iter().copied().filter(of).collect()
 }
 
+/// Mean difference between the rows of a fill and one direction, degrees,
+/// every stitch by its length.
+fn turned(st: &Stitches, own: &[Range], angle: f64) -> f64 {
+    /// Shorter ones turn from row to row, mm.
+    const ROW: f64 = 1.0;
+    let (mut sum, mut all) = (0.0, 0.0);
+    for w in own.iter().flat_map(|r| {
+        let p = penetrations(st, *r);
+        (1..p.len()).map(|i| (p[i - 1], p[i])).collect::<Vec<_>>()
+    }) {
+        let l = geom::dist(w.0, w.1);
+        if l >= ROW {
+            sum += l * geom::orientation_diff(geom::orientation(w.0, w.1), angle);
+            all += l;
+        }
+    }
+    if all > 0.0 {
+        sum / all
+    } else {
+        0.0
+    }
+}
+
 /// A fill as the simplest tatami of the standard: its outline, the direction
 /// and the spacing of its rows (M3B; the varieties come with M4).
 fn fill_stitch(
@@ -1093,8 +1181,11 @@ fn fill_stitch(
         "angle".into(),
         step(get("direction").unwrap_or(0.0), 1.0).into(),
     );
-    s.insert("rowSpacing".into(), rows.clamp(0.2, 2.0).into());
-    let longest = step(longest, 0.1).clamp(1.0, 7.0);
+    s.insert(
+        "rowSpacing".into(),
+        rows.clamp(c.fill_rows[0], c.fill_rows[1]).into(),
+    );
+    let longest = step(longest, 0.1).clamp(c.fill_stitch[0], c.fill_stitch[1]);
     s.insert("maxStitchLength".into(), longest.into());
     s.insert("pullComp".into(), 0.into());
     let under = cover_kinds(run, cover).is_some_and(|k| !k.is_empty());

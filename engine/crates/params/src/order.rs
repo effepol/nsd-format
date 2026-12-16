@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BTreeMap, BinaryHeap};
 
 use nsd_rec_model::{Node, Object, Point, SubPath};
 use nsd_rec_shape::geom::{dist, douglas_peucker, point_segment};
@@ -18,6 +18,9 @@ pub struct Item {
     pub ways: Vec<[Point; 2]>,
     /// Stretches of its stitches: what it covers.
     pub cloth: Vec<(Point, Point)>,
+    /// A stroke of a drawing in running stitch: another thread laid on it
+    /// is not seen.
+    pub line: Vec<Point>,
     /// The thread of the original from the object before it, if it went
     /// straight from one to the other.
     pub before: Vec<Point>,
@@ -38,8 +41,15 @@ fn between(a: Point, b: Point, t: f64) -> Point {
 pub struct Cloth {
     low: Point,
     size: [usize; 2],
+    /// How much of a hidden way may be seen, mm.
+    link_shown: f64,
+    /// A travel may also run in sight: where the original did, or on a line
+    /// already drawn.
+    in_sight: bool,
     last: Vec<usize>,
     search: RefCell<Search>,
+    /// The strokes of every run that has any.
+    tracks: BTreeMap<String, Track>,
 }
 
 /// Room for the search of a way, used again at every turn.
@@ -51,7 +61,7 @@ struct Search {
 }
 
 impl Cloth {
-    pub fn new(items: &[Item]) -> Cloth {
+    pub fn new(items: &[Item], link_shown: f64, in_sight: bool) -> Cloth {
         let all = || items.iter().flat_map(|i| i.cloth.iter());
         let all = all().flat_map(|(a, b)| [*a, *b]);
         let all: Vec<Point> = all
@@ -64,9 +74,19 @@ impl Cloth {
         let mut c = Cloth {
             low: low_,
             size,
+            link_shown,
+            in_sight,
             last: vec![0; size[0] * size[1]],
             search: RefCell::default(),
+            tracks: BTreeMap::new(),
         };
+        for i in items.iter().filter(|i| !i.line.is_empty()) {
+            if !c.tracks.contains_key(&i.run) {
+                let same = items.iter().filter(|x| x.run == i.run);
+                let track = Track::new(same.map(|x| &x.line));
+                c.tracks.insert(i.run.clone(), track);
+            }
+        }
         for (k, i) in items.iter().enumerate() {
             for (a, b) in &i.cloth {
                 let l = dist(*a, *b);
@@ -174,7 +194,7 @@ impl Cloth {
         way.reverse();
         let way: Vec<Point> = douglas_peucker(&way, 0.3).iter().map(|&i| way[i]).collect();
         let shown: f64 = way.windows(2).map(|w| self.shown(w[0], w[1], k)).sum();
-        (shown <= SHOWN).then_some(way)
+        (shown <= self.link_shown).then_some(way)
     }
 }
 
@@ -188,6 +208,11 @@ fn join(cloth: &Cloth, items: &[Item], k: usize, a: Point, b: Point) -> Option<(
     let long = |w: &[Point]| w.windows(2).map(|w| dist(w[0], w[1])).sum::<f64>();
     if let Some(way) = cloth.way(a, b, k) {
         return Some((0.1 * long(&way), way));
+    }
+    let strokes = cloth.in_sight && !items[k].line.is_empty() && !items[k - 1].line.is_empty();
+    let track = cloth.tracks.get(&items[k].run).filter(|_| strokes);
+    if let Some(way) = track.and_then(|t| t.way(a, b)) {
+        return Some((5.0 + 0.1 * long(&way), way));
     }
     let own = &items[k].before;
     let (first, last) = (own.first()?, own.last()?);
@@ -204,7 +229,108 @@ fn join(cloth: &Cloth, items: &[Item], k: usize, a: Point, b: Point) -> Option<(
     let way: Vec<Point> = (douglas_peucker(&way, 0.3).iter())
         .map(|&i| way[i])
         .collect();
-    Some((10.0 + 0.1 * long(&way), way))
+    // A way round in sight would be an object nobody covers (D7).
+    (way.len() == 2 || cloth.in_sight).then(|| (10.0 + 0.1 * long(&way), way))
+}
+
+/// The strokes of a run as points joined one to the next, and where two
+/// strokes touch.
+struct Track {
+    at: Vec<Point>,
+    next: Vec<Vec<usize>>,
+    grid: BTreeMap<[i64; 2], Vec<usize>>,
+}
+
+impl Track {
+    /// Between two points of a line, and between lines that touch, mm.
+    const STEP: f64 = 0.5;
+    const JOINED: f64 = 0.6;
+
+    fn new<'a>(lines: impl Iterator<Item = &'a Vec<Point>>) -> Track {
+        let mut t = Track {
+            at: Vec::new(),
+            next: Vec::new(),
+            grid: BTreeMap::new(),
+        };
+        for w in lines.flat_map(|l| l.windows(2)) {
+            let n = (dist(w[0], w[1]) / Track::STEP).ceil().max(1.0) as usize;
+            for k in 0..=n {
+                let j = t.at.len();
+                t.at.push(between(w[0], w[1], k as f64 / n as f64));
+                t.next.push(Vec::new());
+                if k > 0 {
+                    t.next[j].push(j - 1);
+                    t.next[j - 1].push(j);
+                }
+            }
+        }
+        for (j, p) in t.at.iter().enumerate() {
+            t.grid.entry(Track::cell(*p)).or_default().push(j);
+        }
+        let near: Vec<Vec<usize>> = t.at.iter().map(|p| t.near(*p)).collect();
+        for (j, n) in near.into_iter().enumerate() {
+            t.next[j].extend(n.into_iter().filter(|&i| i != j));
+        }
+        t
+    }
+
+    fn cell(p: Point) -> [i64; 2] {
+        [0, 1].map(|d| (p[d] / Track::JOINED).floor() as i64)
+    }
+
+    fn near(&self, p: Point) -> Vec<usize> {
+        let [x, y] = Track::cell(p);
+        let around = (x - 1..=x + 1).flat_map(move |x| (y - 1..=y + 1).map(move |y| [x, y]));
+        around
+            .flat_map(|c| self.grid.get(&c).into_iter().flatten().copied())
+            .filter(|&j| dist(p, self.at[j]) <= Track::JOINED)
+            .collect()
+    }
+
+    /// The shortest way from `a` to `b` along the strokes.
+    fn way(&self, a: Point, b: Point) -> Option<Vec<Point>> {
+        // Microns, so that the order does not hang on a rounding.
+        let cost = |p: Point, q: Point| (dist(p, q) * 1000.0).round() as u64 + 1;
+        let goal = self.near(b);
+        let mut best: Vec<(u64, usize)> = vec![(u64::MAX, usize::MAX); self.at.len()];
+        let mut open = BinaryHeap::new();
+        for i in self.near(a) {
+            best[i].0 = cost(a, self.at[i]);
+            open.push(Reverse((best[i].0, i)));
+        }
+        let mut found: Option<(u64, usize)> = None;
+        while let Some(Reverse((c, i))) = open.pop() {
+            if found.is_some_and(|f| f.0 <= c) {
+                break;
+            }
+            if c > best[i].0 {
+                continue;
+            }
+            if goal.contains(&i) {
+                let c = c + cost(self.at[i], b);
+                if found.is_none_or(|f| c < f.0) {
+                    found = Some((c, i));
+                }
+            }
+            for &j in &self.next[i] {
+                let c = c + cost(self.at[i], self.at[j]);
+                if c < best[j].0 {
+                    best[j] = (c, i);
+                    open.push(Reverse((c, j)));
+                }
+            }
+        }
+        let mut i = found?.1;
+        let mut way = vec![b];
+        while i != usize::MAX {
+            way.push(self.at[i]);
+            i = best[i].1;
+        }
+        way.push(a);
+        way.reverse();
+        let keep = douglas_peucker(&way, 0.1);
+        Some(keep.iter().map(|&i| way[i]).collect())
+    }
 }
 
 /// Which of its ways every object takes: the fewest cuts, then the shortest
@@ -278,11 +404,11 @@ fn travel(one: &Object, way: &[Point], n: usize) -> Object {
 
 /// Turns the objects and links them: a straight join where it is hidden, a
 /// running line under what comes later, otherwise a cut.
-pub fn order(objects: Vec<Object>, items: &[Item]) -> Vec<Object> {
+pub fn order(objects: Vec<Object>, items: &[Item], link_shown: f64, in_sight: bool) -> Vec<Object> {
     if items.iter().any(|i| i.ways.is_empty()) {
         return objects;
     }
-    let cloth = Cloth::new(items);
+    let cloth = Cloth::new(items, link_shown, in_sight);
     let chosen = directions(items, &cloth);
     let ends = |k: usize| items[k].ways.get(chosen[k]).copied();
     let mut out: Vec<Object> = Vec::with_capacity(objects.len());

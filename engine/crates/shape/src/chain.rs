@@ -16,7 +16,8 @@ use crate::geom::{
     dist, distances_to_simplified, douglas_peucker, length, orientation, orientation_diff,
     point_segment,
 };
-use crate::outline::region_outlines;
+use crate::outline::{region_outlines, smooth_line};
+use crate::strokes::strokes;
 use crate::{fit, fit_config, points, running_path, running_polyline, runs, simplify_tolerance};
 
 /// Passes of a column; with fewer, only if the cover has no better one.
@@ -26,6 +27,8 @@ const MIN_PASSES_ALONE: usize = 3;
 /// far from their passes it is outside, mm.
 const LOST: f64 = 0.1;
 const OUTSIDE: f64 = 0.6;
+/// A stroke has a corner where it turns by this much, degrees.
+const CORNER: f64 = 30.0;
 /// A column is a line when it is this many times as long as wide, its width
 /// changes less than this (mm, or share of it) and its stitches are within
 /// this angle of square.
@@ -101,7 +104,10 @@ impl Build<'_> {
             match layers[0].class {
                 LayerClass::Satin => out.extend(self.satin(layers)),
                 LayerClass::Fill => out.push(self.fill(layers)),
-                LayerClass::Running => out.push(self.line(run, layers[0])),
+                LayerClass::Running => match self.strokes(run, layers[0]) {
+                    Some(s) => out.extend(s),
+                    None => out.push(self.line(run, layers[0])),
+                },
                 _ => out.push(self.manual(layers)),
             }
         }
@@ -134,6 +140,7 @@ impl Build<'_> {
             tolerance: None,
             deviation: None,
             line: None,
+            repeats: None,
             ways: None,
             extra: Map::new(),
         }
@@ -183,6 +190,86 @@ impl Build<'_> {
         s.deviation = Some(deviation(mean, max));
         s.ways = Some(ways);
         s
+    }
+
+    /// A line that goes over itself, as the strokes of the drawing.
+    fn strokes(&self, run: &[ClassifiedLayer], layer: &ClassifiedLayer) -> Option<Vec<Shape>> {
+        let get = |k: &str| {
+            let r = layer.running.as_ref();
+            r.and_then(|r| r.get(k)).and_then(Value::as_u64)
+        };
+        if get("repeats").unwrap_or(1) > 1 || get("beanRepeats").unwrap_or(0) > 0 {
+            return None;
+        }
+        // The penetrations with their records, the entry point first.
+        let Range(a, b) = layer.records;
+        let mut path: Vec<(usize, Point)> = (crate::entry(self.st, run, layer.records).into_iter())
+            .map(|p| (a, p))
+            .collect();
+        for (i, x) in self.st.records.iter().enumerate().take(b + 1).skip(a) {
+            let p = [x.x, x.y];
+            let moved = path.last().is_none_or(|l| dist(l.1, p) > 1e-9);
+            if x.command.is_penetration() && moved {
+                path.push((i, p));
+            }
+        }
+        let pts: Vec<Point> = path.iter().map(|p| p.1).collect();
+        let found = strokes(&pts)?;
+        if found.len() < 2 {
+            return None;
+        }
+        // Every record goes to the stroke sewn there; the others with the
+        // one before.
+        let mut owner: BTreeMap<usize, usize> = BTreeMap::new();
+        // One stitch can end a stroke and begin the next: the shorter has it.
+        let mut order: Vec<usize> = (0..found.len()).collect();
+        order.sort_by_key(|&k| found[k].points.len());
+        for k in order {
+            for &p in &found[k].points {
+                owner.entry(path[p].0).or_insert(k);
+            }
+        }
+        let mut own: Vec<Vec<Range>> = vec![Vec::new(); found.len()];
+        let mut last = *owner.values().next()?;
+        for i in a..=b {
+            last = owner.get(&i).copied().unwrap_or(last);
+            match own[last].last_mut() {
+                Some(r) if r.1 + 1 == i => r.1 = i,
+                _ => own[last].push(Range(i, i)),
+            }
+        }
+        if own.iter().any(Vec::is_empty) {
+            return None;
+        }
+        let r4 = |p: Point| p.map(|v: f64| (v * 1e4).round() / 1e4);
+        let shapes = found.into_iter().zip(own).map(|(s, own)| {
+            let keep = douglas_peucker(&s.line, self.tol);
+            let nodes: Vec<Point> = keep.iter().map(|&i| r4(s.line[i])).collect();
+            let (a, b) = (nodes[0], nodes[nodes.len() - 1]);
+            let ways = if s.closed {
+                let mut w: Vec<[Point; 2]> = vec![[a, a]];
+                w.extend(s.touches.iter().map(|p| [r4(*p); 2]));
+                w.dedup();
+                w
+            } else if s.repeats % 2 == 0 {
+                vec![[a, a], [b, b]]
+            } else {
+                vec![[a, b], [b, a]]
+            };
+            let geometry = Geometry::Running {
+                polyline: nodes,
+                closed: s.closed,
+            };
+            let mut shape = self.shape(&[layer], own, ShapeKind::Running, geometry);
+            shape.tolerance = Some(self.tol);
+            shape.ways = Some(ways);
+            shape.repeats = Some(s.repeats);
+            if !s.sharp {
+                shape.paths = Some(vec![smooth_line(&s.line, s.closed, self.tol, CORNER)]);
+            }
+            shape
+        });
+        Some(shapes.collect())
     }
 
     fn fill(&self, layers: &[&ClassifiedLayer]) -> Shape {

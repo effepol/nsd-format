@@ -431,3 +431,72 @@ fn k4_lines() {
     let mut all = v["objects"].as_array().unwrap().iter();
     assert!(all.all(|o| o["stitch"].get("width").is_none()));
 }
+
+fn by_name(name: &str, cfg: &Config) -> (Recognition, Value) {
+    let f = check::dst_files();
+    run_mode(f.iter().find(|f| f.name.starts_with(name)).unwrap(), cfg)
+}
+
+/// The drawing in running stitch of 605, gone over more than once with laps
+/// up to a millimetre apart: one ring with its passes, the three stars as
+/// they are sewn, the tabs on their own (Signor Poletti, 16/12).
+#[test]
+fn strokes_of_605() {
+    let (r, _) = by_name("605", &Config::default());
+    let shapes = &r.shapes.as_ref().unwrap().shapes;
+    let strokes: Vec<_> = shapes.iter().filter(|s| s.repeats.is_some()).collect();
+    assert!((8..=16).contains(&strokes.len()), "{}", strokes.len());
+    let rings: Vec<_> = (strokes.iter())
+        .filter(|s| s.paths.as_ref().is_some_and(|p| p[0].closed))
+        .collect();
+    assert_eq!(rings.len(), 1);
+    assert!(rings[0].repeats >= Some(3));
+    assert!(rings[0].paths.as_ref().unwrap()[0].nodes.len() <= 24);
+    // Three stars and the scribble keep their stitches.
+    assert_eq!(strokes.iter().filter(|s| s.paths.is_none()).count(), 4);
+}
+
+/// The green brush of 602 (Architetto TIMEMACHINE, 16/12): records 4764–4874
+/// are the underlay of what is sewn at 5090–5255, not a line in sight; the
+/// stitches over them are kept, and no object lies there in running stitch.
+#[test]
+fn brush_of_602() {
+    let (_, v) = by_name("602", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    assert!(objects.iter().all(|o| o["stitch"]["type"] != "running"));
+    let brush = (objects.iter())
+        .find(|o| {
+            let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+            r.iter()
+                .any(|r| r[0].as_u64() <= Some(5090) && r[1].as_u64() >= Some(5255))
+        })
+        .unwrap();
+    assert_eq!(brush["stitch"]["type"], "fill");
+    assert_eq!(brush["stitch"]["underlay"], true);
+    let absorbed = brush[RECOGNITION_KEY]["absorbed"].as_array().unwrap();
+    assert!(absorbed.iter().all(|a| a["class"] == "underlay"));
+}
+
+/// A travel is an object only where what comes after covers it (D7); with
+/// `params.linkInSight` it may also run where the thread is in sight.
+#[test]
+fn travels_are_hidden() {
+    let loose = Config::from_json(r#"{"params": {"linkInSight": true}}"#).unwrap();
+    let cuts = |v: &Value| {
+        let o = v["objects"].as_array().unwrap();
+        o.iter().filter(|o| o["trimAfter"] == true).count()
+    };
+    let (_, strict) = by_name("605", &Config::default());
+    let (_, loose) = by_name("605", &loose);
+    assert!(cuts(&loose) < cuts(&strict));
+}
+
+/// `params.fills = manual` keeps the fills stitch by stitch.
+#[test]
+fn fills_as_points() {
+    let cfg = Config::from_json(r#"{"params": {"fills": "manual"}}"#).unwrap();
+    let (_, v) = by_name("605", &cfg);
+    let objects = v["objects"].as_array().unwrap();
+    assert!(objects.iter().all(|o| o["stitch"]["type"] != "fill"));
+    assert!(objects.iter().any(|o| o["stitch"]["type"] == "manual"));
+}

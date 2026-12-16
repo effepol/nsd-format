@@ -13,8 +13,18 @@
   },
   "config": {
     "angleStep": 1,
+    "fillRowSpacing": [
+      0.2,
+      2
+    ],
+    "fillStitchLength": [
+      1,
+      7
+    ],
     "fills": "tatami",
     "lengthStep": 0.01,
+    "linkInSight": false,
+    "linkShown": 2,
     "maxStitch": {
       "above": 12.1,
       "cap": 17.2,
