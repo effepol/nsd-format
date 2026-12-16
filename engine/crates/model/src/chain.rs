@@ -376,6 +376,14 @@ pub struct Line {
     pub width: f64,
     /// How far the width goes from it, mm.
     pub spread: f64,
+    /// How its teeth are sewn (NSD `stitch.method`), their spacing in mm and
+    /// whether the first edge is the one on the right.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spacing: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swapped: Option<bool>,
 }
 
 /// One shape.

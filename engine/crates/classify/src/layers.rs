@@ -9,6 +9,7 @@ use nsd_rec_model::{
     RegionRun, Regions, Stitches, TieAt, TieInfo, CLASSIFIED_FORMAT, FORMAT_VERSION,
 };
 use nsd_rec_shape::columns::columns;
+use nsd_rec_shape::teeth::teeth;
 use serde_json::{json, Map, Value};
 
 use crate::cfg::Cfg;
@@ -81,7 +82,7 @@ pub fn layers(st: &Stitches, rg: &Regions, cfg: &Config) -> Classified {
             &c,
             cfg.strokes.tie_sized,
         );
-        out.extend(run_layers(st, run, &found.covers, &regions, parts, &c));
+        out.extend(run_layers(st, run, &found.covers, &regions, parts, &c, cfg));
     }
     Classified {
         format: CLASSIFIED_FORMAT.to_owned(),
@@ -290,6 +291,7 @@ fn run_layers(
     regions: &[&Region],
     parts: Vec<(Range, Part, Option<TieInfo>)>,
     c: &Cfg,
+    cfg: &Config,
 ) -> Vec<ClassifiedLayer> {
     let id = |n: usize| format!("{}.l{}", run.id, n + 1);
     // The first layer of every cover, and its longest one.
@@ -365,7 +367,15 @@ fn run_layers(
                     .into_iter()
                     .collect();
                 pts.extend(points(records));
-                let found = analyze::running(&analyze::moving(&pts), c);
+                let pts = analyze::moving(&pts);
+                // A blanket stitch, a zigzag: a line with a width (D10).
+                if let Some(t) = teeth(&pts, &cfg.teeth) {
+                    let mut l = layer(LayerClass::Satin, SURE);
+                    l.satin = Some(json!({ "split": false, "method": t.method.name() }));
+                    out.push(l);
+                    continue;
+                }
+                let found = analyze::running(&pts, c);
                 let mut l = layer(
                     LayerClass::Running,
                     found.as_ref().map_or(DOUBTFUL, |r| r.confidence),

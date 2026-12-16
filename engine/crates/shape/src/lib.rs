@@ -30,6 +30,7 @@ pub mod fit;
 pub mod geom;
 pub mod outline;
 pub mod strokes;
+pub mod teeth;
 
 use nsd_rec_model::{
     engine, Classified, ClassifiedLayer, Deviation, Geometry, LayerClass, Point, Range, Shape,

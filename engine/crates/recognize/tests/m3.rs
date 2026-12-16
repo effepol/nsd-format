@@ -105,10 +105,9 @@ fn m3_1_round_trip() {
                     assert_eq!(sa["beanRepeats"], sb["beanRepeats"], "{name}: beanRepeats");
                 }
                 "satin" => {
-                    assert!(
-                        (f(sa, "spacing") - f(sb, "spacing")).abs() <= 0.02,
-                        "{name}: P.2"
-                    );
+                    // 0.02 at 0.4: the same share for teeth far apart.
+                    let (want, got) = (f(sa, "spacing"), f(sb, "spacing"));
+                    assert!((want - got).abs() <= 0.05 * want, "{name}: P.2");
                     if sa["contourUnderlay"] == true {
                         assert!((f(sa, "contourInset") - f(sb, "contourInset")).abs() <= 0.1);
                     }

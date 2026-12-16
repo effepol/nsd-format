@@ -29,8 +29,9 @@ use std::collections::BTreeMap;
 
 use nsd_rec_model::{
     engine, Absorbed, Approximation, CheckConfig, Classified, ClassifiedLayer, Command, Geometry,
-    LayerClass, Machine, Node, Object, ObjectRecognition, Objects, ParamsConfig, Point, Range,
-    RunEnd, Shape, ShapeKind, Shapes, Stitches, SubPath, TieAt, FORMAT_VERSION, OBJECTS_FORMAT,
+    LayerClass, Line, Machine, Node, Object, ObjectRecognition, Objects, ParamsConfig, Point,
+    Range, RunEnd, Shape, ShapeKind, Shapes, Stitches, SubPath, TieAt, FORMAT_VERSION,
+    OBJECTS_FORMAT,
 };
 use nsd_rec_segment::{block_of, run_end_of};
 use nsd_rec_shape::geom::{self, Rails};
@@ -438,7 +439,8 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
     let mut cloth = Vec::new();
     for r in own_records(shape, &cover) {
         let pts = nsd_rec_shape::moving(&penetrations(st, r));
-        if shape.kind == ShapeKind::Running {
+        // A line hides nothing, and neither do teeth far apart.
+        if shape.kind == ShapeKind::Running || teeth_of(shape).is_some() {
             continue;
         }
         if satin {
@@ -455,6 +457,11 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
             let line: Vec<Point> = polyline.iter().copied().chain(ring).collect();
             line.windows(2).map(|w| (w[0], w[1])).collect()
         }
+        Geometry::Satin { rails } if teeth_of(shape).is_some() => rails[0]
+            .iter()
+            .copied()
+            .zip(rails[1].iter().copied())
+            .collect(),
         _ => cloth.clone(),
     };
     let mut ways = shape.ways.clone().unwrap_or_default();
@@ -615,6 +622,15 @@ fn object(
             equivalent = "running".to_owned();
             paths = (shape.paths.clone()).unwrap_or_else(|| vec![subpath(polyline, *closed)]);
         }
+        (_, ShapeKind::Satin) if teeth_of(shape).is_some() => {
+            let (l, method) = teeth_of(shape).expect("a line of teeth");
+            stitch = teeth_stitch(c, l, method);
+            equivalent = format!("satin.{method}");
+            recognized.clone_from(&equivalent);
+            nova = Some(json!({"edited": ["stitch.pullComp", "stitch.pullCompPct"]}));
+            approximations.push(constant_width(l));
+            paths = vec![l.path.clone()];
+        }
         (Geometry::Satin { rails }, ShapeKind::Satin) => {
             let closed = (shape.paths.iter().flatten()).any(|p| p.closed);
             let (s, e, approx) = satin_stitch(st, c, cover, absorbed, &own, rails, closed, run);
@@ -635,13 +651,7 @@ fn object(
                 // One line with its width: no second rail.
                 stitch.insert("width".into(), c.len(l.width).into());
                 stitch.remove("secondRail");
-                approximations.push(Approximation::new(
-                    "line.constantWidth",
-                    &format!(
-                        "Larghezza costante: scritta come una linea larga {:.2} mm (scarto {:.2} mm)",
-                        l.width, l.spread
-                    ),
-                ));
+                approximations.push(constant_width(l));
             }
             paths = match (&shape.line, &shape.paths) {
                 (Some(l), _) => vec![l.path.clone()],
@@ -816,6 +826,46 @@ fn object(
         extra: Map::new(),
     };
     (o, ties)
+}
+
+fn constant_width(l: &Line) -> Approximation {
+    Approximation::new(
+        "line.constantWidth",
+        &format!(
+            "Larghezza costante: scritta come una linea larga {:.2} mm (scarto {:.2} mm)",
+            l.width, l.spread
+        ),
+    )
+}
+
+/// A line of teeth and how they are sewn.
+fn teeth_of(shape: &Shape) -> Option<(&Line, &str)> {
+    let l = shape.line.as_ref()?;
+    Some((l, l.method.as_deref()?))
+}
+
+/// The satin along a middle line with its method: nothing under it.
+fn teeth_stitch(c: &Cfg, l: &Line, method: &str) -> Map<String, Value> {
+    let mut s = Map::new();
+    s.insert("type".into(), "satin".into());
+    s.insert("method".into(), method.into());
+    s.insert("width".into(), c.len(l.width).into());
+    s.insert("spacing".into(), c.len(l.spacing.unwrap_or(2.0)).into());
+    if l.swapped == Some(true) {
+        s.insert("swapRails".into(), true.into());
+    }
+    for k in ["pullComp", "pullCompPct", "pushComp"] {
+        s.insert(k.into(), 0.into());
+    }
+    for k in [
+        "centerWalk",
+        "contourUnderlay",
+        "zigzagUnderlay",
+        "underlayAuto",
+    ] {
+        s.insert(k.into(), false.into());
+    }
+    s
 }
 
 /// The other translations judged possible, under `accept` only (§2.7):

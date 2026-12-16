@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "name": "linea-festone-chiuso",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                95,
+                75
+              ],
+              "i": [
+                95,
+                63.954
+              ],
+              "o": [
+                95,
+                86.04599999999999
+              ]
+            },
+            {
+              "p": [
+                75,
+                95
+              ],
+              "i": [
+                86.04599999999999,
+                95
+              ],
+              "o": [
+                63.954,
+                95
+              ]
+            },
+            {
+              "p": [
+                55,
+                75
+              ],
+              "i": [
+                55,
+                86.04599999999999
+              ],
+              "o": [
+                55,
+                63.954
+              ]
+            },
+            {
+              "p": [
+                75,
+                55
+              ],
+              "i": [
+                63.954,
+                55
+              ],
+              "o": [
+                86.04599999999999,
+                55
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 2.0,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "method": "eStitch",
+        "width": 3
+      },
+      "ties": "both",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

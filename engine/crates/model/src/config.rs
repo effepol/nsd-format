@@ -31,6 +31,7 @@ pub struct Config {
     pub columns: ColumnsConfig,
     pub outline: OutlineConfig,
     pub strokes: StrokesConfig,
+    pub teeth: TeethConfig,
     pub params: ParamsConfig,
     pub groups: GroupsConfig,
     pub check: CheckConfig,
@@ -264,6 +265,32 @@ pub struct StrokesConfig {
     /// A stretch between two dots at most this many times the straight way is
     /// a way and not a line.
     pub way_round: f64,
+}
+
+/// Section `teeth`: lines of teeth, blanket stitch and zigzag (step 3, §2.4).
+/// Lengths in mm.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeethConfig {
+    /// Teeth it takes at least, and the share of them that must be even.
+    pub least: usize,
+    pub share: f64,
+    /// Narrower or nearer than this they are no teeth.
+    pub min_width: f64,
+    pub min_spacing: f64,
+    /// How far the width may go from its median, mm or share of it.
+    pub width: f64,
+    pub width_share: f64,
+    /// The same for the way from a tooth to the next, share of it.
+    pub uneven: f64,
+    /// A tooth goes out and back through the same hole within this.
+    pub back: f64,
+    /// How much a tooth may lean along the line, share of the width.
+    pub lean: f64,
+    /// The line: how far from the teeth, what is straight, a corner (degrees).
+    pub tolerance: f64,
+    pub straight: f64,
+    pub corner: f64,
 }
 
 /// Section `columns`: where a satin cover is cut into columns and which

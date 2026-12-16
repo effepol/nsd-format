@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use nsd_rec_model::{
     engine, Area, Classified, ClassifiedLayer, ColumnsConfig, Config, Deviation, Geometry,
     LayerClass, Line, Node, OutlineConfig, Point, Range, Region, Shape, ShapeKind, Shapes,
-    Stitches, StrokesConfig, SubPath, TieAt, FORMAT_VERSION, SHAPES_FORMAT,
+    Stitches, StrokesConfig, SubPath, TeethConfig, TieAt, FORMAT_VERSION, SHAPES_FORMAT,
 };
 use serde_json::{Map, Value};
 
@@ -18,6 +18,7 @@ use crate::geom::{
 };
 use crate::outline::region_outlines;
 use crate::strokes::{parts, Part};
+use crate::teeth::teeth;
 use crate::{fit, fit_config, points, running_path, running_polyline, runs, simplify_tolerance};
 
 /// The shapes of the layers `cl`, in sewing order.
@@ -27,6 +28,7 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
         columns: cfg.columns,
         outline: cfg.outline,
         strokes: cfg.strokes,
+        teeth: cfg.teeth,
         tol: simplify_tolerance(&cfg.shape),
         fc: fit_config(&cfg.shape),
         direction_break: cfg.coverage.direction_break,
@@ -69,6 +71,7 @@ struct Build<'a> {
     columns: ColumnsConfig,
     outline: OutlineConfig,
     strokes: StrokesConfig,
+    teeth: TeethConfig,
     tol: f64,
     fc: fit::FitConfig,
     direction_break: f64,
@@ -88,7 +91,12 @@ impl Build<'_> {
         }
         let mut out = Vec::new();
         for (_, layers) in &covers {
+            let teeth = layers[0].satin.as_ref().and_then(|s| s.get("method"));
             match layers[0].class {
+                LayerClass::Satin if teeth.is_some() => match self.teeth(run, layers[0]) {
+                    Some(s) => out.push(s),
+                    None => out.push(self.manual(layers)),
+                },
                 LayerClass::Satin => out.extend(self.satin(layers)),
                 LayerClass::Fill => out.push(self.fill(layers)),
                 LayerClass::Running => match self.strokes(run, layers[0]) {
@@ -177,6 +185,33 @@ impl Build<'_> {
         s.deviation = Some(deviation(mean, max));
         s.ways = Some(ways);
         s
+    }
+
+    /// A line of teeth: its middle line, its width, its motif.
+    fn teeth(&self, run: &[ClassifiedLayer], layer: &ClassifiedLayer) -> Option<Shape> {
+        let mut pts: Vec<Point> = (crate::entry(self.st, run, layer.records).into_iter()).collect();
+        pts.extend(points(self.st, layer.records));
+        let t = teeth(&crate::moving(&pts), &self.teeth)?;
+        let r4 = |v: f64| (v * 1e4).round() / 1e4;
+        let (a, b) = (t.path.nodes.first()?.p, t.path.nodes.last()?.p);
+        let ways = if t.path.closed {
+            vec![[a, a]]
+        } else {
+            vec![[a, b], [b, a]]
+        };
+        let rails = t.edges.to_vec();
+        let geometry = Geometry::Satin { rails };
+        let mut s = self.shape(&[layer], vec![layer.records], ShapeKind::Satin, geometry);
+        s.ways = Some(ways);
+        s.line = Some(Line {
+            path: t.path,
+            width: r4(t.width),
+            spread: r4(t.spread),
+            method: Some(t.method.name().to_owned()),
+            spacing: Some(r4(t.spacing)),
+            swapped: t.swapped.then_some(true),
+        });
+        Some(s)
     }
 
     /// A running line as what was drawn: what is attached is one path, the
@@ -472,6 +507,9 @@ fn line(col: &Column, f: &fit::SatinFit, alone: bool, fc: &fit::FitConfig) -> Op
         path,
         width,
         spread,
+        method: None,
+        spacing: None,
+        swapped: None,
     })
 }
 

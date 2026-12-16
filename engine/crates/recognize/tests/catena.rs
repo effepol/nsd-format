@@ -680,3 +680,34 @@ fn groups_hold_together() {
     assert!(pieces.contains(&&json!(["o15", "o16"])));
     assert!(pieces.contains(&&json!(["o17", "o18", "o19"])));
 }
+
+/// K.5: a blanket stitch and a zigzag of constant width are one line with
+/// their method, their width and their spacing.
+#[test]
+fn k5_teeth() {
+    for (file, method) in [("festone", "eStitch"), ("zigzag", "zigzag")] {
+        for form in ["dritto", "curvo", "chiuso"] {
+            let name = format!("linea-{file}-{form}");
+            let t = check::truth_file(&name);
+            let r = recognize(&t.dst_bytes(), &t.file_name(), &Config::default()).unwrap();
+            let v: Value = serde_json::from_slice(&r.nsd.unwrap()).unwrap();
+            let objects = v["objects"].as_array().unwrap();
+            assert_eq!(objects.len(), 1, "{name}");
+            let s = &objects[0]["stitch"];
+            assert_eq!(
+                (&s["type"], &s["method"]),
+                (&"satin".into(), &method.into())
+            );
+            let near = |k: &str, want: f64, tol: f64| {
+                let got = s[k].as_f64().unwrap();
+                assert!((got - want).abs() <= tol, "{name} {k}: {got}");
+            };
+            near("width", 3.0, 0.1);
+            near("spacing", 2.0, 0.05);
+            let paths = objects[0]["paths"].as_array().unwrap();
+            assert_eq!(paths.len(), 1, "{name}");
+            assert_eq!(paths[0]["closed"], form == "chiuso", "{name}");
+            assert!(paths[0]["nodes"].as_array().unwrap().len() <= 6, "{name}");
+        }
+    }
+}
