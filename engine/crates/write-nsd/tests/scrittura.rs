@@ -4,20 +4,19 @@
 //! the feature `validate`. The tests over every file are in the crate
 //! `nsd-recognize`.
 
-use nsd_rec_classify::classify;
+use nsd_rec_classify::layers::layers;
 use nsd_rec_model::{to_json_bytes, Config, Objects, ReadConfig, Stitches};
 use nsd_rec_params::params;
 use nsd_rec_read_dst::read_dst;
-use nsd_rec_segment::segment;
-use nsd_rec_shape::shapes;
+use nsd_rec_segment::regions;
+use nsd_rec_shape::chain::shapes;
 use nsd_rec_testkit::check;
 use nsd_rec_write_nsd::{validate_nsd, write_nsd, WriteError};
 use serde_json::Value;
 
 fn objects(st: &Stitches, cfg: &Config) -> Objects {
-    let seg = segment(st, &cfg.segment);
-    let cl = classify(st, &seg, &cfg.classify);
-    let sh = shapes(st, &cl, &cfg.shape);
+    let cl = layers(st, &regions(st, &cfg.coverage), cfg);
+    let sh = shapes(st, &cl, cfg);
     params(st, &cl, &sh, &cfg.params, &cfg.check)
 }
 

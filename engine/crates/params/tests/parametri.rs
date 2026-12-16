@@ -2,29 +2,23 @@
 //! (satin), P.6, P.7, P.9 (satin) on the DST files made by NOVAstitch
 //! Designer; M3.6 (`machine.maxStitch`); P.8 and G.3 on every file.
 
-use nsd_rec_classify::classify;
-use nsd_rec_model::{
-    to_json_bytes, ClassifyConfig, Config, Object, Objects, ParamsConfig, ReadConfig,
-    SegmentConfig, ShapeConfig, Stitches,
-};
+use nsd_rec_classify::layers::layers;
+use nsd_rec_model::{to_json_bytes, Config, Object, Objects, ReadConfig, Stitches};
 use nsd_rec_params::{longest_stitch, params, FILL_NOT_YET, SEQUINS};
 use nsd_rec_read_dst::read_dst;
-use nsd_rec_segment::segment;
-use nsd_rec_shape::shapes;
+use nsd_rec_segment::regions;
+use nsd_rec_shape::chain::shapes;
 use nsd_rec_testkit::check;
 use serde_json::{json, Value};
 
 fn chain(st: &Stitches) -> Objects {
-    let seg = segment(st, &SegmentConfig::default());
-    let cl = classify(st, &seg, &ClassifyConfig::default());
-    let sh = shapes(st, &cl, &ShapeConfig::default());
-    let ob = params(
-        st,
-        &cl,
-        &sh,
-        &ParamsConfig::default(),
-        &Config::default().check,
-    );
+    chain_with(st, &Config::default())
+}
+
+fn chain_with(st: &Stitches, cfg: &Config) -> Objects {
+    let cl = layers(st, &regions(st, &cfg.coverage), cfg);
+    let sh = shapes(st, &cl, cfg);
+    let ob = params(st, &cl, &sh, &cfg.params, &cfg.check);
     let bytes = to_json_bytes(&ob);
     check::assert_valid("objects", &bytes);
     check::assert_w7(&bytes);
@@ -166,9 +160,11 @@ fn p6_machine_locks() {
 #[test]
 fn p7_commands() {
     let ob = truth("comandi");
-    let kinds: Vec<&str> = ob.objects.iter().map(kind).collect();
+    // A way on the road of the original is not an object of the drawing.
+    let drawn = |o: &&Object| o.recognition.recognized != "link";
+    let o: Vec<&Object> = ob.objects.iter().filter(drawn).collect();
+    let kinds: Vec<&str> = o.iter().map(|o| kind(o)).collect();
     assert_eq!(kinds, ["running", "running", "satin", "satin"]);
-    let o = &ob.objects;
     assert_eq!(o[0].trim_after, Some(true));
     assert_eq!(o[0].link, None);
     assert_eq!(o[1].link.as_deref(), Some("jump"));
@@ -182,7 +178,7 @@ fn p7_commands() {
 }
 
 /// P.9 (satin): compensation 0 and its parameters in `nova.edited`; a
-/// `manual` (a fill until M4) without `nova`.
+/// `manual` (a fill left as its points) without `nova`.
 #[test]
 fn p9_compensation() {
     let o = &truth("satin-colonna").objects[0];
@@ -199,7 +195,10 @@ fn p9_compensation() {
         .map(|a| a.code.as_str())
         .collect();
     assert!(codes.contains(&"compensation.inShape"));
-    let (_, ob) = real("515-satin-tatami");
+    let (st, _) = real("515-satin-tatami");
+    let mut cfg = Config::default();
+    cfg.params.extra.insert("fills".into(), "manual".into());
+    let ob = chain_with(&st, &cfg);
     let manual: Vec<&Object> = ob.objects.iter().filter(|o| kind(o) == "manual").collect();
     assert!(!manual.is_empty());
     for m in manual {
@@ -251,9 +250,10 @@ fn every_file() {
             .chain(std::iter::once("type".to_owned()))
             .collect()
     };
-    let (running, satin, manual) = (
+    let (running, satin, fill, manual) = (
         keys("RunningParams"),
         keys("SatinParams"),
+        keys("FillParams"),
         keys("ManualParams"),
     );
     for f in check::dst_files() {
@@ -263,6 +263,7 @@ fn every_file() {
             let allowed = match kind(o) {
                 "running" => &running,
                 "satin" => &satin,
+                "fill" => &fill,
                 _ => &manual,
             };
             for k in o.stitch.keys() {

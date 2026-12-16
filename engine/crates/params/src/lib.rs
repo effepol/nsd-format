@@ -23,6 +23,7 @@
 
 pub mod groups;
 pub mod order;
+pub mod report;
 pub mod sides;
 
 use std::collections::BTreeMap;
@@ -43,8 +44,6 @@ pub const SEQUINS: &str = "sequins.notInNsd";
 pub const FILL_NOT_YET: &str = "fill.notYet";
 /// A fill written as the simplest tatami, whatever its method.
 pub const FILL_PLAIN: &str = "fill.plainTatami";
-/// Underlay made coherent with the other satins of the file (05/12).
-pub const UNDERLAY_CONSISTENCY: &str = "underlay.consistency";
 /// A `manual` because no translation was good enough (the report says why).
 pub const MANUAL_UNRECOGNIZED: &str = "manual.unrecognized";
 /// The lock style written in `machine` when the design has no tie at all.
@@ -75,6 +74,10 @@ struct Cfg {
     sparse: f64,
     jagged: f64,
     same_road: Option<f64>,
+    /// A corner this far from every stitch was rebuilt, mm.
+    corner_rebuilt: f64,
+    /// A split row cut this far from even pieces is a variety, mm.
+    split_beside: f64,
 }
 
 impl Cfg {
@@ -106,6 +109,8 @@ impl Cfg {
             jagged: get(&["satinJagged"]),
             same_road: (cfg.extra.get("linkInSight") != Some(&Value::Bool(false)))
                 .then(|| get(&["linkSameRoad"])),
+            corner_rebuilt: get(&["cornerRebuilt"]),
+            split_beside: get(&["splitBeside"]),
             length_step: get(&["lengthStep"]),
             percent_step: get(&["percentStep"]),
             max_stitch_above: get(&["maxStitch", "above"]),
@@ -207,6 +212,8 @@ pub fn params(
         m
     };
 
+    let shared = report::shared_underlay(&layers, &sh.shapes, |l| penetrations(st, l.records));
+
     // First pass: every object with its ties.
     let mut built: Vec<(Object, Vec<Tie>)> = Vec::new();
     for (k, shape) in sh.shapes.iter().enumerate() {
@@ -237,6 +244,7 @@ pub fn params(
             &run,
             last_of_run,
             per_run[shape.run.as_str()] > 1,
+            shared[k],
             built.len(),
         ));
     }
@@ -565,6 +573,7 @@ fn object(
     run: &[&ClassifiedLayer],
     last_of_run: bool,
     grouped: bool,
+    shared: usize,
     index: usize,
 ) -> (Object, Vec<Tie>) {
     let own = own_records(shape, &[cover]);
@@ -581,9 +590,6 @@ fn object(
     let mut recognized = nsd_rec_classify::class_name(cover.class).to_owned();
     let ties: Vec<Tie> = absorbed.iter().filter_map(|l| found_tie(l)).collect();
     for l in absorbed {
-        if let Some(text) = l.extra.get("consistency").and_then(Value::as_str) {
-            approximations.push(Approximation::new(UNDERLAY_CONSISTENCY, text));
-        }
         if let Some(a) = l.tie.as_ref().and_then(|t| t.extra.get("approximation")) {
             if let (Some(code), Some(detail)) = (a["code"].as_str(), a["detail"].as_str()) {
                 approximations.push(Approximation::new(code, detail));
@@ -730,6 +736,47 @@ fn object(
         }
     }
     let is_manual = stitch.get("type") == Some(&Value::from("manual"));
+    if !is_manual {
+        // What the service was, and what the drawing is beyond the stitches.
+        approximations.extend(report::dropped(absorbed));
+        let under = [
+            "centerWalk",
+            "contourUnderlay",
+            "zigzagUnderlay",
+            "underlay",
+        ];
+        if shared > 1 && under.iter().any(|k| stitch.get(*k) == Some(&true.into())) {
+            approximations.push(report::multi_cover(shared));
+        }
+        let mut needles: Vec<Point> = own.iter().flat_map(|r| penetrations(st, *r)).collect();
+        if let (Some(_), Geometry::Satin { rails }) = (&shape.line, &shape.geometry) {
+            // Between the two edges: where its rows cross the middle.
+            let rows = geom::crossings(&nsd_rec_shape::moving(&needles));
+            let pts = nsd_rec_shape::moving(&needles);
+            let middle = |a: Point, b: Point| [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])];
+            needles = if teeth_of(shape).is_some() {
+                let pairs = rails[0].iter().zip(&rails[1]);
+                pairs.map(|(a, b)| middle(*a, *b)).collect()
+            } else {
+                rows.iter()
+                    .map(|c| middle(pts[c.first], pts[c.last]))
+                    .collect()
+            };
+        }
+        approximations.extend(report::rebuilt(&paths, &needles, c.corner_rebuilt));
+        if stitch.get("type") == Some(&"satin".into()) {
+            match report::corner_style(&paths) {
+                Some(style) => {
+                    stitch.insert("cornerStyle".into(), style.into());
+                }
+                None => approximations.push(Approximation::new(
+                    report::CORNER_STYLE_UNKNOWN,
+                    "Tipo d'angolo non chiaro: i due bordi girano in punti diversi, il campo \
+                     non è scritto",
+                )),
+            }
+        }
+    }
     // Deviation of the shape over half the tolerance (§2.7).
     if let (Some(d), Some(t)) = (shape.deviation, shape.tolerance) {
         if d.max > t / 2.0 {
@@ -1022,6 +1069,7 @@ fn satin_stitch(
             let up = libm::ceil(piece / c.length_step.max(1e-9)) * c.length_step + c.length_step;
             s.insert("maxStitchLength".into(), step(up, c.length_step).into());
             s.insert("splitStaggers".into(), 0.into());
+            approx.extend(report::split_variety(&pts, c.split_beside));
         }
     }
     // Short stitches on the inside of the turns, as sewn; otherwise none.

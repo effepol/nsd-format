@@ -710,8 +710,20 @@ fn stretches(pts: &[Point], tol: f64, min_len: f64) -> Vec<(usize, usize)> {
     if pts.len() < 2 {
         return Vec::new();
     }
-    crate::geom::douglas_peucker(pts, tol)
-        .windows(2)
+    // A side sewn a step of the DST off in the middle is still one: two pieces
+    // that go on almost straight are joined.
+    let mut keep = crate::geom::douglas_peucker(pts, tol);
+    let mut k = 1;
+    while k + 1 < keep.len() {
+        let (p, q, r) = (keep[k - 1], keep[k], keep[k + 1]);
+        let bend = crate::geom::turn(pts[p], pts[q], pts[r]);
+        if bend <= 5.0 && line_error(&pts[p..=r]).1 <= 1.5 * tol {
+            keep.remove(k);
+        } else {
+            k += 1;
+        }
+    }
+    (keep.windows(2))
         .filter(|w| dist(pts[w[0]], pts[w[1]]) >= min_len)
         .map(|w| (w[0], w[1]))
         .collect()
@@ -797,8 +809,16 @@ fn pivots(pts: &mut [Point], other: &[Point], reach: f64, fan_turn: f64) {
 /// `corner_angle` or more, and the needle went within `3·tol` of the point
 /// where their lines cross, the points between the two stretches (ends of
 /// short stitches around an inner corner) become that point. A rounded
-/// corner, with no penetration near the crossing, stays as it is.
-pub fn sharp_corners(pts: &mut [Point], tol: f64, corner_angle: f64, max_gap: f64) {
+/// corner, with no penetration near the crossing, stays as it is. `needles`:
+/// every penetration of the rail, those taken out as short stitches too (the
+/// inner vertex of a corner looks like one).
+pub fn sharp_corners(
+    pts: &mut [Point],
+    needles: &[Point],
+    tol: f64,
+    corner_angle: f64,
+    max_gap: f64,
+) {
     let st = stretches(pts, tol, max_gap.max(1.0));
     for w in st.windows(2) {
         let ((i1, j1), (i2, j2)) = (w[0], w[1]);
@@ -823,7 +843,8 @@ pub fn sharp_corners(pts: &mut [Point], tol: f64, corner_angle: f64, max_gap: f6
         if dist(x, pts[j1]) > max_gap || dist(x, pts[i2]) > max_gap {
             continue;
         }
-        if !pts[j1..=i2].iter().any(|p| dist(*p, x) <= 3.0 * tol) {
+        let near = |k: f64| move |p: &Point| dist(*p, x) <= k * tol;
+        if !pts[j1..=i2].iter().any(near(3.0)) && !needles.iter().any(near(2.0)) {
             continue;
         }
         for p in &mut pts[j1..=i2] {
@@ -1158,6 +1179,7 @@ pub fn fit_satin_with(
     let (first, last) = trim_ends(a, b);
     let (a, b) = (&a[first..=last], &b[first..=last]);
     let kept = clean(a, b, cfg.tolerance, cfg.fan_turn);
+    let needles = [a.to_vec(), b.to_vec()];
     let mut a: Vec<Point> = kept.iter().map(|&i| a[i]).collect();
     let mut b: Vec<Point> = kept.iter().map(|&i| b[i]).collect();
     let widths: Vec<f64> = a.iter().zip(&b).map(|(p, q)| dist(*p, *q)).collect();
@@ -1165,12 +1187,12 @@ pub fn fit_satin_with(
     let (ra, rb) = (a.clone(), b.clone());
     pivots(&mut a, &rb, 0.4 * gap, cfg.fan_turn);
     pivots(&mut b, &ra, 0.4 * gap, cfg.fan_turn);
-    sharp_corners(&mut a, cfg.tolerance, cfg.corner_angle, gap);
-    sharp_corners(&mut b, cfg.tolerance, cfg.corner_angle, gap);
+    sharp_corners(&mut a, &needles[0], cfg.tolerance, cfg.corner_angle, gap);
+    sharp_corners(&mut b, &needles[1], cfg.tolerance, cfg.corner_angle, gap);
     let (mut a, mut b) = balanced(&a, &b);
     // Again on the middles: a corner penetration can fall between two.
-    sharp_corners(&mut a, cfg.tolerance, cfg.corner_angle, gap);
-    sharp_corners(&mut b, cfg.tolerance, cfg.corner_angle, gap);
+    sharp_corners(&mut a, &needles[0], cfg.tolerance, cfg.corner_angle, gap);
+    sharp_corners(&mut b, &needles[1], cfg.tolerance, cfg.corner_angle, gap);
     let (mut a, mut b) = (a, b);
     if let (Some((p, q)), false) = (ends[0], a.is_empty()) {
         a[0] = p;

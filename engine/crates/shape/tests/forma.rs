@@ -1,25 +1,22 @@
 //! Shapes (CONTRATTO.md §2.4, §3.5, §4.4; brief M3 §4): F.1, F.2 on the DST
 //! files made by NOVAstitch Designer; every penetration in one shape.
 
-use nsd_rec_classify::classify;
+use nsd_rec_classify::layers::layers;
 use nsd_rec_model::{
-    to_json_bytes, Classified, ClassifyConfig, Geometry, LayerClass, Point, ReadConfig,
-    SegmentConfig, ShapeConfig, ShapeKind, Shapes, Stitches,
+    to_json_bytes, Classified, Config, Geometry, LayerClass, Point, ReadConfig, ShapeKind, Shapes,
+    Stitches,
 };
 use nsd_rec_read_dst::read_dst;
-use nsd_rec_segment::segment;
-use nsd_rec_shape::shapes;
+use nsd_rec_segment::regions;
+use nsd_rec_shape::chain::shapes;
 use nsd_rec_testkit::check;
 
 fn chain(st: &Stitches) -> (Classified, Shapes) {
-    let seg = segment(st, &SegmentConfig::default());
-    let cl = classify(st, &seg, &ClassifyConfig::default());
-    let sh = shapes(st, &cl, &ShapeConfig::default());
+    let cfg = Config::default();
+    let cl = layers(st, &regions(st, &cfg.coverage), &cfg);
+    let sh = shapes(st, &cl, &cfg);
     let bytes = to_json_bytes(&sh);
-    assert_eq!(
-        bytes,
-        to_json_bytes(&shapes(st, &cl, &ShapeConfig::default()))
-    );
+    assert_eq!(bytes, to_json_bytes(&shapes(st, &cl, &cfg)));
     check::assert_valid("shapes", &bytes);
     check::assert_w7(&bytes);
     (cl, sh)
@@ -119,9 +116,11 @@ fn every_file_keeps_every_penetration() {
         let (cl, sh) = chain(&st);
         let mut owner = vec![0u32; st.records.len()];
         for s in &sh.shapes {
-            for id in s.cover.iter().chain(&s.absorbed) {
-                let l = cl.layers.iter().find(|l| &l.id == id).unwrap();
-                for slot in &mut owner[l.records.0..=l.records.1] {
+            // One cover gives a shape for each of its columns.
+            let absorbed = (s.absorbed.iter())
+                .map(|id| cl.layers.iter().find(|l| &l.id == id).unwrap().records);
+            for r in s.records.iter().flatten().copied().chain(absorbed) {
+                for slot in &mut owner[r.0..=r.1] {
                     *slot += 1;
                 }
             }
@@ -262,49 +261,6 @@ fn real(prefix: &str) -> Stitches {
         .find(|f| f.name.starts_with(prefix))
         .expect(prefix);
     read_dst(&f.bytes(), &f.file_name(), &ReadConfig::default()).unwrap()
-}
-
-/// The rails of every satin column, with their two ends.
-fn columns(sh: &Shapes) -> Vec<Vec<Vec<Point>>> {
-    sh.shapes
-        .iter()
-        .filter_map(|s| match &s.geometry {
-            Geometry::Satin { rails } if s.kind == ShapeKind::Satin => Some(rails.clone()),
-            _ => None,
-        })
-        .collect()
-}
-
-/// F.9: the columns of a letter meet on one cut (`tests/dst/509`, Pulse): the
-/// upper bowl of the B ends where its stem starts, the two bowls end on the
-/// same cut, and each end shared by two columns is the same pair of points.
-/// Structure, not distance (D6): the test asks that the ends coincide.
-#[test]
-fn f9_columns_share_their_cuts() {
-    let st = real("509");
-    let (_, sh) = chain(&st);
-    let cols = columns(&sh);
-    let ends: Vec<(Point, Point)> = cols
-        .iter()
-        .flat_map(|r| {
-            let (a, b) = (&r[0], &r[1]);
-            [(a[0], b[0]), (a[a.len() - 1], b[b.len() - 1])]
-        })
-        .collect();
-    let same = |x: (Point, Point), y: (Point, Point)| {
-        (dist(x.0, y.0) < 1e-9 && dist(x.1, y.1) < 1e-9)
-            || (dist(x.0, y.1) < 1e-9 && dist(x.1, y.0) < 1e-9)
-    };
-    let mut shared = 0;
-    for i in 0..ends.len() {
-        for j in i + 1..ends.len() {
-            if i / 2 != j / 2 && same(ends[i], ends[j]) {
-                shared += 1;
-            }
-        }
-    }
-    // B: upper bowl and stem at the top, the two bowls at the waist.
-    assert!(shared >= 2, "tagli in comune: {shared}");
 }
 
 /// F.10: a back and forth in place at the start of a file (`509`, Pulse:

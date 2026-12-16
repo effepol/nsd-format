@@ -858,6 +858,8 @@ pub fn groups(objects: &mut [Object], cfg: &GroupsConfig) -> Vec<SplitGroup> {
     let objects = &mut objects[..];
     let satin: Vec<usize> = (0..objects.len())
         .filter(|&i| objects[i].stitch.get("type").and_then(Value::as_str) == Some("satin"))
+        // Teeth are no column.
+        .filter(|&i| objects[i].stitch.get("method").is_none())
         .collect();
     let mut out: Vec<SplitGroup> = Vec::new();
     let mut runs: Vec<(&Option<String>, Vec<usize>)> = Vec::new();

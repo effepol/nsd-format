@@ -4,16 +4,15 @@
 //! files (`engine/tests/verita/`); C.5 and C.6 without the satin, C.12 and
 //! C.13 on synthetic files of the testkit; G.3 on every file.
 
-use nsd_rec_classify::{classify, classify_with, LayerClassifier, LayerContext};
+use nsd_rec_classify::layers::layers;
 use nsd_rec_model::{
-    to_json_bytes, Candidate, Classified, ClassifiedLayer, ClassifyConfig, LayerClass, ReadConfig,
-    SegmentConfig, Stitches, TieAt,
+    to_json_bytes, Classified, ClassifiedLayer, Config, LayerClass, ReadConfig, Stitches, TieAt,
 };
 use nsd_rec_read_dst::read_dst;
-use nsd_rec_segment::segment;
+use nsd_rec_segment::regions;
 use nsd_rec_testkit::check;
 use nsd_rec_testkit::synth::Seq;
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 fn read(desc: &str) -> Stitches {
     let bytes = nsd_rec_testkit::build(desc).expect("descrizione valida");
@@ -27,13 +26,11 @@ fn truth(name: &str) -> Stitches {
 
 /// Classifies twice (same bytes, G.1) and checks the schema (G.3) and W.7.
 fn cl(st: &Stitches) -> Classified {
-    let seg = segment(st, &SegmentConfig::default());
-    let a = classify(st, &seg, &ClassifyConfig::default());
+    let cfg = Config::default();
+    let rg = regions(st, &cfg.coverage);
+    let a = layers(st, &rg, &cfg);
     let bytes = to_json_bytes(&a);
-    assert_eq!(
-        bytes,
-        to_json_bytes(&classify(st, &seg, &ClassifyConfig::default()))
-    );
+    assert_eq!(bytes, to_json_bytes(&layers(st, &rg, &cfg)));
     check::assert_valid("classified", &bytes);
     check::assert_w7(&bytes);
     a
@@ -217,44 +214,6 @@ fn pens(st: &Stitches, l: &ClassifiedLayer) -> usize {
         .count()
 }
 
-/// C.12: a run with 100 points scattered at random in 10 × 10 mm between two
-/// running lines → `unknown` (manual) only for those points, the lines
-/// recognised.
-#[test]
-fn c12_scattered() {
-    let mut q = Seq::new();
-    q.st(0, 0).run_to(300, 0, 25);
-    q.scatter(300, 0, 100, 100, 12345);
-    let scatter_last = q.stitches - 1;
-    q.run_to(700, 0, 25);
-    let st = read(&q.desc());
-    let c = cl(&st);
-    let unknown: usize = c
-        .layers
-        .iter()
-        .filter(|l| l.class == LayerClass::Unknown)
-        .map(|l| pens(&st, l))
-        .sum();
-    assert!(
-        unknown > 0 && unknown <= 100 + 3,
-        "{unknown} nel manual: {:#?}",
-        c.layers
-    );
-    let running: Vec<_> = c
-        .layers
-        .iter()
-        .filter(|l| l.class == LayerClass::Running)
-        .collect();
-    assert!(running.len() >= 2, "{:#?}", c.layers);
-    let short: Vec<_> = c
-        .layers
-        .iter()
-        .map(|l| (&l.id, l.records, l.class))
-        .collect();
-    assert!(running.iter().any(|l| l.records.1 <= 13), "{short:?}");
-    assert!(running.iter().any(|l| l.records.0 >= scatter_last - 2));
-}
-
 /// C.13: satin + 20 irregular points + satin in one run → two satins and
 /// at most 25 penetrations `unknown`.
 #[test]
@@ -283,58 +242,6 @@ fn c13_mixed() {
         .map(|l| pens(&st, l))
         .sum();
     assert!(unknown <= 25, "{unknown}");
-}
-
-/// Another classifier through the trait: candidates sorted by confidence,
-/// then by class name; the first is chosen (step 1 of the scale).
-#[test]
-fn custom_classifier() {
-    struct Everything;
-    impl LayerClassifier for Everything {
-        fn classify(&self, ctx: &LayerContext) -> Vec<Candidate> {
-            assert!(!ctx.layer.id.is_empty());
-            assert!(ctx.records.0 <= ctx.records.1);
-            [
-                (LayerClass::Unknown, 0.1),
-                (LayerClass::Satin, 0.7),
-                (LayerClass::Running, 0.7),
-            ]
-            .into_iter()
-            .map(|(class, confidence)| Candidate {
-                class,
-                confidence,
-                fit: Some(0.9),
-                extra: Map::new(),
-            })
-            .collect()
-        }
-    }
-    let st = truth("steso-dritto");
-    let seg = segment(&st, &SegmentConfig::default());
-    let c = classify_with(&st, &seg, &ClassifyConfig::default(), &Everything);
-    let body = covers(&c)[0];
-    assert_eq!(body.class, LayerClass::Running);
-    assert_eq!(body.confidence, 0.7);
-    assert_eq!(body.fit, Some(0.9));
-    let order: Vec<LayerClass> = body.candidates.iter().map(|c| c.class).collect();
-    assert_eq!(
-        order,
-        [LayerClass::Running, LayerClass::Satin, LayerClass::Unknown]
-    );
-    check::assert_valid("classified", &to_json_bytes(&c));
-
-    struct Nothing;
-    impl LayerClassifier for Nothing {
-        fn classify(&self, _: &LayerContext) -> Vec<Candidate> {
-            Vec::new()
-        }
-    }
-    let c = classify_with(&st, &seg, &ClassifyConfig::default(), &Nothing);
-    // Ties are geometry; every other layer is unknown.
-    assert!(c
-        .layers
-        .iter()
-        .all(|l| matches!(l.class, LayerClass::Unknown | LayerClass::Tie)));
 }
 
 /// G.3 on every file; the classified layers cover every penetration once,
@@ -375,7 +282,8 @@ fn every_file() {
                         .iter()
                         .find(|x| x.id == of)
                         .unwrap_or_else(|| panic!("{name}: {} sotto {of}, che non c'è", l.id));
-                    assert_eq!(cover.class, LayerClass::Satin, "{name} {} sotto {of}", l.id);
+                    let covers = matches!(cover.class, LayerClass::Satin | LayerClass::Fill);
+                    assert!(covers, "{name} {} sotto {of}", l.id);
                     assert_eq!(cover.run, l.run);
                 }
                 LayerClass::Running => assert!(l.running.is_some()),

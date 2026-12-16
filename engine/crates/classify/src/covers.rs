@@ -94,6 +94,9 @@ pub struct Service {
     /// Underlay: the cover it is under and its kind, where it is clear.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub of: Option<String>,
+    /// The other covers of the run that it is under too.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kind: Option<Underlay>,
 }
@@ -140,11 +143,12 @@ pub fn covers(st: &Stitches, rg: &Regions, cfg: &Config) -> Covers {
                     .or_else(|| roles.get(&(i + 1)))
                     .copied()
                     .unwrap_or(Role::Link);
-                let (of, kind) = match places.get(&i) {
+                let (of, also, kind) = match places.get(&i) {
                     Some(Place::Under(u, k)) if role == Role::Underlay => {
-                        (Some(areas[u[0]].cover.id.clone()), *k)
+                        let id = |&a: &usize| areas[a].cover.id.clone();
+                        (Some(id(&u[0])), u[1..].iter().map(id).collect(), *k)
                     }
-                    _ => (None, None),
+                    _ => (None, Vec::new(), None),
                 };
                 match &mut open {
                     Some(s)
@@ -154,6 +158,9 @@ pub fn covers(st: &Stitches, rg: &Regions, cfg: &Config) -> Covers {
                     {
                         s.records.1 = i;
                         s.kind = s.kind.or(kind);
+                        s.also.extend(also);
+                        s.also.sort_unstable();
+                        s.also.dedup();
                     }
                     _ => {
                         service.extend(open.take());
@@ -162,6 +169,7 @@ pub fn covers(st: &Stitches, rg: &Regions, cfg: &Config) -> Covers {
                             records: Range(i, i),
                             role,
                             of,
+                            also,
                             kind,
                         });
                     }

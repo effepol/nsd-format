@@ -9,7 +9,7 @@ use nsd_rec_model::{
     RegionRun, Regions, Stitches, TieAt, TieInfo, CLASSIFIED_FORMAT, FORMAT_VERSION,
 };
 use nsd_rec_shape::columns::columns;
-use nsd_rec_shape::teeth::teeth;
+use nsd_rec_shape::teeth::{teeth, Method};
 use serde_json::{json, Map, Value};
 
 use crate::cfg::Cfg;
@@ -82,7 +82,9 @@ pub fn layers(st: &Stitches, rg: &Regions, cfg: &Config) -> Classified {
             &c,
             cfg.strokes.tie_sized,
         );
-        out.extend(run_layers(st, run, &found.covers, &regions, parts, &c, cfg));
+        let mut found_here = run_layers(st, run, &found.covers, &regions, parts, &c, cfg);
+        also_under(&mut found_here, &service);
+        out.extend(found_here);
     }
     Classified {
         format: CLASSIFIED_FORMAT.to_owned(),
@@ -95,6 +97,31 @@ pub fn layers(st: &Stitches, rg: &Regions, cfg: &Config) -> Classified {
         warnings: Vec::new(),
         layers: out,
         extra: Map::new(),
+    }
+}
+
+/// An underlay under more than one cover: the others, by their first layer.
+fn also_under(layers: &mut [ClassifiedLayer], service: &[&Service]) {
+    let first = |cover: &String| {
+        let of = |l: &&ClassifiedLayer| l.extra.get("cover") == Some(&json!(cover));
+        layers.iter().find(of).map(|l| l.id.clone())
+    };
+    let also: Vec<Vec<String>> = (layers.iter())
+        .map(|l| {
+            let on = |s: &&&Service| s.records.0 <= l.records.1 && l.records.0 <= s.records.1;
+            let mut v: Vec<String> = (service.iter().filter(on))
+                .flat_map(|s| s.also.iter())
+                .filter_map(first)
+                .collect();
+            v.sort_unstable();
+            v.dedup();
+            v
+        })
+        .collect();
+    for (l, also) in layers.iter_mut().zip(also) {
+        if let (false, Some(Value::Object(u))) = (also.is_empty(), l.underlay.as_mut()) {
+            u.insert("alsoOf".into(), json!(also));
+        }
     }
 }
 
@@ -371,7 +398,12 @@ fn run_layers(
                 // A blanket stitch, a zigzag: a line with a width (D10).
                 if let Some(t) = teeth(&pts, &cfg.teeth) {
                     let mut l = layer(LayerClass::Satin, SURE);
-                    l.satin = Some(json!({ "split": false, "method": t.method.name() }));
+                    // Rows across and back are a satin like the others, only
+                    // sparse: step 4 finds its column.
+                    l.satin = Some(match t.method {
+                        Method::Satin => json!({ "split": false }),
+                        m => json!({ "split": false, "method": m.name() }),
+                    });
                     out.push(l);
                     continue;
                 }

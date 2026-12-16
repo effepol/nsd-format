@@ -148,6 +148,8 @@
     "fillRowSpacing": [0.2, 2.0],
     "fillStitchLength": [1.0, 7.0],
     "satinSparse": 0.55,
+    "cornerRebuilt": 0.2,
+    "splitBeside": 0.6,
     "satinJagged": 0.9,
     "linkShown": 2.0,
     "linkMargin": 0.4,

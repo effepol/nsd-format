@@ -711,3 +711,187 @@ fn k5_teeth() {
         }
     }
 }
+
+fn recognized(bytes: &[u8], name: &str) -> Value {
+    let r = recognize(bytes, name, &Config::default()).unwrap();
+    let nsd = r.nsd.unwrap();
+    check::assert_valid("nsd", &nsd);
+    serde_json::from_slice(&nsd).unwrap()
+}
+
+/// The report of an object with this code.
+fn report<'a>(o: &'a Value, code: &str) -> Option<&'a Value> {
+    let all = o[RECOGNITION_KEY]["approximations"].as_array().unwrap();
+    all.iter().find(|a| a["code"] == code)
+}
+
+fn off(a: [f64; 2], b: [f64; 2]) -> f64 {
+    (a[0] - b[0]).hypot(a[1] - b[1])
+}
+
+/// K.7, geometry: a satin 4 mm wide around a corner of 60°, 90° and 120°.
+/// The two vertices are where the straight sides meet, within 0.2 mm, and the
+/// style is written.
+#[test]
+fn k7_corners() {
+    for degrees in [60.0_f64, 90.0, 120.0] {
+        let t = check::truth_file(&format!("satin-angolo-{degrees}"));
+        let (v, want) = (recognized(&t.dst_bytes(), &t.file_name()), t.design());
+        let origin = |v: &Value| point(&v["options"]["origin"]);
+        let (a, b) = (origin(&v), origin(&want));
+        // The vertex of the middle line, half the width of the diagonal away.
+        let m = point(&want["objects"][0]["paths"][0]["nodes"][1]["p"]);
+        let half = 2.0 / (degrees / 2.0).to_radians().sin();
+        let objects = v["objects"].as_array().unwrap();
+        assert_eq!(objects.len(), 1);
+        assert_eq!(objects[0]["stitch"]["cornerStyle"], "normal");
+        let nodes: Vec<[f64; 2]> = (objects[0]["paths"].as_array().unwrap().iter())
+            .flat_map(|p| p["nodes"].as_array().unwrap())
+            .map(|n| point(&n["p"]))
+            .collect();
+        for y in [-half, half] {
+            let vertex = [m[0] + a[0] - b[0], m[1] + y + a[1] - b[1]];
+            let d = nodes.iter().map(|n| off(*n, vertex));
+            let d = d.fold(f64::INFINITY, f64::min);
+            assert!(d <= 0.2, "{degrees}°: vertice a {d:.2} mm");
+        }
+    }
+}
+
+/// The satins whose style of corner is not clear say so, the others have it.
+#[test]
+fn corner_styles_are_written() {
+    for name in ["508", "602", "605", "612"] {
+        let (_, v) = by_name(name, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            let satin = o["stitch"]["type"] == "satin";
+            let unknown = report(o, "corner.styleUnknown").is_some();
+            let style = o["stitch"].get("cornerStyle").is_some();
+            assert_eq!(satin, style != unknown, "{name} {}", o["id"]);
+            assert!(!(style && unknown));
+        }
+    }
+}
+
+/// K.8: the tips of A and V of Pulse (611–614). The outer corners of the
+/// letter at its tip lie on its legs, prolonged from where they are straight,
+/// and reach the last row.
+#[test]
+fn k8_tips_of_a_and_v() {
+    // Where the letter begins (left, top of its box), mm; the tip on top.
+    for (file, group, on_top) in [
+        ("611", "g1", true),
+        ("611", "g12", false),
+        ("612", "g1", true),
+        ("612", "g16", false),
+        ("613", "g15", false),
+        ("614", "g17", false),
+    ] {
+        let (r, v) = by_name(file, &Config::default());
+        let o = point(&v["options"]["origin"]);
+        let needles: Vec<[f64; 2]> = (r.stitches.records.iter())
+            .filter(|x| x.command.is_penetration())
+            .map(|x| [x.x + o[0], x.y + o[1]])
+            .collect();
+        let g = split_groups(&v).iter().find(|g| g["id"] == group).unwrap();
+        let ring: Vec<[f64; 2]> = (g["source"]["paths"][0]["nodes"].as_array().unwrap().iter())
+            .map(|n| point(&n["p"]))
+            .collect();
+        let n = ring.len();
+        let ys = ring.iter().map(|p| if on_top { p[1] } else { -p[1] });
+        let tip = ys.fold(f64::INFINITY, f64::min);
+        let at_tip = |p: [f64; 2]| ((if on_top { p[1] } else { -p[1] }) - tip).abs() <= 0.3;
+        let mut legs = 0;
+        for i in 0..n {
+            // A leg: a side that comes to the tip from far.
+            for (from, to) in [(ring[i], ring[(i + 1) % n]), (ring[(i + 1) % n], ring[i])] {
+                let l = off(from, to);
+                if !at_tip(to) || at_tip(from) || l < 6.0 {
+                    continue;
+                }
+                // The needles along it, away from its ends: their line.
+                let u = [(to[0] - from[0]) / l, (to[1] - from[1]) / l];
+                let place = |p: &[f64; 2]| {
+                    let d = [p[0] - from[0], p[1] - from[1]];
+                    (d[0] * u[0] + d[1] * u[1], d[1] * u[0] - d[0] * u[1])
+                };
+                let on: Vec<(f64, f64)> = (needles.iter().map(place))
+                    .filter(|(t, w)| w.abs() <= 0.35 && (0.15 * l..0.75 * l).contains(t))
+                    .collect();
+                assert!(on.len() >= 5, "{file} {group}");
+                let k = on.len() as f64;
+                let (mt, mw) = on
+                    .iter()
+                    .fold((0.0, 0.0), |s, p| (s.0 + p.0 / k, s.1 + p.1 / k));
+                let (mut num, mut den) = (0.0, 0.0);
+                for (t, w) in &on {
+                    num += (t - mt) * (w - mw);
+                    den += (t - mt) * (t - mt);
+                }
+                let w = mw + num / den * (l - mt);
+                assert!(
+                    w.abs() <= 0.2,
+                    "{file} {group}: punta a {w:.2} mm dal fianco"
+                );
+                legs += 1;
+            }
+        }
+        assert!(legs >= 2, "{file} {group}: {legs} fianchi");
+    }
+}
+
+/// K.9: under the R of 602 one underlay runs below more than one column: it
+/// is on in each, and the report says so.
+#[test]
+fn k9_one_underlay_many_covers() {
+    let (_, v) = by_name("602", &Config::default());
+    let shared: Vec<&Value> = (v["objects"].as_array().unwrap().iter())
+        .filter(|o| report(o, "underlay.multiCover").is_some())
+        .collect();
+    // The two columns of the R.
+    let r = shared.iter().filter(|o| o["group"] == "g1");
+    assert_eq!(r.count(), 2);
+    for o in shared {
+        let kinds = [
+            "centerWalk",
+            "contourUnderlay",
+            "zigzagUnderlay",
+            "underlay",
+        ];
+        assert!(kinds.iter().any(|k| o["stitch"][*k] == true), "{}", o["id"]);
+    }
+}
+
+/// K.10, C.16: two columns with the short way from one to the other, then a
+/// line sewn over the edge of both: the way is dropped and reported, the line
+/// is an object of its own.
+#[test]
+fn k10_way_and_detail() {
+    let mut s = nsd_rec_testkit::synth::Seq::new();
+    s.satin_x(0, 0, 300, 40, 2);
+    // The short way to the second column, 8 mm on.
+    s.run_to(380, 0, 20);
+    s.satin_x(380, 0, 300, 40, 2);
+    // Back over the upper edge of both, beyond it by a step.
+    s.run_to(680, 42, 20);
+    s.run_to(0, 42, 25);
+    let bytes = nsd_rec_testkit::build(&s.desc()).unwrap();
+    let v = recognized(&bytes, "prova.dst");
+    let objects = v["objects"].as_array().unwrap();
+    let kinds: Vec<&str> = (objects.iter())
+        .filter(|o| o[RECOGNITION_KEY]["recognized"] != "link")
+        .map(|o| o["stitch"]["type"].as_str().unwrap())
+        .collect();
+    assert_eq!(kinds, ["satin", "satin", "running"]);
+    let dropped: Vec<u64> = (objects.iter())
+        .filter_map(|o| report(o, "service.dropped")?["records"].as_u64())
+        .collect();
+    assert!(
+        !dropped.is_empty() && dropped.iter().sum::<u64>() <= 10,
+        "{dropped:?}"
+    );
+    let line = objects.last().unwrap();
+    let long = line["paths"][0]["nodes"].as_array().unwrap();
+    let (a, b) = (point(&long[0]["p"]), point(&long[long.len() - 1]["p"]));
+    assert!((off(a, b) - 68.0).abs() <= 0.5, "{a:?} {b:?}");
+}

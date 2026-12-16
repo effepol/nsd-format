@@ -38,6 +38,7 @@
             "required": ["of", "kind"],
             "properties": {
               "of": { "description": "Id of the cover layer it lies under.", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+              "alsoOf": { "description": "The first layers of the other covers it lies under.", "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/id" } },
               "kind": { "enum": ["centerWalk", "contour", "zigzag", "fillRows", "edgeRun", "other"] },
               "passes": { "description": "How many times the path is sewn (centre walk there and back = 2).", "type": "integer", "minimum": 1 }
             }
