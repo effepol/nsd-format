@@ -8,25 +8,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use nsd_rec_model::{Node, Point, Region, Stitches, SubPath};
+use nsd_rec_model::{Node, OutlineConfig, Point, Region, Stitches, SubPath};
 use serde_json::Map;
 
 use crate::geom::{dist, douglas_peucker, length, point_polyline, point_segment};
-
-/// A penetration this far from the painted edge is on it.
-const REACH: f64 = 0.35;
-/// Turn of a corner, and the least turn looked at.
-const CORNER: f64 = 60.0;
-const BEND: f64 = 30.0;
-/// Turn at the tip of a star or of a leaf, which the original program rounds.
-const TIP: f64 = 110.0;
-/// Deviation of the outline from the penetrations (`shape.simplifyTolerance`
-/// of §2.9), and the same for a fill, whose edge goes in steps as its rows end.
-const TOLERANCE: f64 = 0.2;
-const FILL_TOLERANCE: f64 = 0.35;
-/// Shortest straight part from a corner, and inside a curve.
-const LEAD: f64 = 3.0;
-const LONG: f64 = 8.0;
 
 /// A closed outline.
 #[derive(Debug, Clone, PartialEq)]
@@ -57,7 +42,12 @@ impl Outline {
 
 /// The outline of a region and its holes; a hole too small to have
 /// penetrations around it is left out.
-pub fn region_outlines(st: &Stitches, region: &Region, fill: bool) -> Vec<Outline> {
+pub fn region_outlines(
+    st: &Stitches,
+    region: &Region,
+    fill: bool,
+    c: &OutlineConfig,
+) -> Vec<Outline> {
     let needles = Needles::new(
         region
             .records
@@ -65,37 +55,44 @@ pub fn region_outlines(st: &Stitches, region: &Region, fill: bool) -> Vec<Outlin
             .flat_map(|r| r.0..=r.1)
             .filter(|&i| st.records[i].command.is_penetration())
             .map(|i| [st.records[i].x, st.records[i].y]),
+        c.reach,
     );
     std::iter::once(&region.outline)
         .chain(&region.holes)
-        .filter_map(|ring| outline(ring, &needles, fill))
+        .filter_map(|ring| outline(ring, &needles, fill, c))
         .collect()
 }
 
-/// Penetrations by square of `REACH`, to find the nearest one.
-struct Needles(BTreeMap<(i64, i64), Vec<Point>>);
+/// Penetrations by square of `reach`, to find the nearest one.
+struct Needles {
+    reach: f64,
+    squares: BTreeMap<(i64, i64), Vec<Point>>,
+}
 
 impl Needles {
-    fn square(p: Point) -> (i64, i64) {
-        let k = |v: f64| libm::floor(v / REACH) as i64;
+    fn square(p: Point, reach: f64) -> (i64, i64) {
+        let k = |v: f64| libm::floor(v / reach) as i64;
         (k(p[0]), k(p[1]))
     }
 
-    fn new(points: impl Iterator<Item = Point>) -> Needles {
+    fn new(points: impl Iterator<Item = Point>, reach: f64) -> Needles {
         let mut squares: BTreeMap<(i64, i64), Vec<Point>> = BTreeMap::new();
         for p in points {
-            squares.entry(Needles::square(p)).or_default().push(p);
+            squares
+                .entry(Needles::square(p, reach))
+                .or_default()
+                .push(p);
         }
-        Needles(squares)
+        Needles { reach, squares }
     }
 
     fn nearest(&self, p: Point) -> Option<Point> {
-        let (x, y) = Needles::square(p);
+        let (x, y) = Needles::square(p, self.reach);
         let around = (y - 1..=y + 1).flat_map(|v| (x - 1..=x + 1).map(move |u| (u, v)));
         let mut best: Option<(f64, Point)> = None;
-        for q in around.filter_map(|k| self.0.get(&k)).flatten() {
+        for q in around.filter_map(|k| self.squares.get(&k)).flatten() {
             let d = dist(p, *q);
-            if d <= REACH && best.is_none_or(|b| d < b.0) {
+            if d <= self.reach && best.is_none_or(|b| d < b.0) {
                 best = Some((d, *q));
             }
         }
@@ -204,10 +201,11 @@ struct Ring {
     w: f64,
     /// The edge of a fill: its rows may miss a corner by more than 1 mm.
     fill: bool,
+    c: OutlineConfig,
 }
 
 impl Ring {
-    fn new(p: Vec<Point>, fill: bool) -> Ring {
+    fn new(p: Vec<Point>, fill: bool, c: OutlineConfig) -> Ring {
         let mut at = Vec::with_capacity(p.len());
         let mut sum = 0.0;
         for (i, q) in p.iter().enumerate() {
@@ -223,6 +221,7 @@ impl Ring {
             at,
             perimeter,
             fill,
+            c,
         }
     }
 
@@ -267,7 +266,7 @@ impl Ring {
         let w = self.w;
         let mut bends: Vec<(usize, f64, f64)> = (0..self.len())
             .map(|i| (i, self.turn(i, w).abs()))
-            .filter(|b| b.1 >= BEND)
+            .filter(|b| b.1 >= self.c.bend)
             .map(|(i, t)| (i, t, self.turn(i, w / 2.0).abs()))
             .collect();
         // The sharpest first; next to it the others are the same corner.
@@ -278,31 +277,31 @@ impl Ring {
             // Two corners that close: the narrow end of a column.
             let same = out.iter().any(|&(j, ..)| {
                 let gap = self.gap(i, j);
-                gap < w && (gap < 0.6 * w || !sharp || half < CORNER)
+                gap < w && (gap < 0.6 * w || !sharp || half < self.c.corner)
             });
             if same {
                 continue;
             }
             let ends = || self.turn(i, 2.0 * w).abs() <= 1.2 * turn;
-            let corner = turn >= CORNER
+            let corner = turn >= self.c.corner
                 || self.missing(i, 1.0).is_some()
                 || turn >= 50.0 && half >= turn && ends()
                 // A gentle one: next to a straight side, and no curve.
                 || sharp && ends() && [true, false].iter().any(|&f| {
-                    lead(&self.from(i, f, self.perimeter.min(50.0))) > 0
+                    lead(&self.from(i, f, self.perimeter.min(50.0)), self.c.side) > 0
                 });
             if corner {
                 out.push((i, turn, None));
             } else if let Some(x) = self.missing(i, 2.0).filter(|_| self.fill) {
                 // Found from both ends of the cut.
                 if !out.iter().any(|c| c.2.is_some_and(|y| dist(x, y) < 0.5)) {
-                    out.push((i, CORNER, Some(x)));
+                    out.push((i, self.c.corner, Some(x)));
                 }
             }
         }
         // One gentle bend alone on a ring is a curve.
         if let [(_, turn, _)] = out[..] {
-            if turn < CORNER {
+            if turn < self.c.corner {
                 out.clear();
             }
         }
@@ -315,7 +314,7 @@ impl Ring {
     /// between them: the corner the original program cut short.
     fn missing(&self, i: usize, from: f64) -> Option<Point> {
         let to = from + 2.0;
-        if self.turn(i, to).abs() < CORNER {
+        if self.turn(i, to).abs() < self.c.corner {
             return None;
         }
         let mut lines: Vec<Line> = Vec::new();
@@ -358,10 +357,10 @@ fn bow(s: &[Point]) -> (f64, f64) {
 }
 
 /// How many points from the start are on a straight part (0: none).
-fn lead(s: &[Point]) -> usize {
+fn lead(s: &[Point], side: f64) -> usize {
     let mut best = 0;
     for k in 3..s.len().saturating_sub(2) {
-        if dist(s[0], s[k]) < LEAD {
+        if dist(s[0], s[k]) < side {
             continue;
         }
         let (max, mean) = bow(&s[..=k]);
@@ -555,15 +554,15 @@ fn curves(s: &[Point], t0: Point, t3: Point, tol: f64, depth: u32, out: &mut Vec
 }
 
 /// Like [`curves`], with the long straight parts kept straight.
-fn side(s: &[Point], t0: Point, t3: Point, tol: f64, out: &mut Vec<Piece>) {
+fn side(s: &[Point], t0: Point, t3: Point, [tol, long]: [f64; 2], out: &mut Vec<Piece>) {
     let n = s.len();
     let mut best: Option<(usize, usize)> = None;
-    if length(s) > LONG {
+    if length(s) > long {
         let mut i = 0;
         while i + 3 < n {
             let mut end = None;
             for k in i + 3..n {
-                if dist(s[i], s[k]) < LONG {
+                if dist(s[i], s[k]) < long {
                     continue;
                 }
                 let (max, mean) = bow(&s[i..=k]);
@@ -587,11 +586,11 @@ fn side(s: &[Point], t0: Point, t3: Point, tol: f64, out: &mut Vec<Piece>) {
     };
     let t = unit(s[a], s[b]);
     if a > 0 {
-        side(&s[..=a], t0, back(t), tol, out);
+        side(&s[..=a], t0, back(t), [tol, long], out);
     }
     out.push((s[a], None, s[b]));
     if b + 1 < n {
-        side(&s[b..], t, t3, tol, out);
+        side(&s[b..], t, t3, [tol, long], out);
     }
 }
 
@@ -652,14 +651,14 @@ pub fn smooth_line(line: &[Point], closed: bool, tol: f64, corner: f64) -> SubPa
     }
 }
 
-fn outline(ring: &[Point], needles: &Needles, fill: bool) -> Option<Outline> {
-    let tol = if fill { FILL_TOLERANCE } else { TOLERANCE };
+fn outline(ring: &[Point], needles: &Needles, fill: bool, c: &OutlineConfig) -> Option<Outline> {
+    let tol = if fill { c.fill_tolerance } else { c.tolerance };
     let points = snap(ring, needles);
     let distinct: BTreeSet<[u64; 2]> = points.iter().map(|p| p.map(f64::to_bits)).collect();
     if distinct.len() < 3 {
         return None;
     }
-    let r = Ring::new(points, fill);
+    let r = Ring::new(points, fill, *c);
     let corners = r.corners();
     let mut pieces: Vec<Piece> = Vec::new();
     let mut sharp: Vec<Point> = Vec::new();
@@ -667,7 +666,7 @@ fn outline(ring: &[Point], needles: &Needles, fill: bool) -> Option<Outline> {
         let t = unit(r.walk(0, false, 1.0), r.walk(0, true, 1.0));
         let mut s = r.p.clone();
         s.push(r.p[0]);
-        side(&s, t, back(t), tol, &mut pieces);
+        side(&s, t, back(t), [tol, c.side_in_curve], &mut pieces);
     } else {
         let n = corners.len();
         let sides: Vec<Vec<Point>> = (0..n)
@@ -685,7 +684,7 @@ fn outline(ring: &[Point], needles: &Needles, fill: bool) -> Option<Outline> {
             })
             .collect();
         let cut = |k: usize| {
-            let tip = r.turn(corners[k].0, 4.0 * r.w).abs() >= TIP;
+            let tip = r.turn(corners[k].0, 4.0 * r.w).abs() >= c.tip;
             if tip {
                 2.0 * r.w
             } else {
@@ -740,7 +739,7 @@ fn outline(ring: &[Point], needles: &Needles, fill: bool) -> Option<Outline> {
             t.push(b);
             let end = t.len() - 1;
             let rev = reversed(&t);
-            let (mut f, mut g) = (lead(&t), end - lead(&rev));
+            let (mut f, mut g) = (lead(&t, c.side), end - lead(&rev, c.side));
             if g < f {
                 (f, g) = (0, end);
             }
@@ -754,7 +753,7 @@ fn outline(ring: &[Point], needles: &Needles, fill: bool) -> Option<Outline> {
                 pieces.push((t[0], None, t[f]));
             }
             if g > f {
-                side(&t[f..=g], t0, t3, tol, &mut pieces);
+                side(&t[f..=g], t0, t3, [tol, c.side_in_curve], &mut pieces);
             }
             if g < end {
                 pieces.push((t[g], None, t[end]));

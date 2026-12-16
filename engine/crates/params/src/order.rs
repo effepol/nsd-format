@@ -28,11 +28,8 @@ pub struct Item {
     pub before: Vec<Point>,
 }
 
-/// Side of a cell, how far from an edge a thread is hidden, how much of a way
-/// may stay uncovered (the two edges it crosses), mm.
+/// Side of a cell, mm.
 const CELL: f64 = 0.25;
-const MARGIN: f64 = 0.4;
-const SHOWN: f64 = 2.0;
 
 fn between(a: Point, b: Point, t: f64) -> Point {
     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
@@ -61,7 +58,7 @@ struct Search {
 }
 
 impl Cloth {
-    pub fn new(items: &[Item], link_shown: f64, same_road: Option<f64>) -> Cloth {
+    pub fn new(items: &[Item], [link_shown, margin]: [f64; 2], same_road: Option<f64>) -> Cloth {
         let all = || items.iter().flat_map(|i| i.cloth.iter());
         let all = all().flat_map(|(a, b)| [*a, *b]);
         let all: Vec<Point> = all
@@ -82,7 +79,7 @@ impl Cloth {
         for (k, i) in items.iter().enumerate() {
             for (a, b) in &i.cloth {
                 let l = dist(*a, *b);
-                let inner = if i.satin { MARGIN } else { 0.0 };
+                let inner = if i.satin { margin } else { 0.0 };
                 if l <= 2.0 * inner {
                     continue;
                 }
@@ -130,7 +127,7 @@ impl Cloth {
     /// The way from `a` to `b` under what is sewn from object `k` on: its two
     /// ends if it can be straight, None if there is none.
     fn way(&self, a: Point, b: Point, k: usize) -> Option<Vec<Point>> {
-        if self.shown(a, b, k) <= SHOWN {
+        if self.shown(a, b, k) <= self.link_shown {
             return Some(vec![a, b]);
         }
         let (from, to) = (self.at(self.cell(a)), self.at(self.cell(b)));
@@ -218,7 +215,7 @@ fn join(cloth: &Cloth, items: &[Item], k: usize, a: Point, b: Point) -> Option<(
     let own = &items[k].before;
     let (first, last) = (own.first()?, own.last()?);
     let seen: f64 = own.windows(2).map(|w| cloth.shown(w[0], w[1], k)).sum();
-    if seen <= SHOWN {
+    if seen <= cloth.link_shown {
         return None;
     }
     let mut way = vec![a];
@@ -351,13 +348,13 @@ fn travel(one: &Object, way: &[Point], n: usize) -> Object {
 pub fn order(
     objects: Vec<Object>,
     items: &[Item],
-    link_shown: f64,
+    [link_shown, margin]: [f64; 2],
     same_road: Option<f64>,
 ) -> Vec<Object> {
     if items.iter().any(|i| i.ways.is_empty()) {
         return objects;
     }
-    let cloth = Cloth::new(items, link_shown, same_road);
+    let cloth = Cloth::new(items, [link_shown, margin], same_road);
     let chosen = directions(items, &cloth);
     let ends = |k: usize| items[k].ways.get(chosen[k]).copied();
     let mut out: Vec<Object> = Vec::with_capacity(objects.len());
@@ -380,7 +377,7 @@ pub fn order(
                 let row = (items[k - 1].cloth.iter())
                     .min_by(|a, b| near(a).total_cmp(&near(b)))
                     .filter(|_| items[k - 1].satin);
-                let hidden = |c: &&Point| cloth.shown(**c, way[1], k) <= SHOWN;
+                let hidden = |c: &&Point| cloth.shown(**c, way[1], k) <= link_shown;
                 let straight = way.len() == 2
                     && (cost >= IN_SIGHT || row.is_none_or(|(p, q)| [p, q].iter().all(hidden)));
                 one.link = Some("join".to_owned());

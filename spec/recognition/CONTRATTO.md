@@ -525,11 +525,34 @@ Valori approvati dal Signor Poletti il 15/12 per cominciare; si tarano in opera 
 | `strokes.wayLength` | 15 mm | Il filo più lungo tra una stella e l'altra |
 | `strokes.ringShare` | 0,40 | Quota delle linee che è l'anello ripassato, perché il percorso si ridisegni |
 | `strokes.tieSized` | 1,5 | Un pezzo largo al massimo tante volte le sue fermature è tutto disegno |
+| `strokes.touch`, `strokes.touchShare` | 0,25 mm, 0,2 | Due giri sono la stessa linea se per questa quota della strada sono vicini così; altrimenti sono due linee affiancate |
+| `strokes.again`, `strokes.mostStrokes`, `strokes.mostPasses` | 0,25; 24; 4,5 | Quota del percorso cucita più di una volta da cui si cercano i giri; oltre quelle linee o quei giri il percorso resta com'è |
+| `strokes.meet`, `strokes.straight` | 0,6 mm, 30° | Due tratti sono uno se si incontrano così vicini e proseguono così dritti |
+| `strokes.least`, `strokes.short`, `strokes.scrap`, `strokes.change` | 40; 2; 1; 8 mm | Percorso minimo da smontare; tratto più corto che è una linea; ritaglio che si toglie; quanto deve durare un cambio del numero di giri |
+| `strokes.wayRound` | 1,5 | Il filo tra due stelle è un passaggio se è lungo al massimo tante volte la retta |
+| `cover.alignedRows` | 0,6 mm | Le passate finiscono accanto a quelle prima: niente sfalsamento, quindi satin |
+| `cover.unevenRows` | 100 | Passate che servono per dire che un'area è frastagliata |
+| `columns.touch`, `columns.onwards`, `columns.onwardsMet` | 1,5 mm, 155°, 140° | Due pezzi sono una colonna (§2.4, «Colonne», punto 2) |
+| `columns.parallel`, `columns.oneRow` | 10°, 1,0 mm | Lo stesso, con i punti dei due capi paralleli |
+| `columns.small` | 1,5 mm | Sotto questa larghezza due pezzi si uniscono anche se un'altra colonna li attraversa |
+| `columns.exit` | 0,6 mm | L'ultimo punto è l'uscita, non una passata, se finisce così fuori dal suo bordo |
+| `columns.under` | 0,5 mm | Uno zigzag rado è sotto le righe cucite dopo, se passano così vicine |
+| `outline.reach` | 0,35 mm | Distanza dal bordo dipinto delle penetrazioni che sono sul bordo |
+| `outline.corner`, `outline.bend`, `outline.tip` | 60°, 30°, 110° | Spigolo; svolta minima guardata; punta che il programma d'origine arrotonda |
+| `outline.tolerance`, `outline.fillTolerance` | 0,2 mm, 0,35 mm | Scarto del contorno dalle penetrazioni, e lo stesso per un riempimento |
+| `outline.side`, `outline.sideInCurve` | 3 mm, 8 mm | Lato dritto minimo da uno spigolo, e in mezzo a una curva |
+| `shape.fanTurn` | 25° | Rotazione, su una dozzina di passate, da cui è un ventaglio |
+| `shape.idleTurn` | 8° | Una linea di direzione che gira i punti meno di così non dice niente e si toglie |
+| `shape.minPasses`, `shape.minPassesAlone` | 6, 3 | Passate minime di una colonna; la seconda se la copertura non ne ha una migliore |
+| `shape.lostShare`, `shape.lostDistance` | 0,1; 0,6 mm | Oltre questa quota di filo lontano così dalle colonne, la copertura resta `manual` («Niente buchi») |
+| `shape.lineLength`, `shape.lineWidth`, `shape.lineWidthShare` | 6; 0,3 mm; 0,15 | Una linea (D10): lunga tante volte la larghezza, larghezza costante entro questi scarti |
+| `shape.startOnTheWay` | 1,5 mm | Un inizio a metà colonna è lontano almeno così dai due capi |
+| `params.satinSparse`, `params.satinJagged` | 0,55 mm; 0,9 | Un satin rado la cui densità media è sotto questa quota della mediana prende la media (§2.5) |
+| `params.linkMargin` | 0,4 mm | Da quanto dentro il bordo di un satin un passaggio è coperto |
 | `cover.fillAngleSpread` | 10° | Variazione massima della direzione in un riempimento a direzione costante |
 | `shape.directionBreak` | 35° | Salto di direzione che separa due colonne o due coperture dello stesso filo |
 | `shape.rungTurn` | 15° | Rotazione della direzione oltre la quale si aggiunge una linea di direzione |
 | `shape.simplifyTolerance` | 0,2 mm | Semplificazione del contorno e delle linee (prima 0,1 mm sulle penetrazioni) |
-| `line.widthTolerance` | ±0,3 mm o ±15% | Larghezza costante: la forma è una linea (D10) |
 | `shape.cornerAngle` | 30° | Angolo vivo (come il Designer, MIN_TURN **[D]**); già usato in M3 |
 | `service.tieRadius` | 1,5 mm | Distanza della fermatura dall'inizio o dalla fine |
 | `service.tieMaxStitches` | 8 | Punti al massimo di una fermatura |
@@ -543,6 +566,8 @@ Valori approvati dal Signor Poletti il 15/12 per cominciare; si tarano in opera 
 | `service.fillDensity` | 0,5 mm/mm² | Filo minimo del sottopunto di un riempimento |
 | `check.areaMatch` | 0,90 | Area coperta in comune tra copertura e oggetto rigenerato (§4.9) |
 | `check.directionError` | 10° | Errore medio di direzione nelle zone coperte (§4.9) |
+
+**Costanti tecniche rimaste nel codice** (Architetto TIMEMACHINE, 16/12: le tolleranze di calcolo possono restarci, elencate qui). Passi di campionamento: celle da 0,1 mm (`covers`) e 0,25 mm (`order`), campioni ogni 0,25 mm (`strokes`) e 48 per curva (`fit`), 8 per tratto (`sides`), 12 piani di direzione (`regions`). Finestre di punti vicini: 4, 8 e 12 (`regions`), 5 e 8 (`columns`), 6 e 12 (`fit`), 4, 12 e 5 (`covers`). Limiti di ricerca: 10 nodi dispari, 4 mm tra un punto e il suo secondo giro, inversione a 150°, curve entro 0,08 mm con spigoli da 30° (`strokes`). Costi relativi nella scelta dei versi: 10 mm per un passaggio in vista, 0,5 per un ordine diverso dall'originale (`order`). Confidenze scritte nel file: 0,9 e 0,65 (`layers`). Guadagno minimo per cambiare lato di partenza: 1° (`sides`).
 
 Le soglie di M3 (§2.8) che riguardano la sequenza dei punti (`classify.tie.*`, `classify.underlay.minSpan`, `classify.satin.fragmentAcross`, `classify.running.*`) restano nella configurazione finché M3B non le rende inutili. Quelle che M3B toglie si tolgono con la sua PR, dichiarandolo.
 

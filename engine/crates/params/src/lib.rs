@@ -66,6 +66,12 @@ struct Cfg {
     direction_error: f64,
     /// How much of a travel under the stitches may be seen, mm.
     link_shown: f64,
+    /// How far from the edge of a satin a thread is hidden, mm.
+    link_margin: f64,
+    /// A satin sewn wider apart than this (mm) whose edges go in and out by
+    /// more than this share takes its spacing from the number of its rows.
+    sparse: f64,
+    jagged: f64,
     same_road: Option<f64>,
 }
 
@@ -93,6 +99,9 @@ impl Cfg {
             fill_stitch: pair("fillStitchLength"),
             direction_error: check.direction_error,
             link_shown: get(&["linkShown"]),
+            link_margin: get(&["linkMargin"]),
+            sparse: get(&["satinSparse"]),
+            jagged: get(&["satinJagged"]),
             same_road: (cfg.extra.get("linkInSight") != Some(&Value::Bool(false)))
                 .then(|| get(&["linkSameRoad"])),
             length_step: get(&["lengthStep"]),
@@ -317,7 +326,7 @@ pub fn params(
         i.before = thread_between(st, &layers, &sewn, &s[0], &s[1]);
     }
     if items.len() == objects.len() {
-        objects = order::order(objects, &items, c.link_shown, c.same_road);
+        objects = order::order(objects, &items, [c.link_shown, c.link_margin], c.same_road);
     }
 
     // machine.maxStitch (§1.3, rule of M3).
@@ -895,8 +904,6 @@ fn satin_stitch(
             .collect();
         // Edges in and out like fur: the way between two tips is longer than
         // the column goes on. Evened out, the rail says how much.
-        const JAGGED: f64 = 0.9;
-        const SPARSE: f64 = 0.55;
         const EVEN: usize = 20;
         let rail = r.longer();
         let even: Vec<Point> = (0..rail.len())
@@ -918,7 +925,7 @@ fn satin_stitch(
         let sp = along / gaps.len().max(1) as f64;
         // Only where it is sewn wide apart: the corners of a letter look the
         // same.
-        if whole && med > SPARSE && sp < JAGGED * med {
+        if whole && med > c.sparse && sp < c.jagged * med {
             approx.push(Approximation::new(
                 "satin.variableSpacing",
                 &format!("Bordi frastagliati: usata la densità media lungo la colonna {sp:.2} mm"),

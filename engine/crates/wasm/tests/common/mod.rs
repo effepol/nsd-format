@@ -12,11 +12,11 @@ pub fn steps(bytes: &[u8], cfg: &nsd_rec_model::Config) -> [Vec<u8>; 4] {
     let areas = regions.blocks.iter().flat_map(|b| &b.runs);
     let outlines: Vec<_> = areas
         .flat_map(|r| &r.regions)
-        .flat_map(|r| nsd_rec_shape::outline::region_outlines(&st, r, false))
+        .flat_map(|r| nsd_rec_shape::outline::region_outlines(&st, r, false, &cfg.outline))
         .map(|o| o.path)
         .collect();
     let columns: Vec<_> = (covers.covers.iter())
-        .flat_map(|c| nsd_rec_shape::columns::columns(&st, &c.records, 35.0))
+        .flat_map(|c| nsd_rec_shape::columns::columns(&st, &c.records, 35.0, &cfg.columns))
         .map(|c| c.rails())
         .collect();
     [

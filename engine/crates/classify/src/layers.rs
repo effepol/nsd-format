@@ -53,7 +53,7 @@ pub fn layers(st: &Stitches, rg: &Regions, cfg: &Config) -> Classified {
         if c.kind == Kind::Fill {
             continue;
         }
-        let cols = columns(st, &c.records, cfg.coverage.direction_break);
+        let cols = columns(st, &c.records, cfg.coverage.direction_break, &cfg.columns);
         let under = cols.iter().filter(|x| x.underlay);
         let passes: Vec<Range> = under.flat_map(|x| x.pieces.iter().copied()).collect();
         if !passes.is_empty() && !c.underlay.contains(&Underlay::Zigzag) {

@@ -17,7 +17,7 @@ fn main() {
         if c.kind == Kind::Fill {
             continue;
         }
-        for k in columns(&st, &c.records, cfg.coverage.direction_break) {
+        for k in columns(&st, &c.records, cfg.coverage.direction_break, &cfg.columns) {
             let (a, b) = k.rails();
             out.push(json!({
                 "cover": c.id, "region": c.region, "pieces": k.pieces,

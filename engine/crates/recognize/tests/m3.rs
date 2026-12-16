@@ -79,6 +79,11 @@ fn m3_1_round_trip() {
                 .collect(),
         );
         let name = &t.name;
+        // Reported apart (Architetto TIMEMACHINE, 16/12).
+        let links = got["objects"].as_array().unwrap().len() - go.len();
+        if links > 0 {
+            println!("M3.1 {name}: passaggi («link») {links}");
+        }
         assert_eq!(oo.len(), go.len(), "{name}: numero di oggetti");
         for (a, b) in oo.iter().zip(go) {
             let (sa, sb) = (&a["stitch"], &b["stitch"]);

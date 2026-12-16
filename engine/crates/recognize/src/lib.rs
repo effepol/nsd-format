@@ -302,14 +302,7 @@ pub fn run_from(
     }
     if start <= Step::Shape && stop >= Step::Shape {
         let cl = out.classified.as_ref().expect("classified");
-        let turn = cfg.coverage.direction_break;
-        out.shapes = Some(nsd_rec_shape::chain::shapes(
-            st,
-            cl,
-            &cfg.shape,
-            &cfg.strokes,
-            turn,
-        ));
+        out.shapes = Some(nsd_rec_shape::chain::shapes(st, cl, cfg));
     }
     if stop >= Step::Params {
         let sh = out.shapes.as_ref().expect("shapes");

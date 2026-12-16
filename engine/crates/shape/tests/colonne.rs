@@ -19,7 +19,12 @@ fn real(prefix: &str) -> Vec<(String, Vec<Column>)> {
     let out = covers(&st, &rg, &cfg);
     let satin = out.covers.into_iter().filter(|c| c.kind != Kind::Fill);
     satin
-        .map(|c| (c.id, columns(&st, &c.records, cfg.coverage.direction_break)))
+        .map(|c| {
+            (
+                c.id,
+                columns(&st, &c.records, cfg.coverage.direction_break, &cfg.columns),
+            )
+        })
         .collect()
 }
 

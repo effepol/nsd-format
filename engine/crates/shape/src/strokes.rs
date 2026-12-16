@@ -43,31 +43,10 @@ struct Stroke {
 
 /// Distance between two samples of the path, mm.
 const STEP: f64 = 0.25;
-/// Part of the way two passes are as near as `TOUCH`, mm, or they are two
-/// lines side by side.
-const TOUCH: f64 = 0.25;
-const TOUCH_SHARE: f64 = 0.2;
-/// A stretch shorter than this is not a stroke, mm.
-const SHORT: f64 = 2.0;
-/// A scrap that is no stroke on its own, mm.
-const SCRAP: f64 = 1.0;
 /// The same stitch is not its own second pass within this length, mm.
 const AWAY: f64 = 4.0;
 /// A turn after which the path goes back over itself, degrees.
 const BACK: f64 = 150.0;
-/// The number of passes must hold this long to cut a line, mm.
-const CHANGE: f64 = 8.0;
-/// Two strokes are one when they meet this near (mm), go on this straight
-/// (degrees) and differ by one pass at most.
-const MEET: f64 = 0.6;
-const STRAIGHT: f64 = 30.0;
-/// A path shorter than this is not taken apart, mm.
-const LEAST: f64 = 40.0;
-/// Share of the path sewn more than once, and the most strokes and passes:
-/// beyond, the path is not a drawing gone over again.
-const AGAIN: f64 = 0.25;
-const MOST_STROKES: usize = 24;
-const MOST_PASSES: f64 = 4.5;
 
 #[derive(Clone, Copy)]
 struct Sample {
@@ -81,9 +60,6 @@ struct Sample {
     stretch: usize,
 }
 
-/// A stretch between two dots at most this many times the straight way is a
-/// way and not a line.
-const WAY_ROUND: f64 = 1.5;
 /// More ends that meet oddly than these are not looked at.
 const ODD: usize = 10;
 /// A corner of a line, degrees; how near its curves keep to it, mm.
@@ -112,7 +88,7 @@ pub fn parts(path: &[Point], c: &StrokesConfig) -> Option<Vec<Part>> {
         // From a dot to the next, or to the first one from where the thread
         // came in.
         let beside = !dots.is_empty() && b < n - 1;
-        let straight = long <= WAY_ROUND * dist(path[a], path[b]);
+        let straight = long <= c.way_round * dist(path[a], path[b]);
         if beside && long <= c.way_length && straight {
             return;
         }
@@ -170,14 +146,14 @@ fn dot(path: &[Point], mut a: usize, mut b: usize, c: &StrokesConfig) -> Option<
 
 /// `path` as one route over its lines, if it goes round a ring again.
 fn merged(path: &[Point], c: &StrokesConfig) -> Option<(SubPath, u64)> {
-    if length(path) < LEAST {
+    if length(path) < c.least {
         return None;
     }
     // A quick look first: most long paths never go over themselves.
     let (_, stretches) = sharp_parts(path, c);
     let rough = sample(path, &stretches, 4.0 * STEP);
     let again = passes(&rough, c).iter().filter(|l| l.is_some()).count();
-    if (again as f64) < 0.7 * AGAIN * rough.len() as f64 {
+    if (again as f64) < 0.7 * c.again * rough.len() as f64 {
         return None;
     }
     let back: Vec<Point> = path.iter().rev().copied().collect();
@@ -370,7 +346,7 @@ fn edges(strokes: &[Stroke], from: Point, c: &StrokesConfig) -> (Vec<Edge>, usiz
                 let near = (t.line.iter().enumerate())
                     .map(|(l, q)| (dist(*p, *q), l))
                     .fold((f64::INFINITY, 0), |m, x| if x.0 < m.0 { x } else { m });
-                if near.0 <= TOUCH {
+                if near.0 <= c.touch {
                     if best.is_none_or(|b| near.0 < b.0) {
                         best = Some((near.0, k, near.1));
                     }
@@ -482,12 +458,12 @@ fn read(path: &[Point], c: &StrokesConfig) -> Option<(Vec<Stroke>, f64)> {
     let (stars, stretches) = sharp_parts(path, c);
     let samples = sample(path, &stretches, STEP);
     let mut line = passes(&samples, c);
-    smooth(&samples, &mut line);
+    smooth(&samples, &mut line, c);
     let again = line.iter().filter(|l| l.is_some()).count();
-    if (again as f64) < AGAIN * samples.len() as f64 {
+    if (again as f64) < c.again * samples.len() as f64 {
         return None;
     }
-    let mut out = curves(&samples, &line);
+    let mut out = curves(&samples, &line, c);
     for (a, b) in stars {
         out.push(Stroke {
             line: path[a..=b].to_vec(),
@@ -497,12 +473,12 @@ fn read(path: &[Point], c: &StrokesConfig) -> Option<(Vec<Stroke>, f64)> {
             points: (a + 1..=b).collect(),
         });
     }
-    join(&mut out);
+    join(&mut out, c);
     // A scrap between two strokes goes with the one sewn before it.
     out.sort_by_key(|s| s.points.first().copied());
     let mut k = 0;
     while k < out.len() {
-        if out.len() > 1 && !out[k].sharp && length(&out[k].line) < SCRAP {
+        if out.len() > 1 && !out[k].sharp && length(&out[k].line) < c.scrap {
             let points = out.remove(k).points;
             let to = k.saturating_sub(1);
             out[to].points.extend(points);
@@ -511,8 +487,8 @@ fn read(path: &[Point], c: &StrokesConfig) -> Option<(Vec<Stroke>, f64)> {
             k += 1;
         }
     }
-    let many = out.iter().any(|s| s.repeats as f64 > MOST_PASSES);
-    if many || out.len() > MOST_STROKES {
+    let many = out.iter().any(|s| s.repeats as f64 > c.most_passes);
+    if many || out.len() > c.most_strokes {
         return None;
     }
     let off = (samples.iter().zip(&line))
@@ -522,7 +498,7 @@ fn read(path: &[Point], c: &StrokesConfig) -> Option<(Vec<Stroke>, f64)> {
 }
 
 /// Strokes that go on one into the other become one.
-fn join(all: &mut Vec<Stroke>) {
+fn join(all: &mut Vec<Stroke>, c: &StrokesConfig) {
     // The end of a line, and the direction it comes out with.
     let end = |s: &Stroke, last: bool| -> (Point, f64) {
         let l: Vec<Point> = if last {
@@ -547,7 +523,8 @@ fn join(all: &mut Vec<Stroke>) {
                 for (x, y) in [(false, false), (false, true), (true, false), (true, true)] {
                     let ((p, u), (q, v)) = (end(a, x), end(b, y));
                     let bend = ((u - v).rem_euclid(360.0) - 180.0).abs();
-                    if dist(p, q) <= MEET && bend <= STRAIGHT && best.is_none_or(|b| bend < b.0) {
+                    if dist(p, q) <= c.meet && bend <= c.straight && best.is_none_or(|b| bend < b.0)
+                    {
                         best = Some((bend, i, x, j, y));
                     }
                 }
@@ -688,14 +665,14 @@ fn groups(s: &[Sample], line: &[Option<usize>]) -> Vec<(usize, usize)> {
 
 /// Takes away what is too short to be a stroke, and the second lines that run
 /// beside a first one without ever touching it.
-fn smooth(s: &[Sample], line: &mut [Option<usize>]) {
+fn smooth(s: &[Sample], line: &mut [Option<usize>], c: &StrokesConfig) {
     for (a, b) in groups(s, line) {
         if line[a].is_none() {
             continue;
         }
-        let touch = |i: &usize| line[*i].is_some_and(|j| dist(s[*i].p, s[j].p) <= TOUCH);
+        let touch = |i: &usize| line[*i].is_some_and(|j| dist(s[*i].p, s[j].p) <= c.touch);
         let near = (a..=b).filter(touch).count();
-        if s[b].at - s[a].at < SHORT || (near as f64) < TOUCH_SHARE * (b - a + 1) as f64 {
+        if s[b].at - s[a].at < c.short || (near as f64) < c.touch_share * (b - a + 1) as f64 {
             line[a..=b].fill(None);
         }
     }
@@ -705,8 +682,8 @@ fn smooth(s: &[Sample], line: &mut [Option<usize>]) {
         let one = s[w[0].0].stretch == s[w[2].0].stretch;
         // Out and back to the same place is a tip, however short.
         let long = s[b].at - s[a].at;
-        let tip = long >= SCRAP && s[w[2].0].turns > s[w[0].1].turns;
-        if one && line[a].is_none() && long < SHORT && !tip {
+        let tip = long >= c.scrap && s[w[2].0].turns > s[w[0].1].turns;
+        if one && line[a].is_none() && long < c.short && !tip {
             // A wobble of the pass: it stays on the line it was on.
             let on = line[w[0].1];
             line[a..=b].fill(on);
@@ -721,7 +698,7 @@ fn smooth(s: &[Sample], line: &mut [Option<usize>]) {
 }
 
 /// The lines, cut where a pass closes a ring and where the passes change.
-fn curves(s: &[Sample], line: &[Option<usize>]) -> Vec<Stroke> {
+fn curves(s: &[Sample], line: &[Option<usize>], c: &StrokesConfig) -> Vec<Stroke> {
     let mut over = vec![1.0_f64; s.len()];
     let mut on: Vec<Vec<usize>> = vec![Vec::new(); s.len()];
     for (i, l) in line.iter().enumerate() {
@@ -753,7 +730,7 @@ fn curves(s: &[Sample], line: &[Option<usize>]) -> Vec<Stroke> {
         let open = match ring {
             Some(j) => {
                 pieces.push((j, b, true));
-                if s[j].at - s[a].at < SHORT {
+                if s[j].at - s[a].at < c.short {
                     continue;
                 }
                 (a, j - 1)
@@ -765,7 +742,7 @@ fn curves(s: &[Sample], line: &[Option<usize>]) -> Vec<Stroke> {
         let mut from = open.0;
         let mut i = open.0 + 1;
         while i <= open.1 {
-            let long = (CHANGE / STEP) as usize;
+            let long = (c.change / STEP) as usize;
             if passes(i) != passes(from + (i - from) / 2)
                 && i - from >= long
                 && i + long <= open.1

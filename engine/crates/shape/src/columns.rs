@@ -6,7 +6,7 @@
 //!
 //! Set on the boards of 15/12. Lengths in mm, angles in degrees.
 
-use nsd_rec_model::{Point, Range, Stitches};
+use nsd_rec_model::{ColumnsConfig, Point, Range, Stitches};
 
 use crate::geom::{dist, median, point_segment};
 
@@ -16,27 +16,8 @@ const SAME_PIECE: usize = 4;
 const LEAST: usize = 3;
 /// Passes on each side that take part in a local measure.
 const WINDOW: usize = 5;
-/// Ends of two pieces that go on into each other: greatest distance between
-/// their edges, least angle between the ways they go off.
-const TOUCH: f64 = 1.5;
-const ONWARDS: f64 = 155.0;
-/// The same where the edges meet within half a millimetre.
-const ONWARDS_MET: f64 = 140.0;
-/// The same where the stitches of the two ends are parallel: greatest distance
-/// between the edges, greatest angle between the stitches.
-const ONE_ROW: f64 = 1.0;
-const PARALLEL: f64 = 10.0;
-/// How far off its edge the last stitch of a column must end to be the way to
-/// the next one, at least, mm.
-const EXIT: f64 = 0.6;
 /// Rows of a column long enough to say where its edges go.
 const ROWS: usize = 8;
-/// Columns narrower than this are joined even under another one that crosses
-/// them: only in very small letters the double thickness is no harm.
-const SMALL: f64 = 1.5;
-
-/// A point this near to a row is under it, mm.
-const UNDER: f64 = 0.5;
 
 /// One way across the column, from edge to edge.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -115,7 +96,12 @@ impl Column {
 }
 
 /// The columns of a cover, in the order in which they begin.
-pub fn columns(st: &Stitches, records: &[Range], direction_break: f64) -> Vec<Column> {
+pub fn columns(
+    st: &Stitches,
+    records: &[Range],
+    direction_break: f64,
+    cfg: &ColumnsConfig,
+) -> Vec<Column> {
     let mut ranges: Vec<Range> = Vec::new();
     for r in records {
         match ranges.last_mut() {
@@ -149,15 +135,15 @@ pub fn columns(st: &Stitches, records: &[Range], direction_break: f64) -> Vec<Co
             }
         }
     }
-    underlay(&mut out);
-    let mut out = join(out, direction_break);
+    underlay(&mut out, cfg);
+    let mut out = join(out, direction_break, cfg);
     absorb(&mut out, direction_break);
     for c in &mut out {
         from_the_edge(&mut c.passes);
-        without_exit(&mut c.passes);
+        without_exit(&mut c.passes, cfg);
         c.passes.reverse();
         from_the_edge(&mut c.passes);
-        without_exit(&mut c.passes);
+        without_exit(&mut c.passes, cfg);
         c.passes.reverse();
     }
     out
@@ -233,7 +219,7 @@ fn from_the_edge(p: &mut Vec<Pass>) {
 /// The last stitch of a column may go straight on to where the next one
 /// begins: one end in line with the column, the other far from its edge
 /// (first leg of the small A of 605). It is a way, not a pass.
-fn without_exit(p: &mut Vec<Pass>) {
+fn without_exit(p: &mut Vec<Pass>, cfg: &ColumnsConfig) {
     if p.len() < ROWS {
         return;
     }
@@ -254,8 +240,8 @@ fn without_exit(p: &mut Vec<Pass>) {
     };
     let (x, y) = (off(a.0, b.0, c.0), off(a.1, b.1, c.1));
     let width = p[1].width();
-    if x.max(y) >= EXIT.max(0.45 * width)
-        && x.min(y) <= 0.5 * EXIT
+    if x.max(y) >= cfg.exit.max(0.45 * width)
+        && x.min(y) <= 0.5 * cfg.exit
         && p[0].width() > 1.25 * width
         && between(orientation(&p[..1]), orientation(&p[1..2])) > 15.0
     {
@@ -455,7 +441,7 @@ fn cuts(p: &[Pass], direction_break: f64) -> Vec<usize> {
 }
 
 /// A zigzag of few passes along a later column of many is under it (510).
-fn underlay(columns: &mut [Column]) {
+fn underlay(columns: &mut [Column], c: &ColumnsConfig) {
     for i in 0..columns.len() {
         let a = &columns[i];
         let under = columns[i + 1..].iter().any(|b| {
@@ -467,14 +453,14 @@ fn underlay(columns: &mut [Column]) {
             });
             alike && along && b.passes.len() >= 2 * a.passes.len()
         });
-        columns[i].underlay = under || hidden(columns, i);
+        columns[i].underlay = under || hidden(columns, i, c);
     }
 }
 
 /// A sparse zigzag that runs under more than one later column (the underlay
 /// of a whole word sewn in one go, 020): nine passes in ten have their middle
 /// under rows at least twice as close.
-fn hidden(columns: &[Column], i: usize) -> bool {
+fn hidden(columns: &[Column], i: usize, c: &ColumnsConfig) -> bool {
     let a = &columns[i];
     let step = |c: &Column| c.length() / c.passes.len() as f64;
     let after = a.pieces.iter().map(|r| r.1).max();
@@ -487,7 +473,7 @@ fn hidden(columns: &[Column], i: usize) -> bool {
         let m = p.middle();
         later
             .iter()
-            .any(|q| point_segment(m, q.from, q.to).0 <= UNDER)
+            .any(|q| point_segment(m, q.from, q.to).0 <= c.under)
     };
     !later.is_empty() && 10 * a.passes.iter().filter(under).count() >= 9 * a.passes.len()
 }
@@ -569,7 +555,7 @@ fn gap(a: &Column, x: bool, b: &Column, y: bool) -> f64 {
 
 /// The stitches of two ends are parallel and the columns go off on opposite
 /// sides of them: one column, even where it is sewn around a bend.
-fn opposite(a: (Point, f64), b: (Point, f64)) -> bool {
+fn opposite(a: (Point, f64), b: (Point, f64), c: &ColumnsConfig) -> bool {
     let along = |(way, stitch): (Point, f64)| {
         let t = stitch.to_radians();
         let side = way[1] * libm::cos(t) - way[0] * libm::sin(t);
@@ -578,13 +564,13 @@ fn opposite(a: (Point, f64), b: (Point, f64)) -> bool {
     // The same stitch can be read at 1 and at 181 degrees.
     let turned = if (a.1 - b.1).abs() > 90.0 { -1.0 } else { 1.0 };
     let (x, y) = (along(a), turned * along(b));
-    between(a.1, b.1) <= PARALLEL && x * y < 0.0 && x.abs().min(y.abs()) >= 0.7
+    between(a.1, b.1) <= c.parallel && x * y < 0.0 && x.abs().min(y.abs()) >= 0.7
 }
 
 /// Another column goes through where the two pieces meet: the X is sewn in
 /// three, so that its crossing is not twice as thick.
-fn crossed(columns: &[Column], i: usize, j: usize, p: &Pass, q: &Pass) -> bool {
-    if p.width().max(q.width()) < SMALL {
+fn crossed(columns: &[Column], i: usize, j: usize, p: &Pass, q: &Pass, c: &ColumnsConfig) -> bool {
+    if p.width().max(q.width()) < c.small {
         return false;
     }
     let (a, b) = (p.middle(), q.middle());
@@ -601,7 +587,7 @@ fn crossed(columns: &[Column], i: usize, j: usize, p: &Pass, q: &Pass) -> bool {
 }
 
 /// Pieces that go on into each other become one column.
-fn join(mut columns: Vec<Column>, direction_break: f64) -> Vec<Column> {
+fn join(mut columns: Vec<Column>, direction_break: f64, c: &ColumnsConfig) -> Vec<Column> {
     loop {
         let mut best: Option<(f64, usize, usize, bool, bool)> = None;
         for i in 0..columns.len() {
@@ -611,7 +597,7 @@ fn join(mut columns: Vec<Column>, direction_break: f64) -> Vec<Column> {
                 }
                 for (x, y) in [(true, false), (true, true), (false, false), (false, true)] {
                     let gap = gap(&columns[i], x, &columns[j], y);
-                    if gap > TOUCH {
+                    if gap > c.touch {
                         continue;
                     }
                     let (p, u, a) = end(&columns[i], x);
@@ -619,11 +605,11 @@ fn join(mut columns: Vec<Column>, direction_break: f64) -> Vec<Column> {
                     let dot = u[0] * v[0] + u[1] * v[1];
                     let cross = u[0] * v[1] - u[1] * v[0];
                     let apart = libm::atan2(cross, dot).abs().to_degrees();
-                    let least = if gap <= 0.5 { ONWARDS_MET } else { ONWARDS };
+                    let least = if gap <= 0.5 { c.onwards_met } else { c.onwards };
                     let on = (apart >= least && between(a, b) <= direction_break)
-                        || (gap <= ONE_ROW && opposite((u, a), (v, b)));
+                        || (gap <= c.one_row && opposite((u, a), (v, b), c));
                     let closer = on && best.is_none_or(|k| gap < k.0);
-                    if closer && !crossed(&columns, i, j, &p, &q) {
+                    if closer && !crossed(&columns, i, j, &p, &q, c) {
                         best = Some((gap, i, j, x, y));
                     }
                 }

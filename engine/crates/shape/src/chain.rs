@@ -5,9 +5,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use nsd_rec_model::{
-    engine, Area, Classified, ClassifiedLayer, Deviation, Geometry, LayerClass, Line, Node, Point,
-    Range, Region, Shape, ShapeConfig, ShapeKind, Shapes, Stitches, StrokesConfig, SubPath, TieAt,
-    FORMAT_VERSION, SHAPES_FORMAT,
+    engine, Area, Classified, ClassifiedLayer, ColumnsConfig, Config, Deviation, Geometry,
+    LayerClass, Line, Node, OutlineConfig, Point, Range, Region, Shape, ShapeKind, Shapes,
+    Stitches, StrokesConfig, SubPath, TieAt, FORMAT_VERSION, SHAPES_FORMAT,
 };
 use serde_json::{Map, Value};
 
@@ -20,36 +20,16 @@ use crate::outline::region_outlines;
 use crate::strokes::{parts, Part};
 use crate::{fit, fit_config, points, running_path, running_polyline, runs, simplify_tolerance};
 
-/// Passes of a column; with fewer, only if the cover has no better one.
-const MIN_PASSES: usize = 6;
-const MIN_PASSES_ALONE: usize = 3;
-/// Share of the thread of a cover that may lie outside its columns, and how
-/// far from their passes it is outside, mm.
-const LOST: f64 = 0.1;
-const OUTSIDE: f64 = 0.6;
-/// A column is a line when it is this many times as long as wide, its width
-/// changes less than this (mm, or share of it) and its stitches are within
-/// this angle of square.
-const LONG: f64 = 6.0;
-const WIDTH_MM: f64 = 0.3;
-const WIDTH_SHARE: f64 = 0.15;
-/// A start on the way is this far from both ends at least, mm.
-const ON_THE_WAY: f64 = 1.5;
-
 /// The shapes of the layers `cl`, in sewing order.
-pub fn shapes(
-    st: &Stitches,
-    cl: &Classified,
-    cfg: &ShapeConfig,
-    strokes: &StrokesConfig,
-    direction_break: f64,
-) -> Shapes {
+pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
     let build = Build {
         st,
-        strokes: *strokes,
-        tol: simplify_tolerance(cfg),
-        fc: fit_config(cfg),
-        direction_break,
+        columns: cfg.columns,
+        outline: cfg.outline,
+        strokes: cfg.strokes,
+        tol: simplify_tolerance(&cfg.shape),
+        fc: fit_config(&cfg.shape),
+        direction_break: cfg.coverage.direction_break,
     };
     let mut out: Vec<Shape> = Vec::new();
     for run in runs(&cl.layers) {
@@ -66,7 +46,7 @@ pub fn shapes(
         version: FORMAT_VERSION,
         source: cl.source.clone(),
         engine: engine(),
-        config: Some(serde_json::to_value(cfg).expect("ShapeConfig is JSON")),
+        config: Some(serde_json::to_value(&cfg.shape).expect("ShapeConfig is JSON")),
         warnings: Vec::new(),
         shapes: out,
         extra: Map::new(),
@@ -86,6 +66,8 @@ fn between(a: Point, b: Point, t: f64) -> Point {
 
 struct Build<'a> {
     st: &'a Stitches,
+    columns: ColumnsConfig,
+    outline: OutlineConfig,
     strokes: StrokesConfig,
     tol: f64,
     fc: fit::FitConfig,
@@ -296,7 +278,7 @@ impl Build<'_> {
             field: Vec::new(),
             extra: Map::new(),
         };
-        let paths: Vec<_> = (region_outlines(self.st, &region, true).into_iter())
+        let paths: Vec<_> = (region_outlines(self.st, &region, true, &self.outline).into_iter())
             .map(|o| o.path)
             .collect();
         if paths.is_empty() {
@@ -316,20 +298,20 @@ impl Build<'_> {
 
     fn satin(&self, layers: &[&ClassifiedLayer]) -> Vec<Shape> {
         let records: Vec<Range> = layers.iter().map(|l| l.records).collect();
-        let all = columns(self.st, &records, self.direction_break);
+        let all = columns(self.st, &records, self.direction_break, &self.columns);
         let mut cols: Vec<&Column> = (all.iter())
-            .filter(|c| !c.underlay && c.passes.len() >= MIN_PASSES)
+            .filter(|c| !c.underlay && c.passes.len() as f64 >= self.fc.min_passes)
             .collect();
         if cols.is_empty() {
             let best = (all.iter().filter(|c| !c.underlay)).max_by_key(|c| c.passes.len());
-            cols.extend(best.filter(|c| c.passes.len() >= MIN_PASSES_ALONE));
+            cols.extend(best.filter(|c| c.passes.len() as f64 >= self.fc.min_passes_alone));
         }
         if cols.is_empty() {
             return vec![self.manual(layers)];
         }
         // What no column took would not be sewn again: better every stitch as
         // it is than a hole in the drawing.
-        if self.lost(&records, &cols) > LOST {
+        if self.lost(&records, &cols) > self.fc.lost_share {
             return vec![self.manual(layers)];
         }
         let owned = owners(&records, &cols);
@@ -346,7 +328,7 @@ impl Build<'_> {
             ];
             let mut s = self.shape(layers, own, ShapeKind::Satin, Geometry::Satin { rails });
             s.ways = Some(self.ways(col, &f));
-            s.line = line(col, &f, cols.len() == 1, self.fc.line_square);
+            s.line = line(col, &f, cols.len() == 1, &self.fc);
             s.paths = Some(f.paths.to_vec());
             s.tolerance = Some(self.fc.tolerance);
             s.deviation = Some(deviation(f.mean, f.max));
@@ -374,7 +356,8 @@ impl Build<'_> {
                 if let Some(b) = before {
                     let m = between(b, p, 0.5);
                     all += dist(b, p);
-                    let near = |q: &&Pass| point_segment(m, q.from, q.to).0 <= OUTSIDE;
+                    let near =
+                        |q: &&Pass| point_segment(m, q.from, q.to).0 <= self.fc.lost_distance;
                     if !held.contains(&i) && !passes.iter().any(near) {
                         away += dist(b, p);
                     }
@@ -409,7 +392,7 @@ impl Build<'_> {
         let off = |p: &Pass| dist(p.from, x).min(dist(p.to, x));
         let near = (col.passes.iter()).min_by(|p, q| off(p).total_cmp(&off(q)));
         if let Some(m) = near.map(|p| between(p.from, p.to, 0.5)) {
-            if dist(m, p) > ON_THE_WAY && dist(m, q) > ON_THE_WAY {
+            if dist(m, p) > self.fc.start_on_the_way && dist(m, q) > self.fc.start_on_the_way {
                 ways.extend([[m, p], [m, q]]);
             }
         }
@@ -429,7 +412,7 @@ impl Build<'_> {
 /// A border, or a long column on its own, whose width does not change, is a
 /// line with that width (D10). Its stitches must lie square to it, as the
 /// editor sews a line.
-fn line(col: &Column, f: &fit::SatinFit, alone: bool, within: f64) -> Option<Line> {
+fn line(col: &Column, f: &fit::SatinFit, alone: bool, fc: &fit::FitConfig) -> Option<Line> {
     let mut widths: Vec<f64> = col.passes.iter().map(Pass::width).collect();
     widths.sort_by(f64::total_cmp);
     let n = widths.len();
@@ -437,20 +420,21 @@ fn line(col: &Column, f: &fit::SatinFit, alone: bool, within: f64) -> Option<Lin
     let middle: Vec<Point> = (col.passes.iter())
         .map(|p| between(p.from, p.to, 0.5))
         .collect();
-    let long = length(&middle) >= LONG * width;
+    let long = length(&middle) >= fc.line_length * width;
     if !(alone && long) {
         return None;
     }
     // Nine rows in ten: at the corners a row is longer, in a turn it may be
     // a short stitch.
     let spread = (widths[n - 1 - n / 20] - width).max(width - widths[n / 20]);
-    if spread > WIDTH_MM.max(WIDTH_SHARE * width) {
+    if spread > fc.line_width.max(fc.line_width_share * width) {
         return None;
     }
     let square = |i: &usize| {
         let (a, b) = (middle[i.saturating_sub(4)], middle[(i + 4).min(n - 1)]);
         let p = &col.passes[*i];
-        (orientation_diff(orientation(a, b), orientation(p.from, p.to)) - 90.0).abs() <= within
+        (orientation_diff(orientation(a, b), orientation(p.from, p.to)) - 90.0).abs()
+            <= fc.line_square
     };
     let ends = f.closed || [0, n - 1].iter().all(square);
     if !ends || 10 * (0..n).filter(square).count() < 8 * n {

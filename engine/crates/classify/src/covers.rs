@@ -17,8 +17,6 @@ const CELL: f64 = 0.1;
 const SAME_PIECE: usize = 4;
 /// Fewer stitches than this say nothing about a piece.
 const SMALL_PIECE: usize = 12;
-/// Fewer passes do not tell how the width of an area varies.
-const MANY_ROWS: usize = 100;
 
 /// Type of a cover.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -304,7 +302,7 @@ impl Piece {
             quantile(&all, 0.5),
             quantile(&all, 0.9),
         );
-        let uneven = ways.len() >= MANY_ROWS
+        let uneven = ways.len() >= cfg.cover.uneven_rows
             && high >= cfg.cover.wide
             && high >= cfg.cover.uneven_ratio * low
             && high >= 1.6 * mid;
@@ -317,7 +315,7 @@ impl Piece {
             (true, false)
                 if pass <= cfg.cover.max_satin_width
                     && quantile(&lengths, 0.95) < cfg.cover.row_ratio * pass
-                    && aligned(d, &long) =>
+                    && aligned(d, &long, cfg.cover.aligned_rows) =>
             {
                 Kind::SplitSatin
             }
@@ -335,9 +333,7 @@ impl Piece {
 }
 
 /// The stitches of a row end beside those of the row before: no stagger.
-fn aligned(d: &Design, ways: &[&Pass]) -> bool {
-    /// Half a stagger of a tatami, at least, mm.
-    const BESIDE: f64 = 0.6;
+fn aligned(d: &Design, ways: &[&Pass], beside: f64) -> bool {
     let inner = |p: &Pass| -> Vec<(f64, f64)> {
         let all = (p.first..p.last).filter(|&i| d.sewn[i]);
         all.map(|i| d.at[i]).collect()
@@ -350,7 +346,7 @@ fn aligned(d: &Design, ways: &[&Pass]) -> bool {
             off.push(near.fold(f64::INFINITY, f64::min));
         }
     }
-    off.len() >= 10 && quantile(&off, 0.8) <= BESIDE
+    off.len() >= 10 && quantile(&off, 0.8) <= beside
 }
 
 /// Deviation from the mean direction that holds 90% of the thread, degrees.

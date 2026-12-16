@@ -24,7 +24,7 @@ fn main() {
             .covers
             .iter()
             .any(|c| c.region == r.id && c.kind == Kind::Fill);
-        for o in region_outlines(&st, r, fill) {
+        for o in region_outlines(&st, r, fill, &cfg.outline) {
             out.push(json!({ "region": r.id, "path": o.path, "corners": o.corners }));
         }
     }

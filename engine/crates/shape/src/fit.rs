@@ -49,6 +49,28 @@ pub struct FitConfig {
     pub lean_spread: f64,
     /// The stitches of a line lie square to it within this (`shape.lineSquare`).
     pub line_square: f64,
+    /// Least turn of the stitches over a dozen passes in a fan, degrees
+    /// (`shape.fanTurn`).
+    pub fan_turn: f64,
+    /// A rung that turns the stitches by less says nothing (`shape.idleTurn`).
+    pub idle_turn: f64,
+    /// Passes of a column; with fewer, only if the cover has no better one
+    /// (`shape.minPasses`, `shape.minPassesAlone`).
+    pub min_passes: f64,
+    pub min_passes_alone: f64,
+    /// Share of the thread of a cover that may lie outside its columns, this
+    /// far from their passes, mm (`shape.lostShare`, `shape.lostDistance`).
+    pub lost_share: f64,
+    pub lost_distance: f64,
+    /// A column is a line when it is this many times as long as wide and its
+    /// width changes less than this, mm or share of it (`shape.lineLength`,
+    /// `shape.lineWidth`, `shape.lineWidthShare`).
+    pub line_length: f64,
+    pub line_width: f64,
+    pub line_width_share: f64,
+    /// A start on the way is this far from both ends at least, mm
+    /// (`shape.startOnTheWay`).
+    pub start_on_the_way: f64,
 }
 
 impl FitConfig {
@@ -70,6 +92,16 @@ impl Default for FitConfig {
             lean_angle: 5.0,
             lean_spread: 8.0,
             line_square: 8.0,
+            fan_turn: 25.0,
+            idle_turn: 8.0,
+            min_passes: 6.0,
+            min_passes_alone: 3.0,
+            lost_share: 0.1,
+            lost_distance: 0.6,
+            line_length: 6.0,
+            line_width: 0.3,
+            line_width_share: 0.15,
+            start_on_the_way: 1.5,
         }
     }
 }
@@ -188,14 +220,12 @@ pub fn trim_ends(a: &[Point], b: &[Point]) -> (usize, usize) {
 
 /// Passes on each side among which a short stitch of a fan has long ones.
 const FAN: usize = 12;
-/// Least turn of the stitches over those passes in a fan, degrees.
-const FAN_TURN: f64 = 25.0;
 
 /// Rungs left after the short stitches are taken out (step 1): an end of a
 /// rung that lies inside the column sewn by the rungs around it, more than
 /// `margin` from its edge, is the end of a short stitch, not a point of the
 /// rail. Every rung that ends there goes. The first and the last rung stay.
-pub fn clean(a: &[Point], b: &[Point], margin: f64) -> Vec<usize> {
+pub fn clean(a: &[Point], b: &[Point], margin: f64, fan_turn: f64) -> Vec<usize> {
     let n = a.len().min(b.len());
     const WINDOW: usize = 6;
     let covered = |q: Point, i: usize| -> bool {
@@ -237,7 +267,7 @@ pub fn clean(a: &[Point], b: &[Point], margin: f64) -> Vec<usize> {
         let right = longest(&width[i + 1..(i + 1 + FAN).min(n)]);
         let (p, q) = (i.saturating_sub(FAN), (i + FAN).min(n - 1));
         let turn = orientation_diff(rung_angle(a[p], b[p]), rung_angle(a[q], b[q]));
-        turn >= FAN_TURN && width[i] < 0.85 * left.min(right)
+        turn >= fan_turn && width[i] < 0.85 * left.min(right)
     };
     (0..n)
         .filter(|&i| {
@@ -711,7 +741,7 @@ fn straight_sides(pts: &[Point], tol: f64, min_len: f64) -> Vec<(usize, usize)> 
 /// within `reach` while the stitches turn, it goes around one point and stops
 /// short of it now and then. All of them become that point, the one that best
 /// goes on from the rail before to the rail after. A small round goes on instead, and stays.
-fn pivots(pts: &mut [Point], other: &[Point], reach: f64) {
+fn pivots(pts: &mut [Point], other: &[Point], reach: f64, fan_turn: f64) {
     let n = pts.len().min(other.len());
     let raw = pts.to_vec();
     let angle = |i: usize| rung_angle(raw[i], other[i]);
@@ -731,7 +761,7 @@ fn pivots(pts: &mut [Point], other: &[Point], reach: f64) {
             let wide = (s..=e).map(|i| dist(raw[s], raw[i])).fold(0.0, f64::max);
             let back_and_forth = wide > 1e-9 && way >= 2.5 * wide;
             if e >= s + 4
-                && turn >= FAN_TURN
+                && turn >= fan_turn
                 && back_and_forth
                 && best.is_none_or(|(a, b)| e - s > b - a)
             {
@@ -801,9 +831,6 @@ pub fn sharp_corners(pts: &mut [Point], tol: f64, corner_angle: f64, max_gap: f6
         }
     }
 }
-
-/// A rung that turns the stitches by less than this says nothing, degrees.
-const IDLE: f64 = 8.0;
 
 /// Where both rails run straight and parallel for at least a column width,
 /// the stitches are square to them (a designer draws them so; the original
@@ -989,7 +1016,7 @@ fn paired_corners(
 /// points between go too.
 fn drop_idle(a: &mut Vec<Point>, b: &mut Vec<Point>, keep: &mut Vec<usize>, cfg: &FitConfig) {
     let strict = FitConfig {
-        angle_tolerance: IDLE,
+        angle_tolerance: cfg.idle_turn,
         ..*cfg
     };
     let line = |pts: &[Point]| {
@@ -1130,14 +1157,14 @@ pub fn fit_satin_with(
     let (a, b) = (&a[..], &b[..]);
     let (first, last) = trim_ends(a, b);
     let (a, b) = (&a[first..=last], &b[first..=last]);
-    let kept = clean(a, b, cfg.tolerance);
+    let kept = clean(a, b, cfg.tolerance, cfg.fan_turn);
     let mut a: Vec<Point> = kept.iter().map(|&i| a[i]).collect();
     let mut b: Vec<Point> = kept.iter().map(|&i| b[i]).collect();
     let widths: Vec<f64> = a.iter().zip(&b).map(|(p, q)| dist(*p, *q)).collect();
     let gap = 0.5 * crate::geom::median(&widths).unwrap_or(0.0);
     let (ra, rb) = (a.clone(), b.clone());
-    pivots(&mut a, &rb, 0.4 * gap);
-    pivots(&mut b, &ra, 0.4 * gap);
+    pivots(&mut a, &rb, 0.4 * gap, cfg.fan_turn);
+    pivots(&mut b, &ra, 0.4 * gap, cfg.fan_turn);
     sharp_corners(&mut a, cfg.tolerance, cfg.corner_angle, gap);
     sharp_corners(&mut b, cfg.tolerance, cfg.corner_angle, gap);
     let (mut a, mut b) = balanced(&a, &b);

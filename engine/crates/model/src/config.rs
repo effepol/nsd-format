@@ -28,6 +28,8 @@ pub struct Config {
     pub service: ServiceConfig,
     pub classify: ClassifyConfig,
     pub shape: ShapeConfig,
+    pub columns: ColumnsConfig,
+    pub outline: OutlineConfig,
     pub strokes: StrokesConfig,
     pub params: ParamsConfig,
     pub check: CheckConfig,
@@ -161,6 +163,10 @@ pub struct CoverConfig {
     /// Wider than this, rows of one direction are a fill even without
     /// stagger, mm.
     pub max_satin_width: f64,
+    /// Rows end beside those before within this, mm: no stagger.
+    pub aligned_rows: f64,
+    /// Passes it takes to say that an area is uneven.
+    pub uneven_rows: usize,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -232,6 +238,72 @@ pub struct StrokesConfig {
     pub ring_share: f64,
     /// A piece at most this many times as wide as its ties is all drawing.
     pub tie_sized: f64,
+    /// Two passes are one line where they are this near, mm, for this share
+    /// of the way: otherwise they run side by side.
+    pub touch: f64,
+    pub touch_share: f64,
+    /// Share of the path sewn more than once, and the most lines and passes:
+    /// beyond, it is not a drawing gone over again.
+    pub again: f64,
+    pub most_strokes: usize,
+    pub most_passes: f64,
+    /// Two lines are one when they meet this near, mm, and go on this
+    /// straight, degrees.
+    pub meet: f64,
+    pub straight: f64,
+    /// A path shorter than this is not taken apart, mm.
+    pub least: f64,
+    /// Shorter than this is no line; a scrap, shorter than this, goes, mm.
+    pub short: f64,
+    pub scrap: f64,
+    /// The number of passes must hold this long to cut a line, mm.
+    pub change: f64,
+    /// A stretch between two dots at most this many times the straight way is
+    /// a way and not a line.
+    pub way_round: f64,
+}
+
+/// Section `columns`: where a satin cover is cut into columns and which
+/// pieces are one (step 4, §2.4). Lengths in mm, angles in degrees.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ColumnsConfig {
+    /// Two pieces are one column when their ends are this near,
+    pub touch: f64,
+    /// and one goes on into the other with at least this angle between them,
+    pub onwards: f64,
+    /// or this one where the edges meet within half a millimetre,
+    pub onwards_met: f64,
+    /// or the stitches of the two ends are this parallel, this near.
+    pub parallel: f64,
+    pub one_row: f64,
+    /// Columns narrower than this are joined even under one that crosses them.
+    pub small: f64,
+    /// The last stitch is the way out when it ends this far off its edge.
+    pub exit: f64,
+    /// A sparse zigzag is under the rows sewn later that are this near.
+    pub under: f64,
+}
+
+/// Section `outline`: the edge of a shape from its penetrations (step 4,
+/// §2.4). Lengths in mm, angles in degrees.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OutlineConfig {
+    /// A penetration this far from the painted edge is on it.
+    pub reach: f64,
+    /// Turn of a corner, and the least turn looked at.
+    pub corner: f64,
+    pub bend: f64,
+    /// Turn at the tip of a star or of a leaf, which the original rounds.
+    pub tip: f64,
+    /// Deviation from the penetrations, and the same for a fill, whose edge
+    /// goes in steps.
+    pub tolerance: f64,
+    pub fill_tolerance: f64,
+    /// Shortest straight side from a corner, and inside a curve.
+    pub side: f64,
+    pub side_in_curve: f64,
 }
 
 /// Section `params` (step 5). M2 uses no value of it.

@@ -22,7 +22,7 @@ fn real(prefix: &str) -> (Stitches, Vec<Region>) {
 fn outlines(prefix: &str, id: &str, fill: bool) -> Vec<Outline> {
     let (st, rg) = real(prefix);
     let r = rg.iter().find(|r| r.id == id).unwrap();
-    region_outlines(&st, r, fill)
+    region_outlines(&st, r, fill, &Config::default().outline)
 }
 
 fn corners(o: &Outline) -> Vec<Point> {
@@ -138,8 +138,14 @@ fn every_file() {
             .flat_map(|b| &b.runs)
             .flat_map(|r| &r.regions)
         {
-            let o = region_outlines(&st, r, false);
-            assert_eq!(o, region_outlines(&st, r, false), "G.1 {} {}", f.name, r.id);
+            let o = region_outlines(&st, r, false, &Config::default().outline);
+            assert_eq!(
+                o,
+                region_outlines(&st, r, false, &Config::default().outline),
+                "G.1 {} {}",
+                f.name,
+                r.id
+            );
             assert!(!o.is_empty(), "{} {}", f.name, r.id);
             let s = o[0].sampled();
             let mut far: Vec<f64> = r.outline.iter().map(|p| point_polyline(*p, &s).0).collect();
@@ -164,7 +170,7 @@ fn star_of_601() {
     let (st, rg) = real("601");
     let stars: Vec<_> = rg
         .iter()
-        .flat_map(|r| region_outlines(&st, r, false))
+        .flat_map(|r| region_outlines(&st, r, false, &Config::default().outline))
         .filter(|o| corners(o).len() == 10 && area(o) > 800.0)
         .collect();
     assert!(!stars.is_empty());

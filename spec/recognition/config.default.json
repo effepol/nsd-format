@@ -32,7 +32,9 @@
     "rowRatio": 2.0,
     "wide": 8.0,
     "unevenRatio": 3.0,
-    "maxSatinWidth": 15.0
+    "maxSatinWidth": 15.0,
+    "alignedRows": 0.6,
+    "unevenRows": 100
   },
   "service": {
     "tieRadius": 1.5,
@@ -72,7 +74,37 @@
     "lineSquare": 8,
     "cornerAngle": 30,
     "joinDistance": 1.5,
+    "fanTurn": 25,
+    "idleTurn": 8,
+    "minPasses": 6,
+    "minPassesAlone": 3,
+    "lostShare": 0.1,
+    "lostDistance": 0.6,
+    "lineLength": 6,
+    "lineWidth": 0.3,
+    "lineWidthShare": 0.15,
+    "startOnTheWay": 1.5,
     "fillStripFactor": 1.0
+  },
+  "columns": {
+    "touch": 1.5,
+    "onwards": 155,
+    "onwardsMet": 140,
+    "parallel": 10,
+    "oneRow": 1.0,
+    "small": 1.5,
+    "exit": 0.6,
+    "under": 0.5
+  },
+  "outline": {
+    "reach": 0.35,
+    "corner": 60,
+    "bend": 30,
+    "tip": 110,
+    "tolerance": 0.2,
+    "fillTolerance": 0.35,
+    "side": 3.0,
+    "sideInCurve": 8.0
   },
   "strokes": {
     "passDistance": 1.0,
@@ -82,13 +114,28 @@
     "starWidth": 0.75,
     "wayLength": 15,
     "ringShare": 0.4,
-    "tieSized": 1.5
+    "tieSized": 1.5,
+    "touch": 0.25,
+    "touchShare": 0.2,
+    "again": 0.25,
+    "mostStrokes": 24,
+    "mostPasses": 4.5,
+    "meet": 0.6,
+    "straight": 30,
+    "least": 40,
+    "short": 2.0,
+    "scrap": 1.0,
+    "change": 8.0,
+    "wayRound": 1.5
   },
   "params": {
     "fills": "tatami",
     "fillRowSpacing": [0.2, 2.0],
     "fillStitchLength": [1.0, 7.0],
+    "satinSparse": 0.55,
+    "satinJagged": 0.9,
     "linkShown": 2.0,
+    "linkMargin": 0.4,
     "linkInSight": true,
     "linkSameRoad": 0.4,
     "lengthStep": 0.01,

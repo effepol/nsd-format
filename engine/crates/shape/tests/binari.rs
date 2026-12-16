@@ -21,7 +21,7 @@ fn real(file: &str) -> Vec<(Column, SatinFit)> {
     let fc = fit_config(&cfg.shape);
     (covers(&st, &rg, &cfg).covers.iter())
         .filter(|c| c.kind != Kind::Fill)
-        .flat_map(|c| columns(&st, &c.records, cfg.coverage.direction_break))
+        .flat_map(|c| columns(&st, &c.records, cfg.coverage.direction_break, &cfg.columns))
         .filter(|c| !c.underlay)
         .map(|c| {
             let (a, b) = c.rails();
