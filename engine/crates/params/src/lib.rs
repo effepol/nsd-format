@@ -766,15 +766,11 @@ fn object(
         }
         approximations.extend(report::rebuilt(&kept, &needles, c.corner_rebuilt));
         if stitch.get("type") == Some(&"satin".into()) {
-            match report::corner_style(&kept) {
-                Some(style) => {
-                    stitch.insert("cornerStyle".into(), style.into());
+            match report::style_unknown(&report::unclear_corners(&kept)) {
+                None => {
+                    stitch.insert("cornerStyle".into(), "normal".into());
                 }
-                None => approximations.push(Approximation::new(
-                    report::CORNER_STYLE_UNKNOWN,
-                    "Tipo d'angolo non chiaro: i due bordi girano in punti diversi, il campo \
-                     non è scritto",
-                )),
+                Some(unknown) => approximations.push(unknown),
             }
         }
     }

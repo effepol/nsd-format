@@ -773,6 +773,35 @@ fn corner_styles_are_written() {
     }
 }
 
+/// A normal corner is not taken for an unclear one: there the inner edge turns
+/// before the outer one, and the rungs of its fan end on the inner vertex a
+/// step of the DST apart (B of 509, D P R of 611, star and zigzag of 601).
+#[test]
+fn normal_corners_are_clear() {
+    for (file, ids) in [
+        ("003", &["o11", "o13", "o16", "o34"][..]),
+        ("509", &["o4"]),
+        ("601", &["o2", "o3", "o11", "o15", "o19"]),
+        ("604", &["o17"]),
+        ("611", &["o6", "o30", "o33"]),
+        ("612", &["o11"]),
+        ("614", &["o7", "o18", "o26"]),
+    ] {
+        let (_, v) = by_name(file, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            if ids.iter().any(|i| o["id"] == *i) {
+                assert_eq!(o["stitch"]["cornerStyle"], "normal", "{file} {}", o["id"]);
+            }
+        }
+    }
+    // Edges that turn far from each other, on a curve: not known.
+    let (_, v) = by_name("602", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    let ring = objects.iter().find(|o| o["id"] == "o6").unwrap();
+    let a = report(ring, "corner.styleUnknown").unwrap();
+    assert!(a["apart"].as_f64() > a["normal"].as_f64());
+}
+
 /// K.8: the tips of A and V of Pulse (611–614). The outer corners of the
 /// letter at its tip lie on its legs, prolonged from where they are straight,
 /// and reach the last row.
