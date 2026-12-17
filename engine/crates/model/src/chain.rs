@@ -12,6 +12,8 @@ use crate::types::{Bounds, Engine, Range, Source, Warning};
 
 /// `format` of segments.json.
 pub const SEGMENTS_FORMAT: &str = "nsd-recognition/segments";
+/// `format` of regions.json.
+pub const REGIONS_FORMAT: &str = "nsd-recognition/regions";
 /// `format` of classified.json.
 pub const CLASSIFIED_FORMAT: &str = "nsd-recognition/classified";
 /// `format` of shapes.json.
@@ -133,6 +135,75 @@ pub struct Features {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width: Option<f64>,
     pub extent: Bounds,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+// ----------------------------------------------------------------- regions
+
+/// regions.json: blocks → runs → painted regions and service (step 2).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Regions {
+    pub format: String,
+    pub version: u32,
+    pub source: Source,
+    pub engine: Engine,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config: Option<Value>,
+    pub warnings: Vec<Warning>,
+    pub blocks: Vec<RegionBlock>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A colour block of regions.json.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegionBlock {
+    pub id: String,
+    pub thread: u32,
+    pub records: Range,
+    pub runs: Vec<RegionRun>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A run of regions.json.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegionRun {
+    pub id: String,
+    pub records: Range,
+    pub end: RunEnd,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_records: Option<Range>,
+    /// In the order of their first record.
+    pub regions: Vec<Region>,
+    /// Records in no region: candidates for underlay, tie, link and visible
+    /// running stitch.
+    pub service: Vec<Range>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// A connected area covered by parallel thread.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Region {
+    /// `b1.r1.a1`…
+    pub id: String,
+    pub records: Vec<Range>,
+    /// Closed, first point not repeated.
+    pub outline: Vec<Point>,
+    pub holes: Vec<Vec<Point>>,
+    /// mm², holes excluded.
+    pub area: f64,
+    /// mm of the region's own thread per mm².
+    pub density: f64,
+    /// Samples `[x, y, direction]`, direction 0–180 counter-clockwise on
+    /// screen.
+    pub field: Vec<[f64; 3]>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -297,6 +368,24 @@ pub struct Deviation {
     pub max: f64,
 }
 
+/// A column of constant width as a line (D10).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Line {
+    pub path: SubPath,
+    /// mm.
+    pub width: f64,
+    /// How far the width goes from it, mm.
+    pub spread: f64,
+    /// How its teeth are sewn (NSD `stitch.method`), their spacing in mm and
+    /// whether the first edge is the one on the right.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spacing: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swapped: Option<bool>,
+}
+
 /// One shape.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -307,6 +396,10 @@ pub struct Shape {
     pub kind: ShapeKind,
     pub cover: Vec<String>,
     pub absorbed: Vec<String>,
+    /// The records of the cover layers that are this shape: one cover can
+    /// give more than one (the columns of a letter). Without it, all of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub records: Option<Vec<Range>>,
     pub geometry: Geometry,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paths: Option<Vec<SubPath>>,
@@ -314,6 +407,15 @@ pub struct Shape {
     pub tolerance: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deviation: Option<Deviation>,
+    /// A line taken from one that goes over itself: its own passes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeats: Option<u64>,
+    /// A satin of constant width: its middle line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<Line>,
+    /// Where it can begin and end, the order of the original first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ways: Option<Vec<[Point; 2]>>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -366,6 +468,36 @@ pub struct Objects {
     pub warnings: Vec<Warning>,
     pub machine: Machine,
     pub objects: Vec<Object>,
+    /// «Dividi e dirigi» groups (NSD `nova.splitGroups`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub split_groups: Vec<SplitGroup>,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// The satin columns of one shape, and what they were made from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SplitGroup {
+    pub id: String,
+    pub thread: u32,
+    /// The shape before the split: its outline, then its holes.
+    pub paths: Vec<SubPath>,
+    /// Lines from edge to edge: where a column ends against another, the
+    /// direction of the stitches, the corners where two lie one on the other.
+    pub cuts: Vec<[Point; 2]>,
+    pub rungs: Vec<[Point; 2]>,
+    pub laps: Vec<[Point; 2]>,
+    pub start: Option<Point>,
+    pub end: Option<Point>,
+    /// The satin settings of the longest column.
+    pub stitch: Map<String, Value>,
+    pub piece_ids: Vec<String>,
+    pub link_ids: Vec<String>,
+    /// How far a column goes into the next at a cut, mm.
+    pub overlap: f64,
+    /// `first` or `perPart`.
+    pub underlay: String,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -399,6 +531,14 @@ pub struct Object {
     pub paths: Vec<SubPath>,
     /// NSD `stitch` (SPEC §7), `type` first.
     pub stitch: Map<String, Value>,
+    /// The line goes back over itself on purpose (NSD `routed`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub routed: Option<bool>,
+    /// Where the object begins and ends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<Point>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<Point>,
     /// `both`, `start`, `end`, `none`.
     pub ties: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -508,7 +648,7 @@ mod tests {
         let seg: Segments = round_trip("segments.json");
         assert_eq!(seg.blocks[0].runs.len(), 2);
         let cl: Classified = round_trip("classified.json");
-        assert_eq!(cl.layers.len(), 6);
+        assert_eq!(cl.layers.len(), 7);
         let sh: Shapes = round_trip("shapes.json");
         assert!(matches!(sh.shapes[1].geometry, Geometry::Satin { .. }));
         let ob: Objects = round_trip("objects.json");

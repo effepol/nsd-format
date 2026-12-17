@@ -1,0 +1,200 @@
+//! Which rail a satin begins from (CONTRATTO.md §2.5). The editor sews one
+//! row along the rungs and the way back aslant, by one row: from the other
+//! rail the slant is the other way. On a narrow column that is many degrees.
+
+use nsd_rec_model::{Node, Object, Point, SubPath};
+use nsd_rec_shape::geom::{dist, median};
+
+/// Points taken on every piece of rail, and the gain that is worth a change
+/// (degrees).
+const PER_PIECE: usize = 8;
+const GAIN: f64 = 1.0;
+
+/// From the direction of `u` to that of `v`, as lines: -90° to 90°.
+fn turn(u: Point, v: Point) -> f64 {
+    let a = libm::atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]);
+    (a.to_degrees() + 90.0).rem_euclid(180.0) - 90.0
+}
+
+fn sub(p: Point, q: Point) -> Point {
+    [p[0] - q[0], p[1] - q[1]]
+}
+
+fn middle((a, b): (Point, Point)) -> Point {
+    [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])]
+}
+
+pub(crate) fn sampled(path: &SubPath, per_piece: usize) -> Vec<Point> {
+    let n = path.nodes.len();
+    let last = if path.closed { n } else { n - 1 };
+    let mut out = vec![path.nodes[0].p];
+    for i in 0..last {
+        let (p, q) = (&path.nodes[i], &path.nodes[(i + 1) % n]);
+        let c = match (p.o, q.i) {
+            (None, None) => None,
+            (o, i) => Some((o.unwrap_or(p.p), i.unwrap_or(q.p))),
+        };
+        for k in 1..=per_piece {
+            let u = k as f64 / per_piece as f64;
+            let v = 1.0 - u;
+            out.push([0, 1].map(|d| match c {
+                None => v * p.p[d] + u * q.p[d],
+                Some((g, h)) => {
+                    v * v * v * p.p[d]
+                        + 3.0 * v * v * u * g[d]
+                        + 3.0 * v * u * u * h[d]
+                        + u * u * u * q.p[d]
+                }
+            }));
+        }
+    }
+    out
+}
+
+/// The rungs as the editor takes them, from the rail it begins on.
+pub(crate) fn rungs(o: &Object, per_piece: usize) -> Option<Vec<(Point, Point)>> {
+    match &o.paths[..] {
+        [a, b] if a.nodes.len() == b.nodes.len() && a.nodes.len() > 1 => Some(
+            sampled(a, per_piece)
+                .into_iter()
+                .zip(sampled(b, per_piece))
+                .collect(),
+        ),
+        [line] if line.nodes.len() > 1 && !line.closed => {
+            let half = 0.5 * o.stitch.get("width")?.as_f64()?;
+            let p = sampled(line, per_piece);
+            let last = p.len() - 1;
+            let rung = |i: usize| {
+                let d = sub(p[(i + 1).min(last)], p[i.saturating_sub(1)]);
+                let l = libm::hypot(d[0], d[1]).max(1e-9);
+                let n = [half * d[1] / l, -half * d[0] / l];
+                ([p[i][0] + n[0], p[i][1] + n[1]], sub(p[i], n))
+            };
+            Some((0..=last).map(rung).collect())
+        }
+        _ => None,
+    }
+}
+
+fn reversed(path: &mut SubPath) {
+    path.nodes.reverse();
+    for Node { i, o, .. } in &mut path.nodes {
+        std::mem::swap(i, o);
+    }
+}
+
+/// Begins the satin from the rail that gives its rows (`rows`, in the order
+/// of sewing) the slant of the original.
+pub fn like_original(o: &mut Object, rows: &[(Point, Point)]) {
+    let (Some(rungs), Some(start)) = (rungs(o, PER_PIECE), o.start) else {
+        return;
+    };
+    let Some(spacing) = o.stitch.get("spacing").and_then(|v| v.as_f64()) else {
+        return;
+    };
+    let n = rungs.len();
+    let mid: Vec<Point> = rungs.iter().map(|r| middle(*r)).collect();
+    let closed = o.paths[0].closed;
+    let from_last = !closed && dist(start, mid[n - 1]) < dist(start, mid[0]);
+    // The walk along the middle goes to the other end first.
+    let walks = o.stitch.get("centerWalkRepeats").and_then(|v| v.as_u64());
+    let back = from_last != (!closed && walks.is_some_and(|w| w % 2 == 1));
+    // Half the slant of the way back at each rung, as it is and from the other
+    // rail.
+    let slant = |i: usize, other: bool| {
+        let (a, b) = rungs[i];
+        let (a, b) = if other { (b, a) } else { (a, b) };
+        let d = sub(mid[(i + 1).min(n - 1)], mid[i.saturating_sub(1)]);
+        let l = libm::hypot(d[0], d[1]).max(1e-9) * if back { -1.0 } else { 1.0 };
+        let to = [a[0] + spacing * d[0] / l, a[1] + spacing * d[1] / l];
+        0.5 * turn(sub(a, b), sub(to, b))
+    };
+    let mut own = Vec::new();
+    let mut made = Vec::new();
+    for w in rows.windows(2) {
+        let (u, v) = (sub(w[0].1, w[0].0), sub(w[1].1, w[1].0));
+        let m = middle((middle(w[0]), middle(w[1])));
+        let i = (0..n).min_by(|&i, &j| dist(mid[i], m).total_cmp(&dist(mid[j], m)));
+        let Some(i) = i else { continue };
+        let along = sub(rungs[i].0, rungs[i].1);
+        let (u, v) = (turn(along, u), turn(along, v));
+        // A row along an edge is no row.
+        if u.abs().max(v.abs()) > 60.0 {
+            continue;
+        }
+        own.push(0.5 * (u + v));
+        made.push([slant(i, false), slant(i, true)]);
+    }
+    let off = |k: usize| {
+        let d: Vec<f64> = (own.iter().zip(&made))
+            .map(|(o, m)| (o - m[k]).abs())
+            .collect();
+        median(&d)
+    };
+    let (Some(now), Some(other)) = (off(0), off(1)) else {
+        return;
+    };
+    if other + GAIN > now {
+        return;
+    }
+    match &mut o.paths[..] {
+        [a, b] => std::mem::swap(a, b),
+        [line] => reversed(line),
+        _ => return,
+    }
+    if let Some(p) = o.stitch.get("centerWalkPosition").and_then(|v| v.as_f64()) {
+        let p = ((1.0 - p) * 100.0).round() / 100.0;
+        o.stitch.insert("centerWalkPosition".into(), p.into());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// A column 2 mm wide and 20 long, from the rail on the left.
+    fn column(start: f64) -> Object {
+        let rail = |x: f64| json!({"closed": false, "nodes": [{"p": [x, 0.0]}, {"p": [x, 20.0]}]});
+        serde_json::from_value(json!({
+            "id": "o1", "shape": "s1", "thread": 1, "paths": [rail(0.0), rail(2.0)],
+            "stitch": {"type": "satin", "spacing": 0.4, "centerWalkPosition": 0.4},
+            "start": [1.0, start], "end": [1.0, 20.0 - start], "ties": "none",
+            "recognition": {
+                "recognized": "satin", "equivalent": "satin", "confidence": 1.0, "records": [], "approximations": []
+            }
+        }))
+        .unwrap()
+    }
+
+    /// Rows going down, level from `x` to the other edge, the way back aslant.
+    fn rows(x: f64) -> Vec<(Point, Point)> {
+        let y = |i: usize| 0.4 * i as f64;
+        (0..49)
+            .flat_map(|i| {
+                let (a, b) = ([x, y(i)], [2.0 - x, y(i)]);
+                [(a, b), (b, [x, y(i + 1)])]
+            })
+            .collect()
+    }
+
+    /// The editor sews the level row from the first rail: the column begins
+    /// there where the original did, and from the other rail when it is sewn
+    /// the other way.
+    #[test]
+    fn rows_lean_like_the_original() {
+        for (x, start, swapped) in [
+            (0.0, 0.0, false),
+            (2.0, 0.0, true),
+            (0.0, 20.0, true),
+            (2.0, 20.0, false),
+        ] {
+            let mut o = column(start);
+            like_original(&mut o, &rows(x));
+            let first = o.paths[0].nodes[0].p[0];
+            assert_eq!(first == 2.0, swapped, "{x} {start}");
+            let walk = o.stitch["centerWalkPosition"].as_f64().unwrap();
+            assert_eq!(walk, if swapped { 0.6 } else { 0.4 });
+        }
+    }
+}

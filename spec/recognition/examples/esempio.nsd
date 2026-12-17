@@ -18,9 +18,9 @@
   },
   "machine": {
     "ties": true,
-    "lockStart": "halfStitch",
-    "lockEnd": "halfStitch",
-    "lockLength": 0.7
+    "lockStart": "backForth",
+    "lockEnd": "backForth",
+    "lockLength": 0.5
   },
   "options": {
     "origin": [
@@ -78,7 +78,7 @@
               0,
               4
             ],
-            "as": "lock.start=halfStitch",
+            "as": "lock.start=backForth",
             "confidence": 0.92
           },
           {
@@ -87,16 +87,11 @@
               9,
               12
             ],
-            "as": "lock.end=halfStitch",
+            "as": "lock.end=backForth",
             "confidence": 0.9
           }
         ],
-        "approximations": [
-          {
-            "code": "tie.lengthFromStitch",
-            "detail": "Fermatura a mezzo punto lunga 1,0 mm; il motore di riferimento la ricava dal primo punto (0,5–1,5 mm): rigenerata lunga 1,5 mm."
-          }
-        ]
+        "approximations": []
       }
     },
     {
@@ -141,7 +136,7 @@
       ],
       "stitch": {
         "type": "satin",
-        "spacing": 1,
+        "spacing": 0.4,
         "pullComp": 0,
         "pullCompPct": 0,
         "centerWalk": true,
@@ -167,7 +162,7 @@
         "records": [
           [
             17,
-            51
+            81
           ]
         ],
         "absorbed": [
@@ -183,10 +178,10 @@
           {
             "class": "tie",
             "records": [
-              48,
-              51
+              78,
+              81
             ],
-            "as": "lock.end=halfStitch",
+            "as": "lock.end=backForth",
             "confidence": 0.85
           }
         ],
@@ -215,8 +210,8 @@
         "source": {
           "name": "esempio.dst",
           "format": "dst",
-          "sha256": "0aff1d816392f5db13c01d2c6264f32b66ad04aaa393baeff2f763d9ff0f7cea",
-          "bytes": 671
+          "sha256": "e62fff9fe4b83117975303aff433f83cbff1b5d3b5d5fc9b712dcf72d1bb3cde",
+          "bytes": 761
         },
         "config": {
           "version": 1,
@@ -337,8 +332,8 @@
           ]
         },
         "summary": {
-          "records": 53,
-          "stitches": 48,
+          "records": 83,
+          "stitches": 78,
           "objects": 2,
           "manualObjects": 0,
           "manualStitches": 0,

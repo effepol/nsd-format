@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "name": "satin-elle",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                55,
+                50
+              ]
+            },
+            {
+              "p": [
+                55,
+                70
+              ]
+            },
+            {
+              "p": [
+                55,
+                75
+              ]
+            },
+            {
+              "p": [
+                61,
+                75
+              ]
+            },
+            {
+              "p": [
+                73,
+                75
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                61,
+                50
+              ]
+            },
+            {
+              "p": [
+                61,
+                70
+              ]
+            },
+            {
+              "p": [
+                61,
+                70
+              ]
+            },
+            {
+              "p": [
+                61,
+                70
+              ]
+            },
+            {
+              "p": [
+                73,
+                70
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "shortStitchInset": 0,
+        "centerWalkRepeats": 2,
+        "centerWalkPosition": 0.5,
+        "underlayStitchLength": 2.5
+      },
+      "ties": "both",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

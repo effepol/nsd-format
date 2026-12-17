@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "name": "comandi",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                50,
+                60
+              ]
+            },
+            {
+              "p": [
+                90,
+                60
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    },
+    {
+      "id": "o2",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                50,
+                70
+              ]
+            },
+            {
+              "p": [
+                90,
+                70
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "link": "jump"
+    },
+    {
+      "id": "o3",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                44,
+                78
+              ]
+            },
+            {
+              "p": [
+                44,
+                95
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                48,
+                78
+              ]
+            },
+            {
+              "p": [
+                48,
+                95
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "shortStitchInset": 0
+      },
+      "ties": "start",
+      "link": "join"
+    },
+    {
+      "id": "o4",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                50,
+                98
+              ]
+            },
+            {
+              "p": [
+                90,
+                98
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                50,
+                102
+              ]
+            },
+            {
+              "p": [
+                90,
+                102
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "shortStitchInset": 0
+      },
+      "ties": "end",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

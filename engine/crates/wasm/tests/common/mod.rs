@@ -2,6 +2,31 @@
 //! files). Kept equal to the folders of `engine/tests/dst/` by the native
 //! test `a1_file_list_is_complete`.
 
+/// `regions.json`, the covers, the outlines and the rails of the columns of a
+/// DST (K.1). The chain does not write
+/// them yet.
+pub fn steps(bytes: &[u8], cfg: &nsd_rec_model::Config) -> [Vec<u8>; 4] {
+    let st = nsd_rec_read_dst::read_dst(bytes, "disegno.dst", &cfg.read).unwrap();
+    let regions = nsd_rec_segment::regions(&st, &cfg.coverage);
+    let covers = nsd_rec_classify::covers::covers(&st, &regions, cfg);
+    let areas = regions.blocks.iter().flat_map(|b| &b.runs);
+    let outlines: Vec<_> = areas
+        .flat_map(|r| &r.regions)
+        .flat_map(|r| nsd_rec_shape::outline::region_outlines(&st, r, false, &cfg.outline))
+        .map(|o| o.path)
+        .collect();
+    let columns: Vec<_> = (covers.covers.iter())
+        .flat_map(|c| nsd_rec_shape::columns::columns(&st, &c.records, 35.0, &cfg.columns))
+        .map(|c| c.rails())
+        .collect();
+    [
+        nsd_rec_model::to_json_bytes(&regions),
+        nsd_rec_model::to_json_bytes(&covers),
+        nsd_rec_model::to_json_bytes(&outlines),
+        nsd_rec_model::to_json_bytes(&columns),
+    ]
+}
+
 pub const FILES: &[(&str, &[u8])] = &[
     (
         "esempio",
@@ -182,6 +207,42 @@ pub const FILES: &[(&str, &[u8])] = &[
     (
         "515-satin-tatami",
         include_bytes!("../../../../tests/dst/515-satin-tatami/disegno.dst"),
+    ),
+    (
+        "601-stemma-repubblica",
+        include_bytes!("../../../../tests/dst/601-stemma-repubblica/disegno.dst"),
+    ),
+    (
+        "602-lettere-grs",
+        include_bytes!("../../../../tests/dst/602-lettere-grs/disegno.dst"),
+    ),
+    (
+        "603-ritratto-manual",
+        include_bytes!("../../../../tests/dst/603-ritratto-manual/disegno.dst"),
+    ),
+    (
+        "604-bandiera",
+        include_bytes!("../../../../tests/dst/604-bandiera/disegno.dst"),
+    ),
+    (
+        "605-scudetto-babbini",
+        include_bytes!("../../../../tests/dst/605-scudetto-babbini/disegno.dst"),
+    ),
+    (
+        "611-alfabeto-sans-maiuscole",
+        include_bytes!("../../../../tests/dst/611-alfabeto-sans-maiuscole/disegno.dst"),
+    ),
+    (
+        "612-alfabeto-serif-maiuscole",
+        include_bytes!("../../../../tests/dst/612-alfabeto-serif-maiuscole/disegno.dst"),
+    ),
+    (
+        "613-alfabeto-sans-minuscole",
+        include_bytes!("../../../../tests/dst/613-alfabeto-sans-minuscole/disegno.dst"),
+    ),
+    (
+        "614-alfabeto-serif-minuscole",
+        include_bytes!("../../../../tests/dst/614-alfabeto-serif-minuscole/disegno.dst"),
     ),
     (
         "701-applique",

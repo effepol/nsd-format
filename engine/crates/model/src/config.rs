@@ -20,15 +20,52 @@ pub const DEFAULT_CONFIG_JSON: &str =
 #[serde(rename_all = "camelCase")]
 pub struct Config {
     pub version: u32,
+    pub mode: Mode,
     pub read: ReadConfig,
     pub segment: SegmentConfig,
+    pub coverage: CoverageConfig,
+    pub cover: CoverConfig,
+    pub service: ServiceConfig,
     pub classify: ClassifyConfig,
     pub shape: ShapeConfig,
+    pub columns: ColumnsConfig,
+    pub outline: OutlineConfig,
+    pub strokes: StrokesConfig,
+    pub teeth: TeethConfig,
     pub params: ParamsConfig,
+    pub groups: GroupsConfig,
+    pub check: CheckConfig,
     pub write: WriteConfig,
     /// Unknown sections, kept as read.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+/// How far the engine goes (D12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    /// The commands of the machine file translated, every run a `manual`.
+    Commands,
+    /// The whole engine.
+    Recognized,
+}
+
+impl Mode {
+    /// `commands`, `recognized`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Mode::Commands => "commands",
+            Mode::Recognized => "recognized",
+        }
+    }
+
+    /// The mode called `name`.
+    pub fn from_name(name: &str) -> Option<Mode> {
+        [Mode::Commands, Mode::Recognized]
+            .into_iter()
+            .find(|m| m.name() == name)
+    }
 }
 
 /// Section `read` (step 1).
@@ -71,6 +108,106 @@ pub struct TieSegmentConfig {
     pub extra: Map<String, Value>,
 }
 
+/// Section `coverage` (step 2, regions: CONTRATTO.md §2.2 and §2.9).
+/// Lengths in mm, angles in degrees.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CoverageConfig {
+    /// Side of a cell of the grid.
+    pub cell: f64,
+    /// Width a stitch is painted with.
+    pub thread_width: f64,
+    /// Least density of a region (mm of its own thread per mm²).
+    pub min_density: f64,
+    /// Parallel thread narrower than this is a line, not a cover.
+    pub min_width: f64,
+    /// Least area of a region (mm²).
+    pub min_area: f64,
+    /// Least number of stitches of a region.
+    pub min_stitches: u32,
+    /// Share of a stitch that lies in cover for the stitch to be cover.
+    pub min_share: f64,
+    /// Two stitches within this angle are parallel thread.
+    pub direction_tolerance: f64,
+    /// A jump of direction beyond this separates two regions.
+    pub direction_break: f64,
+    /// A zigzag with at least this step on both sides is not a cover.
+    pub sparse_step: f64,
+    /// A zigzag sewn over by a cover is sparse from this many times the step
+    /// of the cover.
+    pub sparse_ratio: f64,
+    /// A region with this share of its area under a later one of the same
+    /// run is service.
+    pub hidden_share: f64,
+    /// Distance between the samples of the direction field.
+    pub field_step: f64,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `cover` (step 3: the type of a painted region, CONTRATTO.md §2.3).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CoverConfig {
+    /// Share of passes with penetrations inside from which a cover is split.
+    pub split_share: f64,
+    /// A split cover whose direction stays within this many degrees is a fill.
+    pub fill_angle_spread: f64,
+    /// Share of satin stitches that makes satin of the whole letter.
+    pub letter_share: f64,
+    /// Longest passes against the median, above which the passes do not go
+    /// from edge to edge of a column.
+    pub row_ratio: f64,
+    /// An area this wide (mm) whose widest passes are `unevenRatio` times the
+    /// narrowest is a fill, even if its direction turns.
+    pub wide: f64,
+    pub uneven_ratio: f64,
+    /// Wider than this, rows of one direction are a fill even without
+    /// stagger, mm.
+    pub max_satin_width: f64,
+    /// Rows end beside those before within this, mm: no stagger.
+    pub aligned_rows: f64,
+    /// Passes it takes to say that an area is uneven.
+    pub uneven_rows: usize,
+    /// Passes on each side of the cut between a fill and its border.
+    pub border_rows: usize,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
+/// Section `service` (step 3: what the stitches outside the covers are).
+/// Lengths in mm.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceConfig {
+    pub tie_radius: f64,
+    pub tie_max_stitches: u32,
+    /// A link is at most this many times the straight distance…
+    pub link_detour: f64,
+    /// …and at most this long.
+    pub link_max_length: f64,
+    /// A few stitches out of a cover and back are no detail if they stay
+    /// within this distance of it.
+    pub bulge_depth: f64,
+    /// Centre walk: distance from the middle, as a share of the width.
+    pub center_band: f64,
+    /// Contour underlay: greatest distance from the edge.
+    pub contour_inset: f64,
+    /// Zigzag underlay: share of the width a stitch crosses.
+    pub zigzag_across: f64,
+    /// Share of the column an underlay kind runs under to be switched on.
+    pub kind_share: f64,
+    /// The same for the centre walk.
+    pub center_share: f64,
+    /// From this share up to `kindShare` the kind is in doubt: the columns of
+    /// the same colour decide.
+    pub doubt_share: f64,
+    /// Underlay of a fill: mm of thread per mm².
+    pub fill_density: f64,
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
+}
+
 /// Section `classify` (step 3). M2 uses no value of it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ClassifyConfig {
@@ -85,11 +222,157 @@ pub struct ShapeConfig {
     pub extra: Map<String, Value>,
 }
 
+/// Section `strokes`: running stitch as a drawing (step 4, §2.4).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StrokesConfig {
+    /// Two passes of one line are this near at most, mm,
+    pub pass_distance: f64,
+    /// and this parallel, degrees.
+    pub pass_angle: f64,
+    /// A sharp turn, degrees, and how many of them make a star.
+    pub star_turn: f64,
+    pub star_turns: usize,
+    /// A dot is no wider, from its middle, than this many of its stitches.
+    pub star_width: f64,
+    /// The longest way from a dot to the next, mm.
+    pub way_length: f64,
+    /// A ring gone over again is drawn once when it is this share of the
+    /// lines.
+    pub ring_share: f64,
+    /// A piece at most this many times as wide as its ties is all drawing.
+    pub tie_sized: f64,
+    /// Two passes are one line where they are this near, mm, for this share
+    /// of the way: otherwise they run side by side.
+    pub touch: f64,
+    pub touch_share: f64,
+    /// Share of the path sewn more than once, and the most lines and passes:
+    /// beyond, it is not a drawing gone over again.
+    pub again: f64,
+    pub most_strokes: usize,
+    pub most_passes: f64,
+    /// Two lines are one when they meet this near, mm, and go on this
+    /// straight, degrees.
+    pub meet: f64,
+    pub straight: f64,
+    /// A path shorter than this is not taken apart, mm.
+    pub least: f64,
+    /// Shorter than this is no line; a scrap, shorter than this, goes, mm.
+    pub short: f64,
+    pub scrap: f64,
+    /// The number of passes must hold this long to cut a line, mm.
+    pub change: f64,
+    /// A stretch between two dots at most this many times the straight way is
+    /// a way and not a line.
+    pub way_round: f64,
+}
+
+/// Section `teeth`: lines of teeth, blanket stitch and zigzag (step 3, §2.4).
+/// Lengths in mm.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeethConfig {
+    /// Teeth it takes at least, and the share of them that must be even.
+    pub least: usize,
+    pub share: f64,
+    /// Narrower or nearer than this they are no teeth.
+    pub min_width: f64,
+    pub min_spacing: f64,
+    /// How far the width may go from its median, mm or share of it.
+    pub width: f64,
+    pub width_share: f64,
+    /// The same for the way from a tooth to the next, share of it.
+    pub uneven: f64,
+    /// A tooth goes out and back through the same hole within this.
+    pub back: f64,
+    /// How much a tooth may lean along the line, share of the width.
+    pub lean: f64,
+    /// The line: how far from the teeth, what is straight, a corner (degrees).
+    pub tolerance: f64,
+    pub straight: f64,
+    pub corner: f64,
+}
+
+/// Section `columns`: where a satin cover is cut into columns and which
+/// pieces are one (step 4, §2.4). Lengths in mm, angles in degrees.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ColumnsConfig {
+    /// Two pieces are one column when their ends are this near,
+    pub touch: f64,
+    /// and one goes on into the other with at least this angle between them,
+    pub onwards: f64,
+    /// or this one where the edges meet within half a millimetre,
+    pub onwards_met: f64,
+    /// or the stitches of the two ends are this parallel, this near.
+    pub parallel: f64,
+    pub one_row: f64,
+    /// Columns narrower than this are joined even under one that crosses them.
+    pub small: f64,
+    /// The last stitch is the way out when it ends this far off its edge.
+    pub exit: f64,
+    /// A sparse zigzag is under the rows sewn later that are this near.
+    pub under: f64,
+}
+
+/// Section `groups`: the columns of one letter as a «Dividi e dirigi» group
+/// (step 5, §2.4). Lengths in mm.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupsConfig {
+    /// The end of a column this near another one meets it.
+    pub touch: f64,
+    /// Two ends in a corner lie one over the other when the columns share
+    /// this much, against the square of the narrower.
+    pub lap_share: f64,
+    /// An end is drawn out by this, at most, into the column it meets.
+    pub reach: f64,
+    /// Lines end at a node of the outline this near.
+    pub snap: f64,
+    /// Least overlap at the cuts.
+    pub overlap: f64,
+    /// Smaller holes are gaps between columns, mm².
+    pub hole: f64,
+    /// Deviation of the curves of the outline.
+    pub tolerance: f64,
+}
+
+/// Section `outline`: the edge of a shape from its penetrations (step 4,
+/// §2.4). Lengths in mm, angles in degrees.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OutlineConfig {
+    /// A penetration this far from the painted edge is on it.
+    pub reach: f64,
+    /// Turn of a corner, and the least turn looked at.
+    pub corner: f64,
+    pub bend: f64,
+    /// Turn at the tip of a star or of a leaf, which the original rounds.
+    pub tip: f64,
+    /// Deviation from the penetrations, and the same for a fill, whose edge
+    /// goes in steps.
+    pub tolerance: f64,
+    pub fill_tolerance: f64,
+    /// Shortest straight side from a corner, and inside a curve.
+    pub side: f64,
+    pub side_in_curve: f64,
+}
+
 /// Section `params` (step 5). M2 uses no value of it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParamsConfig {
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+/// Section `check`: an object sewn again against its original (§4.9).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckConfig {
+    /// Share of the area the two have in common, at least.
+    pub area_match: f64,
+    /// Mean error of direction, degrees at most.
+    pub direction_error: f64,
 }
 
 /// Section `write` (step 6).
@@ -116,6 +399,8 @@ pub struct WriteConfig {
     pub thread_name: String,
     /// Group name, `{thread}` and `{run}` = numbers.
     pub group_name: String,
+    /// Name of a «Dividi e dirigi» group; `{n}` is its number.
+    pub split_name: String,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -165,6 +450,20 @@ impl Config {
         }
         if self.segment.tie.radius < 0.0 || !self.segment.tie.radius.is_finite() {
             return invalid("segment.tie.radius deve essere un numero ≥ 0");
+        }
+        let c = &self.coverage;
+        let positive = [
+            c.cell,
+            c.thread_width,
+            c.min_width,
+            c.direction_tolerance,
+            c.field_step,
+        ];
+        if positive.iter().any(|v| !(v.is_finite() && *v > 0.0)) {
+            return invalid("coverage: cell, threadWidth, minWidth, directionTolerance e fieldStep devono essere > 0");
+        }
+        if c.cell > c.thread_width {
+            return invalid("coverage.cell non può superare coverage.threadWidth");
         }
         let w = &self.write;
         if w.hoop_sizes.is_empty() || w.hoop_sizes.iter().any(|s| !(s.is_finite() && *s > 0.0)) {
@@ -219,6 +518,12 @@ impl Default for ReadConfig {
 impl Default for SegmentConfig {
     fn default() -> Self {
         Config::default().segment
+    }
+}
+
+impl Default for CoverageConfig {
+    fn default() -> Self {
+        Config::default().coverage
     }
 }
 
@@ -307,6 +612,8 @@ mod tests {
             "{\"write\":{\"hoopSizes\":[]}}",
             "{\"write\":{\"hoopStepAfter\":0}}",
             "{\"write\":{\"palette\":[]}}",
+            "{\"coverage\":{\"cell\":0}}",
+            "{\"coverage\":{\"cell\":0.5}}",
             "{\"segment\":{\"tie\":{\"radius\":-1}}}",
         ] {
             assert!(

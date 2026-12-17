@@ -19,6 +19,8 @@
           "records": { "$ref": "urn:nsd:recognition:common#/$defs/range" },
           "class": { "$ref": "urn:nsd:recognition:common#/$defs/class" },
           "confidence": { "$ref": "urn:nsd:recognition:common#/$defs/confidence" },
+          "cover": { "description": "Covers: the id of the cover the layer is a stretch of; the layers of one cover share it.", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+          "underlayKinds": { "description": "First layer of a cover: the kinds of underlay the cover has.", "type": "array", "items": { "enum": ["centerWalk", "contour", "zigzag", "fillRows"] } },
           "fit": { "description": "How well the chosen NSD type can reproduce the stitches, from the geometric fit (independent of how typical they look). A class is chosen only if fit ≥ `classify.minFit`.", "$ref": "urn:nsd:recognition:common#/$defs/confidence" },
           "tie": {
             "type": "object",
@@ -36,6 +38,7 @@
             "required": ["of", "kind"],
             "properties": {
               "of": { "description": "Id of the cover layer it lies under.", "$ref": "urn:nsd:recognition:common#/$defs/id" },
+              "alsoOf": { "description": "The first layers of the other covers it lies under.", "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/id" } },
               "kind": { "enum": ["centerWalk", "contour", "zigzag", "fillRows", "edgeRun", "other"] },
               "passes": { "description": "How many times the path is sewn (centre walk there and back = 2).", "type": "integer", "minimum": 1 }
             }
@@ -57,7 +60,11 @@
           "fill": {
             "type": "object",
             "properties": {
-              "method": { "enum": ["tatami", "contour", "spiral", "circular", "other"] }
+              "method": { "enum": ["tatami", "contour", "spiral", "circular", "other"] },
+              "outline": { "description": "First layer of a fill: the outer ring of its region (closed implicitly).", "$ref": "urn:nsd:recognition:common#/$defs/polyline" },
+              "holes": { "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/polyline" } },
+              "direction": { "description": "Mean direction of the rows, degrees counter-clockwise on screen.", "type": "number" },
+              "density": { "description": "mm of thread per mm² of region.", "type": "number", "minimum": 0 }
             }
           },
           "link": {

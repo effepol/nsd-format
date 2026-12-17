@@ -10,11 +10,11 @@ use std::collections::BTreeSet;
 use nsd_rec_model::{format_number, to_json_bytes, Config, Range};
 use nsd_rec_testkit::check::{self, DstFile, RECOGNITION_KEY};
 use nsd_recognize::{recognize, run_from, Error, Intermediate, Recognition, Step};
-use serde_json::Value;
+use serde_json::{json, Value};
 
 const STEPS: [Step; 5] = [
     Step::Read,
-    Step::Segment,
+    Step::Regions,
     Step::Classify,
     Step::Shape,
     Step::Params,
@@ -23,7 +23,7 @@ const STEPS: [Step; 5] = [
 fn kind(step: Step) -> &'static str {
     match step {
         Step::Read => "stitches",
-        Step::Segment => "segments",
+        Step::Regions => "regions",
         Step::Classify => "classified",
         Step::Shape => "shapes",
         Step::Params => "objects",
@@ -112,11 +112,24 @@ fn assert_w8(v: &Value, name: &str) {
     }
     let mut object = keys(&core, "/$defs/Object/properties");
     object.extend(keys(&nsd, "/$defs/InterfaceObject/properties"));
-    let mut manual = keys(&core, "/$defs/ManualParams/properties");
-    manual.insert("type".into());
+    let params = |def: &str| {
+        let mut k = keys(&core, &format!("/$defs/{def}/properties"));
+        k.insert("type".into());
+        k
+    };
+    let lock = keys(&core, "/$defs/LockOverride/properties");
     for o in v["objects"].as_array().unwrap() {
         check_level(o, &object, "oggetto");
-        check_level(&o["stitch"], &manual, "stitch");
+        let allowed = match o["stitch"]["type"].as_str().unwrap() {
+            "running" => params("RunningParams"),
+            "satin" => params("SatinParams"),
+            "fill" => params("FillParams"),
+            _ => params("ManualParams"),
+        };
+        check_level(&o["stitch"], &allowed, "stitch");
+        if let Some(l) = o.get("lock") {
+            check_level(l, &lock, "lock");
+        }
     }
 }
 
@@ -163,6 +176,11 @@ fn assert_w2_w9(r: &Recognition, v: &Value, name: &str) {
                 }
             }
         }
+        // W.2 holds for the nodes of a `manual`: recognised objects have
+        // shapes, not penetrations.
+        if o["stitch"]["type"] != "manual" {
+            continue;
+        }
         let nodes: Vec<String> = o["paths"][0]["nodes"]
             .as_array()
             .unwrap()
@@ -200,15 +218,22 @@ fn every_file() {
         for t in v["threads"].as_array().unwrap() {
             assert_eq!(t["weight"], 40);
         }
-        // M2.3: everything in manual, no penetration lost.
+        // The summary counts what the objects say; a manual keeps its ties
+        // among the nodes.
         let s = &v["nova"]["ext"][RECOGNITION_KEY]["summary"];
-        assert_eq!(s["manualStitches"], s["stitches"], "M2.3 {}", f.name);
-        assert_eq!(s["manualObjects"], s["objects"], "M2.3 {}", f.name);
         assert_eq!(s["records"], r.stitches.records.len());
-        for o in v["objects"].as_array().unwrap() {
-            assert_eq!(o["stitch"]["type"], "manual");
-            assert_eq!(o["ties"], "none");
-            assert!(o.get("group").is_none());
+        let objects = v["objects"].as_array().unwrap();
+        let manual = objects
+            .iter()
+            .filter(|o| o["stitch"]["type"] == "manual")
+            .count();
+        assert_eq!(s["manualObjects"], manual, "{}", f.name);
+        assert_eq!(s["objects"], objects.len());
+        for o in objects {
+            if o["stitch"]["type"] == "manual" {
+                assert_eq!(o["ties"], "none");
+                assert!(o.get("nova").is_none());
+            }
         }
         let warnings: Vec<&str> = v["nova"]["ext"][RECOGNITION_KEY]["warnings"]
             .as_array()
@@ -320,4 +345,735 @@ fn g4_configuration() {
     assert_eq!(used["read"]["trimJumps"], 4);
     let written: Value = serde_json::from_slice(&to_json_bytes(&cfg)).unwrap();
     assert_eq!(used, &written);
+}
+
+/// K.11: the mode `commands` keeps every run as it is sewn, one `manual`
+/// each, and the `.nsd` says which mode wrote it.
+#[test]
+fn k11_modes() {
+    let commands = Config::from_json(r#"{"mode": "commands"}"#).unwrap();
+    for f in check::dst_files().into_iter().take(6) {
+        let (r, v) = run_mode(&f, &commands);
+        assert_w2_w9(&r, &v, &f.name);
+        let objects = v["objects"].as_array().unwrap();
+        assert!(objects.iter().all(|o| o["stitch"]["type"] == "manual"));
+        let runs: usize = (r.segments.as_ref().unwrap().blocks.iter())
+            .map(|b| b.runs.len())
+            .sum();
+        assert_eq!(objects.len(), runs, "{}", f.name);
+        let rec = |v: &Value| v["nova"]["ext"][RECOGNITION_KEY]["mode"].clone();
+        assert_eq!(rec(&v), "commands");
+        let (_, v) = run_mode(&f, &Config::default());
+        assert_eq!(rec(&v), "recognized");
+    }
+    assert!(Config::from_json(r#"{"mode": "altro"}"#).is_err());
+}
+
+fn run_mode(f: &DstFile, cfg: &Config) -> (Recognition, Value) {
+    let r = recognize(&f.bytes(), &f.file_name(), cfg).unwrap();
+    let nsd = r.nsd.clone().unwrap();
+    check::assert_valid("nsd", &nsd);
+    let v = serde_json::from_slice(&nsd).unwrap();
+    (r, v)
+}
+
+/// A cover whose columns would leave a hole stays stitch by stitch: no file
+/// loses a part of its drawing (the crown of 013, when its fill and its border
+/// are not told apart). Told apart, nothing is left stitch by stitch.
+#[test]
+fn no_hole() {
+    let f = check::dst_files();
+    let f = f.iter().find(|f| f.name == "013-bert").unwrap();
+    let mut cfg = Config::default();
+    let has_manual = |cfg: &Config| {
+        let (_, v) = run_mode(f, cfg);
+        let objects = v["objects"].as_array().unwrap();
+        objects.iter().any(|o| o["stitch"]["type"] == "manual")
+    };
+    assert!(!has_manual(&cfg));
+    cfg.cover.border_rows = 1000;
+    assert!(has_manual(&cfg));
+}
+
+/// Where every satin begins and ends is written, at two ends or on the way,
+/// never on a travel or a `manual`.
+#[test]
+fn starts_and_ends() {
+    for f in check::dst_files().into_iter().take(12) {
+        let (_, v) = run_mode(&f, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            let travel = o[RECOGNITION_KEY]["recognized"] == "link";
+            let written = o.get("start").is_some() && o.get("end").is_some();
+            let expected = !travel && o["stitch"]["type"] != "manual";
+            assert_eq!(written, expected, "{} {}", f.name, o["id"]);
+            // A travel is always sewn on to what comes next.
+            assert!(!travel || o["link"] == "join");
+        }
+    }
+}
+
+/// K.4: a border, or a long column, of constant width is one line with its
+/// width (D10): closed for the border of 605, open for its band.
+#[test]
+fn k4_lines() {
+    let f = check::dst_files();
+    let of = |name: &str| {
+        let f = f.iter().find(|f| f.name.starts_with(name)).unwrap();
+        run_mode(f, &Config::default()).1
+    };
+    let v = of("605");
+    let lines: Vec<(bool, f64)> = (v["objects"].as_array().unwrap().iter())
+        .filter(|o| o["stitch"].get("width").is_some())
+        .map(|o| {
+            assert_eq!(o["paths"].as_array().unwrap().len(), 1);
+            let closed = o["paths"][0]["closed"].as_bool().unwrap();
+            (closed, o["stitch"]["width"].as_f64().unwrap())
+        })
+        .collect();
+    assert_eq!(lines.len(), 2);
+    assert!(!lines[0].0 && (lines[0].1 - 5.0).abs() <= 0.1);
+    assert!(lines[1].0 && (lines[1].1 - 3.5).abs() <= 0.1);
+    // Letters stay between two rails.
+    let v = of("612");
+    let mut all = v["objects"].as_array().unwrap().iter();
+    assert!(all.all(|o| o["stitch"].get("width").is_none()));
+}
+
+fn by_name(name: &str, cfg: &Config) -> (Recognition, Value) {
+    let f = check::dst_files();
+    run_mode(f.iter().find(|f| f.name.starts_with(name)).unwrap(), cfg)
+}
+
+/// The drawing in running stitch of 605 (Signor Poletti, 16/12): what is
+/// attached is one path, the oval drawn once with the belt that hangs on it;
+/// the three dots are apart and the thread between them is a join.
+#[test]
+fn attached_is_one_path_605() {
+    let (_, v) = by_name("605", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    let k = objects.iter().position(|o| o["routed"] == true).unwrap();
+    assert_eq!(objects.iter().filter(|o| o["routed"] == true).count(), 1);
+    let path = &objects[k];
+    assert_eq!(path["stitch"]["repeats"], 3);
+    assert_eq!(path["paths"].as_array().unwrap().len(), 1);
+    assert!(path["paths"][0]["nodes"].as_array().unwrap().len() <= 80);
+    let way = |o: &&Value| o[RECOGNITION_KEY]["recognized"] == "link";
+    let dots: Vec<&Value> = objects[..k]
+        .iter()
+        .rev()
+        .filter(|o| !way(o))
+        .take(3)
+        .collect();
+    for dot in dots {
+        let nodes = dot["paths"][0]["nodes"].as_array().unwrap();
+        assert!((11..=12).contains(&nodes.len()), "{}", nodes.len());
+        assert_eq!(dot["link"], "join");
+    }
+}
+
+/// 603: every path as it is sewn, its double lines kept; a freckle is whole,
+/// not two ties with a stitch between them.
+#[test]
+fn portrait_603() {
+    let (_, v) = by_name("603", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    assert!(objects.len() <= 25, "{}", objects.len());
+    assert!(objects.iter().all(|o| o.get("routed").is_none()));
+    let nodes = |o: &Value| o["paths"][0]["nodes"].as_array().unwrap().len();
+    let freckles = objects.iter().filter(|o| (7..=10).contains(&nodes(o)));
+    assert!(freckles.count() >= 11);
+}
+
+/// The green brush of 602 (Architetto TIMEMACHINE, 16/12): records 4764–4874
+/// are the underlay of what is sewn at 5090–5255, not a line in sight; the
+/// stitches over them are kept, and no object lies there in running stitch.
+#[test]
+fn brush_of_602() {
+    let (_, v) = by_name("602", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    assert!(objects.iter().all(|o| o["stitch"]["type"] != "running"));
+    let brush = (objects.iter())
+        .find(|o| {
+            let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+            r.iter()
+                .any(|r| r[0].as_u64() <= Some(5090) && r[1].as_u64() >= Some(5255))
+        })
+        .unwrap();
+    assert_eq!(brush["stitch"]["type"], "fill");
+    assert_eq!(brush["stitch"]["underlay"], true);
+    let absorbed = brush[RECOGNITION_KEY]["absorbed"].as_array().unwrap();
+    assert!(absorbed.iter().all(|a| a["class"] == "underlay"));
+}
+
+/// A travel in sight is on the road of the original and says so in the report
+/// with its mm (Architetto TIMEMACHINE, 16/12); with `params.linkInSight`
+/// off there is none.
+#[test]
+fn travels_in_sight() {
+    const CODE: &str = "link.shownAsOriginal";
+    let shown = |v: &Value| -> Vec<(Value, f64)> {
+        let mut out = Vec::new();
+        for o in v["objects"].as_array().unwrap() {
+            let a = o[RECOGNITION_KEY]["approximations"].as_array();
+            for x in a.into_iter().flatten().filter(|x| x["code"] == CODE) {
+                out.push((o.clone(), x["shown"].as_f64().unwrap()));
+            }
+        }
+        out
+    };
+    let off = Config::from_json(r#"{"params": {"linkInSight": false}}"#).unwrap();
+    assert!(shown(&by_name("605", &off).1).is_empty());
+    let (r, v) = by_name("605", &Config::default());
+    let found = shown(&v);
+    // To the three dots and on to the path.
+    assert!(found.len() >= 3, "{}", found.len());
+    assert!(found.iter().all(|x| x.1 > 0.0 && x.1 < 20.0));
+    let origin = &v["options"]["origin"];
+    let o = |d: usize| origin[d].as_f64().unwrap();
+    let pens: Vec<[f64; 2]> = r.stitches.records.iter().map(|x| [x.x, x.y]).collect();
+    for (walk, _) in found
+        .iter()
+        .filter(|x| x.0[RECOGNITION_KEY]["recognized"] == "link")
+    {
+        for n in walk["paths"][0]["nodes"].as_array().unwrap() {
+            let p = [0, 1].map(|d| n["p"][d].as_f64().unwrap() - o(d));
+            let off = (pens.windows(2))
+                .map(|w| nsd_rec_shape::geom::point_segment(p, w[0], w[1]).0)
+                .fold(f64::INFINITY, f64::min);
+            assert!(off <= 0.4, "{off}");
+        }
+    }
+}
+
+/// `params.fills = manual` keeps the fills stitch by stitch.
+#[test]
+fn fills_as_points() {
+    let cfg = Config::from_json(r#"{"params": {"fills": "manual"}}"#).unwrap();
+    let (_, v) = by_name("605", &cfg);
+    let objects = v["objects"].as_array().unwrap();
+    assert!(objects.iter().all(|o| o["stitch"]["type"] != "fill"));
+    assert!(objects.iter().any(|o| o["stitch"]["type"] == "manual"));
+}
+
+/// ELENA of 003: the second E and the N touch and are one region, but no
+/// object holds both letters.
+#[test]
+fn elena_003() {
+    let (_, v) = by_name("003", &Config::default());
+    for o in v["objects"].as_array().unwrap() {
+        let has = |a: u64, b: u64| {
+            (o[RECOGNITION_KEY]["records"]
+                .as_array()
+                .into_iter()
+                .flatten())
+            .any(|r| r[0].as_u64().unwrap() <= b && a <= r[1].as_u64().unwrap())
+        };
+        assert!(!(has(3850, 3980) && has(4000, 4170)), "{}", o["id"]);
+    }
+}
+
+fn split_groups(v: &Value) -> &[Value] {
+    v["nova"]["splitGroups"].as_array().map_or(&[], |g| g)
+}
+
+fn point(v: &Value) -> [f64; 2] {
+    [v[0].as_f64().unwrap(), v[1].as_f64().unwrap()]
+}
+
+/// The A of 508 as a «Dividi e dirigi» group (Signor Poletti, 16/12): the
+/// legs whole to the top, one over the other; a cut at each end of the bar;
+/// the density of the longest column; 0.3 mm at the cuts; it begins and ends
+/// where the original does.
+#[test]
+fn group_a_508() {
+    let (_, v) = by_name("508", &Config::default());
+    let g = &split_groups(&v)[0];
+    let nodes = |k: usize| g["source"]["paths"][k]["nodes"].as_array().unwrap().len();
+    assert_eq!((nodes(0), nodes(1)), (8, 3));
+    let count = |k: &str| g[k].as_array().unwrap().len();
+    assert_eq!((count("cuts"), count("laps"), count("pieceIds")), (2, 1, 3));
+    assert_eq!(g["stitch"]["spacing"], 0.45);
+    assert_eq!(
+        (&g["overlap"], &g["underlay"]),
+        (&json!(0.3), &json!("first"))
+    );
+    let o = v["objects"].as_array().unwrap();
+    assert_eq!((&g["start"], &g["end"]), (&o[0]["start"], &o[2]["end"]));
+    let (a, b) = (point(&g["laps"][0][0]), point(&g["laps"][0][1]));
+    assert!((a[1] - b[1]).abs() > 6.0, "{a:?} {b:?}");
+}
+
+/// The X of 612: the thin leg, sewn last, stays whole and the two halves of
+/// the wide one stop at its sides.
+#[test]
+fn group_x_612() {
+    let (_, v) = by_name("612", &Config::default());
+    let all = split_groups(&v);
+    assert_eq!(all.len(), 21);
+    let x = all.iter().find(|g| g["pieceIds"][0] == "o78").unwrap();
+    let count = |k: &str| x[k].as_array().unwrap().len();
+    assert_eq!((count("cuts"), count("laps"), count("pieceIds")), (6, 0, 7));
+    // The two cuts of the crossing run side by side.
+    let slant: Vec<f64> = (x["cuts"].as_array().unwrap().iter())
+        .map(|c| (point(&c[0]), point(&c[1])))
+        .map(|(a, b)| ((b[1] - a[1]) / (b[0] - a[0])).atan().to_degrees())
+        .filter(|t| t.abs() > 20.0)
+        .collect();
+    assert!(
+        slant.len() == 2 && (slant[0] - slant[1]).abs() < 15.0,
+        "{slant:?}"
+    );
+}
+
+/// In every file: the pieces and the links of a group carry its name, no
+/// object is in two, letters that only come near stay apart (E and N of 003),
+/// and every line ends on the outline.
+#[test]
+fn groups_hold_together() {
+    for f in check::dst_files() {
+        let (_, v) = run_mode(&f, &Config::default());
+        let objects = v["objects"].as_array().unwrap();
+        let group = |id: &Value| &objects.iter().find(|o| o["id"] == *id).unwrap()["group"];
+        let mut seen = std::collections::BTreeSet::new();
+        for g in split_groups(&v) {
+            for id in ["pieceIds", "linkIds"]
+                .iter()
+                .flat_map(|k| g[*k].as_array().unwrap())
+            {
+                assert_eq!(group(id), &g["id"], "{}", f.name);
+                assert!(seen.insert(id.to_string()), "{} {id}", f.name);
+            }
+            let mut edge: Vec<[[f64; 2]; 2]> = Vec::new();
+            for p in g["source"]["paths"].as_array().unwrap() {
+                let n = p["nodes"].as_array().unwrap();
+                for (a, b) in n.iter().zip(n.iter().cycle().skip(1)) {
+                    let (p, q) = (point(&a["p"]), point(&b["p"]));
+                    let o = a.get("o").map_or(p, point);
+                    let i = b.get("i").map_or(q, point);
+                    let at = |k: usize| {
+                        let (u, w) = (k as f64 / 32.0, 1.0 - k as f64 / 32.0);
+                        [0, 1].map(|d| {
+                            w * w * w * p[d]
+                                + 3.0 * w * w * u * o[d]
+                                + 3.0 * w * u * u * i[d]
+                                + u * u * u * q[d]
+                        })
+                    };
+                    edge.extend((0..32).map(|k| [at(k), at(k + 1)]));
+                }
+            }
+            for l in ["cuts", "laps"]
+                .iter()
+                .flat_map(|k| g[*k].as_array().unwrap())
+            {
+                for p in [point(&l[0]), point(&l[1])] {
+                    let d = (edge.iter())
+                        .map(|s| nsd_rec_shape::geom::point_segment(p, s[0], s[1]).0)
+                        .fold(f64::INFINITY, f64::min);
+                    assert!(d < 0.02, "{} {} {p:?}: {d}", f.name, g["id"]);
+                }
+            }
+        }
+    }
+    let (_, v) = by_name("003", &Config::default());
+    let pieces: Vec<&Value> = split_groups(&v).iter().map(|g| &g["pieceIds"]).collect();
+    assert!(pieces.contains(&&json!(["o15", "o16"])));
+    assert!(pieces.contains(&&json!(["o17", "o18", "o19"])));
+}
+
+/// K.5: a blanket stitch and a zigzag of constant width are one line with
+/// their method, their width and their spacing.
+#[test]
+fn k5_teeth() {
+    for (file, method) in [("festone", "eStitch"), ("zigzag", "zigzag")] {
+        for form in ["dritto", "curvo", "chiuso"] {
+            let name = format!("linea-{file}-{form}");
+            let t = check::truth_file(&name);
+            let r = recognize(&t.dst_bytes(), &t.file_name(), &Config::default()).unwrap();
+            let v: Value = serde_json::from_slice(&r.nsd.unwrap()).unwrap();
+            let objects = v["objects"].as_array().unwrap();
+            assert_eq!(objects.len(), 1, "{name}");
+            let s = &objects[0]["stitch"];
+            assert_eq!(
+                (&s["type"], &s["method"]),
+                (&"satin".into(), &method.into())
+            );
+            let near = |k: &str, want: f64, tol: f64| {
+                let got = s[k].as_f64().unwrap();
+                assert!((got - want).abs() <= tol, "{name} {k}: {got}");
+            };
+            near("width", 3.0, 0.1);
+            near("spacing", 2.0, 0.05);
+            let paths = objects[0]["paths"].as_array().unwrap();
+            assert_eq!(paths.len(), 1, "{name}");
+            assert_eq!(paths[0]["closed"], form == "chiuso", "{name}");
+            assert!(paths[0]["nodes"].as_array().unwrap().len() <= 6, "{name}");
+        }
+    }
+}
+
+fn recognized(bytes: &[u8], name: &str) -> Value {
+    let r = recognize(bytes, name, &Config::default()).unwrap();
+    let nsd = r.nsd.unwrap();
+    check::assert_valid("nsd", &nsd);
+    serde_json::from_slice(&nsd).unwrap()
+}
+
+/// The report of an object with this code.
+fn report<'a>(o: &'a Value, code: &str) -> Option<&'a Value> {
+    let all = o[RECOGNITION_KEY]["approximations"].as_array().unwrap();
+    all.iter().find(|a| a["code"] == code)
+}
+
+fn off(a: [f64; 2], b: [f64; 2]) -> f64 {
+    (a[0] - b[0]).hypot(a[1] - b[1])
+}
+
+/// K.7, geometry: a satin 4 mm wide around a corner of 60°, 90° and 120°.
+/// The two vertices are where the straight sides meet, within 0.2 mm, and the
+/// style is written.
+#[test]
+fn k7_corners() {
+    for degrees in [60.0_f64, 90.0, 120.0] {
+        let t = check::truth_file(&format!("satin-angolo-{degrees}"));
+        let (v, want) = (recognized(&t.dst_bytes(), &t.file_name()), t.design());
+        let origin = |v: &Value| point(&v["options"]["origin"]);
+        let (a, b) = (origin(&v), origin(&want));
+        // The vertex of the middle line, half the width of the diagonal away.
+        let m = point(&want["objects"][0]["paths"][0]["nodes"][1]["p"]);
+        let half = 2.0 / (degrees / 2.0).to_radians().sin();
+        let objects = v["objects"].as_array().unwrap();
+        assert_eq!(objects.len(), 1);
+        assert_eq!(objects[0]["stitch"]["cornerStyle"], "normal");
+        let nodes: Vec<[f64; 2]> = (objects[0]["paths"].as_array().unwrap().iter())
+            .flat_map(|p| p["nodes"].as_array().unwrap())
+            .map(|n| point(&n["p"]))
+            .collect();
+        for y in [-half, half] {
+            let vertex = [m[0] + a[0] - b[0], m[1] + y + a[1] - b[1]];
+            let d = nodes.iter().map(|n| off(*n, vertex));
+            let d = d.fold(f64::INFINITY, f64::min);
+            assert!(d <= 0.2, "{degrees}°: vertice a {d:.2} mm");
+        }
+    }
+}
+
+/// K.7, styles (D11): the same corners sewn as two arms, cut aslant (`mitred`),
+/// one past the end of the other (`capped`), one over the other (`overlap`).
+/// The two arms are a group, its line is on the corner and its style is
+/// written; the corner of 702 is mitred.
+#[test]
+fn k7_styles() {
+    for degrees in [60.0_f64, 90.0, 120.0] {
+        for style in ["mitred", "capped", "overlap"] {
+            let name = format!("satin-angolo-{degrees}-{style}");
+            let t = check::truth_file(&name);
+            let (v, want) = (recognized(&t.dst_bytes(), &t.file_name()), t.design());
+            let (a, b) = (
+                point(&v["options"]["origin"]),
+                point(&want["options"]["origin"]),
+            );
+            let groups = split_groups(&v);
+            assert_eq!(groups.len(), 1, "{name}");
+            let g = &groups[0];
+            assert_eq!(g["stitch"]["cornerStyle"], style, "{name}");
+            let count = |k: &str| g[k].as_array().unwrap().len();
+            let lap = usize::from(style == "overlap");
+            assert_eq!((count("cuts"), count("laps")), (1 - lap, lap), "{name}");
+            let nodes = g["source"]["paths"][0]["nodes"].as_array().unwrap();
+            assert!(nodes.iter().all(|n| n.get("corner").is_none()), "{name}");
+            // From the inner vertex to the outer one, or across an arm.
+            let half = 2.0 / (degrees / 2.0).to_radians().sin();
+            let m = [75.0 + a[0] - b[0], 55.0 + a[1] - b[1]];
+            let l = &g[if lap == 1 { "laps" } else { "cuts" }][0];
+            let l = [point(&l[0]), point(&l[1])];
+            let near = |q: [f64; 2]| off(l[0], q).min(off(l[1], q));
+            let (inner, outer) = ([m[0], m[1] + half], [m[0], m[1] - half]);
+            assert!(near(inner) <= 0.35, "{name}: {l:?} {inner:?}");
+            if style != "capped" {
+                // Rows under 1 mm at a point are no rows of the column: the tip is
+                // 0.8 mm short at 120°.
+                assert!(near(outer) <= 0.85, "{name}: {l:?} {outer:?}");
+            }
+        }
+    }
+    let (_, v) = by_name("702", &Config::default());
+    assert_eq!(split_groups(&v)[0]["stitch"]["cornerStyle"], "mitred");
+}
+
+/// A column against the side of another is no corner: the stem of a T, a serif,
+/// the crossing of an X. The legs of A, M, N, V and W are one over the other.
+#[test]
+fn corners_of_letters() {
+    let (_, v) = by_name("611", &Config::default());
+    let styles: Vec<&str> = (split_groups(&v).iter())
+        .map(|g| g["stitch"]["cornerStyle"].as_str().unwrap())
+        .collect();
+    let over = |k: &usize| styles[*k] == "overlap";
+    // A, M, N, V, W.
+    assert_eq!((0..15).filter(over).collect::<Vec<_>>(), [0, 6, 7, 11, 12]);
+    for name in ["611", "612", "613", "614"] {
+        let (_, v) = by_name(name, &Config::default());
+        for g in split_groups(&v) {
+            let s = &g["stitch"]["cornerStyle"];
+            assert!(s == "normal" || s == "overlap", "{name} {} {s}", g["id"]);
+        }
+    }
+}
+
+/// The way out in the middle of a column (Architetto TIMEMACHINE, 17/12): the
+/// next piece of the letter begins on it, so the thread goes on and is not
+/// cut. The original cuts 612 23 times.
+#[test]
+fn way_out_in_mid_column() {
+    let (_, v) = by_name("612", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    let trims = objects.iter().filter(|o| o["trimAfter"] == true).count();
+    assert!(trims <= 24, "{trims} tagli");
+    let last = |g: &Value| g["pieceIds"].as_array().unwrap().last().unwrap().clone();
+    let ends: Vec<Value> = split_groups(&v).iter().map(last).collect();
+    let mut halfway = 0;
+    for o in objects.iter().filter(|o| o["stitch"]["type"] == "satin") {
+        let inside =
+            o["trimAfter"] == true && o["group"].as_str().is_some_and(|g| g.starts_with('g'));
+        assert!(!inside || ends.contains(&o["id"]), "{} tagliato", o["id"]);
+        let paths = o["paths"].as_array().unwrap();
+        let (Some(end), [a, b]) = (o.get("end"), &paths[..]) else {
+            continue;
+        };
+        let (a, b) = (
+            a["nodes"].as_array().unwrap(),
+            b["nodes"].as_array().unwrap(),
+        );
+        let cap = |k: usize| {
+            let (p, q) = (point(&a[k]["p"]), point(&b[k]["p"]));
+            [0.5 * (p[0] + q[0]), 0.5 * (p[1] + q[1])]
+        };
+        let far = [cap(0), cap(a.len() - 1)].map(|c| off(c, point(end)));
+        halfway += usize::from(far[0].min(far[1]) > 1.0);
+    }
+    assert!(halfway >= 20, "{halfway}");
+}
+
+/// The arch of the m of 614: the short stitches of the bend made the inner
+/// edge look the longer one, and the spacing 0.98 mm.
+#[test]
+fn spacing_on_a_bend() {
+    let (_, v) = by_name("614", &Config::default());
+    for o in v["objects"].as_array().unwrap() {
+        if o["stitch"]["type"] == "satin" {
+            let s = o["stitch"]["spacing"].as_f64().unwrap();
+            assert!(s <= 0.6, "{}: {s}", o["id"]);
+        }
+    }
+}
+
+/// The satins whose style of corner is not clear say so, the others have it.
+#[test]
+fn corner_styles_are_written() {
+    for name in ["508", "602", "605", "612"] {
+        let (_, v) = by_name(name, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            let satin = o["stitch"]["type"] == "satin";
+            let unknown = report(o, "corner.styleUnknown").is_some();
+            let style = o["stitch"].get("cornerStyle").is_some();
+            assert_eq!(satin, style != unknown, "{name} {}", o["id"]);
+            assert!(!(style && unknown));
+        }
+    }
+}
+
+/// A normal corner is not taken for an unclear one: there the inner edge turns
+/// before the outer one, and the rungs of its fan end on the inner vertex a
+/// step of the DST apart (B of 509, D P R of 611, star and zigzag of 601).
+#[test]
+fn normal_corners_are_clear() {
+    for (file, ids) in [
+        ("003", &["o11", "o13", "o16", "o34"][..]),
+        ("509", &["o4"]),
+        ("601", &["o2", "o3", "o11", "o15", "o19"]),
+        ("604", &["o17"]),
+        ("611", &["o6", "o30", "o33"]),
+        ("612", &["o11"]),
+        ("614", &["o7", "o17", "o26"]),
+    ] {
+        let (_, v) = by_name(file, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            if ids.iter().any(|i| o["id"] == *i) {
+                assert_eq!(o["stitch"]["cornerStyle"], "normal", "{file} {}", o["id"]);
+            }
+        }
+    }
+    // Edges that turn far from each other, on a curve: not known.
+    let (_, v) = by_name("602", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    let ring = objects.iter().find(|o| o["id"] == "o6").unwrap();
+    let a = report(ring, "corner.styleUnknown").unwrap();
+    assert!(a["apart"].as_f64() > a["normal"].as_f64());
+}
+
+/// The two rails of a column never cross: a stitch along the edge in the
+/// middle of the J of 019 swapped them, four short stitches in a row made a
+/// spike in the r of 614.
+#[test]
+fn rails_do_not_cross() {
+    let cross = |p: [f64; 2], q: [f64; 2], r: [f64; 2], s: [f64; 2]| {
+        let side = |a: [f64; 2], b: [f64; 2], c: [f64; 2]| {
+            (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        };
+        side(p, q, r) * side(p, q, s) < -1e-6 && side(r, s, p) * side(r, s, q) < -1e-6
+    };
+    for (file, ids) in [("019", &["o21", "o30"][..]), ("614", &["o34"])] {
+        let (_, v) = by_name(file, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            if !ids.iter().any(|i| o["id"] == *i) {
+                continue;
+            }
+            let rail = |k: usize| -> Vec<[f64; 2]> {
+                let nodes = o["paths"][k]["nodes"].as_array().unwrap().iter();
+                nodes.map(|n| point(&n["p"])).collect()
+            };
+            let (a, b) = (rail(0), rail(1));
+            let crossed = a.windows(2).any(|p| {
+                let mut q = b.windows(2);
+                q.any(|q| cross(p[0], p[1], q[0], q[1]))
+            });
+            assert!(!crossed, "{file} {}", o["id"]);
+            assert_eq!(o["stitch"]["cornerStyle"], "normal", "{file} {}", o["id"]);
+        }
+    }
+}
+
+/// K.8: the tips of A and V of Pulse (611–614). The outer corners of the
+/// letter at its tip lie on its legs, prolonged from where they are straight,
+/// and reach the last row.
+#[test]
+fn k8_tips_of_a_and_v() {
+    // Where the letter begins (left, top of its box), mm; the tip on top.
+    for (file, group, on_top) in [
+        ("611", "g1", true),
+        ("611", "g12", false),
+        ("612", "g1", true),
+        ("612", "g16", false),
+        ("613", "g15", false),
+        ("614", "g17", false),
+    ] {
+        let (r, v) = by_name(file, &Config::default());
+        let o = point(&v["options"]["origin"]);
+        let needles: Vec<[f64; 2]> = (r.stitches.records.iter())
+            .filter(|x| x.command.is_penetration())
+            .map(|x| [x.x + o[0], x.y + o[1]])
+            .collect();
+        let g = split_groups(&v).iter().find(|g| g["id"] == group).unwrap();
+        let ring: Vec<[f64; 2]> = (g["source"]["paths"][0]["nodes"].as_array().unwrap().iter())
+            .map(|n| point(&n["p"]))
+            .collect();
+        let n = ring.len();
+        let ys = ring.iter().map(|p| if on_top { p[1] } else { -p[1] });
+        let tip = ys.fold(f64::INFINITY, f64::min);
+        let at_tip = |p: [f64; 2]| ((if on_top { p[1] } else { -p[1] }) - tip).abs() <= 0.3;
+        let mut legs = 0;
+        for i in 0..n {
+            // A leg: what comes to the tip from far, straight, on either way
+            // around; a node in the middle of it does not end it.
+            for step in [1, n - 1] {
+                let (to, next) = (ring[i], ring[(i + step) % n]);
+                if !at_tip(to) || at_tip(next) {
+                    continue;
+                }
+                let way = |p: [f64; 2], q: [f64; 2]| (q[1] - p[1]).atan2(q[0] - p[0]).to_degrees();
+                let (mut k, mut from) = ((i + step) % n, next);
+                while (way(from, ring[(k + step) % n]) - way(to, next)).abs() < 3.0 {
+                    k = (k + step) % n;
+                    from = ring[k];
+                }
+                let l = off(from, to);
+                if l < 6.0 {
+                    continue;
+                }
+                // The needles along it, away from its ends: their line.
+                let u = [(to[0] - from[0]) / l, (to[1] - from[1]) / l];
+                let place = |p: &[f64; 2]| {
+                    let d = [p[0] - from[0], p[1] - from[1]];
+                    (d[0] * u[0] + d[1] * u[1], d[1] * u[0] - d[0] * u[1])
+                };
+                let on: Vec<(f64, f64)> = (needles.iter().map(place))
+                    .filter(|(t, w)| w.abs() <= 0.35 && (0.15 * l..0.75 * l).contains(t))
+                    .collect();
+                assert!(on.len() >= 5, "{file} {group}");
+                let k = on.len() as f64;
+                let (mt, mw) = on
+                    .iter()
+                    .fold((0.0, 0.0), |s, p| (s.0 + p.0 / k, s.1 + p.1 / k));
+                let (mut num, mut den) = (0.0, 0.0);
+                for (t, w) in &on {
+                    num += (t - mt) * (w - mw);
+                    den += (t - mt) * (t - mt);
+                }
+                let w = mw + num / den * (l - mt);
+                assert!(
+                    w.abs() <= 0.2,
+                    "{file} {group}: punta a {w:.2} mm dal fianco"
+                );
+                legs += 1;
+            }
+        }
+        assert!(legs >= 2, "{file} {group}: {legs} fianchi");
+    }
+}
+
+/// K.9: under the R of 602 one underlay runs below more than one column: it
+/// is on in each, and the report says so.
+#[test]
+fn k9_one_underlay_many_covers() {
+    let (_, v) = by_name("602", &Config::default());
+    let shared: Vec<&Value> = (v["objects"].as_array().unwrap().iter())
+        .filter(|o| report(o, "underlay.multiCover").is_some())
+        .collect();
+    // The two columns of the R.
+    let r = shared.iter().filter(|o| o["group"] == "g1");
+    assert_eq!(r.count(), 2);
+    for o in shared {
+        let kinds = [
+            "centerWalk",
+            "contourUnderlay",
+            "zigzagUnderlay",
+            "underlay",
+        ];
+        assert!(kinds.iter().any(|k| o["stitch"][*k] == true), "{}", o["id"]);
+    }
+}
+
+/// K.10, C.16: two columns with the short way from one to the other, then a
+/// line sewn over the edge of both: the way is dropped and reported, the line
+/// is an object of its own.
+#[test]
+fn k10_way_and_detail() {
+    let mut s = nsd_rec_testkit::synth::Seq::new();
+    s.satin_x(0, 0, 300, 40, 2);
+    // The short way to the second column, 8 mm on.
+    s.run_to(380, 0, 20);
+    s.satin_x(380, 0, 300, 40, 2);
+    // Back over the upper edge of both, beyond it by a step.
+    s.run_to(680, 42, 20);
+    s.run_to(0, 42, 25);
+    let bytes = nsd_rec_testkit::build(&s.desc()).unwrap();
+    let v = recognized(&bytes, "prova.dst");
+    let objects = v["objects"].as_array().unwrap();
+    let kinds: Vec<&str> = (objects.iter())
+        .filter(|o| o[RECOGNITION_KEY]["recognized"] != "link")
+        .map(|o| o["stitch"]["type"].as_str().unwrap())
+        .collect();
+    assert_eq!(kinds, ["satin", "satin", "running"]);
+    let dropped: Vec<u64> = (objects.iter())
+        .filter_map(|o| report(o, "service.dropped")?["records"].as_u64())
+        .collect();
+    assert!(
+        !dropped.is_empty() && dropped.iter().sum::<u64>() <= 10,
+        "{dropped:?}"
+    );
+    let line = objects.last().unwrap();
+    let long = line["paths"][0]["nodes"].as_array().unwrap();
+    let (a, b) = (point(&long[0]["p"]), point(&long[long.len() - 1]["p"]));
+    assert!((off(a, b) - 68.0).abs() <= 0.5, "{a:?} {b:?}");
 }

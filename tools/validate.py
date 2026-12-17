@@ -53,6 +53,7 @@ INTERMEDIATES = {
     "stitches.json": "stitches.schema.json",
     "verita.json": "verita.schema.json",
     "segments.json": "segments.schema.json",
+    "regions.json": "regions.schema.json",
     "classified.json": "classified.schema.json",
     "shapes.json": "shapes.schema.json",
     "objects.json": "objects.schema.json",

@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "name": "gruppo-tre-colonne",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                50,
+                60
+              ]
+            },
+            {
+              "p": [
+                50,
+                90
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                54,
+                60
+              ]
+            },
+            {
+              "p": [
+                54,
+                90
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": true,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "shortStitchInset": 0,
+        "centerWalkRepeats": 2,
+        "centerWalkPosition": 0.5,
+        "underlayStitchLength": 2.5
+      },
+      "ties": "start",
+      "link": "join"
+    },
+    {
+      "id": "o2",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                62,
+                60
+              ]
+            },
+            {
+              "p": [
+                62,
+                90
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                66,
+                60
+              ]
+            },
+            {
+              "p": [
+                66,
+                90
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": true,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "shortStitchInset": 0,
+        "centerWalkRepeats": 2,
+        "centerWalkPosition": 0.5,
+        "underlayStitchLength": 2.5
+      },
+      "ties": "none",
+      "link": "join"
+    },
+    {
+      "id": "o3",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                74,
+                60
+              ]
+            },
+            {
+              "p": [
+                74,
+                90
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                78,
+                60
+              ]
+            },
+            {
+              "p": [
+                78,
+                90
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": true,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "shortStitchInset": 0,
+        "centerWalkRepeats": 2,
+        "centerWalkPosition": 0.5,
+        "underlayStitchLength": 2.5
+      },
+      "ties": "end",
+      "trimAfter": true
+    },
+    {
+      "id": "o4",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                50,
+                100
+              ]
+            },
+            {
+              "p": [
+                100,
+                100
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

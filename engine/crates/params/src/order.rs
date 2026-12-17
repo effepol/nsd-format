@@ -1,0 +1,541 @@
+//! Where the objects of a run begin and end, and how one leads to the next
+//! (CONTRATTO.md §2.5, M3B): the fewest cuts, with the thread between two
+//! objects under what is sewn later.
+
+use std::cell::RefCell;
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
+use nsd_rec_model::{Approximation, Node, Object, Point, SubPath};
+use nsd_rec_shape::geom::{dist, douglas_peucker, point_segment};
+use serde_json::Map;
+
+/// A travel left in sight as in the original, with its mm.
+pub const SHOWN_AS_ORIGINAL: &str = "link.shownAsOriginal";
+
+/// An object to put in order.
+pub struct Item {
+    pub run: String,
+    pub satin: bool,
+    /// Where it can begin and end, the order of the original first.
+    pub ways: Vec<[Point; 2]>,
+    /// Stretches of its stitches: what it covers.
+    pub cloth: Vec<(Point, Point)>,
+    /// Its stitches as rows, or its line.
+    pub rows: Vec<(Point, Point)>,
+    /// The thread of the original from the object before it, if it went
+    /// straight from one to the other.
+    pub before: Vec<Point>,
+}
+
+/// Side of a cell, mm.
+const CELL: f64 = 0.25;
+
+fn between(a: Point, b: Point, t: f64) -> Point {
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+}
+
+/// For every cell the last object sewn over it: a thread laid before that
+/// object is hidden there.
+pub struct Cloth {
+    low: Point,
+    size: [usize; 2],
+    /// How much of a hidden way may be seen, mm.
+    link_shown: f64,
+    /// A travel may also run in sight where the original did, this near to
+    /// its thread, mm.
+    same_road: Option<f64>,
+    last: Vec<u32>,
+    search: RefCell<Search>,
+}
+
+/// Room for the search of a way, used again at every turn.
+#[derive(Default)]
+struct Search {
+    turn: u32,
+    /// For every cell the turn that reached it, its cost, the cell before.
+    cost: Vec<(u32, u32, u32)>,
+}
+
+impl Cloth {
+    pub fn new(items: &[Item], [link_shown, margin]: [f64; 2], same_road: Option<f64>) -> Cloth {
+        let all = || items.iter().flat_map(|i| i.cloth.iter());
+        let all = all().flat_map(|(a, b)| [*a, *b]);
+        let all: Vec<Point> = all
+            .chain(items.iter().flat_map(|i| i.ways.iter().copied().flatten()))
+            .collect();
+        let low = |d: usize| all.iter().map(|p| p[d]).fold(f64::INFINITY, f64::min) - 3.0;
+        let high = |d: usize| all.iter().map(|p| p[d]).fold(f64::NEG_INFINITY, f64::max) + 3.0;
+        let low_ = [low(0), low(1)];
+        let size = [0, 1].map(|d| ((high(d) - low_[d]) / CELL) as usize + 1);
+        let mut c = Cloth {
+            low: low_,
+            size,
+            link_shown,
+            same_road,
+            last: vec![0; size[0] * size[1]],
+            search: RefCell::default(),
+        };
+        for (k, i) in items.iter().enumerate() {
+            for (a, b) in &i.cloth {
+                let l = dist(*a, *b);
+                let inner = if i.satin { margin } else { 0.0 };
+                if l <= 2.0 * inner {
+                    continue;
+                }
+                let n = (l / (CELL / 2.0)) as usize + 1;
+                for t in 0..=n {
+                    let d = inner + (l - 2.0 * inner) * t as f64 / n as f64;
+                    let p = between(*a, *b, d / l);
+                    let (x, y) = c.cell(p);
+                    for at in [(x, y), (x + 1, y), (x, y + 1)] {
+                        let at = c.at(at);
+                        c.last[at] = k as u32 + 1;
+                    }
+                }
+            }
+        }
+        c
+    }
+
+    fn cell(&self, p: Point) -> (usize, usize) {
+        let d = |d: usize| ((p[d] - self.low[d]) / CELL) as usize;
+        (d(0), d(1))
+    }
+
+    fn at(&self, (x, y): (usize, usize)) -> usize {
+        y * self.size[0] + x
+    }
+
+    /// Something sewn from object `k` on covers `p`.
+    fn hidden(&self, p: Point, k: usize) -> bool {
+        self.last[self.at(self.cell(p))] > k as u32
+    }
+
+    /// Length of the straight way that would be seen when object `k` (and
+    /// what comes after) is sewn.
+    fn shown(&self, a: Point, b: Point, k: usize) -> f64 {
+        let l = dist(a, b);
+        let n = (l / CELL) as usize + 1;
+        let seen = (0..=n).filter(|t| {
+            let p = between(a, b, *t as f64 / n as f64);
+            self.last[self.at(self.cell(p))] <= k as u32
+        });
+        seen.count() as f64 * l / (n + 1) as f64
+    }
+
+    /// The way from `a` to `b` under what is sewn from object `k` on: its two
+    /// ends if it can be straight, None if there is none.
+    fn way(&self, a: Point, b: Point, k: usize) -> Option<Vec<Point>> {
+        if self.shown(a, b, k) <= self.link_shown {
+            return Some(vec![a, b]);
+        }
+        let (from, to) = (self.at(self.cell(a)), self.at(self.cell(b)));
+        let [w, h] = self.size;
+        let goal = (to % w, to / w);
+        // What is left at least: the straight way, all hidden.
+        let left = |x: usize, y: usize| {
+            let (dx, dy) = (x.abs_diff(goal.0) as u32, y.abs_diff(goal.1) as u32);
+            100 * dx.max(dy) + 41 * dx.min(dy)
+        };
+        let mut search = self.search.borrow_mut();
+        let Search { turn, cost } = &mut *search;
+        *turn += 1;
+        let turn = *turn;
+        cost.resize(self.last.len(), (0, 0, 0));
+        // Hundredths of a cell; a cell in sight counts ten.
+        let most = 100 * ((8.0 * dist(a, b) + 40.0) / CELL) as u32;
+        let mut open = BinaryHeap::new();
+        cost[from] = (turn, 0, from as u32);
+        open.push(Reverse((left(from % w, from / w), 0_u32, from)));
+        while let Some(Reverse((whole, c, at))) = open.pop() {
+            if at == to || whole > most {
+                break;
+            }
+            if c > cost[at].1 {
+                continue;
+            }
+            let (x, y) = (at % w, at / w);
+            for ny in y.saturating_sub(1)..=(y + 1).min(h - 1) {
+                for nx in x.saturating_sub(1)..=(x + 1).min(w - 1) {
+                    let next = self.at((nx, ny));
+                    if next == at {
+                        continue;
+                    }
+                    let step = if nx != x && ny != y { 141 } else { 100 };
+                    let next_cost = c + if self.last[next] > k as u32 {
+                        step
+                    } else {
+                        10 * step
+                    };
+                    if cost[next].0 != turn || next_cost < cost[next].1 {
+                        cost[next] = (turn, next_cost, at as u32);
+                        open.push(Reverse((next_cost + left(nx, ny), next_cost, next)));
+                    }
+                }
+            }
+        }
+        if cost[to].0 != turn {
+            return None;
+        }
+        let mut way = vec![b];
+        let mut at = to;
+        while at != from {
+            at = cost[at].2 as usize;
+            let (x, y) = (at % self.size[0], at / self.size[0]);
+            way.push([
+                self.low[0] + (x as f64 + 0.5) * CELL,
+                self.low[1] + (y as f64 + 0.5) * CELL,
+            ]);
+        }
+        *way.last_mut().expect("a point") = a;
+        way.reverse();
+        let way: Vec<Point> = douglas_peucker(&way, 0.3).iter().map(|&i| way[i]).collect();
+        let shown: f64 = way.windows(2).map(|w| self.shown(w[0], w[1], k)).sum();
+        (shown <= self.link_shown).then_some(way)
+    }
+}
+
+impl Cloth {
+    /// From a row of the satin `i`, already sewn, to `b` under what is sewn
+    /// from object `k` on: the middle of the row, its end, the hidden way.
+    /// Along its own row the thread is not seen.
+    fn way_out(&self, i: &Item, b: Point, k: usize) -> Option<Vec<Point>> {
+        let [w, h] = self.size;
+        let mut goals: Vec<(usize, Point, Point)> = (i.cloth.iter())
+            .flat_map(|r| [(r, r.0), (r, r.1)])
+            .map(|(r, end)| (self.at(self.cell(end)), between(r.0, r.1, 0.5), end))
+            .collect();
+        goals.sort_by_key(|g| g.0);
+        let goal = |at: usize| {
+            goals
+                .binary_search_by_key(&at, |g| g.0)
+                .ok()
+                .map(|g| goals[g])
+        };
+        let from = self.at(self.cell(b));
+        let mut search = self.search.borrow_mut();
+        let Search { turn, cost } = &mut *search;
+        *turn += 1;
+        let turn = *turn;
+        cost.resize(self.last.len(), (0, 0, 0));
+        // Only what stays hidden, but for the little that may be seen.
+        let most = (100.0 * WALK / CELL) as u32;
+        let mut open = BinaryHeap::new();
+        cost[from] = (turn, 0, from as u32);
+        open.push(Reverse((0_u32, from)));
+        let mut found = None;
+        while let Some(Reverse((c, at))) = open.pop() {
+            if c > cost[at].1 {
+                continue;
+            }
+            if let Some(g) = goal(at) {
+                found = Some((at, g));
+                break;
+            }
+            let (x, y) = (at % w, at / w);
+            for ny in y.saturating_sub(1)..=(y + 1).min(h - 1) {
+                for nx in x.saturating_sub(1)..=(x + 1).min(w - 1) {
+                    let next = self.at((nx, ny));
+                    let step = if nx != x && ny != y { 141 } else { 100 };
+                    let seen = self.last[next] <= k as u32;
+                    let next_cost = c + if seen { 10 * step } else { step };
+                    if next == at || next_cost > most {
+                        continue;
+                    }
+                    if cost[next].0 != turn || next_cost < cost[next].1 {
+                        cost[next] = (turn, next_cost, at as u32);
+                        open.push(Reverse((next_cost, next)));
+                    }
+                }
+            }
+        }
+        let (mut at, (_, middle, end)) = found?;
+        let mut way = vec![end];
+        while at != from {
+            at = cost[at].2 as usize;
+            way.push([
+                self.low[0] + ((at % w) as f64 + 0.5) * CELL,
+                self.low[1] + ((at / w) as f64 + 0.5) * CELL,
+            ]);
+        }
+        if way.len() == 1 {
+            way.push(b);
+        }
+        *way.last_mut().expect("a point") = b;
+        let way: Vec<Point> = douglas_peucker(&way, 0.3).iter().map(|&i| way[i]).collect();
+        let shown: f64 = way.windows(2).map(|w| self.shown(w[0], w[1], k)).sum();
+        (shown <= self.link_shown).then(|| [vec![middle], way].concat())
+    }
+}
+
+/// The longest way out of a column, mm (in sight it counts ten times).
+const WALK: f64 = 60.0;
+
+/// What a join in sight costs more than a hidden one, and how near to an end
+/// a row is the last one there, mm.
+const IN_SIGHT: f64 = 10.0;
+const ROW: f64 = 0.6;
+
+/// From the end `a` of the object before to the beginning `b` of object `k`:
+/// hidden under what comes later, or in sight where the original left it in
+/// sight too. With its cost.
+fn join(cloth: &Cloth, items: &[Item], k: usize, a: Point, b: Point) -> Option<(f64, Vec<Point>)> {
+    let long = |w: &[Point]| w.windows(2).map(|w| dist(w[0], w[1])).sum::<f64>();
+    if let Some(way) = cloth.way(a, b, k) {
+        return Some((0.1 * long(&way), way));
+    }
+    // In sight, where the original left the thread in sight, and on the same
+    // road (Architetto TIMEMACHINE, 16/12).
+    let road = cloth.same_road?;
+    let own = &items[k].before;
+    let (first, last) = (own.first()?, own.last()?);
+    let seen: f64 = own.windows(2).map(|w| cloth.shown(w[0], w[1], k)).sum();
+    if seen <= cloth.link_shown {
+        return None;
+    }
+    let mut way = vec![a];
+    way.extend(own);
+    // Once it is under object `k` it may go to where that begins.
+    match cloth.way(*last, b, k) {
+        Some(hidden) => way.extend(&hidden[1..]),
+        None => way.push(b),
+    }
+    let keep = douglas_peucker(&way, 0.75 * road);
+    let way: Vec<Point> = keep.iter().map(|&i| way[i]).collect();
+    // The thread of the original, and the last row before it and the first
+    // one after it: from the middle of an end to the hole it left from.
+    let beside = |i: &Item, p: Point, q: Point| -> Vec<(Point, Point)> {
+        let near = |r: &&(Point, Point)| {
+            point_segment(p, r.0, r.1).0 <= ROW || point_segment(q, r.0, r.1).0 <= ROW
+        };
+        i.rows.iter().filter(near).copied().collect()
+    };
+    let mut old: Vec<(Point, Point)> = own.windows(2).map(|w| (w[0], w[1])).collect();
+    old.extend(beside(&items[k - 1], a, *first));
+    old.extend(beside(&items[k], b, *last));
+    let off = |p: Point| {
+        let d = old.iter().map(|r| point_segment(p, r.0, r.1).0);
+        d.fold(f64::INFINITY, f64::min)
+    };
+    // From one to the other it went straight: a join does it. Not at the end
+    // of a satin: which corner the needle leaves from is the editor's choice,
+    // and from the other one it would be another road.
+    let satin = items[k - 1].satin || items[k].satin;
+    let (before, after) = (
+        beside(&items[k - 1], a, *first),
+        beside(&items[k], b, *last),
+    );
+    let there = |rows: &[(Point, Point)], p: Point| {
+        rows.iter().any(|r| point_segment(p, r.0, r.1).0 <= 0.1)
+    };
+    let from = own.iter().rposition(|p| there(&before, *p)).unwrap_or(0);
+    let to = own.iter().position(|p| there(&after, *p));
+    let to = to.unwrap_or(own.len() - 1);
+    if !satin && from < to && there(&before, a) && there(&after, b) {
+        let bare = &own[from..=to];
+        let straight = |p: &Point| point_segment(*p, own[from], own[to]).0 <= road;
+        if bare.iter().all(straight) {
+            return Some((IN_SIGHT + 0.1 * dist(a, b), vec![a, b]));
+        }
+    }
+    let on = way.windows(2).all(|w| {
+        let n = (dist(w[0], w[1]) / CELL).ceil().max(1.0) as usize;
+        (0..=n).all(|t| {
+            let p = between(w[0], w[1], t as f64 / n as f64);
+            cloth.hidden(p, k) || off(p) <= road
+        })
+    });
+    on.then(|| (IN_SIGHT + 0.1 * long(&way), way))
+}
+
+/// Out of the satin `i`, already sewn, halfway along its column (Architetto
+/// TIMEMACHINE, 17/12; **[D]** from cli-v0.7.0 on), to where object `k` begins:
+/// where that is on the column itself (a stem on its serif) from the middle of
+/// the row under it, otherwise under what comes later. Not from a ring, which
+/// comes out where it went in.
+fn halfway(cloth: &Cloth, i: &Item, k: usize, b: Point) -> Option<(f64, Vec<Point>)> {
+    if !i.satin || i.ways.iter().any(|w| w[0] == w[1]) {
+        return None;
+    }
+    let off = |r: &(Point, Point)| point_segment(b, r.0, r.1).0;
+    let row = (i.cloth.iter()).min_by(|p, q| off(p).total_cmp(&off(q)))?;
+    let way = if off(row) <= ROW {
+        vec![between(row.0, row.1, 0.5), b]
+    } else {
+        cloth.way_out(i, b, k)?
+    };
+    let long: f64 = way.windows(2).map(|w| dist(w[0], w[1])).sum();
+    Some((HALFWAY + 0.1 * long, way))
+}
+
+/// Coming out halfway costs more than going on under what comes later.
+const HALFWAY: f64 = 2.0;
+
+/// Which of its ways every object takes: the fewest cuts, then the shortest
+/// travels, then the order of the original.
+fn directions(items: &[Item], cloth: &Cloth) -> Vec<usize> {
+    // What each place in `ways` costs: the order of the original first.
+    const OWN: [f64; 4] = [0.0, 0.5, 1.0, 1.5];
+    let mut out = vec![0; items.len()];
+    let mut k = 0;
+    while k < items.len() {
+        let same = |i: &&Item| i.run == items[k].run;
+        let n = items[k..].iter().take_while(same).count();
+        // For every way: what it costs up to here, the way of the one before.
+        let mut best: Vec<Vec<(f64, usize)>> = Vec::new();
+        for i in k..k + n {
+            let row = (items[i].ways.iter().enumerate()).map(|(t, way)| {
+                let own = OWN[t.min(3)];
+                let Some(before) = best.last() else {
+                    return (own, 0);
+                };
+                let half = halfway(cloth, &items[i - 1], i, way[0]);
+                let half = half.map_or(f64::INFINITY, |h| h.0);
+                let costs = before.iter().enumerate().map(|(u, b)| {
+                    let a = items[i - 1].ways[u][1];
+                    let cost = join(cloth, items, i, a, way[0])
+                        .map_or(100.0, |j| j.0)
+                        .min(half);
+                    (b.0 + own + cost, u)
+                });
+                costs.fold((f64::INFINITY, 0), |m, c| if c.0 < m.0 { c } else { m })
+            });
+            let row = row.collect();
+            best.push(row);
+        }
+        let ends = best[n - 1].iter().enumerate();
+        let mut t = ends.fold(0, |m, (t, c)| if c.0 < best[n - 1][m].0 { t } else { m });
+        for i in (0..n).rev() {
+            out[k + i] = t;
+            t = best[i][t].1;
+        }
+        k += n;
+    }
+    out
+}
+
+/// A running line from one object to the next, under what is sewn after it.
+fn travel(one: &Object, way: &[Point], n: usize) -> Object {
+    let mut o = one.clone();
+    o.id = format!("p{n}");
+    o.paths = vec![SubPath {
+        closed: false,
+        nodes: way.iter().map(|p| Node::at(*p)).collect(),
+        extra: Map::new(),
+    }];
+    o.stitch = Map::new();
+    o.stitch.insert("type".into(), "running".into());
+    o.stitch.insert("length".into(), 2.5.into());
+    o.ties = "none".to_owned();
+    o.lock = None;
+    o.link = Some("join".to_owned());
+    o.trim_after = None;
+    o.nova = None;
+    "link".clone_into(&mut o.recognition.recognized);
+    "running".clone_into(&mut o.recognition.equivalent);
+    o.recognition.approximations.clear();
+    o.recognition.absorbed = None;
+    o.recognition.alternatives = None;
+    o.recognition.records = Vec::new();
+    o.recognition.confidence = 1.0;
+    o.start = None;
+    o.routed = None;
+    o.end = None;
+    o.force_lock = None;
+    o
+}
+
+/// Turns the objects and links them: a straight join where it is hidden, a
+/// running line under what comes later, otherwise a cut.
+pub fn order(
+    objects: Vec<Object>,
+    items: &[Item],
+    [link_shown, margin]: [f64; 2],
+    same_road: Option<f64>,
+) -> Vec<Object> {
+    if items.iter().any(|i| i.ways.is_empty()) {
+        return objects;
+    }
+    let cloth = Cloth::new(items, [link_shown, margin], same_road);
+    let chosen = directions(items, &cloth);
+    let ends = |k: usize| items[k].ways.get(chosen[k]).copied();
+    let mut out: Vec<Object> = Vec::with_capacity(objects.len());
+    let mut walks = 0;
+    for (k, mut o) in objects.into_iter().enumerate() {
+        // A manual begins and ends where its points do.
+        if let Some([a, b]) = ends(k).filter(|_| o.stitch["type"] != "manual") {
+            (o.start, o.end) = (Some(a), Some(b));
+        }
+        if items[k].satin && o.stitch["type"] == "satin" {
+            crate::sides::like_original(&mut o, &items[k].cloth);
+        }
+        let linked = k > 0 && items[k].run == items[k - 1].run;
+        if let (true, Some(a), Some(b)) = (linked, k.checked_sub(1).and_then(ends), ends(k)) {
+            let one = out.last_mut().expect("an object");
+            let found = join(&cloth, items, k, a[1], b[0]);
+            let half = halfway(&cloth, &items[k - 1], k, b[0])
+                .filter(|_| one.stitch["type"] == "satin")
+                .filter(|h| found.as_ref().is_none_or(|f| h.0 < f.0));
+            if let Some((_, way)) = half {
+                one.end = Some(way[0]);
+                one.link = Some("join".to_owned());
+                one.trim_after = None;
+                if way.len() > 2 {
+                    walks += 1;
+                    let walk = travel(one, &way, walks);
+                    out.push(walk);
+                }
+            } else if let Some((cost, way)) = found {
+                // The needle comes out at a corner of the last row: the
+                // straight way must be hidden from there too.
+                let near = |r: &&(Point, Point)| dist(between(r.0, r.1, 0.5), a[1]);
+                let row = (items[k - 1].cloth.iter())
+                    .min_by(|a, b| near(a).total_cmp(&near(b)))
+                    .filter(|_| items[k - 1].satin);
+                let hidden = |c: &&Point| cloth.shown(**c, way[1], k) <= link_shown;
+                let straight = way.len() == 2
+                    && (cost >= IN_SIGHT || row.is_none_or(|(p, q)| [p, q].iter().all(hidden)));
+                one.link = Some("join".to_owned());
+                one.trim_after = None;
+                // What stays in sight goes into the report.
+                let seen = (cost >= IN_SIGHT).then(|| {
+                    let mm: f64 = way.windows(2).map(|w| cloth.shown(w[0], w[1], k)).sum();
+                    let mut a = Approximation::new(
+                        SHOWN_AS_ORIGINAL,
+                        &format!("Passaggio in vista sulla strada dell'originale: {mm:.1} mm"),
+                    );
+                    a.extra
+                        .insert("shown".into(), ((mm * 10.0).round() / 10.0).into());
+                    a
+                });
+                if !straight {
+                    walks += 1;
+                    let mut walk = travel(one, &way, walks);
+                    walk.recognition.approximations.extend(seen);
+                    out.push(walk);
+                } else {
+                    one.recognition.approximations.extend(seen);
+                }
+            } else {
+                one.link = None;
+                one.trim_after = Some(true);
+                // A cut needs a tie on both sides.
+                if one.stitch["type"] != "manual" {
+                    let start = one.ties == "start" || one.ties == "both";
+                    one.ties = if start { "both" } else { "end" }.to_owned();
+                }
+                if o.stitch["type"] != "manual" {
+                    o.ties = if o.ties == "end" || o.ties == "both" {
+                        "both"
+                    } else {
+                        "start"
+                    }
+                    .to_owned();
+                }
+            }
+        }
+        out.push(o);
+    }
+    out
+}

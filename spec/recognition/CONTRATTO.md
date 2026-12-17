@@ -35,7 +35,7 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
 | 04/12 (risposta a RD3) | Il banco scarica il binario `novastitch` da una pre-release pubblica con tag proprio (`cli-v…`), senza token |
 | 04/12 (risposta a RD6) | «Cambio colore → stop» si fa insieme a «Importa e riconosci» (RD7), dopo la release **0.5.0** di NOVAstitch Designer (la release pubblica è uscita come 0.5.0 e non come 0.3: decisione del Signor Poletti, 04/12) |
 | 06/12 | **D6: prima riconoscere, poi misurare.** La traduzione perde per definizione. Conta di più riconoscere che cosa è ogni parte (tipo, sottopunto, fermature, parametri) e come si dice in NSD, che l'esattezza della forma o l'uguaglianza dei punti tra il DST d'origine e quello rigenerato dall'NSD. Le tolleranze geometriche servono a trovare errori di calcolo, non a giudicare la traduzione (§0.3, §4, §4.9) |
-| 13/12 | **D7: prima le coperture.** Si riconoscono prima le coperture (satin, riempimento, punto steso visibile). Tutto il resto dello stesso filo è **servizio**: sottopunto, fermatura, collegamento. Del servizio si tiene solo il tipo, che diventa un parametro dell'oggetto; i suoi punti non diventano oggetti. NOVAstitch Designer rifà collegamenti, fermature e sottopunti da sé (§2.1–2.3) |
+| 13/12 | **D7: prima le coperture.** Si riconoscono prima le coperture (satin, riempimento, punto steso visibile). Tutto il resto dello stesso filo è **servizio**: sottopunto, fermatura, collegamento. Del servizio si tiene solo il tipo, che diventa un parametro dell'oggetto; i suoi punti non diventano oggetti. NOVAstitch Designer rifà collegamenti, fermature e sottopunti da sé (§2.1–2.3). **Corretta il 16/12 (Architetto TIMEMACHINE):** un collegamento resta un tipo di connessione quando una retta (`join`) lo rifà; diventa un oggetto a punto dritto solo quando segue una strada nascosta che una retta non fa. |
 | 13/12 | **D8: la forma dall'area coperta.** Ogni tratto si dipinge su una griglia di 0,1 mm (la risoluzione del DST) con la larghezza del filo. Sagoma, colonne e linee di direzione vengono dall'area e dalla direzione misurata, non dalla sequenza delle penetrazioni (§2.2, §2.4) |
 | 13/12 | **D9: il tipo prima della varietà.** Satin, punto steso e riempimento devono essere riconosciuti come tali. Le varietà sono parametri: si scrivono quelli riconosciuti, altrimenti nessuno (varietà «normale»). Una varietà non riconosciuta non è un errore e non porta a `manual` (§2.5) |
 | 13/12 | **D10: larghezza costante = linea.** Un bordo satin, una colonna aperta di larghezza costante, il punto steso e le sue varianti (triplo, festone, zigzag) si scrivono come una linea con tipo di punto e larghezza: satin da linea di mezzo (`stitch.width`) o punto steso (§2.4) |
@@ -243,13 +243,20 @@ Tutti gli schemi sono JSON Schema 2020-12 e fanno riferimento a `common.schema.j
 1. **Blocchi:** si taglia a ogni record `color`.
 2. **Tratti:** dentro un blocco si taglia a ogni rasafilo e a ogni gruppo di 1–2 salti. `end` dice cosa segue il tratto. **Dentro un tratto non si taglia più** (niente punti di cambiamento sulla sequenza): è il taglio fine che spezzava i satin di Pulse con punti interi e spezzati alternati (602).
 3. **Dipingere** (D8). Ogni tratto si dipinge sulla sua griglia, limitata al riquadro del tratto, con passo `coverage.cell` (0,1 mm, la risoluzione del DST: ogni penetrazione cade su una cella). Ogni punto è un segmento largo `coverage.threadWidth` (0,4 mm per il titolo 40, proporzionale agli altri titoli). Per ogni cella:
-   - **densità:** mm di filo per mm² di cella;
-   - **direzione:** media dei punti che la attraversano, su 0–180°, pesata con la lunghezza;
-   - **ordine:** il primo e l'ultimo indice di record che la toccano.
+   - **copertura per direzione:** 12 piani di 15°; ogni punto si dipinge nei piani entro `coverage.directionTolerance` (30°) dalla sua direzione;
+   - **ordine:** il punto cucito per ultimo.
 
-   La griglia è a numeri interi e deterministica (nativo = WebAssembly, `libm`); si libera dopo il passo. In `regions.json` vanno i poligoni, non la griglia.
-4. **Regioni:** zone connesse di celle con densità ≥ `coverage.minDensity` (1,2 mm/mm²: un satin o un tatami con distanza 0,4 mm fa circa 2,5; uno zigzag di sottopunto con passo 2 mm circa 0,5). Dentro una regione dello stesso tratto le parti cucite in tempi diversi si separano quando la direzione cambia oltre `shape.directionBreak` (35°) e l'ordine è diverso: chi è cucito dopo sta sopra (Signor Poletti, 13/12).
-5. Il resto del tratto (densità sotto la soglia: righe singole, punti radi) resta **servizio candidato** per il passo 3, con i suoi record.
+   La griglia è a numeri interi e deterministica (nativo = WebAssembly, `libm`); si libera dopo il passo. In `regions.json` vanno i poligoni, non la griglia, e la direzione campionata ogni `coverage.fieldStep` (1 mm).
+4. **Regioni** (rivisto in M3B, tavole del 15/12). La densità da sola non distingue una copertura da una riga: un filo dipinto largo 0,4 mm vale 1/0,4 = 2,5 mm/mm² sotto di sé, e un satin con distanza 0,4 mm circa 5 (due traversate per passo), non 2,5 come diceva la bozza 7. Conta il **filo parallelo affiancato**:
+   1. **copertura** è, in ogni piano di direzione, ciò che è largo almeno `coverage.minWidth` (1,0 mm); un punto è di copertura se almeno `coverage.minShare` (60%) della sua lunghezza sta nella copertura della sua direzione;
+   2. uno **zigzag rado** non è copertura: passo sullo stesso lato ≥ `coverage.sparseStep` (1,0 mm), oppure ≥ `coverage.sparseRatio` (2) volte il passo della copertura cucita sopra (509);
+   3. pochi punti scartati in un **ventaglio** stretto tornano nella copertura (605, B piccole);
+   4. i punti di copertura consecutivi o vicini si uniscono se la direzione cambia meno di `coverage.directionBreak` (35°); oltre, sono regioni diverse, salvo che il contatto sia cucito di seguito. Chi è cucito dopo sta sopra;
+   5. una colonna cucita in **due metà**, con un tragitto dritto in mezzo, stessa direzione e stessi bordi, è una regione sola (612);
+   6. ciò che è largo quanto un filo (un tragitto nella direzione dei punti) si taglia dalla regione; così pure, all'inizio e alla fine di un pezzo a zigzag, i punti che proseguono dritti invece di tornare indietro: sono il tragitto verso la colonna vicina, anche quando finisce nascosto sotto di essa (605, A e B piccole; 003);
+   7. una colonna continua **finché continua il suo zigzag**, anche in una punta più stretta di `coverage.minWidth` (601), attraverso un punto più lungo dei vicini (010) o un buco di pochi punti (605). Da ogni capo di un pezzo, il punto seguente è della colonna se torna indietro sul precedente, avanza nello stesso verso, ha un passo da copertura (sotto `coverage.sparseRatio` volte quello del pezzo e sotto `coverage.sparseStep`) e una direzione entro `coverage.directionBreak` dai vicini. A un capo libero non può essere più lungo di 1,25 volte i precedenti: è il tragitto (508). Decisione del Signor Poletti, 15/12;
+   8. una regione ha area ≥ `coverage.minArea`, densità ≥ `coverage.minDensity` misurata sui soli suoi punti, e almeno `coverage.minStitches` punti; se sta per almeno `coverage.hiddenShare` (90%) sotto una regione successiva dello stesso tratto è sottopunto, cioè servizio.
+5. Il resto del tratto (righe singole, punti radi) resta **servizio candidato** per il passo 3, con i suoi record.
 
 Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7).
 
@@ -259,8 +266,8 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 
 | Classe | Criteri |
 |---|---|
-| `satin` | Almeno `cover.satinSpan` (80%) dei punti va da bordo a bordo della regione; la direzione segue la forma (gira lungo la regione) |
-| `satin` spezzato | Come il satin, con penetrazioni interne regolari: resta un satin, con `maxStitchLength` e `splitStaggers` (§2.6) |
+| `satin` | Meno di `cover.splitShare` (50%) delle passate ha penetrazioni interne. Una passata va da un'inversione all'altra |
+| `satin` spezzato | Passate con penetrazioni interne e direzione che gira, oppure direzione costante in una sagoma che per almeno `cover.letterShare` (25%) è satin, con passate da bordo a bordo (le più lunghe sotto `cover.rowRatio` volte la mediana: gamba della R di 602). Una sagoma con satin e tatami, ognuno almeno `cover.letterShare`, dà due coperture (pennello di 602). Un'area larga e **frastagliata** è tatami anche se la direzione gira: almeno 100 passate, le più lunghe (90° percentile) almeno `cover.wide` e almeno `cover.unevenRatio` volte le più corte (10° percentile); una foglia stretta cucita a parte accanto resta satin (fronda di 601, caso limite, Signor Poletti 15/12). Con direzione costante, righe interrotte tutte nello stesso punto (entro 0,6 mm da una riga all'altra, cioè senza sfalsamento) sono le passate di un satin, se non superano `cover.maxSatinWidth` (file di verità `satin-spezzato`). Altrimenti resta un satin, con `maxStitchLength` e `splitStaggers` (§2.6) |
 | `fill` | Direzione costante entro `cover.fillAngleSpread` (10°) su tutta la regione, penetrazioni interne sfalsate. Altri riempimenti (curvo, contorno…) se la direzione varia con regola: il più vicino, altrimenti tatami con `fill.otherMethod` |
 | `running` visibile | Riga singola del servizio candidato che non risponde alle prime tre domande qui sotto: segue un bordo o un disegno, cucita dopo e sopra una copertura, o fuori da ogni copertura (Signor Poletti, 13/12) |
 | `unknown` | Nessuna classe con confidenza ≥ `accept` (0,6) e adattamento ≥ `minFit`: si applica la scala (§3.4) |
@@ -269,9 +276,9 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 
 | Domanda | Esito |
 |---|---|
-| Cucito **prima** di una copertura e **dentro** la sua area? | **Sottopunto** di quella copertura. Tipo dalla posizione: entro `underlay.centerBand` (25%) della mezza larghezza dalla linea di mezzo = centrale; parallelo al bordo a `underlay.contourInset` (0,2–1,5 mm) = contorno; di traverso con passo ≥ `underlay.zigzagMinStep` (1,0 mm) = zigzag; più direzioni in un riempimento = incrociato. Se sta sotto più coperture, **ognuna** prende l'interruttore (602). Si decide **colonna per colonna**; la maggioranza nel file scioglie solo i pareggi (abitudine del Signor Poletti: lo stesso sottopunto in tutto il file) |
-| Al massimo `tie.maxStitches` (8) punti, ognuno ≤ 1,5 mm, entro `tie.radius` (1,5 mm) dall'inizio o dalla fine di un tratto o di una copertura? | **Fermatura**: c'è o non c'è. Lo stile è quello della macchina (`machine.lockStart`/`lockEnd`, il più frequente nel file); una figura si scrive solo se è chiara (§2.6), mai inventata |
-| Va dalla fine di una copertura all'inizio della successiva con lunghezza ≤ `link.detour` (1,5) volte la distanza diretta, oppure nascosto sotto coperture dello stesso filo? | **Collegamento**: i punti si buttano; resta il tipo di connessione (`link`, `underpath`) |
+| Cucito **prima** di una copertura e **dentro** la sua area? | **Sottopunto** di quella copertura. Tipo dalla posizione attraverso la colonna: entro `service.centerBand` (15%) della larghezza, o entro un filo, dalla linea di mezzo = centrale; entro `service.contourInset` (1,6 mm) dal bordo = contorno; un punto che attraversa almeno `service.zigzagAcross` (30%) della larghezza, in serie = zigzag; sotto un riempimento = sottopunto del riempimento (righe e bordo si distinguono in M4). Un tipo si accende se corre sotto almeno `service.kindShare` (60%) delle passate, il centrale `service.centerShare` (75%). **Solo per il centrale insieme a un altro tipo**, dove il centrale può essere un collegamento, decide il colore: vale se lo hanno tutte le colonne di quel colore che hanno sottopunto; altrimenti, o se attraversa la colonna per arrivare a un riempimento della stessa sagoma, è tragitto. Se sta sotto più coperture, **ognuna** prende l'interruttore (602). Tutti gli altri sottopunti si decidono **colonna per colonna**; solo nel dubbio, tra `service.doubtShare` (40%) e la soglia decide il sottopunto più frequente di quel colore (a pari numero di colonne, quello che copre più area); sotto, il tipo non c'è. Un sottopunto mancante si scrive com'è, senza avviso |
+| Da 2 a `service.tieMaxStitches` (8) punti entro `service.tieRadius` (1,5 mm) dall'inizio o dalla fine di un tratto, con almeno un ritorno? Una sola trovata in un file di 5 tratti o più è un caso, non una fermatura | **Fermatura**: c'è o non c'è. Lo stile è quello della macchina (`machine.lockStart`/`lockEnd`, il più frequente nel file); una figura si scrive solo se è chiara (§2.6), mai inventata |
+| Va dalla fine di una copertura all'inizio della successiva con lunghezza ≤ `service.linkDetour` (1,5) volte la distanza diretta e sotto `service.linkMaxLength` (15 mm), oppure nascosto sotto una copertura cucita dopo, **di qualunque filo**, oppure sporge dalla sagoma e rientra tra due punti coperti: meno di `coverage.minStitches` punti, non più lungo di `service.linkMaxLength` **e** mai oltre `service.bulgeDepth` (1,0 mm) dalla copertura? Un dettaglio corto che esce di più resta visibile | **Collegamento**: i punti si buttano; resta il tipo di connessione (`link`, `underpath`) |
 | Nessuna delle tre | **Punto steso visibile**: diventa oggetto (tabella sopra) |
 
 **Fuori da questo procedimento:** appliqué e schiuma (Signor Poletti, 13/12). Le linee di piazzamento e di fissaggio dell'appliqué non sono servizio: si riconoscono come oggi (tabella «Appliqué» del §2.6).
@@ -281,10 +288,10 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 | Ambiguità | Criterio | Soglia | Test |
 |---|---|---|---|
 | Sottopunto centrale o punto steso visibile | Prima di una copertura e dentro la sua area è sottopunto; dopo e sopra, o fuori, è visibile | — | C.5 |
-| Zigzag di sottopunto o satin rado | Sotto `coverage.minDensity` e seguito da una copertura che lo contiene è sottopunto; sopra la soglia è una copertura (satin rado, metodo `zigzag`) | `coverage.minDensity`; `underlay.zigzagMinStep` | C.6 |
+| Zigzag di sottopunto o satin rado | Sotto `coverage.minDensity` e seguito da una copertura che lo contiene è sottopunto; sopra la soglia è una copertura (satin rado, metodo `zigzag`) | `coverage.minDensity`; `coverage.sparseStep`, `coverage.sparseRatio` | C.6 |
 | Satin spezzato o riempimento | Direzione che gira lungo la regione = satin; costante entro `cover.fillAngleSpread` = riempimento | `cover.fillAngleSpread` 10° | C.7 |
 | Satin e tatami dello stesso filo che si toccano | La direzione li separa; chi è cucito dopo sta sopra | `shape.directionBreak` 35° | S.5 |
-| Collegamento o dettaglio visibile | Via corta da una fine a un inizio = collegamento; segue un bordo o un disegno, cucito sopra = dettaglio | `link.detour` 1,5 | C.16 |
+| Collegamento o dettaglio visibile | Via corta da una fine a un inizio = collegamento; segue un bordo o un disegno, cucito sopra = dettaglio | `service.linkDetour` 1,5 | C.16 |
 
 ### 2.4 Forma (passo 4)
 
@@ -294,37 +301,87 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 - satin di larghezza costante, festone, zigzag: satin da linea di mezzo, `stitch.width` = larghezza misurata, metodo `satin` / `eStitch` / `sStitch` / `zigzag`; percorso aperto o chiuso (bordo);
 - punto steso e varianti: la linea con la sua varietà (§2.5).
 
+**M3B (16/12):** è una linea la colonna sola nella sua copertura (bordo o fascia), lunga almeno 6 volte la larghezza, con 9 passate su 10 entro la tolleranza e i punti in squadra entro 8° (`shape.lineSquare`) (il Designer cuce una linea sempre in squadra). Le aste delle lettere restano tra due binari, come nelle tavole approvate. Linea e larghezza stanno in `shapes.json` (`line`).
+
+**Denti (16/12, K.5):** un festone (`eStitch`), i denti quadri (`sStitch`) e uno zigzag rado non coprono la stoffa, quindi non sono regioni: si riconoscono dal motivo, tra i punti stesi visibili (`shape::teeth`). Servono almeno `teeth.least` denti, larghi uguali e a distanza uguale lungo la linea di mezzo, nove su dieci. Si scrivono `method`, `width`, `spacing` (sul bordo più lungo **[D]**) e, se il primo bordo è dall'altra parte, `swapRails` **[D]**. Le righe dritte con il ritorno obliquo, anche rade, restano un satin normale tra due binari.
+
 Un percorso solo, invece di due binari. Sotto i 2 mm il Designer non spezza i punti; sopra entra la sua regola dei punti lunghi **[D]**.
 
 **Angoli (D11).** Un angolo vivo è dove la linea di mezzo o il contorno gira di almeno 30° (la stessa regola del Designer, MIN_TURN **[D]**). Negli angoli e nelle punte troppo stretti per la lunghezza del punto il programma d'origine arrotonda o accorcia. Il motore allora **prolunga i tratti dritti vicini fino a dove si incontrano** e mette lì il nodo d'angolo, vivo, senza maniglie. Non segue dove cadono i punti: conta il disegno originario. Il tipo d'angolo si sceglie al passo 5.
 
+- **Punto steso, un disegno** (Signor Poletti, 16/12): i segmenti del punciatore non si recuperano, quindi **ciò che è attaccato è un percorso unico**, cucito com'era, con le linee doppie. Tre regole: (1) una stella (almeno 6 svolte oltre 100°, non più larga di tre quarti del suo punto medio attorno al centro) dentro un percorso più lungo è un oggetto suo; il filo fino a lei e da una all'altra (al massimo 15 mm) è un passaggio in vista, sulla strada dell'originale; (2) quando il percorso rifà lo stesso anello (giri entro 1 mm, anello di almeno il 40% delle linee) ogni linea si disegna una volta sola, e il percorso parte da dove arrivava il filo e ripassa il meno possibile; `repeats` è uguale per tutto, il filo dell'originale diviso la lunghezza del percorso, e l'oggetto porta `routed: true`; (3) un pezzo largo al massimo una volta e mezza le sue fermature non ne ha: è tutto disegno (lentiggini di 603). Lo spessore si uniforma: scelta del Signor Poletti, per poterlo modificare. Il codice è `shape::strokes`.
+- **Passaggi in vista** (Architetto TIMEMACHINE, 16/12): un passaggio resta in vista solo dove l'originale lo lasciava in vista e tra i due oggetti non cuciva altro, e corre sulla **stessa strada**, entro `params.linkSameRoad`; una strada nuova non è ammessa, e allora si taglia. Se una retta la rifà è un `join`, altrimenti un oggetto a punto dritto (`recognized: "link"`). Ogni passaggio in vista va nel rapporto delle perdite: codice `link.shownAsOriginal`, con i mm in vista (`shown`).
 - **Punto steso:** la linea di mezzo della sua riga, semplificata entro `shape.simplifyTolerance`; gli spigoli restano nodi (D11).
 - **Satin** (rivisto in M3 su decisione del Signor Poletti, 05/12: binari come li disegna un digitalizzatore, poche linee di direzione). Ogni coppia di nodi dei due binari è un piolo, cioè una linea di direzione (SPEC §6.2, satin tra due binari); tra due pioli ogni binario è un tratto dritto o una curva di Bézier cubica.
   1. **Pioli grezzi:** gli estremi delle traversate, su un binario o sull'altro secondo la continuità (una traversata lungo il bordo, in una svolta stretta, non scambia i binari).
   2. **Estremi spuri:** in testa e in coda si tolgono i pioli oltre un salto del loro punto medio di più di quattro passi mediani (un tragitto rimasto nella copertura).
-  3. **Punti corti fuori:** l'estremo di un piolo che sta dentro la colonna cucita dai pioli vicini, o meno profondo (distanza dall'altro binario) dei pioli da entrambe le parti di oltre 2,5 × `shape.bezierTolerance`, è la fine di un punto corto dell'originale e non un punto del binario: i suoi pioli si tolgono. Il motore di riferimento fa i suoi punti corti.
-  4. **Spigoli netti:** dove due tratti dritti di un binario (Douglas–Peucker, lunghi almeno mezza larghezza) si incontrano ad almeno `shape.cornerAngle` e l'ago è passato entro 3 × `shape.bezierTolerance` dal punto in cui le loro rette si tagliano, i punti in mezzo diventano quel punto.
-  5. **Pioli in squadra:** ogni piolo diventa il medio di due traversate consecutive, così non pende come lo zigzag; il primo e l'ultimo restano il taglio della colonna. Dove i due binari corrono dritti e paralleli per almeno una larghezza, i punti sono in squadra: i pioli dentro la fascia si tolgono e a ogni suo capo va un piolo in squadra dallo spigolo del binario che finisce dopo; un capo che è il taglio della colonna resta il taglio.
-  6. **Pioli tenuti:** da ogni piolo il successivo è il più lontano per cui, tra i due, ciascun binario è un solo tratto (dritto o cubica) con scarto medio ≤ `shape.bezierTolerance` e massimo ≤ `shape.bezierMaxDeviation`, misurato nei due versi (la curva non deve uscire dai punti); la direzione dei punti che il motore di riferimento farebbe (stessa frazione di lunghezza sui due binari) resta entro `shape.lineAngleTolerance` da quella dell'originale; i punti girano al massimo di `shape.lineMaxTurn`. Nessun tratto gira attorno a uno spigolo né passa un piolo in squadra. Un piolo a meno di 0,5 mm dal vicino su entrambi i binari si toglie.
+  3. **Punti corti fuori:** l'estremo di un piolo che sta dentro la colonna cucita dai pioli vicini, o meno profondo (distanza dall'altro binario) dei pioli da entrambe le parti di oltre 2,5 × `shape.bezierTolerance`, è la fine di un punto corto dell'originale e non un punto del binario: i suoi pioli si tolgono. Il motore di riferimento fa i suoi punti corti. **M3B (tavola dei binari di 602, 15/12):** dove i punti girano di almeno 25° in 24 passate, una passata più corta del 15% delle più lunghe da entrambe le parti è un punto corto; dove l'ago va avanti e indietro entro un quinto della larghezza mentre i punti girano, il binario sta fermo su **un punto solo**, il perno del ventaglio (G e S di 602).
+  4. **Spigoli netti:** dove due tratti dritti di un binario (Douglas–Peucker, lunghi almeno mezza larghezza) si incontrano ad almeno `shape.cornerAngle` e l'ago è passato entro 3 × `shape.bezierTolerance` dal punto in cui le loro rette si tagliano, i punti in mezzo diventano quel punto. Due pezzi di lato che proseguono quasi dritti (entro 3°) sono un lato solo. Contano anche gli aghi tolti al passo 3, entro 1,5 × `shape.bezierTolerance`: il vertice interno di un angolo somiglia alla fine di un punto corto (M3B, 16/12, K.7).
+  5. **Pioli in squadra:** ogni piolo diventa il medio di due traversate consecutive, così non pende come lo zigzag; il primo e l'ultimo restano il taglio della colonna. Dove i due binari corrono dritti e paralleli per almeno una larghezza, i punti sono in squadra: i pioli dentro la fascia si tolgono e a ogni suo capo va un piolo in squadra dallo spigolo del binario che finisce dopo; un capo che è il taglio della colonna resta il taglio. Nella giunzione di un anello in un angolo, dove il taglio pende oltre `shape.lineAngleTolerance`, accanto al taglio va anche il piolo in squadra, e il ventaglio di un angolo conserva il piolo che dice il vertice esterno (bordo di 701, 16/12). **M3B (tavola dei binari di 612, 15/12):** solo se i punti cuciti nella fascia pendono dalla squadra al massimo di 25° (mediana): un'asta obliqua cucita in orizzontale tiene i suoi punti (X, Y). I due tratti devono stare uno di fronte all'altro (stanghetta e barra della B di 508 no), e la corda di un arco non è un lato dritto (601).
+  6. **Pioli tenuti:** da ogni piolo il successivo è il più lontano per cui, tra i due, ciascun binario è un solo tratto (dritto o cubica) con scarto medio ≤ `shape.bezierTolerance` e massimo ≤ `shape.bezierMaxDeviation`, misurato nei due versi (la curva non deve uscire dai punti); la direzione dei punti che il motore di riferimento farebbe (stessa frazione di lunghezza sui due binari) resta entro `shape.lineAngleTolerance` da quella dell'originale; i punti girano al massimo di `shape.lineMaxTurn`. Nessun tratto gira attorno a uno spigolo né passa un piolo in squadra. Un piolo a meno di 0,5 mm dal vicino su entrambi i binari si toglie. **M3B:** due spigoli dei due binari quasi alla stessa altezza (entro un quarto della larghezza e 1,5 mm) sono una coppia, con un piolo solo da spigolo a spigolo (aste sotto le grazie); un piolo senza il quale i lati restano gli stessi e i punti girano meno di 8° si toglie, e un lato dritto resta dritto.
   7. **Curve:** tra due pioli un tratto dritto se basta, altrimenti la cubica con le tangenti del binario; dove il binario prosegue liscio (meno di `shape.cornerAngle`) le due curve hanno la stessa tangente.
 
-  8. **Giunzioni tra colonne** (Signor Poletti, 06/12: la B va riconosciuta «pulita»). Tra le colonne di satin di uno stesso tratto: due estremi a meno di `shape.joinDistance` l'uno dall'altro (su entrambi i binari) prendono **lo stesso taglio**, il medio dei due; un estremo che sta lungo un binario di un'altra colonna (la traversa contro l'asta) va **su quel binario**. La colonna si riadatta dai suoi pioli con l'estremo dato.
+  8. **Giunzioni tra colonne:** superato in M3B dai gruppi «Dividi e dirigi» (sotto): le colonne restano come sono cucite e l'incontro lo dicono tagli e punte.
   9. **Anelli** (Signor Poletti, 07/12: il bordo dello scudetto e le lettere chiuse). Una colonna che torna sul suo primo piolo è un anello: un piolo successivo a meno di `shape.joinDistance` dal primo, su entrambi i binari, dopo che la colonna si è allontanata dal primo di più di due volte quella distanza (una colonna corta con i due tagli vicini non è un anello). I pioli da lì in poi ricuciono l'inizio e si tolgono; i due binari si scrivono **chiusi** (`closed: true`), senza taglio, con il primo nodo dove il ricamo parte. Un anello non entra nelle giunzioni del punto 8. NOVAstitch Designer (cli-v0.5.0) cuce un satin a binari chiusi come un giro intero che parte e finisce al primo nodo.
 
   I pioli tenuti vanno in `geometry.rails`, i binari con le maniglie in `paths` (anticipato da M5 per il satin), e il `.nsd` li scrive così. Lo scarto dichiarato è quello delle penetrazioni dei binari dalle curve.
+- **Contorno pulito** (M3B, tavole del 15/12; `shape::outline`). Il contorno si appoggia sulle **penetrazioni** lungo il bordo dipinto (entro 0,35 mm), non sulle celle della griglia.
+  1. **Spigolo:** il bordo gira di almeno 60° in 1 mm (meno nei contorni sotto 14 mm di giro); oppure è una piega netta di 50° che non continua a girare; oppure una piega di 30–60° accanto a un lato dritto di almeno 3 mm. Pieghe dolci che continuano a girare sono una curva (manico di 602), e una sola piega dolce in un anello non è uno spigolo.
+  2. **Dove sta lo spigolo:** nel punto d'incontro dei due lati prolungati (D11). Se tra due lati dritti mancano le penetrazioni si ricostruisce, anche quando le righe di un riempimento lo saltano (501); se l'ago segue un arco, con almeno due penetrazioni fuori dalle due rette, lo stondo resta (604).
+  3. **Lati:** dritti se nove penetrazioni su dieci stanno entro 0,15 mm dalla retta (0,2 sui lati con almeno 40 penetrazioni) e il mezzo non è incurvato. Su un lato lungo lo scarto ammesso è 1,5 mm ogni 100, e verso una punta che gira di almeno 110° gli ultimi 2 mm non contano: il programma d'origine la arrotonda (stella di 601); un tratto dritto di almeno 3 mm da uno spigolo, o di 8 mm in mezzo a una curva, finisce in un nodo. Il resto sono cubiche entro 0,2 mm (`shape.simplifyTolerance`), 0,35 mm per un riempimento, il cui bordo va a gradini con la fine delle righe.
+- **Colonne di una copertura satin** (M3B, tavole del 15/12; `shape::columns`). Le dice la cucitura, passata per passata (una passata va da un bordo all'altro):
+  1. una colonna finisce dove la direzione salta oltre `coverage.directionBreak` (un ventaglio che gira poco per volta non è un salto: la L di 507 è una colonna); dove la cucitura torna indietro su sé stessa con la stessa direzione dei punti (le gambe della A), o girando di oltre 35° con una o due passate di passaggio (braccio e gamba della K di 612); dove la interrompe un tragitto, cioè passate che avanzano molto più delle **vicine** (non della mediana della colonna: negli angoli cuciti con punti alternati lunghi e corti tutti i mezzi saltano, punte della stella di 601);
+  2. due pezzi sono **una colonna** se i capi si toccano (entro 1,5 mm) e proseguono l'uno nell'altro, con un'apertura di almeno 155°, o 140° se i bordi combaciano entro 0,5 mm: grazie e aste cucite in due metà (612), pancia della B (509, 605). Contano le ultime quattro passate di ogni capo, perché l'ultima può essere quella corta. Bastano punti paralleli (entro 10°), bordi entro 1 mm e colonne che partono da parti opposte, anche in una curva stretta (614);
+  3. poche passate che tornano sopra una colonna sono di quella colonna;
+  4. uno zigzag con meno della metà delle passate, lungo una colonna cucita dopo, è il suo sottopunto (510); lo è anche quello che corre sotto più lettere di seguito, se nove passate su dieci stanno sotto righe cucite dopo e fitte almeno il doppio (020);
+  5. due pezzi separati da un'altra colonna che passa **attraverso** il punto d'incontro non si uniscono: la X è una colonna o tre, mai due (612, 614). Sotto 1,5 mm di larghezza si uniscono: solo lì il doppio spessore non dà fastidio;
+  6. la prima e l'ultima passata di un pezzo, che cominciano o finiscono in un buco del sottopunto, sono della colonna se la attraversano come le vicine (grazie di K, P, Y di 612); una colonna che parte una riga più dentro, va al bordo e torna, comincia dal bordo (B).
 - **Riempimento:** la sagoma è il contorno della regione, con i buchi (D8). Le sezioni di uno stesso riempimento cucite nello stesso tratto, o in tratti diversi dello stesso filo che si toccano, si uniscono. (Fino alla bozza 6: unione delle strisce delle righe con `i_overlay`; resta come controllo.)
 - **Manual:** le penetrazioni così come sono.
 - **Bézier (M5) per il punto steso e il riempimento:** ogni polilinea si approssima con curve cubiche entro `shape.bezierTolerance` (0,1 mm), con il minimo numero di nodi (`kurbo`). Le polilinee restano in `geometry`, le curve vanno in `paths`. Il satin le ha già da M3 (sopra), con un adattamento proprio perché i due binari devono avere gli stessi pioli.
 
 Ogni forma dichiara quanto la sua area e la sua direzione rigenerate coincidono con la regione (§4.9). Lo scarto dalle penetrazioni (`deviation`) si riporta, non decide (D6).
 
+**Ordine e collegamenti (fatti [D], Architetto NOVASTITCH 16/12, r-motore `d22f232`; provati con cli-v0.5.0).** Un satin a due binari entra dal capo più vicino a `start` ed esce dall'altro, salvo `centerWalkRepeats` dispari (esce da dove è entrato); un anello esce da dove entra. Con `start` scritto il satin non si gira verso gli oggetti vicini. Un `join` è sempre una linea retta e può vedersi. Perciò il motore scrive `start` ed `end` al centro dei due capi (entro 1 mm), sceglie per ogni tratto i versi che chiedono meno tagli, e dove la retta si vedrebbe aggiunge un oggetto a punto dritto che corre sotto ciò che si cuce dopo; senza una strada nascosta, rasafilo. **Uscita a metà colonna** (Architetto TIMEMACHINE, 17/12; cuce così il CLI da cli-v0.7.0): quando il pezzo seguente della stessa lettera comincia sopra la colonna di quello in corso (la grazia e la sua asta), `end` va lì, al centro della riga, e il collegamento è un `join`. Se comincia fuori ma l'originale ci arriva passando sotto ciò che si cuce dopo, il filo esce dalla riga da cui la strada nascosta è più corta, e il tratto è un oggetto a punto dritto come gli altri passaggi nascosti. Un anello non ha uscite a metà. Con un CLI precedente il satin esce dal capo. In 612 i tagli passano da 57 a 23, quanti ne ha l'originale contati allo stesso modo. Per i passaggi in vista vedi §2.4, «Passaggi in vista». **Gruppi «Dividi e dirigi» (Signor Poletti, 16/12, tavole di 508 e 612):** le colonne di satin dello stesso tratto che si incontrano sono una lettera e vanno in `nova.splitGroups`. Le colonne non cambiano: il gruppo serve a modificare la lettera.
+  - *Sagoma* (`source`): l'unione delle colonne, con i buchi; gli spigoli e le curve sono quelli delle colonne.
+  - *Tagli*: il capo di una colonna contro il fianco di un'altra, o contro il proprio (l'occhiello della R di 003), dà un taglio lungo quel fianco. Due metà che si incontrano sotto una terza colonna (X di 612) si fermano ai fianchi di questa, che resta intera.
+  - *Punte*: due capi nello stesso angolo restano interi uno sull'altro (A, V, N; la grazia della C): una linea in `laps`, non un taglio, dal vertice interno a quello esterno. In un angolo largo (da 80° circa) i due capi devono coprirsi per almeno 0,6 larghezze al quadrato; se nello stesso posto finisce una terza colonna, o la linea non si trova, sono tagli (la T fatta di due mezze traverse).
+  - *Tagli a 45°*: due colonne che finiscono a punta una accanto all'altra si incontrano lungo il fianco; la fessura fra le due è della sagoma.
+  - *Valori*: densità e sottopunti della colonna più lunga; `overlap` misurato ai tagli, almeno `groups.overlap`; inizio della prima colonna e fine dell'ultima; `underlay` `"first"` se l'originale cuce i sottopunti di almeno due colonne prima di ogni copertura, altrimenti `"perPart"`.
+  - *Sottopunto a contorno:* se l'originale lo cuce colonna per colonna, anche lungo i fianchi interni, è un parametro di ogni colonna (`contourUnderlay`): così è in tutti i gruppi misurati della raccolta. `contourUnderlayIds` si scrive solo quando l'originale cuce un contorno unico intorno al gruppo, che allora è un oggetto suo: caso di M4.
+  - Se la sagoma non si chiude, o un incontro non dà una linea, il gruppo non si scrive e le colonne restano separate.
+
+  **Lato di partenza (16/12):** il Designer cuce una passata lungo i pioli e il ritorno obliquo di una riga; il motore ordina i due binari in modo che l'obliqua penda dalla parte dell'originale (nei satin sotto i 2 mm sono oltre 10°). Un rasafilo aggiunto porta la fermatura da tutt'e due le parti. Dal 16/12 è nel passo 5 della catena (`params::order`); le coppie possibili di inizio e fine stanno in `shapes.json` (`ways`).
+
+**Niente buchi (16/12).** Se oltre il 10% del filo di una copertura resta a più di 0,6 mm dalle passate delle sue colonne, la copertura resta un `manual`: meglio i punti com'erano che un pezzo di disegno perso (corona di 013).
+
 ### 2.5 Parametri (passo 5) e ordine
 
-Gli oggetti escono **nell'ordine di cucitura** della prima penetrazione della loro copertura.
+Gli oggetti escono **nell'ordine di cucitura** della loro copertura. Per il satin conta il pezzo che resta sopra: l'ultimo dei suoi tratti lunghi, cioè di almeno metà del più lungo (17/12). Un'asta di 612 comincia con un avanzo di sottopunto, o con metà delle righe, prima delle sue grazie: la prima penetrazione la metteva davanti a loro, e il filo si doveva tagliare.
 
 **Varietà (D9).** Nel file non si scrive il nome della varietà ma i suoi parametri **[D]** (risposta di NOVASTITCH, 13/12): tatami `lengthPattern`, `offsetPattern`, `lengthRange`, `offsetRange`, `seed`; satin i corrispondenti `split…`, `randomSeed`, `bisatin`. Il motore scrive solo i parametri che riconosce con sicurezza. Se non riconosce niente non ne scrive nessuno: è la varietà «normale», e il resto lo sistema l'utente. Il punto steso non ha varietà nel Designer: si scrive la lunghezza misurata, arrotondata a 0,1 mm, e il triplo o il bean solo se sono chiari.
 
-**Angoli (D11).** Il tipo si legge dalla disposizione dei punti nella zona dell'angolo: taglio diagonale = `mitred`, una gamba che passa sopra la fine dell'altra = `capped`, le due gambe sovrapposte = `overlap`, altrimenti `normal`. Si scrive `SatinParams.cornerStyle` con il tipo più frequente del satin, **sempre esplicito**, anche `normal`. Gli angoli diversi vanno in `Node.corner`, sul nodo d'angolo: del primo binario per i satin a due binari, del percorso per quelli da linea di mezzo. Se il tipo non è chiaro non si scrive niente: `cornerStyle` assente vuol dire per il Designer «file di prima del campo», e senza linee d'angolo l'angolo risulta normale. Il motore non scrive mai `free`. I campi sono nello standard dopo il 15/12; fino ad allora il motore scrive solo lo spigolo. I valori sono **sempre parametri del motore di riferimento** (nomi dello schema attuale **[D]**). Le misure si arrotondano a `params.lengthStep` (0,01 mm), `params.angleStep` (1°) e `params.percentStep` (1%). Ogni interruttore del sottopunto si scrive in modo esplicito, perché nel motore di riferimento l'assenza non vuol dire «nessun sottopunto»: per esempio un riempimento ha `underlay: true` di default **[D]**.
+**Angoli (D11).** Il tipo si legge dalla disposizione dei punti nella zona dell'angolo: taglio diagonale = `mitred`, una gamba che passa sopra la fine dell'altra = `capped`, le due gambe sovrapposte = `overlap`, altrimenti `normal`. Si scrive `SatinParams.cornerStyle` con il tipo più frequente del satin, **sempre esplicito**, anche `normal`. Gli angoli diversi vanno in `Node.corner`, sul nodo d'angolo: del primo binario per i satin a due binari, del percorso per quelli da linea di mezzo. Il motore non scrive mai `free`.
+
+*Stato in M3B (16/12, schema di `main` con la PR #23).* In una colonna sola i punti girano attorno all'angolo, quindi i suoi angoli sono `normal`: una linea di direzione va dal vertice interno a quello esterno **[D]**. Gli altri tre tipi tagliano la colonna o ne sovrappongono le braccia: sono colonne separate, e il tipo è scritto nel loro gruppo (sotto). Perciò `cornerStyle` è `normal` in ogni colonna dove il tipo è chiaro. Il tipo non è chiaro quando i due bordi girano troppo lontano l'uno dall'altro: il campo non si scrive, con `corner.styleUnknown`, e mai `normal` per difetto. Regola (Architetto TIMEMACHINE, 16/12):
+
+- i nodi entro 0,3 mm sono un vertice solo, perché le linee di un ventaglio finiscono sul vertice interno a un passo o due del DST l'una dall'altra;
+- se una linea unisce i due vertici, l'angolo è `normal`;
+- in un angolo normale il bordo interno gira prima di quello esterno. La distanza tra i due punti di svolta, lungo il bordo, può arrivare a larghezza × tan(svolta / 2) + 0,3 mm;
+- se la colonna nel suo insieme va dritta (meno di 15°), come sotto una grazia, non c'è un angolo;
+- oltre due larghezze sono due svolte separate, non un angolo solo;
+- nel mezzo il tipo non è chiaro: il rapporto porta `apart` (distanza misurata) e `normal` (il massimo di un angolo normale), in mm.
+
+**Gli stili nei gruppi (17/12).** Chi cuce non legge `cornerStyle`: gli angoli si cuciono dalle loro linee **[D]** (schema dello standard, `CornerStyle`). Il motore fa il percorso inverso e legge il tipo dalle linee del gruppo:
+
+| Linea del gruppo | Tipo |
+|---|---|
+| taglio dal vertice interno a quello esterno, fra due colonne che finiscono a punta | `mitred` |
+| taglio dal vertice interno a un punto dove l'altro bordo tira dritto, con lo spigolo esterno entro due lunghezze del taglio | `capped` |
+| linea in `laps` | `overlap` |
+| linea di direzione dal vertice interno a quello esterno | `normal` |
+
+Un vertice è interno o esterno se il bordo della sagoma, guardato da 0,3 a 0,6 lunghezze della linea per parte, gira almeno 30° in dentro o in fuori; i due devono girare dello stesso angolo entro 35°. Due vertici interni sono una colonna contro il fianco di un'altra (una T, una grazia, l'incrocio della X): non è un angolo. Il tipo più frequente va in `splitGroups[].stitch.cornerStyle`, gli altri in `Node.corner` sul vertice esterno della sagoma (`source`). Senza angoli resta quello della colonna più lunga.
 
 **Compensazione.** Forme e binari si ricavano dalle penetrazioni, quindi la compensazione d'origine è già dentro la forma: si scrive `pullComp = 0`, `pullCompPct = 0`, `expand = 0` e si dichiara l'approssimazione `compensation.inShape`. Perché un preset tessuto non aggiunga altra compensazione (D1 → a, 04/12), ogni oggetto riconosciuto ha in `nova.edited` i parametri di compensazione del suo tipo: satin `stitch.pullComp`, `stitch.pullCompPct`; riempimento `stitch.pullComp`, `stitch.expand`; un satin a due binari con valori propri sul secondo binario anche `stitch.secondRail.pullComp`, `stitch.secondRail.pullCompPct` (nomi confermati da NOVASTITCH, RD5). Un `manual` non ne ha.
 
@@ -364,7 +421,7 @@ Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lo
 
 | Nel DST | NSD | Approssimazione dichiarata |
 |---|---|---|
-| Distanza tra coppie di penetrazioni consecutive, misurata sul binario più lungo | `spacing` | Densità variabile lungo la colonna → mediana, `satin.variableSpacing` |
+| Distanza tra coppie di penetrazioni consecutive, misurata sul binario più lungo | `spacing` | Densità variabile lungo la colonna → mediana, `satin.variableSpacing`; un satin rado (oltre 0,55 mm) a bordi frastagliati prende la densità media, lunghezza della colonna diviso il numero di righe |
 | Traversate spezzate | `maxStitchLength` = lunghezza massima del pezzo; `splitStaggers` se lo sfalsamento si ripete | — |
 | Un punto sì e uno no accorciato nelle curve | `shortStitchInset` = accorciamento medio (0–1) | — |
 | Binari dalle penetrazioni | Satin tra due binari, `pullComp: 0` | `compensation.inShape` |
@@ -430,35 +487,46 @@ Ogni oggetto porta, nella sua chiave `io.github.effepol.recognition`:
 Il documento porta un riepilogo: record, penetrazioni, oggetti, oggetti e penetrazioni in `manual`, confidenza media.
 
 Codici delle approssimazioni (elenco aperto: ogni codice nuovo si aggiunge qui):
-`tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento), `m2.manualOnly` (tappa tecnica M2: ogni tratto è un `manual`, nessun riconoscimento). Da M3: `fill.notYet` (riempimento riconosciuto, tradotto da M4: per ora i punti restano in un `manual`), `manual.unrecognized` (nessuna traduzione basta: il testo dice il candidato più vicino con confidenza e adattamento). `underlay.consistency` (sottopunto reso coerente con gli altri satin del file: un centrale che la maggioranza non ha diventa un tragitto, un contorno o uno zigzag mancante si prende dai passaggi dentro la colonna; regola del Signor Poletti, 05/12).
+`tie.nearestShape`, `tie.irregular`, `underlay.doubleZigzagAsZigzag`, `underlay.order`, `underlay.nearestKind`, `satin.variableSpacing`, `fill.variableSpacing`, `fill.otherMethod`, `compensation.inShape`, `link.travel`, `sequins.notInNsd`, `satin.irregularSplit`, `satin.internalStartEnd`, `fill.irregularPattern`, `shape.simplified` (scarto oltre metà tolleranza), `lowConfidence` (classe scelta con confidenza sotto `accept` grazie all'adattamento), `m2.manualOnly` (tappa tecnica M2: ogni tratto è un `manual`, nessun riconoscimento). Da M3: `fill.notYet` (riempimento riconosciuto, tradotto da M4: per ora i punti restano in un `manual`), `manual.unrecognized` (nessuna traduzione basta: il testo dice il candidato più vicino con confidenza e adattamento).
 
-Dalla bozza 7: `service.dropped` (punti di servizio non tradotti in un parametro, per esempio un collegamento: si dice quanti record), `underlay.multiCover` (un sottopunto sotto più coperture, dato a ciascuna), `variety.generic` (varietà non riconosciuta: nessun parametro di varietà, D9), `corner.reconstructed` (spigolo ricostruito oltre l'arrotondamento del programma d'origine, D11: si dice di quanto), `corner.styleUnknown` (tipo d'angolo non chiaro, campo non scritto), `line.constantWidth` (forma scritta come linea, D10: si dice lo scarto di larghezza). `underlay.consistency` non si usa più: il sottopunto si decide colonna per colonna (§2.3).
+Dal 16/12: `link.shownAsOriginal` (passaggio lasciato in vista come nell'originale, con i mm); `fill.plainTatami` (riempimento scritto come il tatami più semplice: contorno, direzione, passo delle file, lunghezza del punto, sottopunto sì o no; metodo e varietà arrivano con M4; se le file dell'originale si scostano in media dall'angolo scritto più di `check.directionError`, il testo lo dice con la misura). Una forma a più colonne dà più oggetti dalla stessa copertura: `records` in `shapes.json` dice quali penetrazioni sono di ognuna.
+
+Dalla bozza 7:
+
+- `service.dropped`: punti di collegamento non tradotti, perché il programma fa i suoi passaggi; `records` dice quanti;
+- `underlay.multiCover`: un sottopunto corre sotto più forme (coperture, o colonne della stessa copertura) ed è acceso in ognuna; `classified.json` porta le altre coperture in `underlay.alsoOf`;
+- `variety.generic`: varietà non riconosciuta, nessun parametro di varietà (D9). Per un satin spezzato: le righe si dividono in parti uguali, e l'originale se ne scosta oltre `params.splitBeside`. Un riempimento lo dice già con `fill.plainTatami`;
+- `corner.reconstructed`: spigoli ricostruiti oltre l'arrotondamento del programma d'origine (D11), cioè a più di `params.cornerRebuilt` da ogni penetrazione dell'oggetto; `corners` dice quanti, `most` di quanto al massimo, in mm;
+- `corner.styleUnknown`: tipo d'angolo non chiaro, campo non scritto (§2.5);
+- `line.constantWidth`: forma scritta come linea (D10), con lo scarto di larghezza.
+
+`underlay.consistency` non esiste più: il sottopunto si decide colonna per colonna (§2.3).
 
 Nel `manual` il rapporto dice perché nessuna traduzione è bastata.
 
 ### 2.8 Soglie aggiunte in M3
 
-Tutte in `config.default.json` (PR di M3):
+Tutte in `config.default.json`. Il classificatore di M3 non c'è più (M3B, 16/12). Con lui sono uscite le soglie che usava solo lui: `classify.minFit`, `classify.maxResplitDepth`, `classify.underlay.*`, `classify.fill.*`, `classify.link.*`, `classify.satin.rowAngleVariation`, `classify.satin.minAspect`, `classify.satin.fragmentAcross`, `shape.fillStripFactor`, `params.angleStep`. Quelle della scala (§3.4) tornano con M4, se servono.
 
 | Soglia | Valore | Uso |
 |---|---|---|
 | `classify.tie.profileTolerance` | 0,15 mm | Ogni punto di un `halfStitch`/`backForth` entro questa distanza dal percorso |
 | `classify.tie.lengthTolerance` | 0,08 mm | Un profilo 0 · ½ · 1 · ½ · 0 è `halfStitch` se è lungo quanto il motore di riferimento lo ricava dal primo punto (0,5–1,5 mm) entro questa tolleranza, altrimenti `backForth` con `length` = metà |
 | `classify.tie.maxStitches` | 9 | Penetrazioni al massimo in una fermatura cercata per confronto (figura di 7 più il punto d'ancoraggio ripetuto) |
-| `classify.underlay.centerBand` | 0,2 | Sottopunto centrale se la posizione attraverso la colonna è entro 0,5 ± 0,2 |
-| `classify.underlay.minSpan` | 0,75 | Un passaggio sotto il satin lungo meno di questa quota della colonna è il tragitto verso un inizio interno (`link` `travel`), non un sottopunto |
 | `classify.satin.minReversal` | 0,8 | Quota di traversate che tornano indietro (oltre 90°) per un satin |
 | `classify.satin.regularWindow` | 5 | Satin: un passo lungo il binario esterno è regolare se sta entro due volte la mediana dei passi vicini (questo numero per lato); un ventaglio che gira attorno a un punto apre il binario esterno poco per volta (Signor Poletti, 07/12: fascia della bandiera, `604`) |
-| `classify.satin.fragmentAcross` | 0,8 | Un pezzo corto di punto steso dopo un satin, che torna indietro almeno una volta e ha il punto più lungo di almeno questa quota della larghezza del satin, si prova come parte del satin e resta se il satin riproduce ancora i punti (Signor Poletti, 07/12: pancia della R, `602`; Pulse alterna un punto intero e uno spezzato dove la colonna gira e la segmentazione taglia ogni pochi punti) |
 | `classify.running.maxTurn` | 45° | Svolta mediana oltre la quale la confidenza del punto steso cala (a 0 al doppio) |
 | `classify.running.maxReversal` | 0,1 | Quota di inversioni (oltre `segment.reversalAngle`) oltre la quale la confidenza del punto steso cala (a 0 al doppio) |
 | `params.maxStitch` | `above` 12,1, `step` 0,1, `cap` 17,2 | Regola di `machine.maxStitch` (§1.3) |
 | `shape.bezierTolerance` | 0,1 mm | Satin: scarto medio delle penetrazioni di un binario dal suo tratto tra due pioli (§2.4) |
 | `shape.bezierMaxDeviation` | 0,3 mm | Satin: scarto massimo, nei due versi; le penetrazioni di un binario si spargono di un passo del DST e dei punti corti rimasti |
-| `shape.lineAngleTolerance` | 20° | Satin: tra due pioli la direzione dei punti dell'originale resta entro questo angolo da quella che farebbe il motore di riferimento |
+| `shape.lineAngleTolerance` | 15° | Satin: tra due pioli la direzione dei punti dell'originale resta entro questo angolo da quella che farebbe il motore di riferimento |
 | `shape.lineMaxTurn` | 150° | Satin: rotazione massima dei punti tra due pioli |
 | `shape.cornerAngle` | 30° | Satin: svolta da cui un binario ha uno spigolo (nodo senza maniglie, piolo che lo tocca) |
-| `shape.joinDistance` | 1,5 mm | Satin: due estremi di colonne a meno di questa distanza prendono lo stesso taglio; un estremo a meno di questa distanza da un binario di un'altra colonna va su quel binario; una colonna che torna a meno di questa distanza dal suo primo piolo è un anello (§2.4 punto 9) |
+| `shape.squareAngle` | 25° | Satin: tra due lati dritti e paralleli i punti inclinati meno di così si mettono in squadra… |
+| `shape.leanAngle`, `shape.leanSpread` | 5°, 8° | …salvo quando sono inclinati più del primo valore e in modo uguale lungo tutta la colonna (quattro passate su cinque entro il secondo): allora l'inclinazione è voluta e resta (Signor Poletti, 15/12) |
+| `shape.lineSquare` | 8° | Una colonna è una linea (D10) solo se i punti sono in squadra entro questo angolo |
+| `shape.joinDistance` | 1,5 mm | Satin: una colonna che torna a meno di questa distanza dal suo primo piolo è un anello (§2.4 punto 9) |
 
 ### 2.9 Soglie del metodo «prima le coperture» (M3B)
 
@@ -468,24 +536,87 @@ Valori approvati dal Signor Poletti il 15/12 per cominciare; si tarano in opera 
 |---|---|---|
 | `coverage.cell` | 0,1 mm | Passo della griglia (§2.2) |
 | `coverage.threadWidth` | 0,4 mm (titolo 40) | Larghezza con cui si dipinge un punto; proporzionale per gli altri titoli |
-| `coverage.minDensity` | 1,2 mm/mm² | Sopra: copertura; sotto: servizio candidato |
-| `cover.satinSpan` | 0,8 | Quota di punti da bordo a bordo per un satin |
+| `coverage.minDensity` | 3,4 mm/mm² (era 1,2) | Densità minima di una regione, sui soli suoi punti. Sulle tavole le coperture partono da 4,9; i sottopunti radi arrivano a 3,3 |
+| `coverage.minWidth` | 1,0 mm | Filo parallelo più stretto è una riga, non una copertura |
+| `coverage.minShare` | 0,6 | Quota di un punto dentro la copertura della sua direzione |
+| `coverage.minArea`, `coverage.minStitches` | 1,0 mm², 6 | Regione minima |
+| `coverage.directionTolerance` | 30° | Due punti entro questo angolo sono filo parallelo |
+| `coverage.directionBreak` | 35° | Come `shape.directionBreak`, per le regioni |
+| `coverage.sparseStep`, `coverage.sparseRatio` | 1,0 mm, 2 | Zigzag rado, da solo o rispetto alla copertura cucita sopra |
+| `coverage.hiddenShare` | 0,9 | Una regione coperta per questa quota da una successiva dello stesso tratto è servizio |
+| `coverage.fieldStep` | 1,0 mm | Passo dei campioni di direzione in `regions.json` |
+| `cover.splitShare` | 0,5 | Quota di passate con penetrazioni interne da cui una copertura è spezzata (era `cover.satinSpan`) |
+| `cover.letterShare` | 0,25 | Quota di satin che decide per tutta la sagoma, o che separa due coperture |
+| `cover.rowRatio` | 2 | Passate più lunghe rispetto alla mediana: sopra, non vanno da bordo a bordo |
+| `cover.wide` | 8,0 mm | Passate da cui un'area può essere tatami per la sua larghezza disuguale (fronda di 601: un solo esempio, provvisoria) |
+| `cover.unevenRatio` | 3 | Passate lunghe rispetto alle corte, da cui l'area è frastagliata (come sopra) |
+| `cover.maxSatinWidth` | 15 mm | Oltre questa larghezza righe di direzione costante sono un riempimento anche senza sfalsamento |
+| `params.fills` | `"tatami"` | Riempimenti come tatami semplice (`fill.plainTatami`); con `"manual"` restano punto per punto (`fill.notYet`) |
+| `params.fillRowSpacing` | 0,2–2,0 mm | Passo delle file che il tatami semplice può avere |
+| `params.fillStitchLength` | 1,0–7,0 mm | Lunghezza del punto del tatami semplice |
+| `params.linkShown` | 2,0 mm | Filo di un passaggio che può restare fuori dal coperto. Il coperto si conta da 0,4 mm dentro il bordo delle colonne: i due bordi che un passaggio attraversa uscendo e rientrando ne prendono quasi 1 mm ciascuno |
+| `params.linkInSight` | `true` | Un passaggio può restare in vista dove l'originale lo lasciava in vista (§2.4) |
+| `params.linkSameRoad` | 0,4 mm | Distanza massima di un passaggio in vista dal filo dell'originale |
+| `strokes.passDistance`, `strokes.passAngle` | 1,0 mm, 30° | Due giri della stessa linea |
+| `strokes.starTurn`, `strokes.starTurns`, `strokes.starWidth` | 100°, 6, 0,75 | Una stella: svolte, quante, raggio in punti medi |
+| `strokes.wayLength` | 15 mm | Il filo più lungo tra una stella e l'altra |
+| `strokes.ringShare` | 0,40 | Quota delle linee che è l'anello ripassato, perché il percorso si ridisegni |
+| `strokes.tieSized` | 1,5 | Un pezzo largo al massimo tante volte le sue fermature è tutto disegno |
+| `strokes.touch`, `strokes.touchShare` | 0,25 mm, 0,2 | Due giri sono la stessa linea se per questa quota della strada sono vicini così; altrimenti sono due linee affiancate |
+| `strokes.again`, `strokes.mostStrokes`, `strokes.mostPasses` | 0,25; 24; 4,5 | Quota del percorso cucita più di una volta da cui si cercano i giri; oltre quelle linee o quei giri il percorso resta com'è |
+| `strokes.meet`, `strokes.straight` | 0,6 mm, 30° | Due tratti sono uno se si incontrano così vicini e proseguono così dritti |
+| `strokes.least`, `strokes.short`, `strokes.scrap`, `strokes.change` | 40; 2; 1; 8 mm | Percorso minimo da smontare; tratto più corto che è una linea; ritaglio che si toglie; quanto deve durare un cambio del numero di giri |
+| `strokes.wayRound` | 1,5 | Il filo tra due stelle è un passaggio se è lungo al massimo tante volte la retta |
+| `teeth.least`, `teeth.share` | 8; 0,9 | Denti (K.5): quanti almeno, e quale quota deve essere regolare |
+| `teeth.minWidth`, `teeth.minSpacing` | 1,0 mm, 1,0 mm | Più stretti o più fitti non sono denti |
+| `teeth.width`, `teeth.widthShare`, `teeth.uneven` | 0,3 mm; 0,15; 0,35 | Scarto della larghezza e della distanza tra un dente e l'altro |
+| `teeth.back`, `teeth.lean` | 0,2 mm; 1,1 | Un dente del festone torna nello stesso foro; quanto può pendere, in larghezze (verso un angolo il Designer li inclina **[D]**) |
+| `teeth.tolerance`, `teeth.straight`, `teeth.corner` | 0,1 mm; 0,12 mm; 30° | La linea di mezzo: scarto, lato dritto, angolo |
+| `params.cornerRebuilt`, `params.splitBeside` | 0,2 mm, 0,6 mm | Codici `corner.reconstructed` e `variety.generic` (§2.7) |
+| `cover.alignedRows` | 0,6 mm | Le passate finiscono accanto a quelle prima: niente sfalsamento, quindi satin |
+| `cover.unevenRows` | 100 | Passate che servono per dire che un'area è frastagliata |
+| `groups.touch` | 0,3 mm | Gruppi «Dividi e dirigi»: il capo di una colonna a questa distanza da un'altra la incontra; più lontano sono due lettere (E e N di 003) |
+| `groups.lapShare` | 0,25 | Due capi nello stesso angolo si sovrappongono (`laps`) se le colonne hanno in comune questa quota del quadrato della più stretta |
+| `groups.reach`, `groups.snap` | 0,35 mm, 0,45 mm | Di quanto si allunga un capo per chiudere la fessura con la colonna che incontra; distanza da un nodo della sagoma a cui si aggancia una linea |
+| `groups.overlap` | 0,3 mm | Entrata minima ai tagli (Signor Poletti, 16/12); se l'originale entra di più si scrive la misura |
+| `groups.hole`, `groups.tolerance` | 0,5 mm², 0,05 mm | Buco minimo della sagoma; scarto delle sue curve |
+| `cover.borderRows` | 20 | Passate minime per parte nel taglio tra un riempimento e il suo bordo satin cuciti di seguito (013): file spezzate da una parte, passate intere da bordo a bordo, larghe al massimo la metà e tutto attorno al riempimento, dall'altra. Il riempimento prende contorno, direzione e densità dai soli suoi punti |
+| `columns.touch`, `columns.onwards`, `columns.onwardsMet` | 1,5 mm, 155°, 140° | Due pezzi sono una colonna (§2.4, «Colonne», punto 2) |
+| `columns.parallel`, `columns.oneRow` | 10°, 1,0 mm | Lo stesso, con i punti dei due capi paralleli |
+| `columns.small` | 1,5 mm | Sotto questa larghezza due pezzi si uniscono anche se un'altra colonna li attraversa |
+| `columns.exit` | 0,6 mm | L'ultimo punto è l'uscita, non una passata, se finisce così fuori dal suo bordo |
+| `columns.under` | 0,5 mm | Uno zigzag rado è sotto le righe cucite dopo, se passano così vicine |
+| `outline.reach` | 0,35 mm | Distanza dal bordo dipinto delle penetrazioni che sono sul bordo |
+| `outline.corner`, `outline.bend`, `outline.tip` | 60°, 30°, 110° | Spigolo; svolta minima guardata; punta che il programma d'origine arrotonda |
+| `outline.tolerance`, `outline.fillTolerance` | 0,2 mm, 0,35 mm | Scarto del contorno dalle penetrazioni, e lo stesso per un riempimento |
+| `outline.side`, `outline.sideInCurve` | 3 mm, 8 mm | Lato dritto minimo da uno spigolo, e in mezzo a una curva |
+| `shape.fanTurn` | 25° | Rotazione, su una dozzina di passate, da cui è un ventaglio |
+| `shape.idleTurn` | 8° | Una linea di direzione che gira i punti meno di così non dice niente e si toglie |
+| `shape.minPasses`, `shape.minPassesAlone` | 6, 3 | Passate minime di una colonna; la seconda se la copertura non ne ha una migliore |
+| `shape.lostShare`, `shape.lostDistance` | 0,1; 0,6 mm | Oltre questa quota di filo lontano così dalle colonne, la copertura resta `manual` («Niente buchi») |
+| `shape.lineLength`, `shape.lineWidth`, `shape.lineWidthShare` | 6; 0,3 mm; 0,15 | Una linea (D10): lunga tante volte la larghezza, larghezza costante entro questi scarti |
+| `shape.startOnTheWay` | 1,5 mm | Un inizio a metà colonna è lontano almeno così dai due capi |
+| `params.satinSparse`, `params.satinJagged` | 0,55 mm; 0,9 | Un satin rado la cui densità media è sotto questa quota della mediana prende la media (§2.5) |
+| `params.linkMargin` | 0,4 mm | Da quanto dentro il bordo di un satin un passaggio è coperto |
 | `cover.fillAngleSpread` | 10° | Variazione massima della direzione in un riempimento a direzione costante |
 | `shape.directionBreak` | 35° | Salto di direzione che separa due colonne o due coperture dello stesso filo |
 | `shape.rungTurn` | 15° | Rotazione della direzione oltre la quale si aggiunge una linea di direzione |
 | `shape.simplifyTolerance` | 0,2 mm | Semplificazione del contorno e delle linee (prima 0,1 mm sulle penetrazioni) |
-| `line.widthTolerance` | ±0,3 mm o ±15% | Larghezza costante: la forma è una linea (D10) |
 | `shape.cornerAngle` | 30° | Angolo vivo (come il Designer, MIN_TURN **[D]**); già usato in M3 |
-| `tie.radius` | 1,5 mm | Distanza della fermatura dall'inizio o dalla fine |
-| `tie.maxStitches` | 8 | Punti al massimo di una fermatura, ognuno ≤ 1,5 mm |
-| `link.detour` | 1,5 | Un collegamento è lungo al massimo questa volta la distanza diretta |
-| `underlay.centerBand` | 0,25 | Sottopunto centrale entro questa quota della mezza larghezza dalla linea di mezzo |
-| `underlay.contourInset` | 0,2–1,5 mm | Distanza del contorno dal bordo, parallelo |
-| `underlay.zigzagMinStep` | 1,0 mm | Passo minimo dello zigzag di sottopunto |
+| `service.tieRadius` | 1,5 mm | Distanza della fermatura dall'inizio o dalla fine |
+| `service.tieMaxStitches` | 8 | Punti al massimo di una fermatura |
+| `service.linkDetour`, `service.linkMaxLength` | 1,5; 15 mm | Un collegamento è lungo al massimo questa volta la distanza diretta, e non oltre |
+| `service.bulgeDepth` | 1,0 mm | Una sporgenza di pochi punti è un collegamento solo se resta entro questa distanza dalla copertura. La lunghezza da sola non distingue: 90 casi nella raccolta, tutti sotto 15 mm |
+| `service.centerBand` | 0,15 | Sottopunto centrale entro questa quota della larghezza dalla linea di mezzo, o entro un filo |
+| `service.contourInset` | 1,6 mm | Distanza massima del contorno dal bordo |
+| `service.zigzagAcross` | 0,3 | Quota della larghezza attraversata da un punto dello zigzag di sottopunto |
+| `service.kindShare`, `service.centerShare` | 0,6; 0,75 | Quota di passate sotto cui corre un sottopunto acceso; per il centrale la seconda |
+| `service.doubtShare` | 0,4 | Da qui alla soglia decide il colore |
+| `service.fillDensity` | 0,5 mm/mm² | Filo minimo del sottopunto di un riempimento |
 | `check.areaMatch` | 0,90 | Area coperta in comune tra copertura e oggetto rigenerato (§4.9) |
 | `check.directionError` | 10° | Errore medio di direzione nelle zone coperte (§4.9) |
 
-Le soglie di M3 (§2.8) che riguardano la sequenza dei punti (`classify.tie.*`, `classify.underlay.minSpan`, `classify.satin.fragmentAcross`, `classify.running.*`) restano nella configurazione finché M3B non le rende inutili. Quelle che M3B toglie si tolgono con la sua PR, dichiarandolo.
+**Costanti tecniche rimaste nel codice** (Architetto TIMEMACHINE, 16/12: le tolleranze di calcolo possono restarci, elencate qui). Passi di campionamento: celle da 0,1 mm (`covers`) e 0,25 mm (`order`), campioni ogni 0,25 mm (`strokes`) e 48 per curva (`fit`), 8 per tratto (`sides`), 12 piani di direzione (`regions`). Finestre di punti vicini: 4, 8 e 12 (`regions`), 5 e 8 (`columns`), 6 e 12 (`fit`), 4, 12 e 5 (`covers`; buchi fino a 1 mm e fili di passaggio larghi mezzo millimetro tolti dal contorno di un riempimento separato). Limiti di ricerca: 10 nodi dispari, 4 mm tra un punto e il suo secondo giro, inversione a 150°, curve entro 0,08 mm con spigoli da 30° (`strokes`). Costi relativi nella scelta dei versi: 10 mm per un passaggio in vista, 0,5 per un ordine diverso dall'originale (`order`). Confidenze scritte nel file: 0,9 e 0,65 (`layers`). Guadagno minimo per cambiare lato di partenza: 1° (`sides`). Angolo vivo: 30°; nodi dello stesso vertice: 0,3 mm; colonna dritta: 15° (`report`). Penetrazioni minime di un satin guardato dopo una fermatura: 6 (`analyze`). Sagoma dei gruppi (`groups`): 16 punti per curva, bordi considerati uguali entro 0,02–0,06 mm, fessure del bordo fino a 0,25 mm, ritagli fino a 2 mm, area diversa dalle colonne al massimo del 3%.
 
 ## 3. Moduli
 
@@ -536,16 +667,16 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 
 ### 3.4 classify (passo 3), con la scala che riduce il `manual`
 
-- **Ingressi:** `Stitches`, `Segments`, `config.classify`.
+- **Ingressi:** `Stitches`, `Regions`, la configurazione.
 - **Uscite:** `Classified`.
-- **Interfaccia:** `pub fn classify(st: &Stitches, rg: &Regions, cfg: &ClassifyConfig) -> Classified`. Il trait `pub trait LayerClassifier { fn classify(&self, ctx: &LayerContext) -> Vec<Candidate>; }` resta, con `LayerContext` che dà la regione invece dello strato: permette di mettere un classificatore diverso, anche ad apprendimento automatico.
+- **Interfaccia:** `layers::layers(st: &Stitches, rg: &Regions, cfg: &Config) -> Classified`, dalle coperture di `covers::covers`.
 - **Servizio:** le domande del §2.3, nell'ordine; il risultato è un tipo con la copertura a cui appartiene, mai un oggetto.
 - **La scala** (decisione 2: il `manual` va ridotto al minimo). Per uno strato si scende un gradino solo se quello prima non basta:
   1. **Classe migliore:** confidenza ≥ `accept` (0,6) e adattamento ≥ `minFit` (0,7).
   2. **Nuova divisione:** la regione si divide dove la direzione salta di più, e si riprova su ogni parte. Al massimo `maxResplitDepth` (3) livelli. Così una zona mista dà più oggetti riconosciuti invece di un solo `manual`.
   3. **Tipo fattibile con confidenza bassa:** se un tipo ha adattamento ≥ `minFit` ma confidenza sotto `accept`, si sceglie lui con l'approssimazione `lowConfidence`. I punti si riproducono, è solo l'intenzione a essere incerta. Le altre ipotesi vanno in `alternatives`, così il Designer potrà proporre «converti in…».
   4. **Mai `manual` per il servizio:** un sottopunto o una fermatura incerti si traducono comunque nel valore NSD più vicino, o in nessuno, con l'approssimazione dichiarata. Stanno sotto la copertura e un errore lì costa poco.
-  5. **Collegamenti:** non diventano mai oggetti (D7): resta il tipo di connessione.
+  5. **Collegamenti** (D7, corretta il 16/12): un collegamento resta un tipo di connessione quando una retta (`join`) lo rifà; diventa un oggetto a punto dritto solo quando segue una strada nascosta che una retta non fa. L'oggetto (`recognized: "link"`) si scrive solo se il cucito che viene dopo lo copre (`params.linkShown`); altrimenti `join` o rasafilo. Nei gruppi «Dividi e dirigi» questi oggetti stanno nei `linkIds`.
   6. **`manual`** solo per ciò che resta dopo i passi 2–5, e **solo per il tratto minimo**: le parti riconosciute vicine restano riconosciute.
 - **Misura:** il riepilogo dà le penetrazioni in `manual` sul totale. Indicazione: **≤ 5%** sul complesso dei file di prova (D2, 04/12). È un indicatore del banco, non un limite: un singolo file può superarlo senza che sia un errore del motore. Un aumento rispetto alla versione precedente sugli stessi file si segnala nel rapporto del banco.
 - **Confini:** non costruisce forme definitive. Usa ricostruzioni geometriche provvisorie per misurare l'adattamento, con lo stesso codice del modulo shape, che è una dipendenza.
@@ -555,7 +686,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 - **Ingressi:** `Stitches`, `Classified`, `config.shape`.
 - **Uscite:** `Shapes`.
 - **Interfaccia:**
-  - `pub fn shapes(st: &Stitches, cl: &Classified, cfg: &ShapeConfig) -> Shapes`;
+  - `chain::shapes(st: &Stitches, cl: &Classified, cfg: &ShapeConfig, direction_break: f64) -> Shapes`;
   - funzioni pubbliche per oggetto: `running_path`, `satin_rails`, `centre_line` (D10), `corners` (D11), `fill_areas`, `fit_bezier`.
 - **Regole:** §2.4.
 - **Confini:** non stima parametri di cucitura.
@@ -634,9 +765,9 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 |---|---|---|
 | Lettura | < 0,2 s | — |
 | Segmentazione + classificazione | < 1 s | — |
-| Intero DST → NSD | < 3 s | < 8 s |
+| Intero DST → NSD | < 6 s, nel job del CI | < 8 s |
 
-Per stare nei tempi ogni passo deve essere O(n log n) e la ricerca dei vicini passa da una griglia spaziale. Il CI misura i tempi su un file sintetico da 100.000 punti e sul DST reale più grande della raccolta. Una macchina del CI è più lenta di un portatile, quindi lì la soglia è doppia e il test fallisce solo oltre quella.
+Per stare nei tempi ogni passo deve essere O(n log n) e la ricerca dei vicini passa da una griglia spaziale. Il CI misura i tempi su un file sintetico da 100.000 punti e sul DST reale più grande della raccolta. Per la lettura la soglia nel CI è doppia, perché quella macchina può essere più lenta di un portatile. Per la catena intera il limite è di 6 s e vale nel job del CI, per tutti e due i file; in locale il tempo si stampa soltanto (Signor Poletti, 16/12; prima 3 s). Memoria del WebAssembly dopo 019: 172 MB (K.12, misurata nel job `wasm-a1`; il test ne ammette 1024).
 
 ## 4. Test di accettazione
 
@@ -693,14 +824,14 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 | K.2 | Satin 40 × 4 mm con sottopunto centrale e contorno | Una regione satin; due parti di servizio, sottopunto centrale e contorno, della stessa copertura; nessun oggetto in più |
 | K.3 | Satin di Pulse con punti interi e spezzati alternati (602, pancia della R) | Una regione sola, un satin (non pezzi e collegamenti) |
 | K.4 | Bordo satin a larghezza costante, chiuso (605) e aperto | Una linea (satin da linea di mezzo, `stitch.width` entro ±0,1 mm dalla vera), chiusa per il bordo (D10) |
-| K.5 | Festone e zigzag a larghezza costante, dai file di verità del Designer | Linea con metodo `eStitch` e `zigzag` |
-| K.6 | Lettere M, N, W dei font del Signor Poletti, cucite in più tratti | Colonne della stessa lettera unite nella stessa sagoma (M3B: giunzioni; M4: gruppo «Dividi e dirigi») |
-| K.7 | Angoli a 45°, a cappuccio, sovrapposti, normali dai file di verità del Designer | Spigolo sul punto d'incontro dei tratti dritti entro 0,2 mm; `cornerStyle` e `Node.corner` giusti quando lo standard li ha (D11) |
-| K.8 | Punta di una A o di una V arrotondata dal programma d'origine | Spigolo ricostruito dove si incontrano i bordi prolungati, non sull'ultimo punto (D11) |
+| K.5 | Festone e zigzag larghi 3 mm, passo 2 mm, dritti, curvi e chiusi (`linea-festone-*`, `linea-zigzag-*`, cuciti da cli-v0.5.0) | Una linea con metodo `eStitch` e `zigzag`, `width` entro 0,1 mm, `spacing` entro 0,05 mm, chiusa dove lo è |
+| K.6 | Lettere M, N, W dei font del Signor Poletti, cucite in più tratti | Colonne della stessa lettera unite nella stessa sagoma (M3B: giunzioni e gruppo «Dividi e dirigi») |
+| K.7 | Angoli di 60°, 90° e 120° in un satin largo 4 mm (`satin-angolo-*`). Gli stili (a 45°, a cappuccio, sovrapposti): gli stessi angoli in due bracci (`satin-angolo-*-mitred`, `-capped`, `-overlap`), cuciti da cli-v0.7.0-ottimizza.2; e la L di 702 | I due vertici sul punto d'incontro dei lati dritti, entro 0,2 mm; `cornerStyle` scritto. Due bracci: un gruppo, con la sua linea e lo stile giusto (D11) |
+| K.8 | Punta della A e della V degli alfabeti di Pulse (611–614) | Gli spigoli della punta stanno sui fianchi prolungati, entro 0,2 mm, e non sull'ultimo punto (D11) |
 | K.9 | Sottopunto sotto due coperture (602, R) | Ogni copertura ha l'interruttore; `underlay.multiCover` |
-| K.10 | Collegamento per la via corta e dettaglio che segue un bordo, cuciti sopra | Il collegamento sparisce (`service.dropped`), il dettaglio è un punto steso |
+| K.10 | DST sintetico: due colonne unite per la via corta, poi una linea cucita sopra il loro bordo | Il collegamento sparisce (`service.dropped`), il dettaglio è un punto steso |
 | K.11 | `--mode commands` e `--mode recognized` sullo stesso DST | `source.level` giusto; con `commands` ogni tratto un `manual` e W.9 vero (D12) |
-| K.12 | 019 (oltre 100.000 punti) | G.2: sotto 3 s nativo, 6 s in CI; memoria del WebAssembly riportata |
+| K.12 | 019 (oltre 100.000 punti) | G.2: sotto 6 s nel CI; memoria del WebAssembly riportata |
 
 ### 4.3 C — Classificazione
 
@@ -717,7 +848,7 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 | C.9 | Tatami con sottopunto a 90°; con bordo; con due passate incrociate | `underlay` `fillRows` ×1; `edgeRun` + `fillRows`; `fillRows` ×2 |
 | C.10 | Punto triplo | `running`, `beanRepeats` 2 |
 | C.11 | Collegamento interno tra due sezioni di un tatami | `link` `travel` |
-| C.12 | Tratto di punti sparsi a caso (100 punti entro 10 × 10 mm) | Dopo la scala: `manual` solo per quei punti; gli oggetti vicini restano riconosciuti |
+| C.12 (M4) | Tratto di punti sparsi a caso (100 punti entro 10 × 10 mm). Oggi esce come punto steso | Dopo la scala: `manual` solo per quei punti; gli oggetti vicini restano riconosciuti |
 | C.13 | Tratto misto (satin + 20 punti irregolari + satin) | Due satin riconosciuti più un `manual` di ≤ 25 punti (nuova segmentazione, §3.4 punto 2) |
 | C.14 | Fascia diagonale in alto a destra di `604-bandiera` (satin spezzato che finisce a ventaglio) | I record 6500–7200, ventaglio compreso, in un satin; il contorno e il centrale della colonna dopo restano sottopunti |
 | C.15 | Pancia della R di `602-lettere-grs` (punti interi e spezzati alternati dove la colonna gira) | I record 480–540 nel satin, non `link` |
@@ -743,7 +874,7 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 | ID | Ingresso (fatto nel Designer, poi esportato) | Uscita attesa |
 |---|---|---|
 | P.1 | Punto steso `length` 2,5 | `length` 2,5 ± 0,05 |
-| P.2 | Satin `spacing` 0,4 | `spacing` 0,4 ± 0,02 |
+| P.2 | Satin `spacing` 0,4 | `spacing` 0,4 ± 0,02 (non in `satin-angolo-*`: attorno all'angolo di una linea di mezzo il Designer cuce il bordo esterno più rado del passo chiesto, e il motore scrive quello cucito) |
 | P.3 | Tatami `rowSpacing` 0,25, `maxStitchLength` 3,0, `angle` 45, `staggers` 4 | 0,25 ± 0,01; 3,0 ± 0,1; 45 ± 1; 4 |
 | P.4 | Satin con contorno (`contourInset` 0,4) e zigzag (`zigzagUnderlaySpacing` 3,0); tatami con sottopunto a 90°, `underlaySpacing` 0,75 | 0,4 ± 0,1; 3,0 ± 0,2; 90 ± 2; 0,75 ± 0,05 |
 | P.5 | Tatami senza sottopunto | `underlay: false`, `underlayEdge: false`, `underlayAuto: false` scritti |
@@ -773,7 +904,7 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 | ID | Ingresso | Uscita attesa |
 |---|---|---|
 | G.1 | Ogni file di prova, due esecuzioni; nativo e WebAssembly | Byte identici |
-| G.2 | File sintetico da 100.000 punti; DST reale più grande | Tempi del §3.10 |
+| G.2 | File sintetico da 100.000 punti; DST reale più grande | Tempi del §3.10; per la catena intera sotto 6 s tutti e due, misurati nel job del CI (in locale solo indicativo; Signor Poletti, 16/12) |
 | G.3 | Ogni intermedio prodotto dai test | Valida contro il suo schema |
 | G.4 | Configurazione con una soglia cambiata | Il risultato cambia come previsto (L.7); la configurazione usata è nella provenienza |
 | G.5 | 10.000 file casuali (proptest) e i file danneggiati della raccolta | Nessun panico: errore o avvisi |
@@ -800,7 +931,7 @@ Le soglie sono quelle approvate il 25/11 «per cominciare», riviste il 06/12 co
 |---|---|---|
 | B.1 | Parti del ricamo mancanti nel file (anche come `manual`) | 0 (W.9) |
 | B.2 | Scarto medio dei punti rigenerati sugli oggetti riconosciuti | < 0,3 mm, **indicazione e non limite** (D6): il banco lo riporta per file, non fallisce |
-| B.6 | Area coperta in comune tra copertura originale e oggetto rigenerato (D8) | ≥ 90% (`check.areaMatch`) per oggetto riconosciuto |
+| B.6 | Area coperta in comune tra copertura originale e oggetto rigenerato (D8) | ≥ 90% (`check.areaMatch`) per oggetto; un oggetto dentro B.6 e B.7 è «buono», e per chiudere M3B deve esserlo almeno il 90% di ogni tipo (Architetto TIMEMACHINE, 16/12). La prova è `b6_b7_novastitch` (job `w3-novastitch`): elenca ogni oggetto fuori soglia con la sua misura e conta a parte i passaggi («link»), file per file, e accanto alla quota di oggetti buoni riporta quella pesata per area coperta, che non decide |
 | B.7 | Errore medio di direzione nelle zone coperte (D8) | ≤ 10° (`check.directionError`) |
 | B.3 | Tipo giusto su quadrati, cerchi, lettere in satin, riempimenti semplici | ≥ 90% |
 | B.4 | Sottopunto e fermature del tipo giusto sugli oggetti riconosciuti | ≥ 90% |
@@ -814,8 +945,8 @@ Le soglie sono quelle approvate il 25/11 «per cominciare», riviste il 06/12 co
 | **M1** | model + read; `stitches.json` sui DST reali | L.1–L.13, G.1 (lettura), G.5 (lettura) | Architetto TIMEMACHINE; il Signor Poletti fornisce i file |
 | **M2** | segment, write, pipeline, CLI, WebAssembly; un `manual` per tratto, con rasafili e salti già tradotti in `trimAfter`/`link` e fili e telaio corretti. **Tappa tecnica** | S.1–S.3, S.6, S.7, W.1–W.10, X, A.1, G.1–G.4 | Signor Poletti: W.10 nel Designer |
 | **M3** | Fermature, punto steso, satin (con sottopunti del satin, che sono già nella tabella). **Pioniere** (PR #16): ha provato il riconoscimento dalla sequenza dei punti; i suoi esiti e il documento di stato del 07/12 hanno portato a D7–D12. Non si chiude: la sostituisce M3B | C.1–C.6, C.10, F.1, F.2, P.1, P.2, P.6, P.7 | — |
-| **M3B** | Il metodo «prima le coperture» (D7–D12) sul codice di M3: dipingere e regioni (§2.2), coperture e servizio (§2.3), forma di satin e punto steso con linee (D10) e angoli (D11), varietà (D9), livelli `commands` / `recognized` e `id` / `source` (D12). Il riempimento si riconosce come tipo; la sua traduzione resta M4. Tavole a ogni passo | K.1–K.12, S.3–S.7 (sulle regioni), C.1–C.6, C.10, C.14–C.16, F.1, F.2, P.1, P.2, P.6, P.7, B.6, B.7, M3.7 (alfabeti, anche 5.16–5.19) | Signor Poletti: tavole e prova a macchina su 3 file |
-| **M4** | Tatami e sottopunti del riempimento (parametri, sezioni, buchi, dal metodo di M3B), la scala completa del §3.4, appliqué e schiuma. Le colonne di satin di una stessa lettera (stesso filo, unite senza taglio, bordi che si toccano) in un gruppo «Dividi e dirigi» `nova.splitGroups` (`SplitGroup` di `nsd.schema.json`: `source` = la sagoma con i buchi, `cuts`, `rungs`, `start`, `end`, `stitch`, `pieceIds`, `linkIds`, `overlap` misurato tra le colonne e sempre scritto, `laps` per gli angoli che si sovrappongono senza taglio, `underlay` `"first"` quando l'originale cuce prima tutti i sottopunti del gruppo, `"perPart"` altrimenti). Le colonne restano oggetti satin con il `group` del gruppo, i collegamenti oggetti a punto dritto; `contourUnderlayId` per il sottopunto a contorno del gruppo; angoli con `cornerStyle`. File a `schemaVersion` 1 (RD8, decisione del Signor Poletti del 06/12). **Primo rilascio utile** | Tutti i C, S.4, S.5, F.3, F.4, P.3–P.5, P.8, B.1, B.5 sui file reali | Signor Poletti; revisione delle soglie |
+| **M3B** | **Tatami semplice** (Architetto TIMEMACHINE, 16/12): contorno, direzione, passo, lunghezza, sottopunto sì o no. **B.6 e B.7 obbligatori** per chiudere. Il metodo «prima le coperture» (D7–D12) sul codice di M3: dipingere e regioni (§2.2), coperture e servizio (§2.3), forma di satin e punto steso con linee (D10) e angoli (D11), varietà (D9), livelli `commands` / `recognized` e `id` / `source` (D12). I gruppi «Dividi e dirigi» per le lettere, anticipati da M4 (decisione del Signor Poletti, 15/12): le colonne di satin di una stessa lettera (stesso filo, unite senza taglio, bordi che si toccano) in un gruppo `nova.splitGroups` (`SplitGroup` di `nsd.schema.json`: `source` = la sagoma con i buchi, `cuts`, `rungs`, `start`, `end`, `stitch`, `pieceIds`, `linkIds`, `overlap` misurato tra le colonne e sempre scritto, `laps` per gli angoli che si sovrappongono senza taglio, `underlay` `"first"` quando l'originale cuce prima tutti i sottopunti del gruppo, `"perPart"` altrimenti). Le colonne restano oggetti satin con il `group` del gruppo, i collegamenti oggetti a punto dritto. `cornerStyle` si scrive sempre (§2.5), `contourUnderlayIds` solo se il gruppo ha il suo contorno come oggetto (§2.4: oggi mai). La parte degli stili di K.7 aspetta il nuovo CLI. File a `schemaVersion` 1 (RD8, decisione del Signor Poletti del 06/12). Il riempimento si riconosce come tipo; la sua traduzione resta M4. Tavole a ogni passo | K.1–K.12, S.3–S.7 (sulle regioni), C.1–C.6, C.10, C.14–C.16, F.1, F.2, P.1, P.2, P.6, P.7, B.6, B.7, M3.7 (alfabeti, anche 5.16–5.19) | Signor Poletti: tavole e prova a macchina su 3 file |
+| **M4** | **Tatami completo:** sezioni, più direzioni, sottopunto con parametri, contorno e spirale. Tatami e sottopunti del riempimento (parametri, sezioni, buchi, dal metodo di M3B), la scala completa del §3.4, appliqué e schiuma. **Primo rilascio utile** | Tutti i C (C.12: oggi esce come punto steso), S.4, S.5, F.3, F.4, P.3–P.5, P.8, B.1, B.5 sui file reali | Signor Poletti; revisione delle soglie |
 | **M5** | Bézier per il riempimento, stima fine dei parametri e delle varietà, banco di prova col Designer con area e direzione (B.6, B.7), `deviation` | F.5, B.2–B.7, A.2, A.3, G.2 completo | Signor Poletti + banco |
 | **M6** | Altri lettori (PES, EXP, JEF…), con la stessa uscita `stitches.json` | Gli stessi L.* per ogni formato | Architetto TIMEMACHINE |
 

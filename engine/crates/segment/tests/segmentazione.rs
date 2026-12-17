@@ -174,7 +174,16 @@ fn too_many_for_a_tie() {
     let st = read(&desc);
     let s = seg(&st);
     let run = &s.blocks[0].runs[0];
-    assert_eq!(run.layers.len(), 1, "{:?}", run.layers);
+    // M3: not a tie (no `start` layer); the change point separates the
+    // back and forth from the running stitches.
+    assert!(run
+        .layers
+        .iter()
+        .all(|l| l.position == Some(Position::Middle)));
+    assert_eq!(run.layers.len(), 2, "{:?}", run.layers);
+    // The true boundary is record 20; 3 running stitches after it are fewer
+    // than half a window, so the cut may come one penetration early.
+    assert!((19..=20).contains(&run.layers[0].records.1));
 }
 
 /// S.6: stitches of length 0 after every jump are counted; no layer is made
@@ -251,7 +260,10 @@ fn g4_config() {
         .unwrap()
         .segment;
     let s = seg_with(&st, &cfg);
-    assert_eq!(s.blocks[0].runs[0].layers.len(), 1);
+    // No tie any more (M3: the back and forth is still cut from the running
+    // at its change point, as a `middle` layer).
+    let layers = &s.blocks[0].runs[0].layers;
+    assert!(layers.iter().all(|l| l.position != Some(Position::Start)));
     assert_eq!(s.config.as_ref().unwrap()["tie"]["radius"], 0.5);
 }
 
@@ -316,4 +328,138 @@ fn example_zero_length() {
     }
     assert_eq!(ours.blocks[0].runs[1].layers[0].features.zero_length, 1);
     assert_eq!(example.blocks[0].runs[1].layers[0].features.zero_length, 1);
+}
+
+// ------------------------------------------------------------------- M3
+
+use nsd_rec_testkit::synth::Seq;
+
+/// Body layers of the only run: (first record, last record) of each.
+fn layer_ranges(s: &Segments) -> Vec<Range> {
+    s.blocks[0].runs[0]
+        .layers
+        .iter()
+        .map(|l| l.records)
+        .collect()
+}
+
+/// S.4: centre walk there and back + satin 40 × 4 mm + tie → 3 layers; the
+/// boundary between underlay and satin within 1 penetration.
+#[test]
+fn s4_underlay_satin() {
+    let mut q = Seq::new();
+    q.st(0, 20).run_to(400, 20, 25).run_to(0, 20, 25); // centre walk, 33 stitches
+    let walk_last = q.stitches - 1;
+    q.satin_x(0, 0, 400, 40, 4); // satin
+    let satin_first = walk_last + 1;
+    q.half_tie((-1000, 0), 10);
+    let st = read(&q.desc());
+    let s = seg(&st);
+    let layers = layer_ranges(&s);
+    assert_eq!(layers.len(), 3, "{layers:?}");
+    // Records = penetrations here (no jumps); the satin starts with the
+    // stitch that arrives at its first penetration.
+    let boundary = layers[1].0;
+    assert!(
+        (boundary as i64 - satin_first as i64).abs() <= 1,
+        "confine {boundary}, vero {satin_first}"
+    );
+    let satin = &s.blocks[0].runs[0].layers[1].features;
+    assert!(satin.reversal_rate > 0.9);
+    assert!((satin.spacing.unwrap() - 0.4).abs() < 0.01, "{satin:?}");
+    assert!((satin.width.unwrap() - 4.0).abs() < 0.01);
+    // Stitches across the column (x): orientation 90 on screen, within the
+    // slant of the return stitches (atan 0.4/4 ≈ 6°).
+    assert!((satin.angle.unwrap() - 90.0).abs() <= 6.0, "{satin:?}");
+    assert_s7(&st, &s);
+}
+
+/// S.4 on the DST made by NOVAstitch Designer (satin-centrale.nsd): start
+/// tie, centre walk, satin, end tie; the satin starts within 1 penetration of
+/// its first rung.
+#[test]
+fn s4_designer() {
+    let f = check::truth_file("satin-centrale");
+    let st = read_dst(&f.dst_bytes(), &f.file_name(), &ReadConfig::default()).unwrap();
+    let s = seg(&st);
+    let run = &s.blocks[0].runs[0];
+    let positions: Vec<Option<Position>> = run.layers.iter().map(|l| l.position).collect();
+    assert_eq!(
+        positions,
+        [
+            Some(Position::Start),
+            Some(Position::Middle),
+            Some(Position::Middle),
+            Some(Position::End)
+        ],
+        "{:?}",
+        run.layers.iter().map(|l| l.records).collect::<Vec<_>>()
+    );
+    // First satin penetration: the first record after the centre walk that
+    // lies on a rail (y = ±2 mm from the walk).
+    let walk_y = st.records[run.layers[1].records.0].y;
+    let first_rail = (run.layers[1].records.0..run.records.1)
+        .find(|&i| (st.records[i].y - walk_y).abs() > 1.9)
+        .unwrap();
+    let b = run.layers[2].records.0 as i64;
+    assert!(
+        (b - first_rail as i64).abs() <= 1,
+        "confine {b}, vero {first_rail}"
+    );
+    assert_s7(&st, &s);
+}
+
+/// A running line that turns (spiral, curve) stays one layer: orientation
+/// only cuts zig-zags.
+#[test]
+fn running_curve_one_layer() {
+    let mut q = Seq::new();
+    q.st(0, 0);
+    for (x, y) in [
+        (300, 0),
+        (300, 300),
+        (0, 300),
+        (0, 60),
+        (240, 60),
+        (240, 240),
+        (60, 240),
+    ] {
+        q.run_to(x, y, 25);
+    }
+    let st = read(&q.desc());
+    let s = seg(&st);
+    assert_eq!(layer_ranges(&s).len(), 1);
+}
+
+/// Satin followed by running in the same run: two layers, boundary within 1.
+#[test]
+fn satin_then_running() {
+    let mut q = Seq::new();
+    q.satin_x(0, 0, 300, 40, 4);
+    let last_satin = q.stitches - 1;
+    q.run_to(600, 40, 25);
+    let st = read(&q.desc());
+    let s = seg(&st);
+    let layers = layer_ranges(&s);
+    assert_eq!(layers.len(), 2, "{layers:?}");
+    assert!((layers[0].1 as i64 - last_satin as i64).abs() <= 1);
+}
+
+/// `segment.changePoint` comes from the configuration: with a threshold out
+/// of reach nothing is cut.
+#[test]
+fn change_point_config() {
+    let mut q = Seq::new();
+    q.satin_x(0, 0, 300, 40, 4).run_to(600, 40, 25);
+    let st = read(&q.desc());
+    let cfg = Config::from_json(
+        r#"{"segment":{"changePoint":{"lengthRatio":100,"spacingRatio":100,"angleChange":180,"reversalStep":2}}}"#,
+    )
+    .unwrap();
+    let s = seg_with(&st, &cfg.segment);
+    assert_eq!(layer_ranges(&s).len(), 1);
+    assert_eq!(
+        s.config.as_ref().unwrap()["changePoint"]["lengthRatio"],
+        100
+    );
 }
