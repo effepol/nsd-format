@@ -895,7 +895,7 @@ fn normal_corners_are_clear() {
         ("604", &["o17"]),
         ("611", &["o6", "o30", "o33"]),
         ("612", &["o11"]),
-        ("614", &["o7", "o18", "o26"]),
+        ("614", &["o7", "o17", "o26"]),
     ] {
         let (_, v) = by_name(file, &Config::default());
         for o in v["objects"].as_array().unwrap() {
@@ -923,7 +923,7 @@ fn rails_do_not_cross() {
         };
         side(p, q, r) * side(p, q, s) < -1e-6 && side(r, s, p) * side(r, s, q) < -1e-6
     };
-    for (file, ids) in [("019", &["o21", "o31"][..]), ("614", &["o34"])] {
+    for (file, ids) in [("019", &["o21", "o30"][..]), ("614", &["o34"])] {
         let (_, v) = by_name(file, &Config::default());
         for o in v["objects"].as_array().unwrap() {
             if !ids.iter().any(|i| o["id"] == *i) {
