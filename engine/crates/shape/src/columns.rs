@@ -139,6 +139,7 @@ pub fn columns(
     let mut out = join(out, direction_break, cfg);
     absorb(&mut out, direction_break);
     for c in &mut out {
+        without_sidesteps(&mut c.passes, direction_break);
         from_the_edge(&mut c.passes);
         without_exit(&mut c.passes, cfg);
         without_entry(&mut c.passes);
@@ -333,6 +334,30 @@ fn without_ways(p: Vec<Pass>) -> Vec<Vec<Pass>> {
         out[last].push(*pass);
     }
     out
+}
+
+/// A short stitch along an edge in the middle of a column, on the way to an
+/// underlay and back, is no row: it would swap the two rails from there on (J
+/// of 019). Short and aslant against the rows on both sides of it.
+fn without_sidesteps(p: &mut Vec<Pass>, direction_break: f64) {
+    let row = |q: &[Pass]| {
+        let w: Vec<f64> = q.iter().map(Pass::width).collect();
+        median(&w).map(|w| (w, orientation(q)))
+    };
+    let beside = |i: usize| {
+        let (Some(a), Some(b)) = (row(&p[i - WINDOW..i]), row(&p[i + 1..=i + WINDOW])) else {
+            return false;
+        };
+        let here = orientation(&p[i..=i]);
+        p[i].width() < 0.5 * a.0.min(b.0)
+            && between(a.1, b.1) <= direction_break
+            && between(here, a.1).min(between(here, b.1)) > direction_break
+    };
+    let last = p.len().saturating_sub(WINDOW);
+    let gone: Vec<usize> = (WINDOW..last).filter(|&i| beside(i)).collect();
+    for i in gone.into_iter().rev() {
+        p.remove(i);
+    }
 }
 
 /// Without the beginning of a way at the ends: a few passes that go on in

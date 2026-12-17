@@ -802,6 +802,38 @@ fn normal_corners_are_clear() {
     assert!(a["apart"].as_f64() > a["normal"].as_f64());
 }
 
+/// The two rails of a column never cross: a stitch along the edge in the
+/// middle of the J of 019 swapped them, four short stitches in a row made a
+/// spike in the r of 614.
+#[test]
+fn rails_do_not_cross() {
+    let cross = |p: [f64; 2], q: [f64; 2], r: [f64; 2], s: [f64; 2]| {
+        let side = |a: [f64; 2], b: [f64; 2], c: [f64; 2]| {
+            (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        };
+        side(p, q, r) * side(p, q, s) < -1e-6 && side(r, s, p) * side(r, s, q) < -1e-6
+    };
+    for (file, ids) in [("019", &["o21", "o31"][..]), ("614", &["o34"])] {
+        let (_, v) = by_name(file, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            if !ids.iter().any(|i| o["id"] == *i) {
+                continue;
+            }
+            let rail = |k: usize| -> Vec<[f64; 2]> {
+                let nodes = o["paths"][k]["nodes"].as_array().unwrap().iter();
+                nodes.map(|n| point(&n["p"])).collect()
+            };
+            let (a, b) = (rail(0), rail(1));
+            let crossed = a.windows(2).any(|p| {
+                let mut q = b.windows(2);
+                q.any(|q| cross(p[0], p[1], q[0], q[1]))
+            });
+            assert!(!crossed, "{file} {}", o["id"]);
+            assert_eq!(o["stitch"]["cornerStyle"], "normal", "{file} {}", o["id"]);
+        }
+    }
+}
+
 /// K.8: the tips of A and V of Pulse (611–614). The outer corners of the
 /// letter at its tip lie on its legs, prolonged from where they are straight,
 /// and reach the last row.

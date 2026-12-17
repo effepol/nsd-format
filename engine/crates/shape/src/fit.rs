@@ -249,12 +249,10 @@ pub fn clean(a: &[Point], b: &[Point], margin: f64, fan_turn: f64) -> Vec<usize>
     };
     let da: Vec<f64> = (0..n).map(|i| depth(a, b, i)).collect();
     let db: Vec<f64> = (0..n).map(|i| depth(b, a, i)).collect();
+    let deepest = |d: &[f64]| d.iter().copied().fold(0.0, f64::max);
     let shallow = |d: &[f64], i: usize| -> bool {
-        let left = d[i.saturating_sub(3)..i]
-            .iter()
-            .copied()
-            .fold(0.0, f64::max);
-        let right = d[i + 1..(i + 4).min(n)].iter().copied().fold(0.0, f64::max);
+        let left = deepest(&d[i.saturating_sub(3)..i]);
+        let right = deepest(&d[i + 1..(i + 4).min(d.len())]);
         d[i] < left.min(right) - 2.5 * margin
     };
     // In a tight fan most of the stitches are short, in two or three lengths:
@@ -269,7 +267,7 @@ pub fn clean(a: &[Point], b: &[Point], margin: f64, fan_turn: f64) -> Vec<usize>
         let turn = orientation_diff(rung_angle(a[p], b[p]), rung_angle(a[q], b[q]));
         turn >= fan_turn && width[i] < 0.85 * left.min(right)
     };
-    (0..n)
+    let kept: Vec<usize> = (0..n)
         .filter(|&i| {
             i == 0
                 || i + 1 == n
@@ -279,6 +277,24 @@ pub fn clean(a: &[Point], b: &[Point], margin: f64, fan_turn: f64) -> Vec<usize>
                     || shallow(&db, i)
                     || short(i))
         })
+        .collect();
+    // Four short stitches in a row hide the first or the last of them from the
+    // long ones: once more among what is left, for what is as short as the two
+    // or more taken out next to it (r of 614).
+    let of = |d: &[f64]| -> Vec<f64> { kept.iter().map(|&i| d[i]).collect() };
+    let (ka, kb) = (of(&da), of(&db));
+    let end = kept.len().saturating_sub(1);
+    let same = |d: &[f64], i: usize, j: usize| (d[i] - d[j]).abs() <= 2.5 * margin;
+    let row = |d: &[f64], k: usize| -> bool {
+        let i = kept[k];
+        let before = i - kept[k - 1] > 2 && same(d, i, i - 1) && same(d, i, i - 2);
+        let after = kept[k + 1] - i > 2 && same(d, i, i + 1) && same(d, i, i + 2);
+        before || after
+    };
+    let hid = |d: &[f64], kd: &[f64], k: usize| shallow(kd, k) && row(d, k);
+    (kept.iter().enumerate())
+        .filter(|&(k, _)| k == 0 || k == end || !(hid(&da, &ka, k) || hid(&db, &kb, k)))
+        .map(|(_, &i)| i)
         .collect()
 }
 
