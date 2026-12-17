@@ -280,7 +280,8 @@ pub fn clean(a: &[Point], b: &[Point], margin: f64, fan_turn: f64) -> Vec<usize>
         .collect();
     // Four short stitches in a row hide the first or the last of them from the
     // long ones: once more among what is left, for what is as short as the two
-    // or more taken out next to it (r of 614).
+    // or more taken out next to it (r of 614). Only where the column turns: a
+    // tuft has long and short ones on purpose (010).
     let of = |d: &[f64]| -> Vec<f64> { kept.iter().map(|&i| d[i]).collect() };
     let (ka, kb) = (of(&da), of(&db));
     let end = kept.len().saturating_sub(1);
@@ -291,7 +292,12 @@ pub fn clean(a: &[Point], b: &[Point], margin: f64, fan_turn: f64) -> Vec<usize>
         let after = kept[k + 1] - i > 2 && same(d, i, i + 1) && same(d, i, i + 2);
         before || after
     };
-    let hid = |d: &[f64], kd: &[f64], k: usize| shallow(kd, k) && row(d, k);
+    let fan = |k: usize| {
+        let (p, q) = (kept[k].saturating_sub(FAN), (kept[k] + FAN).min(n - 1));
+        // Already where the fan begins.
+        orientation_diff(rung_angle(a[p], b[p]), rung_angle(a[q], b[q])) >= 0.8 * fan_turn
+    };
+    let hid = |d: &[f64], kd: &[f64], k: usize| shallow(kd, k) && row(d, k) && fan(k);
     (kept.iter().enumerate())
         .filter(|&(k, _)| k == 0 || k == end || !(hid(&da, &ka, k) || hid(&db, &kb, k)))
         .map(|(_, &i)| i)

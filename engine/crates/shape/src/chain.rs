@@ -38,6 +38,7 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
         let mut found = build.run(run);
         found.sort_by_key(first);
         absorb(st, run, &mut found);
+        found.sort_by_key(sewn);
         out.extend(found);
     }
     for (k, s) in out.iter_mut().enumerate() {
@@ -60,6 +61,21 @@ fn first(s: &Shape) -> usize {
         .as_ref()
         .and_then(|r| r.first())
         .map_or(0, |r| r.0)
+}
+
+/// Its place in the order of sewing. A satin begins with scraps of underlay,
+/// or with half of it before its serifs and half after (612): the last of its
+/// long stretches, at least half as long as the longest, is the one that stays
+/// on top.
+fn sewn(s: &Shape) -> usize {
+    let records = s.records.as_deref().unwrap_or_default();
+    if s.kind != ShapeKind::Satin {
+        return first(s);
+    }
+    let long = |r: &&Range| r.1 - r.0 + 1;
+    let longest = records.iter().map(|r| long(&r)).max().unwrap_or(0);
+    let last = records.iter().rfind(|r| 2 * long(r) >= longest);
+    last.map_or(0, |r| r.0)
 }
 
 fn between(a: Point, b: Point, t: f64) -> Point {

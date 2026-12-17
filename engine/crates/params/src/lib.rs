@@ -21,6 +21,7 @@
 //!   `params.maxStitch.step`, at most `params.maxStitch.cap` (§1.3);
 //! - the loss report (§2.7).
 
+mod corners;
 pub mod groups;
 pub mod order;
 pub mod report;
@@ -992,24 +993,35 @@ fn satin_stitch(
     // Spacing on the longer rail (RD2): median distance between consecutive
     // penetrations.
     let spacing = raw.as_ref().map_or(0.4, |r| {
-        let gaps: Vec<f64> = r
-            .longer()
+        // Edges in and out like fur, and the short stitches of a bend: the way
+        // between two tips is longer than the column goes on. Evened out, the
+        // rail says how much, and which of the two is the longer (the arch of
+        // the m of 614).
+        // A short one is evened out already by its rails.
+        const EVEN: usize = 20;
+        let evened = |rail: &[Point]| -> Vec<Point> {
+            if rail.len() < EVEN {
+                return rail.to_vec();
+            }
+            (0..rail.len())
+                .map(|i| {
+                    let w = &rail[i.saturating_sub(4)..(i + 5).min(rail.len())];
+                    let n = w.len() as f64;
+                    [0, 1].map(|d| w.iter().map(|p| p[d]).sum::<f64>() / n)
+                })
+                .collect()
+        };
+        let (ea, eb) = (evened(&r.a), evened(&r.b));
+        let (rail, even) = if geom::length(&eb) > geom::length(&ea) {
+            (&r.b, eb)
+        } else {
+            (&r.a, ea)
+        };
+        let gaps: Vec<f64> = rail
             .windows(2)
             .map(|w| geom::dist(w[0], w[1]))
             .filter(|d| *d > 1e-9)
             .collect();
-        // Edges in and out like fur: the way between two tips is longer than
-        // the column goes on. Evened out, the rail says how much.
-        const EVEN: usize = 20;
-        let rail = r.longer();
-        let even: Vec<Point> = (0..rail.len())
-            .map(|i| {
-                let w = &rail[i.saturating_sub(4)..(i + 5).min(rail.len())];
-                let n = w.len() as f64;
-                [0, 1].map(|d| w.iter().map(|p| p[d]).sum::<f64>() / n)
-            })
-            .collect();
-        // A short one is evened out already by its rails.
         let drawn = rails.iter().map(|r| geom::length(r));
         let along = drawn.fold(0.0, f64::max);
         let along = if rail.len() >= EVEN {

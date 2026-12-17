@@ -758,6 +758,116 @@ fn k7_corners() {
     }
 }
 
+/// K.7, styles (D11): the same corners sewn as two arms, cut aslant (`mitred`),
+/// one past the end of the other (`capped`), one over the other (`overlap`).
+/// The two arms are a group, its line is on the corner and its style is
+/// written; the corner of 702 is mitred.
+#[test]
+fn k7_styles() {
+    for degrees in [60.0_f64, 90.0, 120.0] {
+        for style in ["mitred", "capped", "overlap"] {
+            let name = format!("satin-angolo-{degrees}-{style}");
+            let t = check::truth_file(&name);
+            let (v, want) = (recognized(&t.dst_bytes(), &t.file_name()), t.design());
+            let (a, b) = (
+                point(&v["options"]["origin"]),
+                point(&want["options"]["origin"]),
+            );
+            let groups = split_groups(&v);
+            assert_eq!(groups.len(), 1, "{name}");
+            let g = &groups[0];
+            assert_eq!(g["stitch"]["cornerStyle"], style, "{name}");
+            let count = |k: &str| g[k].as_array().unwrap().len();
+            let lap = usize::from(style == "overlap");
+            assert_eq!((count("cuts"), count("laps")), (1 - lap, lap), "{name}");
+            let nodes = g["source"]["paths"][0]["nodes"].as_array().unwrap();
+            assert!(nodes.iter().all(|n| n.get("corner").is_none()), "{name}");
+            // From the inner vertex to the outer one, or across an arm.
+            let half = 2.0 / (degrees / 2.0).to_radians().sin();
+            let m = [75.0 + a[0] - b[0], 55.0 + a[1] - b[1]];
+            let l = &g[if lap == 1 { "laps" } else { "cuts" }][0];
+            let l = [point(&l[0]), point(&l[1])];
+            let near = |q: [f64; 2]| off(l[0], q).min(off(l[1], q));
+            let (inner, outer) = ([m[0], m[1] + half], [m[0], m[1] - half]);
+            assert!(near(inner) <= 0.35, "{name}: {l:?} {inner:?}");
+            if style != "capped" {
+                // Rows under 1 mm at a point are no rows of the column: the tip is
+                // 0.8 mm short at 120°.
+                assert!(near(outer) <= 0.85, "{name}: {l:?} {outer:?}");
+            }
+        }
+    }
+    let (_, v) = by_name("702", &Config::default());
+    assert_eq!(split_groups(&v)[0]["stitch"]["cornerStyle"], "mitred");
+}
+
+/// A column against the side of another is no corner: the stem of a T, a serif,
+/// the crossing of an X. The legs of A, M, N, V and W are one over the other.
+#[test]
+fn corners_of_letters() {
+    let (_, v) = by_name("611", &Config::default());
+    let styles: Vec<&str> = (split_groups(&v).iter())
+        .map(|g| g["stitch"]["cornerStyle"].as_str().unwrap())
+        .collect();
+    let over = |k: &usize| styles[*k] == "overlap";
+    // A, M, N, V, W.
+    assert_eq!((0..15).filter(over).collect::<Vec<_>>(), [0, 6, 7, 11, 12]);
+    for name in ["611", "612", "613", "614"] {
+        let (_, v) = by_name(name, &Config::default());
+        for g in split_groups(&v) {
+            let s = &g["stitch"]["cornerStyle"];
+            assert!(s == "normal" || s == "overlap", "{name} {} {s}", g["id"]);
+        }
+    }
+}
+
+/// The way out in the middle of a column (Architetto TIMEMACHINE, 17/12): the
+/// next piece of the letter begins on it, so the thread goes on and is not
+/// cut. The original cuts 612 23 times.
+#[test]
+fn way_out_in_mid_column() {
+    let (_, v) = by_name("612", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    let trims = objects.iter().filter(|o| o["trimAfter"] == true).count();
+    assert!(trims <= 24, "{trims} tagli");
+    let last = |g: &Value| g["pieceIds"].as_array().unwrap().last().unwrap().clone();
+    let ends: Vec<Value> = split_groups(&v).iter().map(last).collect();
+    let mut halfway = 0;
+    for o in objects.iter().filter(|o| o["stitch"]["type"] == "satin") {
+        let inside =
+            o["trimAfter"] == true && o["group"].as_str().is_some_and(|g| g.starts_with('g'));
+        assert!(!inside || ends.contains(&o["id"]), "{} tagliato", o["id"]);
+        let paths = o["paths"].as_array().unwrap();
+        let (Some(end), [a, b]) = (o.get("end"), &paths[..]) else {
+            continue;
+        };
+        let (a, b) = (
+            a["nodes"].as_array().unwrap(),
+            b["nodes"].as_array().unwrap(),
+        );
+        let cap = |k: usize| {
+            let (p, q) = (point(&a[k]["p"]), point(&b[k]["p"]));
+            [0.5 * (p[0] + q[0]), 0.5 * (p[1] + q[1])]
+        };
+        let far = [cap(0), cap(a.len() - 1)].map(|c| off(c, point(end)));
+        halfway += usize::from(far[0].min(far[1]) > 1.0);
+    }
+    assert!(halfway >= 20, "{halfway}");
+}
+
+/// The arch of the m of 614: the short stitches of the bend made the inner
+/// edge look the longer one, and the spacing 0.98 mm.
+#[test]
+fn spacing_on_a_bend() {
+    let (_, v) = by_name("614", &Config::default());
+    for o in v["objects"].as_array().unwrap() {
+        if o["stitch"]["type"] == "satin" {
+            let s = o["stitch"]["spacing"].as_f64().unwrap();
+            assert!(s <= 0.6, "{}: {s}", o["id"]);
+        }
+    }
+}
+
 /// The satins whose style of corner is not clear say so, the others have it.
 #[test]
 fn corner_styles_are_written() {

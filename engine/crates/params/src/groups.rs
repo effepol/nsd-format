@@ -8,6 +8,8 @@ use nsd_rec_shape::geom::{dist, median, point_polyline, point_segment};
 use nsd_rec_shape::outline::smooth_between;
 use serde_json::{Map, Value};
 
+use crate::corners;
+use crate::report::SHARP;
 use crate::sides::sampled;
 
 type Rung = (Point, Point);
@@ -206,6 +208,24 @@ impl Piece {
         self.quads.iter().any(|q| q.holds(p))
     }
 
+    /// The end runs out to a point: the column is cut aslant there.
+    fn pointed(&self, e: usize) -> bool {
+        let wide: Vec<f64> = self.quads.iter().map(|q| dist(q.p[0], q.p[3])).collect();
+        let wide = wide.iter().copied().fold(0.0, f64::max);
+        self.ends[e].width < 0.4 * wide
+    }
+
+    /// The end `e` meets `host`. Two that run out to a point together meet
+    /// along their sides, so either corner will do.
+    fn meets(&self, e: usize, host: &Piece, touch: f64) -> bool {
+        let a = &self.ends[e];
+        let at = [a.mid, a.cap.0, a.cap.1];
+        let twin = |f: usize| host.pointed(f) && dist(host.ends[f].mid, a.mid) <= SCRAP;
+        let two = self.pointed(e) && (twin(0) || twin(1));
+        let n = if two { 3 } else { 1 };
+        at[..n].iter().any(|q| host.away(*q) <= touch)
+    }
+
     /// How far outside the column, 0 inside.
     fn away(&self, p: Point) -> f64 {
         if self.holds(p) {
@@ -237,6 +257,8 @@ struct Meeting {
     host: usize,
     /// The end of the guest, and of the host when two ends meet.
     ends: (usize, Option<usize>),
+    /// A lap whose ends look away from each other.
+    wide: bool,
 }
 
 /// Area two columns share, mm², by points a quarter of a millimetre apart.
@@ -266,7 +288,8 @@ fn shared(a: &Piece, b: &Piece) -> f64 {
     n as f64 * CELL * CELL
 }
 
-fn meetings(p: &[Piece], cfg: &GroupsConfig) -> Vec<Meeting> {
+/// `apart`: columns that do not lie over one another at a wide corner.
+fn meetings(p: &[Piece], apart: &[(usize, usize)], cfg: &GroupsConfig) -> Vec<Meeting> {
     let mut out: Vec<Meeting> = Vec::new();
     for i in 0..p.len() {
         for (e, a) in p[i].ends.iter().enumerate() {
@@ -277,23 +300,37 @@ fn meetings(p: &[Piece], cfg: &GroupsConfig) -> Vec<Meeting> {
                     guest: i,
                     host: i,
                     ends: (e, None),
+                    wide: false,
                 });
             }
             for j in (0..p.len()).filter(|&j| j != i) {
-                if p[j].away(a.mid) > cfg.touch {
+                if !p[i].meets(e, &p[j], cfg.touch) {
                     continue;
                 }
                 let mut found = (Kind::Cut, None);
+                let mut wide_lap = false;
+                let never = apart.contains(&(i.min(j), i.max(j)));
                 for (f, b) in p[j].ends.iter().enumerate() {
                     let (near, wide) = (dist(a.mid, b.mid), a.width.max(b.width));
                     let narrow = a.width.min(b.width);
                     let way = dot(a.out, b.out);
-                    if near < 0.8 * wide
+                    // At a wide corner the ends look away from each other, and
+                    // lie over one another in the whole of it.
+                    let share = match way {
+                        w if w > 0.2 => cfg.lap_share,
+                        w if w > -0.7 && !never => cfg.lap_share.max(0.6),
+                        _ => f64::INFINITY,
+                    };
+                    // The middles of the two ends are apart by the sine of half the
+                    // corner: 0.87 of them at 120°.
+                    let reach = if way > 0.2 { 0.8 } else { 0.95 };
+                    if near < reach * wide
                         && p[i].away(b.mid) <= cfg.touch
-                        && way > 0.2
-                        && shared(&p[i], &p[j]) > cfg.lap_share * narrow * narrow
+                        && share.is_finite()
+                        && shared(&p[i], &p[j]) > share * narrow * narrow
                     {
                         found = (Kind::Lap, Some(f));
+                        wide_lap = way <= 0.2;
                     } else if near < 0.35 * wide && way < -0.8 {
                         found = (Kind::HeadOn, Some(f));
                     }
@@ -313,6 +350,7 @@ fn meetings(p: &[Piece], cfg: &GroupsConfig) -> Vec<Meeting> {
                         guest,
                         host,
                         ends,
+                        wide: wide_lap,
                     });
                 }
             }
@@ -369,6 +407,50 @@ fn parts(p: &[Piece], met: &[Meeting], cfg: &GroupsConfig) -> (Vec<Quad>, Vec<Se
                 edges.extend([(a.cap.0, far[0]), (far[0], far[1]), (far[1], a.cap.1)]);
             } else {
                 edges.push(a.cap);
+            }
+        }
+    }
+    // Two columns cut aslant lie side by side along the cut: the slit between
+    // them is of the shape.
+    for m in met
+        .iter()
+        .filter(|m| m.kind == Kind::Cut && m.guest != m.host)
+    {
+        let (g, h) = (&p[m.guest], &p[m.host]);
+        if !g.pointed(m.ends.0) {
+            continue;
+        }
+        // And so is the nick between their two points.
+        let a = &g.ends[m.ends.0];
+        for b in h.ends.iter().filter(|b| dist(a.mid, b.mid) <= SCRAP) {
+            let c = b.cap;
+            let straight = dist(a.cap.0, c.0) + dist(a.cap.1, c.1);
+            let c = match straight <= dist(a.cap.0, c.1) + dist(a.cap.1, c.0) {
+                true => c,
+                false => (c.1, c.0),
+            };
+            quads.push(Quad::new(a.cap, c));
+            edges.extend([a.cap, c, (a.cap.0, c.0), (a.cap.1, c.1)]);
+        }
+        for w in g.sides.iter().flat_map(|s| s.windows(2)) {
+            let (u, l) = (unit(w[0], w[1]), dist(w[0], w[1]));
+            let n = (l / 0.5) as usize + 1;
+            for i in 0..n {
+                let at = |k: usize| add(w[0], u, l * k as f64 / n as f64);
+                let (a, b) = (at(i), at(i + 1));
+                let m = middle((a, b));
+                let d = h.away(m);
+                if d == 0.0 || d > cfg.touch || l < 1e-3 {
+                    continue;
+                }
+                for aside in [[-u[1], u[0]], [u[1], -u[0]]] {
+                    if h.holds(add(m, aside, d + 2.0 * ASIDE)) {
+                        let (c, e) = (add(a, aside, d + ASIDE), add(b, aside, d + ASIDE));
+                        quads.push(Quad::new((a, c), (b, e)));
+                        edges.extend([(a, c), (c, e), (b, e)]);
+                        break;
+                    }
+                }
             }
         }
     }
@@ -437,6 +519,11 @@ fn rings(quads: &[Quad], edges: &[Segment]) -> Option<Vec<Vec<Point>>> {
                 .map(|k| (dist(kept[k].0, at), k))
                 .min_by(|a, b| a.0.total_cmp(&b.0));
             let home = dist(at, ring[0]);
+            // Home: what still starts here is the twin of an edge.
+            let round = || ring.windows(2).map(|w| dist(w[0], w[1])).sum::<f64>();
+            if home <= SAME && round() > 2.0 * SCRAP {
+                break true;
+            }
             match next {
                 Some((d, _)) if home <= JUMP && home <= d => break true,
                 Some((d, k)) if d <= JUMP => {
@@ -700,7 +787,44 @@ fn line(m: &Meeting, p: &[Piece], quads: &[Quad], out: &Outline, c: &GroupsConfi
         }),
         _ => runs().max_by(|x, y| dist(x.0, x.1).total_cmp(&dist(y.0, y.1))),
     }?;
-    let (u, v) = (out.on(found.0, c.snap), out.on(found.1, c.snap));
+    let (mut u, mut v) = (out.on(found.0, c.snap), out.on(found.1, c.snap));
+    // In a corner the line goes from the inner vertex to the outer one: the tip
+    // the two ends share, unless it ends on a corner already.
+    let tip = match (m.kind, m.ends.1) {
+        (Kind::Lap, Some(f)) => {
+            let (a, b) = (a.cap, host.ends[f].cap);
+            let all = [(a.0, b.0), (a.0, b.1), (a.1, b.0), (a.1, b.1)];
+            let near = |q: &Segment| dist(q.0, q.1);
+            let tip = all.into_iter().min_by(|p, q| near(p).total_cmp(&near(q)));
+            tip.map(middle)
+        }
+        // Two columns cut aslant: the farthest they go.
+        (Kind::Cut, _) if guest.pointed(m.ends.0) => {
+            let ends = host.ends.iter().filter(|b| dist(a.mid, b.mid) <= SCRAP);
+            let all = ends.flat_map(|b| [a.cap.0, a.cap.1, b.cap.0, b.cap.1]);
+            let inner = if dist(u, a.mid) > dist(v, a.mid) {
+                u
+            } else {
+                v
+            };
+            all.max_by(|p, q| dist(inner, *p).total_cmp(&dist(inner, *q)))
+        }
+        _ => None,
+    };
+    if let Some(tip) = tip.map(|t| out.on(t, c.snap)) {
+        let length = dist(u, v);
+        // At 120° the side of a kite is as long as its diagonal: the inner
+        // vertex is the end where the edge turns in.
+        let turn = |q: Point| corners::turn(&out.lines, q, length);
+        let far = if turn(u) > turn(v) { &mut u } else { &mut v };
+        if corners::turn(&out.lines, *far, length) < SHARP || m.kind == Kind::Cut {
+            *far = tip;
+        }
+    }
+    // Longer than any corner of these two is no corner.
+    if m.wide && dist(u, v) > 2.5 * a.width.max(host.ends[0].width.max(host.ends[1].width)) {
+        return None;
+    }
     let m = middle((u, v));
     // A line along the edge divides nothing.
     let inside = quads.iter().any(|k| k.holds(m)) && out.away(m) >= STEP;
@@ -734,23 +858,59 @@ fn group(objects: &[Object], ids: &[usize], cfg: &GroupsConfig) -> Option<SplitG
         .iter()
         .map(|&i| Piece::new(&objects[i]))
         .collect::<Option<_>>()?;
-    let met = meetings(&p, cfg);
-    let (quads, edges) = parts(&p, &met, cfg);
+    // Two arms over one another at a wide corner look like a bar in two halves
+    // over a stem: where a third column ends too, or the corner has no line,
+    // they are cut.
+    let mut apart: Vec<(usize, usize)> = Vec::new();
+    loop {
+        let met = meetings(&p, &apart, cfg);
+        let at = |m: &Meeting| [(m.guest, Some(m.ends.0)), (m.host, m.ends.1)];
+        let third = |m: &&Meeting| {
+            let others = met.iter().filter(|o| {
+                (o.guest, o.host) != (m.guest, m.host) && (o.host, o.guest) != (m.guest, m.host)
+            });
+            others.flat_map(at).any(|e| at(m).contains(&e))
+        };
+        let mut wide = met.iter().filter(|m| m.wide);
+        let bad = match wide.clone().find(third) {
+            Some(m) => m,
+            None => match made(objects, ids, &p, &met, cfg) {
+                Ok(g) => return Some(g),
+                Err(lap) => match lap.map(|k| &met[k]).filter(|m| m.wide) {
+                    Some(m) => m,
+                    None => wide.next()?,
+                },
+            },
+        };
+        apart.push((bad.guest.min(bad.host), bad.guest.max(bad.host)));
+    }
+}
+
+/// The group of the columns `p` that meet at `met`; or the meeting without a
+/// line, None when it is the shape that fails.
+fn made(
+    objects: &[Object],
+    ids: &[usize],
+    p: &[Piece],
+    met: &[Meeting],
+    cfg: &GroupsConfig,
+) -> Result<SplitGroup, Option<usize>> {
+    let (quads, edges) = parts(p, met, cfg);
     let round: Vec<Point> = ids.iter().flat_map(|&i| rounded(&objects[i])).collect();
     let nodes = ids
         .iter()
         .flat_map(|&i| &objects[i].paths)
         .flat_map(|p| &p.nodes);
     let nodes: Vec<Point> = nodes.map(|n| n.p).collect();
-    let outline = Outline::new(&quads, &edges, &round, &nodes, cfg)?;
+    let outline = Outline::new(&quads, &edges, &round, &nodes, cfg).ok_or(None)?;
     if !outline.covers(&quads) {
-        return None;
+        return Err(None);
     }
     let (mut cuts, mut laps): (Vec<Rung>, Vec<Rung>) = (Vec::new(), Vec::new());
-    let mut deep = Vec::new();
-    for m in &met {
+    let (mut deep, mut aslant) = (Vec::new(), Vec::new());
+    for (k, m) in met.iter().enumerate() {
         // Every meeting has its line, or the pieces would not come out again.
-        let l = line(m, &p, &quads, &outline, cfg)?;
+        let l = line(m, p, &quads, &outline, cfg).ok_or(Some(k))?;
         let twin = |k: &Rung| {
             let d = |a: Point, b: Point| dist(k.0, a) + dist(k.1, b);
             d(l.0, l.1).min(d(l.1, l.0)) < 1.0
@@ -763,6 +923,7 @@ fn group(objects: &[Object], ids: &[usize], cfg: &GroupsConfig) -> Option<SplitG
             continue;
         }
         cuts.push(l);
+        aslant.push(m.kind == Kind::Cut && p[m.guest].pointed(m.ends.0));
         let a = p[m.guest].ends[m.ends.0].mid;
         let d = point_segment(a, l.0, l.1).0;
         deep.push(if p[m.host].holds(a) { d } else { 0.0 });
@@ -784,13 +945,25 @@ fn group(objects: &[Object], ids: &[usize], cfg: &GroupsConfig) -> Option<SplitG
             rungs.push(r);
         }
     }
-    let longest = (0..p.len()).max_by(|&a, &b| p[a].length.total_cmp(&p[b].length))?;
+    let mut outline = outline;
+    let style = corners::write(
+        &mut outline.paths,
+        &outline.lines,
+        (&cuts, &aslant),
+        &laps,
+        &rungs,
+    );
+    let longest = (0..p.len()).max_by(|&a, &b| p[a].length.total_cmp(&p[b].length));
+    let longest = longest.ok_or(None)?;
     let mut stitch = objects[ids[longest]].stitch.clone();
     for k in ["type", "width"] {
         stitch.remove(k);
     }
+    if let Some(style) = style {
+        stitch.insert("cornerStyle".into(), style.into());
+    }
     let overlap = median(&deep).unwrap_or(0.0).max(cfg.overlap);
-    Some(SplitGroup {
+    Ok(SplitGroup {
         id: String::new(),
         thread: objects[ids[0]].thread,
         paths: outline.paths,
@@ -877,7 +1050,7 @@ pub fn groups(objects: &mut [Object], cfg: &GroupsConfig) -> Vec<SplitGroup> {
         let (ids, pieces): (Vec<usize>, Vec<Piece>) = pieces.into_iter().unzip();
         // Columns that meet are of one shape.
         let mut of: Vec<usize> = (0..ids.len()).collect();
-        for m in meetings(&pieces, cfg) {
+        for m in meetings(&pieces, &[], cfg) {
             let (a, b) = (of[m.guest], of[m.host]);
             of.iter_mut().filter(|k| **k == b).for_each(|k| *k = a);
         }

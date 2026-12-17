@@ -21,7 +21,7 @@ pub const CORNER_RECONSTRUCTED: &str = "corner.reconstructed";
 pub const CORNER_STYLE_UNKNOWN: &str = "corner.styleUnknown";
 
 /// A turn from which a corner is sharp, degrees (as the editor, **[D]**).
-const SHARP: f64 = 30.0;
+pub(crate) const SHARP: f64 = 30.0;
 
 /// The paths as the file keeps them: a restart from `shapes.json` sees the
 /// same.
@@ -39,16 +39,16 @@ pub fn kept(paths: &[SubPath]) -> Vec<SubPath> {
 const SAME: f64 = 0.3;
 
 /// A vertex of an edge.
-struct Vertex {
+pub(crate) struct Vertex {
     /// Its nodes, first and last.
-    nodes: (usize, usize),
-    at: Point,
+    pub nodes: (usize, usize),
+    pub at: Point,
     /// Signed turn, degrees; 0 at the ends of an open edge.
-    turn: f64,
+    pub turn: f64,
 }
 
 /// The vertices of `path`, nodes in the same place taken as one.
-fn vertices(path: &SubPath) -> Vec<Vertex> {
+pub(crate) fn vertices(path: &SubPath) -> Vec<Vertex> {
     let p = &path.nodes;
     let mut groups: Vec<(usize, usize)> = Vec::new();
     for i in 0..p.len() {

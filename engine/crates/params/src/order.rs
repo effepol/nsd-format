@@ -196,6 +196,82 @@ impl Cloth {
     }
 }
 
+impl Cloth {
+    /// From a row of the satin `i`, already sewn, to `b` under what is sewn
+    /// from object `k` on: the middle of the row, its end, the hidden way.
+    /// Along its own row the thread is not seen.
+    fn way_out(&self, i: &Item, b: Point, k: usize) -> Option<Vec<Point>> {
+        let [w, h] = self.size;
+        let mut goals: Vec<(usize, Point, Point)> = (i.cloth.iter())
+            .flat_map(|r| [(r, r.0), (r, r.1)])
+            .map(|(r, end)| (self.at(self.cell(end)), between(r.0, r.1, 0.5), end))
+            .collect();
+        goals.sort_by_key(|g| g.0);
+        let goal = |at: usize| {
+            goals
+                .binary_search_by_key(&at, |g| g.0)
+                .ok()
+                .map(|g| goals[g])
+        };
+        let from = self.at(self.cell(b));
+        let mut search = self.search.borrow_mut();
+        let Search { turn, cost } = &mut *search;
+        *turn += 1;
+        let turn = *turn;
+        cost.resize(self.last.len(), (0, 0, 0));
+        // Only what stays hidden, but for the little that may be seen.
+        let most = (100.0 * WALK / CELL) as u32;
+        let mut open = BinaryHeap::new();
+        cost[from] = (turn, 0, from as u32);
+        open.push(Reverse((0_u32, from)));
+        let mut found = None;
+        while let Some(Reverse((c, at))) = open.pop() {
+            if c > cost[at].1 {
+                continue;
+            }
+            if let Some(g) = goal(at) {
+                found = Some((at, g));
+                break;
+            }
+            let (x, y) = (at % w, at / w);
+            for ny in y.saturating_sub(1)..=(y + 1).min(h - 1) {
+                for nx in x.saturating_sub(1)..=(x + 1).min(w - 1) {
+                    let next = self.at((nx, ny));
+                    let step = if nx != x && ny != y { 141 } else { 100 };
+                    let seen = self.last[next] <= k as u32;
+                    let next_cost = c + if seen { 10 * step } else { step };
+                    if next == at || next_cost > most {
+                        continue;
+                    }
+                    if cost[next].0 != turn || next_cost < cost[next].1 {
+                        cost[next] = (turn, next_cost, at as u32);
+                        open.push(Reverse((next_cost, next)));
+                    }
+                }
+            }
+        }
+        let (mut at, (_, middle, end)) = found?;
+        let mut way = vec![end];
+        while at != from {
+            at = cost[at].2 as usize;
+            way.push([
+                self.low[0] + ((at % w) as f64 + 0.5) * CELL,
+                self.low[1] + ((at / w) as f64 + 0.5) * CELL,
+            ]);
+        }
+        if way.len() == 1 {
+            way.push(b);
+        }
+        *way.last_mut().expect("a point") = b;
+        let way: Vec<Point> = douglas_peucker(&way, 0.3).iter().map(|&i| way[i]).collect();
+        let shown: f64 = way.windows(2).map(|w| self.shown(w[0], w[1], k)).sum();
+        (shown <= self.link_shown).then(|| [vec![middle], way].concat())
+    }
+}
+
+/// The longest way out of a column, mm (in sight it counts ten times).
+const WALK: f64 = 60.0;
+
 /// What a join in sight costs more than a hidden one, and how near to an end
 /// a row is the last one there, mm.
 const IN_SIGHT: f64 = 10.0;
@@ -273,6 +349,29 @@ fn join(cloth: &Cloth, items: &[Item], k: usize, a: Point, b: Point) -> Option<(
     on.then(|| (IN_SIGHT + 0.1 * long(&way), way))
 }
 
+/// Out of the satin `i`, already sewn, halfway along its column (Architetto
+/// TIMEMACHINE, 17/12; **[D]** from cli-v0.7.0 on), to where object `k` begins:
+/// where that is on the column itself (a stem on its serif) from the middle of
+/// the row under it, otherwise under what comes later. Not from a ring, which
+/// comes out where it went in.
+fn halfway(cloth: &Cloth, i: &Item, k: usize, b: Point) -> Option<(f64, Vec<Point>)> {
+    if !i.satin || i.ways.iter().any(|w| w[0] == w[1]) {
+        return None;
+    }
+    let off = |r: &(Point, Point)| point_segment(b, r.0, r.1).0;
+    let row = (i.cloth.iter()).min_by(|p, q| off(p).total_cmp(&off(q)))?;
+    let way = if off(row) <= ROW {
+        vec![between(row.0, row.1, 0.5), b]
+    } else {
+        cloth.way_out(i, b, k)?
+    };
+    let long: f64 = way.windows(2).map(|w| dist(w[0], w[1])).sum();
+    Some((HALFWAY + 0.1 * long, way))
+}
+
+/// Coming out halfway costs more than going on under what comes later.
+const HALFWAY: f64 = 2.0;
+
 /// Which of its ways every object takes: the fewest cuts, then the shortest
 /// travels, then the order of the original.
 fn directions(items: &[Item], cloth: &Cloth) -> Vec<usize> {
@@ -291,9 +390,13 @@ fn directions(items: &[Item], cloth: &Cloth) -> Vec<usize> {
                 let Some(before) = best.last() else {
                     return (own, 0);
                 };
+                let half = halfway(cloth, &items[i - 1], i, way[0]);
+                let half = half.map_or(f64::INFINITY, |h| h.0);
                 let costs = before.iter().enumerate().map(|(u, b)| {
                     let a = items[i - 1].ways[u][1];
-                    let cost = join(cloth, items, i, a, way[0]).map_or(100.0, |j| j.0);
+                    let cost = join(cloth, items, i, a, way[0])
+                        .map_or(100.0, |j| j.0)
+                        .min(half);
                     (b.0 + own + cost, u)
                 });
                 costs.fold((f64::INFINITY, 0), |m, c| if c.0 < m.0 { c } else { m })
@@ -370,7 +473,20 @@ pub fn order(
         let linked = k > 0 && items[k].run == items[k - 1].run;
         if let (true, Some(a), Some(b)) = (linked, k.checked_sub(1).and_then(ends), ends(k)) {
             let one = out.last_mut().expect("an object");
-            if let Some((cost, way)) = join(&cloth, items, k, a[1], b[0]) {
+            let found = join(&cloth, items, k, a[1], b[0]);
+            let half = halfway(&cloth, &items[k - 1], k, b[0])
+                .filter(|_| one.stitch["type"] == "satin")
+                .filter(|h| found.as_ref().is_none_or(|f| h.0 < f.0));
+            if let Some((_, way)) = half {
+                one.end = Some(way[0]);
+                one.link = Some("join".to_owned());
+                one.trim_after = None;
+                if way.len() > 2 {
+                    walks += 1;
+                    let walk = travel(one, &way, walks);
+                    out.push(walk);
+                }
+            } else if let Some((cost, way)) = found {
                 // The needle comes out at a corner of the last row: the
                 // straight way must be hidden from there too.
                 let near = |r: &&(Point, Point)| dist(between(r.0, r.1, 0.5), a[1]);
