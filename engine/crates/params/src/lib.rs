@@ -316,11 +316,13 @@ pub fn params(
     let mut items: Vec<order::Item> = (sh.shapes.iter()).map(|s| item(st, &layers, s)).collect();
     for (i, o) in items.iter_mut().zip(&objects) {
         // With an odd number of passes along the middle a satin ends where it
-        // begins **[D]**.
+        // begins **[D]**. The original walked to where its cover begins, from
+        // where the cover ends: it came in there, and that is its own way
+        // first (the C of RACING of 605, 22/12).
         let odd = o.stitch.get("centerWalkRepeats").and_then(Value::as_u64);
         if odd.is_some_and(|n| n % 2 == 1) && i.ways.len() > 1 {
             let (a, b) = (i.ways[0][0], i.ways[1][0]);
-            i.ways = vec![[a, a], [b, b]];
+            i.ways = vec![[b, b], [a, a]];
         }
     }
     // What every object covers, to know what was sewn between two of them.

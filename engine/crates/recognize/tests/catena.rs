@@ -485,6 +485,34 @@ fn no_scraps_as_objects() {
     assert!(dropped, "{report}");
 }
 
+/// The small letters of 605 (test of the Signor Poletti, 22/12). The B of
+/// BABBINI in the oval, 4 mm high, is two pieces that touch: they are one
+/// group, with a cut, all three of them; before, the lower bowl (2.3 mm) had no
+/// side near the end of the other piece and the group was not made. The C of
+/// RACING walks along its middle once: it comes in where the original does, at
+/// its lower end, next to the I.
+#[test]
+fn small_letters_605() {
+    let (_, v) = by_name("605", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    let group_of = |id: &str| {
+        let o = objects.iter().find(|o| o["id"] == id).unwrap();
+        o["group"].as_str().unwrap().to_owned()
+    };
+    for (a, b) in [("o41", "o42"), ("o45", "o46"), ("o47", "o48")] {
+        assert_eq!(group_of(a), group_of(b), "{a} {b}");
+        let g = (split_groups(&v).iter())
+            .find(|g| g["id"] == group_of(a).as_str())
+            .unwrap()
+            .clone();
+        assert_eq!(g["cuts"].as_array().unwrap().len(), 1, "{a}");
+    }
+    let c = objects.iter().find(|o| o["id"] == "o17").unwrap();
+    assert_eq!(c["stitch"]["centerWalkRepeats"], 1);
+    let start = point(&c["start"]);
+    assert!(off(start, [75.95, 58.8]) <= 0.5, "{start:?}");
+}
+
 /// The drawing in running stitch of 605 (Signor Poletti, 16/12): what is
 /// attached is one path, the oval drawn once with the belt that hangs on it;
 /// the three dots are apart and the thread between them is a join.

@@ -798,11 +798,16 @@ fn line(m: &Meeting, p: &[Piece], quads: &[Quad], out: &Outline, c: &GroupsConfi
             Some(cap)
         }
         // The side the column comes from, where this end is.
-        (Kind::Cut, _) => runs().min_by(|x, y| {
-            let d =
-                |s: &Segment| point_segment(a.back, s.0, s.1).0 + point_segment(a.mid, s.0, s.1).0;
-            d(x).total_cmp(&d(y))
-        }),
+        // A piece too short to have sides near the end (the lower bowl of the
+        // B of 605, 2.3 mm): the end itself, where it lies on it.
+        (Kind::Cut, _) => runs()
+            .min_by(|x, y| {
+                let d = |s: &Segment| {
+                    point_segment(a.back, s.0, s.1).0 + point_segment(a.mid, s.0, s.1).0
+                };
+                d(x).total_cmp(&d(y))
+            })
+            .or_else(|| (host.away(a.mid) <= c.touch).then_some(a.cap)),
         _ => runs().max_by(|x, y| dist(x.0, x.1).total_cmp(&dist(y.0, y.1))),
     }?;
     let (mut u, mut v) = (out.on(found.0, c.snap), out.on(found.1, c.snap));
@@ -939,8 +944,17 @@ fn made(
     let (mut cuts, mut laps): (Vec<Rung>, Vec<Rung>) = (Vec::new(), Vec::new());
     let (mut deep, mut aslant) = (Vec::new(), Vec::new());
     for (k, m) in met.iter().enumerate() {
-        // Every meeting has its line, or the pieces would not come out again.
-        let l = line(m, p, &quads, &outline, cfg).ok_or(Some(k))?;
+        // Every meeting has its line, or the pieces would not come out again;
+        // ends that meet only on the edge (the bowls of the B of 605) are
+        // apart already by the cut between the same two pieces.
+        let pair = |o: &Meeting| (o.guest.min(o.host), o.guest.max(o.host));
+        let cut = |o: &Meeting| o.kind == Kind::Cut && pair(o) == pair(m);
+        let Some(l) = line(m, p, &quads, &outline, cfg) else {
+            if m.kind == Kind::HeadOn && met.iter().any(cut) {
+                continue;
+            }
+            return Err(Some(k));
+        };
         let twin = |k: &Rung| {
             let d = |a: Point, b: Point| dist(k.0, a) + dist(k.1, b);
             d(l.0, l.1).min(d(l.1, l.0)) < 1.0
