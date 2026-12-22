@@ -99,3 +99,49 @@ fn k12_regions() {
     assert!(!r.blocks.is_empty());
     within("K.12", t);
 }
+
+/// The largest real design (019) as PES and as JEF, written by the testkit:
+/// reading and whole chain, same limits as the DST (§3.10).
+#[test]
+#[cfg_attr(debug_assertions, ignore = "solo con --release")]
+fn g2_other_formats() {
+    use nsd_rec_model::Command;
+    use nsd_rec_testkit::{jef::Jef, pes::Pes};
+
+    let f = check::dst_files()
+        .into_iter()
+        .max_by_key(|f| (std::fs::metadata(&f.path).unwrap().len(), f.name.clone()))
+        .unwrap();
+    let cfg = Config::default();
+    let st = nsd_rec_read_dst::read_dst(&f.bytes(), &f.file_name(), &cfg.read).unwrap();
+    let mut pes = Pes::default();
+    let mut jef = Jef::default();
+    let (mut x, mut y) = (0i32, 0i32);
+    for r in &st.records {
+        let unit = |v: f64| (v * 10.0).round() as i32;
+        let (dx, dy) = (unit(r.x) - x, unit(r.y) - y);
+        (x, y) = (x + dx, y + dy);
+        (pes, jef) = match r.command {
+            Command::Stitch | Command::SequinEject => (pes.st(dx, dy), jef.st(dx, -dy)),
+            Command::Color => (pes.color(), jef.color()),
+            Command::End => (pes.end(), jef.end()),
+            Command::Jump | Command::SequinMode => (pes.jump(dx, dy), jef.jump(dx, -dy)),
+        };
+    }
+    let read_limit = Duration::from_millis(if std::env::var_os("CI").is_some() {
+        400
+    } else {
+        200
+    });
+    for (bytes, name) in [(pes.build(), "grande.pes"), (jef.build(), "grande.jef")] {
+        let start = Instant::now();
+        let s = nsd_recognize::read(&bytes, name, &cfg).unwrap();
+        let t = start.elapsed();
+        assert_eq!(s.records.len(), st.records.len(), "{name}");
+        println!("G.2 lettura di {name}: {t:?} (limite {read_limit:?})");
+        assert!(t < read_limit, "{name}: {t:?}");
+        let t = best_of_three(&bytes, name);
+        println!("G.2 catena intera su {name}: {t:?} (limite {LIMIT:?})");
+        within("G.2", t);
+    }
+}

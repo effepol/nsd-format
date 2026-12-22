@@ -39,6 +39,8 @@
 use std::fmt;
 
 pub mod check;
+pub mod jef;
+pub mod pes;
 pub mod synth;
 
 /// b2 of a stitch (bits 0 and 1 set, no command bits).

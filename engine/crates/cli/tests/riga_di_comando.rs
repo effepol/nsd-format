@@ -268,3 +268,33 @@ fn k11_mode() {
     assert!(objects.iter().all(|o| o["stitch"]["type"] == "manual"));
     assert_eq!(code(&mode("altro", &dir.join("b.nsd"))), 1);
 }
+
+/// X.5: PES and JEF, with the same command; from the bytes, not from the name.
+#[test]
+fn x5_other_formats() {
+    let dir = folder("x5");
+    let files = check::repo_root().join("engine/tests/formati");
+    for (file, name, format) in [
+        ("originali/random1-brother-v6.pes", "a.pes", "pes"),
+        ("originali/random1-janome.jef", "b.jef", "jef"),
+        ("originali/random1-janome.jef", "c.dst", "jef"),
+        ("novastitch/501-quadrato-tatami.pes", "d", "pes"),
+    ] {
+        let input = dir.join(name);
+        std::fs::copy(files.join(file), &input).unwrap();
+        let out = dir.join(format!("{name}.nsd"));
+        let o = dst2nsd(&[&input, &"-o", &out]);
+        assert_eq!(code(&o), 0, "{}", String::from_utf8_lossy(&o.stderr));
+        let bytes = std::fs::read(&out).unwrap();
+        check::assert_valid("nsd", &bytes);
+        let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let source = &v["nova"]["ext"]["io.github.effepol.recognition"]["source"];
+        assert_eq!(source["format"], format, "{name}");
+        assert_eq!(source["name"], name);
+    }
+    // X.4 for a PES with nothing inside.
+    let input = dir.join("vuoto.pes");
+    std::fs::write(&input, b"#PES0001").unwrap();
+    let o = dst2nsd(&[&input, &"-o", &dir.join("vuoto.nsd")]);
+    assert_eq!(code(&o), 2);
+}

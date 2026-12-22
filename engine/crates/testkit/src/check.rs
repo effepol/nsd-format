@@ -61,6 +61,23 @@ pub fn dst_files() -> Vec<DstFile> {
     out
 }
 
+/// The files of `engine/tests/formati/<folder>/` with one of `extensions`,
+/// sorted: path and name.
+pub fn format_files(folder: &str, extensions: &[&str]) -> Vec<(PathBuf, String)> {
+    let dir = repo_root().join("engine/tests/formati").join(folder);
+    let mut out: Vec<(PathBuf, String)> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .map(|p| (p.clone(), p.file_name().unwrap().to_string_lossy().into()))
+        .filter(|(_, name): &(PathBuf, String)| {
+            let extension = name.rsplit_once('.').map_or("", |(_, e)| e);
+            extensions.contains(&extension.to_ascii_lowercase().as_str())
+        })
+        .collect();
+    out.sort();
+    out
+}
+
 /// A truth file of M3 (`engine/tests/verita/<nome>.nsd`, written by hand)
 /// and the DST that NOVAstitch Designer made of it (`<nome>.dst`).
 #[derive(Debug, Clone)]

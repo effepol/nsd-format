@@ -1,0 +1,18 @@
+[package]
+name = "nsd-rec-read-jef"
+version.workspace = true
+description = "JEF reader of the NSD recognition engine: JEF bytes -> stitches.json (step 1)"
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
+nsd-rec-model.workspace = true
+nsd-rec-read-common.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+nsd-rec-testkit.workspace = true
+proptest.workspace = true

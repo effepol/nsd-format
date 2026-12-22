@@ -1,0 +1,14 @@
+[package]
+name = "nsd-rec-read-common"
+version.workspace = true
+description = "What the machine file readers of the NSD recognition engine share (step 1)"
+publish = false
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
+nsd-rec-model.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
