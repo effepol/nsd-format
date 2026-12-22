@@ -242,6 +242,14 @@ Designer, alignment rule below):
   All optional for a design: `nova.schemaVersion` stays 1. `core.schema.json`
   unchanged.
 
+- 22/12/2026 (pending, with module m of NOVAstitch Designer): ruler guides
+  (contract rev 2359), in `nsd.schema.json`, `nova.guides`: a list of
+  `Guide` `{ "axis": "x" | "y", "at": mm }`, both required. Information only,
+  no effect on the embroidery. Optional: missing, no guides. The key was
+  already written by NOVAstitch Designer before it was in the standard; files
+  from then have the same form. `core.schema.json` unchanged.
+  `nova.schemaVersion` stays 1.
+
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields
 removed on 10/12/2026 (above).

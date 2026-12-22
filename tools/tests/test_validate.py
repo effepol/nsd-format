@@ -685,6 +685,42 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn(where, err)
 
     # The fabric an optimization was made for (contract rev 2222, 2225).
+    # Ruler guides (contract rev 2359).
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_nova_guides(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(guides):
+            doc = copy.deepcopy(self.SPLIT)
+            doc["nova"].pop("splitGroups", None)
+            if guides is not None:
+                doc["nova"]["guides"] = guides
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for what, guides in (
+            ("missing", None),
+            ("two guides", [{"axis": "x", "at": 50}, {"axis": "y", "at": 25.5}]),
+            ("outside the hoop, negative, twice", [{"axis": "x", "at": -3.25}, {"axis": "x", "at": -3.25}, {"axis": "y", "at": 900}]),
+        ):
+            with self.subTest(valid=what):
+                code, err = check(guides)
+                self.assertEqual(code, 0, err)
+        for what, guides in (
+            ("axis z", [{"axis": "z", "at": 1}]),
+            ("without at", [{"axis": "x"}]),
+            ("without axis", [{"at": 1}]),
+            ("at as text", [{"axis": "y", "at": "10"}]),
+            ("not a list", {"axis": "x", "at": 1}),
+        ):
+            with self.subTest(refused=what):
+                code, err = check(guides)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn("examples/minimal.nsd", err)
+
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_optimization_fabric(self):
         import copy
