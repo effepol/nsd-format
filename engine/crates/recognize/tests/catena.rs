@@ -444,6 +444,47 @@ fn by_name(name: &str, cfg: &Config) -> (Recognition, Value) {
     run_mode(f.iter().find(|f| f.name.starts_with(name)).unwrap(), cfg)
 }
 
+/// Scraps (Architetto TIMEMACHINE, 22/12): a manual of one or two records is
+/// no object. A penetration with a trim on both sides lays no thread (the
+/// return home at the end of 010, 011, 012, 024; the lone penetrations of 015
+/// and 018): it goes to the object next to it as `service.dropped`. Long
+/// stitches cut into straight jumps lay thread and stay: 023-025, and two
+/// places more, 018 [1277] and [1279] (one stitch of 12.5 mm in two halves) and
+/// 604 [3476] (between stitches of 18 and 16 mm).
+#[test]
+fn no_scraps_as_objects() {
+    let keep = [("018", 1277), ("018", 1279), ("604", 3476)];
+    let mut found = Vec::new();
+    for f in check::dst_files() {
+        let n = &f.name[..3];
+        if ["023", "024", "025"].contains(&n) {
+            continue;
+        }
+        let (_, v) = run_mode(&f, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+            let count = |x: &Value| x[1].as_u64().unwrap() - x[0].as_u64().unwrap() + 1;
+            let records: u64 = r.iter().map(count).sum();
+            if o["stitch"]["type"] == "manual" && records < 3 {
+                let at = r[0][0].as_u64().unwrap();
+                if !keep.contains(&(n, at)) {
+                    found.push(format!("{n} {} {at}", o["id"]));
+                }
+            }
+        }
+    }
+    assert!(found.is_empty(), "{found:?}");
+    let (_, v) = by_name("010", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    let report = &objects.last().unwrap()[RECOGNITION_KEY]["approximations"];
+    let dropped = report
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|a| a["code"] == "service.dropped" && a["scraps"][0][0] == 1680);
+    assert!(dropped, "{report}");
+}
+
 /// The drawing in running stitch of 605 (Signor Poletti, 16/12): what is
 /// attached is one path, the oval drawn once with the belt that hangs on it;
 /// the three dots are apart and the thread between them is a join.

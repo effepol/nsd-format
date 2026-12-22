@@ -768,6 +768,7 @@ fn object(
         }
     }
     let is_manual = stitch.get("type") == Some(&Value::from("manual"));
+    approximations.extend(report::scraps(shape));
     if !is_manual {
         // What the service was, and what the drawing is beyond the stitches.
         approximations.extend(report::dropped(absorbed));

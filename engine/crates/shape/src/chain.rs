@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use nsd_rec_model::{
-    engine, Area, Classified, ClassifiedLayer, ColumnsConfig, Config, Deviation, Geometry,
+    engine, Area, Classified, ClassifiedLayer, ColumnsConfig, Command, Config, Deviation, Geometry,
     LayerClass, Line, Node, OutlineConfig, Point, Range, Region, Shape, ShapeKind, Shapes,
     Stitches, StrokesConfig, SubPath, TeethConfig, TieAt, FORMAT_VERSION, SHAPES_FORMAT,
 };
@@ -41,6 +41,7 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
         found.sort_by_key(sewn);
         out.extend(found);
     }
+    scraps(st, &mut out, cfg.read.trim_jumps as usize);
     for (k, s) in out.iter_mut().enumerate() {
         s.id = format!("s{}", k + 1);
     }
@@ -55,6 +56,113 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
         extra: Map::new(),
     }
 }
+
+/// A scrap: a manual of one or two penetrations. Alone between two cuts, or
+/// beside objects of its own run, it lays no thread of its own (the return to
+/// the frame's home at the end of 010, a lone penetration among jumps in 018
+/// and 604): it goes to the object sewn before it, or after it, of the same
+/// thread, as service (`extra.scraps`, reported as `service.dropped`). A run
+/// of scraps only is long stitches cut into jumps (023-025), and stays.
+fn scraps(st: &Stitches, out: &mut Vec<Shape>, trim: usize) {
+    let tiny = |s: &Shape| {
+        let records = s.records.as_deref().unwrap_or_default();
+        let n: usize = records.iter().map(|r| points(st, *r).len()).sum();
+        s.kind == ShapeKind::Manual && n <= SCRAP && cut_around(st, records, trim)
+    };
+    let thread = |s: &Shape| s.run.split('.').next().unwrap_or_default().to_owned();
+    let mut k = 0;
+    while k < out.len() {
+        if !tiny(&out[k]) {
+            k += 1;
+            continue;
+        }
+        let run = |s: &Shape| s.run == out[k].run;
+        let same = out.iter().filter(|s| run(s)).count();
+        let real = out.iter().any(|s| run(s) && !tiny(s));
+        if same > 1 && !real {
+            k += 1;
+            continue;
+        }
+        // Of its run if it has one, otherwise of its thread.
+        let near = |s: &Shape| {
+            !tiny(s)
+                && if same > 1 {
+                    run(s)
+                } else {
+                    thread(s) == thread(&out[k])
+                }
+        };
+        let to = (0..k).rev().find(|&j| near(&out[j]));
+        let Some(to) = to.or_else(|| (k + 1..out.len()).find(|&j| near(&out[j]))) else {
+            k += 1;
+            continue;
+        };
+        let scrap = out.remove(k);
+        let ranges = scrap
+            .records
+            .iter()
+            .flatten()
+            .map(|r| Value::from(vec![r.0, r.1]));
+        let to = if to > k { to - 1 } else { to };
+        let entry = out[to]
+            .extra
+            .entry("scraps")
+            .or_insert_with(|| Value::Array(Vec::new()));
+        if let Value::Array(all) = entry {
+            all.extend(ranges);
+        }
+        // Every record in one object (W.9); a manual keeps every penetration.
+        let target = &mut out[to];
+        let records = target.records.get_or_insert_with(Vec::new);
+        records.extend(scrap.records.iter().flatten().copied());
+        records.sort();
+        if let Geometry::Manual { points: all } = &mut target.geometry {
+            *all = records.iter().flat_map(|r| points(st, *r)).collect();
+        }
+    }
+}
+
+/// The thread is cut on both sides of `records`: before them and after them,
+/// before any penetration, a trim, a change of thread, the start or the end.
+/// A trim is `trim` jumps (`read.trimJumps`) that come back to the needle (the
+/// wiggle of 010, 015, 018): straight jumps are a long stitch cut into pieces,
+/// and lay thread (023-025, 604).
+fn cut_around(st: &Stitches, records: &[Range], trim: usize) -> bool {
+    let (Some(first), Some(last)) = (
+        records.iter().map(|r| r.0).min(),
+        records.iter().map(|r| r.1).max(),
+    ) else {
+        return false;
+    };
+    let r = &st.records;
+    // From the penetration at `at` on, the jumps that follow.
+    let wiggle = |at: usize| {
+        let jumps = r[at + 1..]
+            .iter()
+            .take_while(|x| x.command == Command::Jump);
+        let jumps: Vec<_> = jumps.take(trim).collect();
+        let back = jumps.last().is_some_and(|x| {
+            let d = (x.x - r[at].x).hypot(x.y - r[at].y);
+            d <= WIGGLE
+        });
+        jumps.len() == trim && back
+    };
+    let before = (0..first).rev().find(|&k| r[k].command != Command::Jump);
+    let before = match before {
+        None => true,
+        Some(k) if r[k].command.is_penetration() => wiggle(k),
+        Some(_) => true,
+    };
+    let after = r[last + 1..].iter().find(|x| x.command != Command::Jump);
+    let after = after.is_none_or(|x| !x.command.is_penetration()) || wiggle(last);
+    before && after
+}
+
+/// A wiggle comes back to the needle within this, mm.
+const WIGGLE: f64 = 0.2;
+
+/// The most penetrations of a scrap.
+const SCRAP: usize = 2;
 
 fn first(s: &Shape) -> usize {
     s.records

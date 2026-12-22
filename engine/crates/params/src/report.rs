@@ -252,6 +252,26 @@ pub fn dropped(absorbed: &[&ClassifiedLayer]) -> Option<Approximation> {
     })
 }
 
+/// The scraps given to an object (shape chain): one or two penetrations that
+/// lay no thread of their own.
+pub fn scraps(shape: &Shape) -> Option<Approximation> {
+    let all = shape.extra.get("scraps")?.as_array()?;
+    let ranges: Vec<(u64, u64)> = (all.iter())
+        .filter_map(|r| Some((r.get(0)?.as_u64()?, r.get(1)?.as_u64()?)))
+        .collect();
+    let records: u64 = ranges.iter().map(|r| r.1 - r.0 + 1).sum();
+    let mut a = Approximation::new(
+        SERVICE_DROPPED,
+        &format!(
+            "Penetrazioni isolate senza filo proprio (fra due tagli o fra salti), non \
+             tradotte: {records} record"
+        ),
+    );
+    a.extra.insert("records".into(), records.into());
+    a.extra.insert("scraps".into(), Value::Array(all.clone()));
+    Some(a)
+}
+
 /// The satin of a split column: its rows are cut in equal pieces. Where the
 /// original cuts them elsewhere, by more than `beside`, its variety is lost.
 pub fn split_variety(pts: &[Point], beside: f64) -> Option<Approximation> {

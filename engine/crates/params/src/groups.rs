@@ -142,6 +142,22 @@ impl Piece {
         if o.paths[0].closed || fine.len() < 2 {
             return None;
         }
+        // The shape, whichever way it is sewn (018: the outline of a group
+        // came out or not with the way of its columns).
+        let (mut fine, mut rungs): (Vec<Rung>, Vec<Rung>) = (fine, rungs);
+        let mid = |r: &Rung| [0.5 * (r.0[0] + r.1[0]), 0.5 * (r.0[1] + r.1[1])];
+        let (a, b) = (mid(&fine[0]), mid(&fine[fine.len() - 1]));
+        if (a[0], a[1]) > (b[0], b[1]) {
+            fine.reverse();
+            rungs.reverse();
+        }
+        let (a, b) = (mid(&fine[0]), mid(&fine[fine.len() - 1]));
+        let (r, d) = (fine[0], [b[0] - a[0], b[1] - a[1]]);
+        if d[0] * (r.1[1] - r.0[1]) - d[1] * (r.1[0] - r.0[0]) < 0.0 {
+            let swap = |r: &mut Rung| *r = (r.1, r.0);
+            fine.iter_mut().for_each(swap);
+            rungs.iter_mut().for_each(swap);
+        }
         // Straight stretches need no points inside.
         let mut kept: Vec<Rung> = vec![fine[0]];
         for w in fine.windows(3) {
