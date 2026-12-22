@@ -1360,3 +1360,39 @@ fn fill_underlay_as_digitised() {
     );
     assert!(s.get("underlayAngle").is_none());
 }
+
+/// M4, step 5 (Signor Poletti, 22/12: fills, 512 too): a running thread
+/// that fills its shape going round is a fill. Circles round a point that
+/// the outline cuts: `circular` (512, 019 o63); rings that follow the
+/// outline joined by steps: `contour` (004); one thread winding in: `spiral`
+/// (020). Round something else (020 o14, a face) it stays running.
+#[test]
+fn ring_fills() {
+    let all = check::dst_files();
+    let method_at = |name: &str, holding: usize| -> Value {
+        let f = all.iter().find(|f| f.name == name).unwrap();
+        let (_, v) = run_mode(f, &Config::default());
+        let o = (v["objects"].as_array().unwrap().iter())
+            .find(|o| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                r.iter().any(|r| {
+                    r[0].as_u64().unwrap() as usize <= holding
+                        && holding <= r[1].as_u64().unwrap() as usize
+                })
+            })
+            .unwrap();
+        o["stitch"].clone()
+    };
+    for (name, at, method, spacing) in [
+        ("512-quadrato-spirale-punto-steso", 500, "circular", 1.0),
+        ("019-test100k", 95000, "circular", 1.0),
+        ("020-63", 25500, "spiral", 3.0),
+    ] {
+        let s = method_at(name, at);
+        assert_eq!(s["type"], "fill", "{name}");
+        assert_eq!(s["method"], method, "{name}");
+        assert_eq!(s["rowSpacing"].as_f64(), Some(spacing), "{name}");
+    }
+    let s = method_at("020-63", 26000);
+    assert_eq!(s["type"], "running");
+}

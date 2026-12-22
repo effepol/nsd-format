@@ -95,6 +95,11 @@ struct Cfg {
     /// A second pass at right angles with this share of the rows of the
     /// first: the two cross.
     under_cross: f64,
+    /// A running path that fills its shape going round (M4, step 5): rays
+    /// from its middle cross it at least this many times, and this share of
+    /// the gaps is within a third of the median.
+    ring_crossings: f64,
+    ring_regular: f64,
 }
 
 impl Cfg {
@@ -143,6 +148,8 @@ impl Cfg {
             under_edge: get(&["fillUnderlayEdge"]),
             under_edge_share: get(&["fillUnderlayEdgeShare"]),
             under_cross: get(&["fillUnderlayCross"]),
+            ring_crossings: get(&["ringCrossings"]),
+            ring_regular: get(&["ringRegular"]),
             length_step: get(&["lengthStep"]),
             percent_step: get(&["percentStep"]),
             max_stitch_above: get(&["maxStitch", "above"]),
@@ -669,6 +676,24 @@ fn object(
     }
     let paths: Vec<SubPath>;
     match (&shape.geometry, shape.kind) {
+        (Geometry::Running { .. }, ShapeKind::Running)
+            if ring_fill(&running_stitches(st, cover), c).is_some() =>
+        {
+            let (outline, s, method) =
+                ring_fill(&running_stitches(st, cover), c).expect("a ring fill");
+            stitch = s;
+            recognized = format!("fill.{method}");
+            equivalent = recognized.clone();
+            nova = Some(json!({"edited": ["stitch.pullComp"]}));
+            approximations.push(Approximation::new(
+                "fill.rings",
+                &format!(
+                    "Filo che riempie la sagoma girando in tondo, tradotto nel riempimento \
+                     «{method}»: sagoma, passo tra gli anelli e verso; i punti li rifà il Designer"
+                ),
+            ));
+            paths = vec![outline];
+        }
         (Geometry::Running { polyline, closed }, ShapeKind::Running) => {
             let get = |k: &str| {
                 cover
@@ -1704,6 +1729,338 @@ fn fill_underlay(
             step(inset[inset.len() / 2], 0.05).into(),
         );
     }
+}
+
+/// A running path that fills a shape going round it (M4, step 5; Signor
+/// Poletti, 22/12: they are fills, 512 too): rings that follow the outline
+/// (`contour`, rings joined by short steps toward the middle; `spiral`,
+/// one continuous thread), or circles round a point that the outline cuts
+/// (`circular`). Rays from the inner end of the path cross it many times,
+/// at nearly even gaps. A gap of more than three rings inside is a hole:
+/// not sure, it stays running (020 o14).
+fn ring_fill(path: &[Point], c: &Cfg) -> Option<(SubPath, Map<String, Value>, &'static str)> {
+    let mut p: Vec<Point> = Vec::new();
+    for q in path {
+        if p.last().is_none_or(|l| geom::dist(*l, *q) > 0.05) {
+            p.push(*q);
+        }
+    }
+    let total: f64 = p.windows(2).map(|w| geom::dist(w[0], w[1])).sum();
+    if p.len() < 40 || total < 100.0 {
+        return None;
+    }
+    let n = p.len() as f64;
+    let mid = [
+        p.iter().map(|x| x[0]).sum::<f64>() / n,
+        p.iter().map(|x| x[1]).sum::<f64>() / n,
+    ];
+    // The middle: an end of the path or the middle of its points, whichever
+    // the rays from it cross most (a double spiral ends outside, 020 o13).
+    const RAYS: usize = 16;
+    let cast = |centre: Point| -> Vec<Vec<f64>> {
+        let mut rays: Vec<Vec<f64>> = Vec::new();
+        for k in 0..RAYS {
+            let t = 2.0 * core::f64::consts::PI * k as f64 / RAYS as f64;
+            let u = [libm::cos(t), libm::sin(t)];
+            let side = |q: Point| (q[0] - centre[0]) * -u[1] + (q[1] - centre[1]) * u[0];
+            let mut s: Vec<f64> = Vec::new();
+            for w in p.windows(2) {
+                let (a, b) = (side(w[0]), side(w[1]));
+                if a * b < 0.0 {
+                    let f = a / (a - b);
+                    let x = [
+                        w[0][0] + (w[1][0] - w[0][0]) * f,
+                        w[0][1] + (w[1][1] - w[0][1]) * f,
+                    ];
+                    let along = (x[0] - centre[0]) * u[0] + (x[1] - centre[1]) * u[1];
+                    if along > 0.0 {
+                        s.push(along);
+                    }
+                }
+            }
+            s.sort_by(f64::total_cmp);
+            rays.push(s);
+        }
+        rays
+    };
+    let least = |r: &Vec<Vec<f64>>| {
+        let mut n: Vec<usize> = r.iter().map(Vec::len).collect();
+        n.sort_unstable();
+        n[RAYS / 4]
+    };
+    let mut centre = mid;
+    let mut rays = cast(mid);
+    for q in [p[0], p[p.len() - 1]] {
+        let r = cast(q);
+        if least(&r) > least(&rays) {
+            (centre, rays) = (q, r);
+        }
+    }
+    let mut counts: Vec<usize> = rays.iter().map(Vec::len).collect();
+    counts.sort_unstable();
+    if (counts[RAYS / 2] as f64) < c.ring_crossings {
+        return None;
+    }
+    let mut gaps: Vec<f64> = rays
+        .iter()
+        .flat_map(|s| s.windows(2).map(|w| w[1] - w[0]))
+        .filter(|g| *g > 0.05)
+        .collect();
+    gaps.sort_by(f64::total_cmp);
+    let gap = gaps[gaps.len() / 2];
+    let even = gaps
+        .iter()
+        .filter(|g| (**g - gap).abs() < 0.35 * gap)
+        .count();
+    if (even as f64) < c.ring_regular * gaps.len() as f64 {
+        return None;
+    }
+    // A hole: a gap of more than three rings between rings.
+    let holes = rays
+        .iter()
+        .filter(|s| s.windows(2).any(|w| w[1] - w[0] > 3.0 * gap))
+        .count();
+    // or a middle left empty: the thread goes round something else.
+    let empty = rays
+        .iter()
+        .filter(|s| s.first().is_some_and(|f| *f > 3.0 * gap))
+        .count();
+    if holes >= 3 || empty >= RAYS / 2 {
+        return None;
+    }
+    // Rings that follow the outline keep their distance from it on every
+    // ray; circles keep their distance from the middle.
+    let spread = |v: &[f64]| {
+        let m = v.iter().sum::<f64>() / v.len().max(1) as f64;
+        libm::sqrt(v.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / v.len().max(1) as f64)
+    };
+    // Circles: a ring halfway in, crossed by every ray, keeps its distance
+    // from the centre, which is an end of the thread (the spiral starts or
+    // ends there), and the outline does not.
+    let is_circles = |r: &Vec<Vec<f64>>| {
+        let full: Vec<&Vec<f64>> = r.iter().filter(|s| s.len() >= 4).collect();
+        if full.len() < RAYS * 3 / 4 {
+            return false;
+        }
+        let k = full.iter().map(|s| s.len()).min().unwrap_or(0) / 2;
+        let round: Vec<f64> = full.iter().map(|s| s[k]).collect();
+        let outer: Vec<f64> = full.iter().map(|s| s[s.len() - 1]).collect();
+        let mean = round.iter().sum::<f64>() / round.len().max(1) as f64;
+        spread(&round) <= (0.3 * gap).max(0.03 * mean) && spread(&outer) > 2.0 * gap
+    };
+    // The centre of a spiral: the middle of its first turn, from either end.
+    let first_turn = |rev: bool| -> Point {
+        let walk: Vec<Point> = if rev {
+            p.iter().rev().copied().collect()
+        } else {
+            p.clone()
+        };
+        let mut turned: f64 = 0.0;
+        let mut k = 2;
+        while k < walk.len() && turned.abs() < 2.0 * core::f64::consts::PI {
+            let a = libm::atan2(
+                walk[k - 1][1] - walk[k - 2][1],
+                walk[k - 1][0] - walk[k - 2][0],
+            );
+            let b = libm::atan2(walk[k][1] - walk[k - 1][1], walk[k][0] - walk[k - 1][0]);
+            let mut d = b - a;
+            if d > core::f64::consts::PI {
+                d -= 2.0 * core::f64::consts::PI;
+            } else if d < -core::f64::consts::PI {
+                d += 2.0 * core::f64::consts::PI;
+            }
+            turned += d;
+            k += 1;
+        }
+        let n = k as f64;
+        [
+            walk[..k].iter().map(|q| q[0]).sum::<f64>() / n,
+            walk[..k].iter().map(|q| q[1]).sum::<f64>() / n,
+        ]
+    };
+    let centres = [first_turn(false), first_turn(true), p[0], p[p.len() - 1]];
+    let circled = centres.into_iter().find(|q| is_circles(&cast(*q)));
+    let circles = circled.is_some();
+    // Rings go all round the middle: nearly every ray crosses them (rows
+    // back and forth would leave the rays along them empty).
+    let round_all = rays.iter().filter(|s| s.len() >= 2).count();
+    if round_all < RAYS * 3 / 4 {
+        return None;
+    }
+    let follows = !circles;
+    // Steps from one ring to the next run toward the middle: a contour.
+    let radial = p
+        .windows(2)
+        .filter(|w| {
+            let d = geom::dist(w[0], w[1]);
+            let r = [w[0][0] - centre[0], w[0][1] - centre[1]];
+            let rl = libm::hypot(r[0], r[1]);
+            if d < 0.3 * gap || d > 2.0 * gap || rl < 2.0 * gap {
+                return false;
+            }
+            let cos = ((w[1][0] - w[0][0]) * r[0] + (w[1][1] - w[0][1]) * r[1]) / (d * rl);
+            cos.abs() > 0.87
+        })
+        .count();
+    let rings = counts[RAYS / 2];
+    let method = if circles && !follows {
+        "circular"
+    } else if radial as f64 >= 0.5 * rings as f64 {
+        "contour"
+    } else {
+        "spiral"
+    };
+    // The way round, on the first turn (y down: positive is clockwise).
+    let mut turn = 0.0;
+    for w in p.windows(3).take(p.len() / 3) {
+        let a = libm::atan2(w[1][1] - w[0][1], w[1][0] - w[0][0]);
+        let b = libm::atan2(w[2][1] - w[1][1], w[2][0] - w[1][0]);
+        let mut d = b - a;
+        while d > core::f64::consts::PI {
+            d -= 2.0 * core::f64::consts::PI;
+        }
+        while d < -core::f64::consts::PI {
+            d += 2.0 * core::f64::consts::PI;
+        }
+        if d.abs() < 2.5 {
+            turn += d;
+        }
+    }
+    // The outline: the hull of the thread, which the rings must fill
+    // everywhere (a shape that goes in is not sure: it stays running).
+    let hull = convex_hull(&p);
+    let area = polygon_area(&hull);
+    if hull.len() < 3 || area <= 0.0 {
+        return None;
+    }
+    let (lo, hi) = hull
+        .iter()
+        .fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), q| {
+            (
+                [lo[0].min(q[0]), lo[1].min(q[1])],
+                [hi[0].max(q[0]), hi[1].max(q[1])],
+            )
+        });
+    let cell = gap.max(0.5);
+    let (w, h) = (
+        ((hi[0] - lo[0]) / cell).ceil() as usize + 1,
+        ((hi[1] - lo[1]) / cell).ceil() as usize + 1,
+    );
+    let mut near = vec![false; w * h];
+    for q in &p {
+        let (x, y) = (
+            ((q[0] - lo[0]) / cell) as i64,
+            ((q[1] - lo[1]) / cell) as i64,
+        );
+        for dy in -2..=2 {
+            for dx in -2..=2 {
+                let (a, b) = (x + dx, y + dy);
+                if a >= 0 && b >= 0 && (a as usize) < w && (b as usize) < h {
+                    near[b as usize * w + a as usize] = true;
+                }
+            }
+        }
+    }
+    let (mut inside, mut empty) = (0usize, 0usize);
+    for y in 0..h {
+        for x in 0..w {
+            let q = [
+                lo[0] + (x as f64 + 0.5) * cell,
+                lo[1] + (y as f64 + 0.5) * cell,
+            ];
+            if geom::inside(q, &hull) {
+                inside += 1;
+                if !near[y * w + x] {
+                    empty += 1;
+                }
+            }
+        }
+    }
+    if empty as f64 > 0.02 * inside as f64 {
+        return None;
+    }
+    let mut closed_hull = hull.clone();
+    closed_hull.push(hull[0]);
+    let outline = match nsd_rec_shape::outline::circle(&closed_hull, 0.35) {
+        Some(c) => c.path,
+        None => nsd_rec_shape::outline::smooth_line(&hull, true, 0.35, 30.0),
+    };
+    let ring = hull;
+    let mut lens: Vec<f64> = p.windows(2).map(|w| geom::dist(w[0], w[1])).collect();
+    lens.sort_by(f64::total_cmp);
+    let mut s = Map::new();
+    s.insert("type".into(), "fill".into());
+    s.insert("method".into(), method.into());
+    s.insert("rowSpacing".into(), step(gap, 0.01).into());
+    s.insert(
+        "maxStitchLength".into(),
+        step(lens[lens.len() / 2], 0.1).into(),
+    );
+    s.insert("contourClockwise".into(), (turn > 0.0).into());
+    let back = geom::dist(p[0], p[p.len() - 1]) <= 3.0 * gap && method != "circular";
+    s.insert("contourDouble".into(), back.into());
+    if method == "circular" {
+        let (lo, hi) = ring
+            .iter()
+            .fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), q| {
+                (
+                    [lo[0].min(q[0]), lo[1].min(q[1])],
+                    [hi[0].max(q[0]), hi[1].max(q[1])],
+                )
+            });
+        // The centre of the circles, the one they keep their distance from.
+        let centre = circled.unwrap_or(centre);
+        let rel = |i: usize| step((centre[i] - lo[i]) / (hi[i] - lo[i]).max(1e-9), 0.01);
+        s.insert("center".into(), json!([rel(0), rel(1)]));
+    }
+    s.insert("pullComp".into(), 0.into());
+    s.insert("underlay".into(), false.into());
+    s.insert("underlayEdge".into(), false.into());
+    Some((outline, s, method))
+}
+
+/// The convex hull of points (monotone chain), counter-clockwise.
+fn convex_hull(points: &[Point]) -> Vec<Point> {
+    let mut p: Vec<Point> = points.to_vec();
+    p.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+    p.dedup();
+    if p.len() < 3 {
+        return p;
+    }
+    let cross = |o: Point, a: Point, b: Point| {
+        (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    };
+    let mut lower: Vec<Point> = Vec::new();
+    for q in &p {
+        while lower.len() >= 2 && cross(lower[lower.len() - 2], lower[lower.len() - 1], *q) <= 0.0 {
+            lower.pop();
+        }
+        lower.push(*q);
+    }
+    let mut upper: Vec<Point> = Vec::new();
+    for q in p.iter().rev() {
+        while upper.len() >= 2 && cross(upper[upper.len() - 2], upper[upper.len() - 1], *q) <= 0.0 {
+            upper.pop();
+        }
+        upper.push(*q);
+    }
+    lower.pop();
+    upper.pop();
+    lower.extend(upper);
+    lower
+}
+
+/// The area of a polygon (absolute).
+fn polygon_area(p: &[Point]) -> f64 {
+    let n = p.len();
+    (0..n)
+        .map(|i| {
+            let (a, b) = (p[i], p[(i + 1) % n]);
+            a[0] * b[1] - b[0] * a[1]
+        })
+        .sum::<f64>()
+        .abs()
+        / 2.0
 }
 
 /// The point of a polyline at arc length `t` (clamped to its ends).

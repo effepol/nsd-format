@@ -147,6 +147,8 @@
     "fillUnderlayEdge": 1.5,
     "fillUnderlayEdgeShare": 0.5,
     "fillUnderlayCross": 0.4,
+    "ringCrossings": 8,
+    "ringRegular": 0.7,
     "satinSparse": 0.55,
     "cornerRebuilt": 0.2,
     "splitBeside": 0.6,

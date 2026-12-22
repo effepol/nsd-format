@@ -158,7 +158,7 @@ fn nsd_type(tipo: &str) -> &'static str {
     match tipo {
         "satin" | "satin spezzato" => "satin",
         "punto steso" | "punto triplo" => "running",
-        "tatami" => "fill",
+        "tatami" | "spirale" | "contorno" | "circolare" => "fill",
         _ => "?",
     }
 }

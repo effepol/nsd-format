@@ -806,7 +806,7 @@ fn outline(ring: &[Point], needles: &Needles, fill: bool, c: &OutlineConfig) -> 
 
 /// The circle through `points` (least squares), if none is farther than
 /// `tol` from it: four nodes on the quadrants, in the same turn.
-fn circle(points: &[Point], tol: f64) -> Option<Outline> {
+pub fn circle(points: &[Point], tol: f64) -> Option<Outline> {
     let n = points.len() as f64;
     if n < 8.0 {
         return None;
