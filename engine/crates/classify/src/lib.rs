@@ -385,7 +385,7 @@ fn coherent_underlay(st: &Stitches, c: &Cfg, layers: &mut Vec<ClassifiedLayer>) 
         })
     };
     // A sparse, uncertain «satin» before a satin of its run is a zig-zag
-    // underlay of the satin that holds most of it (Pulse sews the zig-zag of
+    // underlay of the satin that holds most of it (the program of origin sews the zig-zag of
     // a letter across several columns).
     for k in 0..layers.len() {
         let l = &layers[k];
@@ -754,7 +754,7 @@ fn classify_run(
         p.tie = Some(tie_info(TieAt::End, m, false));
         parts.push(p);
     }
-    // A start tie is rare before an underlay (Pulse leaves it off,
+    // A start tie is rare before an underlay (the program of origin leaves it off,
     // 05/12): a figure only roughly matched there is the start of the
     // underlay's travel, a link. A back and forth, even irregular, locks
     // the thread: it stays a tie.
@@ -1193,7 +1193,7 @@ fn merge(
                 }
             }
             // A short running piece after a satin whose stitches cross the
-            // column (Pulse alternates a whole and a split stitch where the
+            // column (the program of origin alternates a whole and a split stitch where the
             // column turns, and the segmentation cuts there every few
             // stitches): tried as part of the satin, kept if the satin
             // still reproduces its penetrations.
@@ -1630,7 +1630,7 @@ fn underlay_passes(
         .filter(|w| (w[0] - 0.5) * (w[1] - 0.5) < 0.0 && (w[0] - w[1]).abs() >= 0.5)
         .count();
     // Or it goes from one edge to the other again and again, each stroke
-    // split in shorter stitches (Pulse sews the zig-zag of its satin
+    // split in shorter stitches (the program of origin sews the zig-zag of its satin
     // varieties so, file 510).
     let mut sides: Vec<bool> = Vec::new();
     for t in &ts {

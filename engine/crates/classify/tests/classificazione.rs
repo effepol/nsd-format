@@ -411,7 +411,7 @@ fn layer_at(c: &Classified, r: usize) -> &ClassifiedLayer {
         .expect("strato")
 }
 
-/// C.14: the diagonal band at the top right of `604` (Pulse: a split satin
+/// C.14: the diagonal band at the top right of `604` (the program of origin: a split satin
 /// 12,5 mm wide that ends in a fan against the cross, records 6402–7206,
 /// fan from about 7100) is a satin: the outer rail of the fan opens little
 /// by little, and each gap is judged against the gaps around it
@@ -427,7 +427,7 @@ fn c14_satin_ending_in_a_fan() {
     assert_eq!(layer_at(&c, 7300).class, LayerClass::Underlay);
 }
 
-/// C.15: the bowl of the R of `602` (Pulse, split satin): where the column
+/// C.15: the bowl of the R of `602` (the program of origin, split satin): where the column
 /// turns towards the leg (records 473–543) a whole and a split stitch
 /// alternate and the segmentation cuts every few stitches; the pieces are
 /// part of the satin, not links (`classify.satin.fragmentAcross`).

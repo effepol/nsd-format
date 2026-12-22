@@ -233,7 +233,7 @@ fn f7_c_three_rungs() {
 }
 
 /// F.8: a column sewn by another program with short stitches on the inside
-/// of its corner (the L of `tests/dst/507-lettera-l-satin`, Pulse): the ends of the
+/// of its corner (the L of `tests/dst/507-lettera-l-satin`, the program of origin): the ends of the
 /// short stitches are not the rail, so the L comes back with five lines
 /// and the leg square to its rails.
 #[test]
@@ -275,7 +275,7 @@ fn columns(sh: &Shapes) -> Vec<Vec<Vec<Point>>> {
         .collect()
 }
 
-/// F.9: the columns of a letter meet on one cut (`tests/dst/509`, Pulse): the
+/// F.9: the columns of a letter meet on one cut (`tests/dst/509`, the program of origin): the
 /// upper bowl of the B ends where its stem starts, the two bowls end on the
 /// same cut, and each end shared by two columns is the same pair of points.
 /// Structure, not distance (D6): the test asks that the ends coincide.
@@ -307,7 +307,7 @@ fn f9_columns_share_their_cuts() {
     assert!(shared >= 2, "tagli in comune: {shared}");
 }
 
-/// F.10: a back and forth in place at the start of a file (`509`, Pulse:
+/// F.10: a back and forth in place at the start of a file (`509`, the program of origin:
 /// five penetrations between two points 0,6 mm apart, across the path) is
 /// a back and forth tie, declared irregular, not the nearest figure.
 #[test]
