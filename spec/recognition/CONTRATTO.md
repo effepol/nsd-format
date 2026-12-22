@@ -648,7 +648,7 @@ Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di 
 | Rischio | Causa | Contromisura |
 |---|---|---|
 | Fermature scambiate per dettagli e viceversa | Fermature e piccoli dettagli sono entrambi pochi punti corti | Fermature solo agli estremi, con ritorno al punto d'ancoraggio (§2.3); test C.2, C.3 sui DST reali di programmi diversi |
-| Ogni programma ha convenzioni sue | Rasafili, fermature e sottopunti cambiano tra Wilcom, Tajima, Pulse… | Raccolta di prova con l'origine di ogni file (appendice A); soglie in configurazione |
+| Ogni programma ha convenzioni sue | Rasafili, fermature e sottopunti cambiano tra Wilcom, Tajima, il programma d'origine… | Raccolta di prova con l'origine di ogni file (appendice A); soglie in configurazione |
 | Compensazione contata due volte | La forma ricostruita contiene già la compensazione; un preset del Designer ne aggiunge altra | D1 → a: compensazione 0 e parametri in `nova.edited` (§2.5, RD5); approssimazione `compensation.inShape` dichiarata; test P.9 |
 | Parametri di arrivo sbagliati | Valori letti dal codice del Designer **[D]**, che può cambiare | RD2: conferma del Designer; banco a versione fissata; test P.8 sullo schema |
 | Schema dello standard non ancora nel repository | Oggi sta nel Designer con nomi NOVAstitch | RD1 prima di M0; fino ad allora il CI usa una copia dello schema CC0 del Designer, al commit indicato |
@@ -691,7 +691,7 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 
 | Gruppo | Cosa | Quanti | Serve a | Quando |
 |---|---|---|---|---|
-| 1 | DST da programmi diversi (Wilcom, Tajima DG/ML, Pulse, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
+| 1 | DST da programmi diversi (Wilcom, un programma professionale generico, il programma d'origine, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
 | 2 | DST salvati o modificati da una macchina (chiavetta, dischetto) | 2–3 | Intestazioni e varianti delle macchine | M1 |
 | 3 | File rovinati veri, se ne ha (troncati, intestazione strana) | quanti ne ha | L.4–L.6 | M1 |
 | 4 | Disegno grande, oltre 100.000 punti | 1–2 | Prestazioni | M1 |
