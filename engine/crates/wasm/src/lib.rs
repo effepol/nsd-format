@@ -8,6 +8,9 @@
 //!       (the text of each intermediate file)
 //! ```
 //!
+//! `bytes` is a DST, PES or JEF file: the format comes from the bytes, or from
+//! the extension of `name` when they do not say.
+//!
 //! Meant for a Web Worker: no threads, no network. No schema validation here
 //! (decision of M2: it stays out of the module to keep it small). An error
 //! is thrown as a string.
@@ -79,7 +82,7 @@ fn to_js(out: &Output) -> Result<JsValue, JsValue> {
     JsValue::from_serde(out).map_err(|e| JsValue::from_str(&e.to_string()))
 }
 
-/// DST bytes → `{ nsd, warnings, summary }`.
+/// Bytes of a DST, PES or JEF → `{ nsd, warnings, summary }`.
 #[wasm_bindgen]
 pub fn recognize(bytes: &[u8], name: &str, config: Option<String>) -> Result<JsValue, JsValue> {
     let out = run(bytes, name, config.as_deref(), false).map_err(|e| JsValue::from_str(&e))?;

@@ -2,7 +2,7 @@
 //! (spec/recognition/CONTRATTO.md §3.8).
 //!
 //! ```text
-//! dst2nsd input.dst -o output.nsd [--mode commands|recognized]
+//! dst2nsd input.dst|.pes|.jef -o output.nsd [--mode commands|recognized]
 //!         [--config cfg.json] [--dump cartella]
 //!         [--stop-after read|regions|classify|shape|params] [--from file.json]
 //!         [--force] [--validate]
@@ -14,7 +14,7 @@
 //!   every run as it is sewn;
 //! - `--dump`: the intermediate files of the steps that ran, in the folder;
 //! - `--stop-after`: stops after that step; `-o` receives its intermediate;
-//! - `--from`: starts again from an intermediate file of the same DST;
+//! - `--from`: starts again from an intermediate file of the same file;
 //! - `--validate` (cargo feature `validate`): checks the `.nsd` against the
 //!   schemas before writing it;
 //! - exit codes: 0 done (warnings too), 1 wrong use, 2 unreadable file,
@@ -33,11 +33,11 @@ const USAGE: u8 = 1;
 const UNREADABLE: u8 = 2;
 const DEFECT: u8 = 3;
 
-/// DST → NSD: translates a DST embroidery file into an NSD design.
+/// Translates a machine embroidery file (DST, PES, JEF) into an NSD design.
 #[derive(Parser, Debug)]
 #[command(name = "dst2nsd", version, about)]
 struct Args {
-    /// The DST file.
+    /// The DST, PES or JEF file.
     input: PathBuf,
     /// The .nsd to write (with --stop-after: the intermediate of that step).
     #[arg(short = 'o', long = "output")]
@@ -55,7 +55,7 @@ struct Args {
     /// Stop after this step: read, regions, classify, shape, params.
     #[arg(long = "stop-after", value_name = "STEP")]
     stop_after: Option<String>,
-    /// Start again from this intermediate file (of the same DST).
+    /// Start again from this intermediate file (of the same input).
     #[arg(long)]
     from: Option<PathBuf>,
     /// Overwrite the output if it exists.

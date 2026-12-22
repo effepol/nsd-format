@@ -1,0 +1,61 @@
+//! The PES and JEF files of the A.1 test, built into the test binary. Kept
+//! equal to `engine/tests/formati/` by `a1_format_list_is_complete`.
+
+macro_rules! files {
+    ($($path:literal),* $(,)?) => {
+        &[$(($path, include_bytes!(concat!("../../../../tests/formati/", $path)))),*]
+    };
+}
+
+pub const FORMAT_FILES: &[(&str, &[u8])] = files![
+    "novastitch/016-cuore.jef",
+    "novastitch/016-cuore.pes",
+    "novastitch/501-quadrato-tatami.jef",
+    "novastitch/501-quadrato-tatami.pes",
+    "novastitch/503-cerchio-tatami.jef",
+    "novastitch/503-cerchio-tatami.pes",
+    "novastitch/514-fermature-sette-quadrati.jef",
+    "novastitch/514-fermature-sette-quadrati.pes",
+    "novastitch/601-stemma-repubblica.jef",
+    "novastitch/601-stemma-repubblica.pes",
+    "novastitch/605-scudetto-babbini.jef",
+    "novastitch/605-scudetto-babbini.pes",
+    "novastitch/612-alfabeto-serif-maiuscole.jef",
+    "novastitch/612-alfabeto-serif-maiuscole.pes",
+    "novastitch/701-applique.jef",
+    "novastitch/701-applique.pes",
+    "novastitch/703-paillettes.jef",
+    "novastitch/703-paillettes.pes",
+    "originali/random1-brother-v1.pes",
+    "originali/random1-brother-v2.pes",
+    "originali/random1-brother-v3.pes",
+    "originali/random1-brother-v4.pes",
+    "originali/random1-brother-v5.pes",
+    "originali/random1-brother-v6.pes",
+    "originali/random1-ew.pec",
+    "originali/random1-janome.jef",
+    "originali/random1-me.jef+",
+    "originali/random1-premier-v10.pes",
+    "originali/random1-premier.jef",
+    "originali/random1-premier.pec",
+    "originali/spiralbox-janome.jef",
+    "originali/spiralbox-wilcom.PEC",
+    "pyembroidery/016-cuore.jef",
+    "pyembroidery/016-cuore.pes",
+    "pyembroidery/501-quadrato-tatami.jef",
+    "pyembroidery/501-quadrato-tatami.pes",
+    "pyembroidery/503-cerchio-tatami.jef",
+    "pyembroidery/503-cerchio-tatami.pes",
+    "pyembroidery/514-fermature-sette-quadrati.jef",
+    "pyembroidery/514-fermature-sette-quadrati.pes",
+    "pyembroidery/601-stemma-repubblica.jef",
+    "pyembroidery/601-stemma-repubblica.pes",
+    "pyembroidery/605-scudetto-babbini.jef",
+    "pyembroidery/605-scudetto-babbini.pes",
+    "pyembroidery/612-alfabeto-serif-maiuscole.jef",
+    "pyembroidery/612-alfabeto-serif-maiuscole.pes",
+    "pyembroidery/701-applique.jef",
+    "pyembroidery/701-applique.pes",
+    "pyembroidery/703-paillettes.jef",
+    "pyembroidery/703-paillettes.pes",
+];

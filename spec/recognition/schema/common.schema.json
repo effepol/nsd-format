@@ -43,7 +43,7 @@
       "required": ["name", "format", "sha256", "bytes"],
       "properties": {
         "name": { "type": "string" },
-        "format": { "enum": ["dst"] },
+        "format": { "enum": ["dst", "pes", "jef"] },
         "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
         "bytes": { "type": "integer", "minimum": 0 }
       }
