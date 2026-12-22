@@ -287,7 +287,7 @@ Fonti: embroidery-ksy `formats/janome_jef`; EduTech Wiki, «Embroidery format JE
 
 **Record.** `dx dy`, un byte con segno per asse, in 0,1 mm, **y verso l'alto**: si inverte una volta, come nel DST. Se il primo byte è `80` è un comando: `80 01 dx dy` cambio colore o stop, `80 02 dx dy` salto, `80 10` fine.
 
-**Taglio** (decisione del 22/12). Un salto a zero, `80 02 00 00`, è un taglio dichiarato, e un gruppo di salti consecutivi è **un taglio solo**, per quanti salti a zero abbia: NOVAstitch ne scrive tre per taglio, seguiti dallo spostamento. Un gruppo senza salti a zero è un taglio da `read.trimJumps` salti in su, come nel DST. I due JEF del programma Janome in raccolta non hanno salti a zero: lì decide la macchina, che secondo le sue impostazioni può tagliare anche i salti lunghi.
+**Taglio** (decisione del 22/12). Un salto a zero, `80 02 00 00`, è un taglio dichiarato, e un gruppo di salti consecutivi è **un taglio solo**, per quanti salti a zero abbia: NOVAstitch ne scrive tre per taglio, seguiti dallo spostamento. Un gruppo senza salti a zero è un taglio da `read.trimJumps` salti in su, come nel DST. I due JEF del programma Janome in raccolta non hanno salti a zero, quindi vale la regola dei 3 salti (confermata dall'Architetto TIMEMACHINE, 22/12). La causa: un salto JEF arriva a 12,7 mm per asse, quindi uno spostamento oltre circa 25 mm (2 × 12,7 = 25,4 mm) è scritto con almeno 3 salti ed è un taglio, come nel DST (L.8). Sulla macchina il taglio dipende anche dalle sue impostazioni, che nel file non ci sono.
 
 ## 2. Formati intermedi e regole di traduzione
 
