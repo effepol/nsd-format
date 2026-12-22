@@ -1,0 +1,40 @@
+\section{Method and evaluation}\label{sec:method}
+
+\subsection{The test collection}\label{sec:collection}
+The engine is tested on a public collection of DST files in the repository, one folder per file with the DST, an \code{info.json} (program, version, machine, author, licence, notes) and, where the answer is known, a \code{verita.json} (ground truth) \cite[Appendix~A]{tm-contract}. Only files that may be public are included \cite[\S0.1, decision D4]{tm-contract}; every file is MIT-licensed, and a test rejects a file without a licence \cite[\S6]{tm-contract}. Files are cited here by their number.
+
+The collection is organised in groups \cite[Appendix~A]{tm-contract}: files from different programs, to cover header and command variants (group~1), including the four public DST samples of embroidery-ksy (group~1b); files saved by a machine (group~2); damaged files (group~3); a design above 100\,000 stitches (group~4); designs digitized by the author with known answers (group~5: tatami squares, a circle, a star and a ring; satin columns and letters with centre-walk, contour and zigzag underlay; running and triple stitch; seven squares with six of Pulse's tie styles and one without ties; satin and tatami in the same run); real multi-colour logos (group~6, still to come); and stops and special cases --- appliqué, 3D foam, sequins (group~7). Table~\ref{tab:collection} summarises the collection used here: \NumFiles{} files, \NumStitches{} stitches; \AuthorFiles{} files are by the author.
+
+\input{figures/tables/collection.tex}
+
+\subsection{Ground truth}
+Two kinds of ground truth are used.
+
+\paragraph{Truth files written by hand and converted with NOVAstitch Designer.}
+For M3, the main source of exact answers is a set of small NSD files written by hand with known parameters --- a satin column with given spacing and contour underlay, a running stitch of given length, one file per tie style at 100\,\% and at 150\,\% rotated by 30°, and so on --- converted to DST by the command line of NOVAstitch Designer, pre-release \code{cli-v0.5.0}, whose binary is checked against its SHA-256 \cite{tm-pr16,novastitch-designer}. The DSTs are committed next to the NSD files, so that tests do not need the binary, and a separate CI job regenerates them and checks that they are identical \cite{tm-pr16}. For these files the type, the parameters, the underlay and the ties are known exactly, because they were written by hand; the test M3.1 runs the full round trip NSD $\rightarrow$ DST $\rightarrow$ NSD on each of them \cite{tm-pr16}. Two complete embroidery alphabets, one sans-serif and one serif (SIL OFL~1.1), were added the same way for M3.7 \cite{tm-pr16}.
+
+\paragraph{\code{verita.json} for real files.}
+For the author's own DSTs (groups 5 and 7), \code{verita.json} lists, for every object in sewing order, its type and what the author knows: shape, underlay, ties, density, length, angle, trims, stops \cite[Appendix~A]{tm-contract}. Only the object number and type are mandatory. An appliqué counts as one object whatever its stops, as in NSD, and a file says whether its program measures angles clockwise.
+
+Decision D6 sets how each kind is used. Shape and measurement tolerances are hard limits only on the hand-written truth files and on synthetic sequences, where an error beyond tolerance is a computation error. On real DSTs a test asks for the type and the parameters declared in \code{verita.json}, and geometric deviations are reported, not failed on \cite{tm-pr20}.
+
+\paragraph{Synthetic sequences.}
+A test crate generates DSTs from a textual description of records, including damaged ones, for cases no program produces: mixed runs, scattered stitches, isolated anchors \cite[\S3, \S4]{tm-contract}.
+
+\subsection{Plates corrected by the expert}
+A digitizer checks recognition better by looking at a drawing than by reading a table. From M4 on, checking recognition on real files is done with plates corrected by the author \cite{tm-pr20}. A \emph{plate} (\emph{tavola}) shows the original stitches coloured by thread next to the recognised objects coloured by type --- satin rails, rungs and direction lines; fill outlines, holes and an arrow for the angle; running lines with their nodes; \code{manual} in dashed red --- with underlay in grey, start and end markers, and the main parameters next to each object. The author corrects the plate by drawing on it or in words (``this is one tatami at 135°, not two''); the worker turns each correction into a rule or a threshold with its cause, adds it to \code{verita.json} when it is a fact, and lists it in the pull request under ``rules of the author'' \cite{tm-pr20}. The rules of 05/12 on underlay consistency and on satin shape (Section~\ref{sec:recognition}) came from the same loop, with the author's corrections given after a machine test rather than on plates \cite{tm-pr16}.
+
+This is a form of expert annotation with a single expert. It is efficient --- one plate replaces a long table --- and it makes the digitizer's tacit knowledge explicit as written rules; its limits are discussed in Section~\ref{sec:threats}.
+
+\subsection{The machine test}
+A milestone that changes what is sewn is closed by a test on a real machine: the author chooses three files, opens the recognised NSD in NOVAstitch Designer, exports it to DST and embroiders it next to the original \cite[\S5]{tm-contract}. For M2, whose output only had to open and sew like the DST, the check was visual in the editor: files 002, 007 and 015 open like any NSD and match the DST by eye \cite{tm-pr12}. For M3 the machine test of files 507 and 509 led to the satin shape rule of Section~\ref{sec:shape} \cite{tm-pr16}; the final machine test that closes M3 is pending at the time of writing.
+
+A related automated check, W.3, sends a recognised file through NOVAstitch Designer's command line and compares the resulting DST with the original. At M2, where every run is \code{manual}, the regenerated penetrations matched the original within 0.1\,mm on the example file and on 002, 007 and 015; on other files the editor changed a few stitches by design --- it splits stitches longer than 12.1\,mm and removes a zero-length stitch --- and each difference was explained \cite{tm-pr12}. From M3 on, objects are regenerated from parameters, so identity is required only on the contract's example and the other files are reported \cite{tm-pr16}.
+
+\subsection{Native determinism and WebAssembly}
+The same input and configuration must give the same bytes, natively and in WebAssembly \cite[\S3.10]{tm-contract}. The engine uses no hash maps in its outputs, no time or random numbers, trigonometry only from a portable maths library, total orders with the index as tie-breaker, a single number writer (at most six decimals, no \code{-0}, no exponents), and JSON number parsing with round-trip precision in every build. Test A.1 runs the chain on every file of the collection in WebAssembly under Node and compares the SHA-256 of each output with the native one, stored in the repository \cite{tm-pr12,tm-pr16}.
+
+The reproduction scripts of this report give an independent check. They rebuilt the engines of M2 and M3 with a different Rust compiler from the one pinned by the project (Appendix~\ref{app:repro}) and ran them through the command line; the SHA-256 of the output matched the stored value for \EngineTwoCiMatch{} of \NumFiles{} files at M2 and for \EngineThreeCiMatch{} of \NumFiles{} at M3.
+
+\subsection{Time}
+The approved limits for a design of 100\,000 stitches on an average laptop are 3\,s natively and 8\,s in WebAssembly for the whole chain, doubled on CI machines \cite[\S3.10]{tm-contract}. At M2 the chain took 99\,ms on file 019 (124\,365 stitches, the largest) and 80\,ms on a synthetic 100\,000-stitch design \cite{tm-pr12}. With real classification at M3, file 019 took 2.18\,s and the synthetic design 1.13\,s, natively in release mode \cite{tm-pr16}. The WebAssembly module of M2 was 212\,887 bytes compressed with gzip \cite{tm-pr12}; the limit of 1.5\,MB is checked at M5.

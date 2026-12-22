@@ -1,0 +1,37 @@
+\section{Reproducibility}\label{app:repro}
+
+\paragraph{Pinned versions.}
+\begin{center}\small
+\begin{tabular}{@{}L{0.30\textwidth}L{0.42\textwidth}L{0.22\textwidth}@{}}
+  \toprule
+  What & Reference & Source \\
+  \midrule
+  Repository & \code{effepol/nsd-format} on GitHub & --- \\
+  Specification, schema, contract & commit \code{fa0e02d} & \cite{nsd-spec,tm-contract} \\
+  Engine M2 & tag \code{\EngineTwoRef}, version \EngineTwoVersion & \cite{tm-pr12,tm-release-020} \\
+  Engine M3 & commit \code{\EngineThreeRef}, version \EngineThreeVersion{} (untagged) & \cite{tm-pr16} \\
+  Engine before the satin shape rule & commit \code{350794d} (figures only) & \cite{tm-pr16} \\
+  Test collection & \code{engine/tests/dst/} at \code{\CollectionCommit} & --- \\
+  NOVAstitch Designer CLI & pre-release \code{cli-v0.5.0} & \cite{novastitch-designer} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{SHA-256 of released binaries.}
+\begin{itemize}
+  \item \code{nsd-recognize-wasm-0.2.0.tgz} (release \code{engine-v0.2.0}):\\ {\footnotesize\texttt{a03d45cbcdd84fc9f79ff98bf523639e871c6bfe2a8b03ca9e2eb3e3a3a8b849}} \cite{tm-release-020}.
+  \item \code{novastitch} Linux binary of \code{cli-v0.5.0}, used to convert the truth files:\\ {\footnotesize\texttt{df9961bc97b07da1c80196270219079afe1f484cbd224e7bc92ac9e41f86cc22}}\\ (\path{engine/tests/verita/genera.sh} at \code{827b467}).
+\end{itemize}
+The engine of M3 has no release yet; its outputs are identified instead by the SHA-256 of every \code{.nsd} it writes, stored in \path{engine/crates/wasm/tests/attesi.txt} and in \path{figures/data/results.json}.
+
+\paragraph{Commands.}
+From the repository root, with Git, a Rust toolchain and Python~3 with Matplotlib:
+\begin{verbatim}
+docs/report/scripts/make_all.sh            # engines, data, tables, figures
+docs/report/scripts/make_all.sh --check    # and fail if anything changed
+cd docs/report && latexmk -pdf main.tex    # the PDF
+\end{verbatim}
+\code{make\_all.sh} builds each engine listed in \path{scripts/refs.json} in its own Git worktree (\code{build\_engines.sh}); runs each on every DST of the collection, extracted at the pinned commit, and writes \path{figures/data/results.json} (\code{run\_engines.py}); writes the tables and the numbers used in the text (\code{tables.py}); and draws Figures~\ref{fig:satin507} and~\ref{fig:satin509} (\code{figure\_satin.py}). Each engine is built with the toolchain pinned in its tree; where that toolchain is not available, \code{REPORT\_TOOLCHAIN=stable} builds it with the installed one. For this version the engines were built with \EngineThreeToolchain{} instead of the pinned rustc 1.100.0, and their outputs matched the CI's SHA-256 on \EngineThreeCiMatch{} of \NumFiles{} files (M3) and \EngineTwoCiMatch{} of \NumFiles{} (M2). The \code{-{}-check} mode compares the generated tables and numbers, including the rung counts shown in the figures, with the committed ones, and the engine outputs with the CI's SHA-256. The bytes of the figure PDFs depend on the font rasteriser of the machine and are not compared; the CI job \code{report} runs this check, with the pinned toolchain, whenever the scripts change.
+
+\paragraph{Changes in this version.}
+First version: milestones M0--M3.

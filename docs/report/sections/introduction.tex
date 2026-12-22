@@ -1,0 +1,22 @@
+\section{Introduction}\label{sec:intro}
+
+\paragraph{The problem.}
+Machine embroidery is a CAD/CAM process. A digitizer draws a design in a digitizing program as objects --- outlines, satin columns, fill areas --- each with a stitch type and parameters such as density, stitch angle, underlay and pull compensation. The program then computes the stitches and writes them in a machine format that the embroidery machine executes \cite{edutech-software}. The machine format is the equivalent of a toolpath: it says where the needle goes, where the frame jumps, where the thread is cut and where the colour changes, and nothing else. Tajima's DST, a widely used machine format, stores a 512-byte header and then one 3-byte record per needle movement or command; it does not even store thread colours, except in optional header lines that only some programs write \cite{edutech-dst,tm-contract}.
+
+The design those stitches come from stays in the digitizing program's own format. These working formats are proprietary: an open effort to document embroidery formats lists the Wilcom, Bernina, Melco and Pulse working formats only as previews or partial descriptions \cite{embroidery-ksy}, and the most widely used open-source library for embroidery files reads raw stitches and ignores the higher-level objects some formats contain \cite{pyembroidery}. A shop that receives a DST, or that has lost the working file of one of its own designs, therefore has a file that a machine can sew but that a person cannot sensibly edit: resizing it, changing the density for another fabric or moving the start point means editing thousands of needle positions, or redrawing the design; commercial programs first convert such a file into objects before it can be scaled or its stitch types changed \cite{wilcom-stitches-to-objects}.
+
+\paragraph{What this work offers.}
+This report documents two contributions, both public and open:
+\begin{enumerate}
+  \item \textbf{NSD} (Needlework Source Design), an open format for the \emph{source} of an embroidery design: vector shapes, stitch type and parameters of every object, sewing order, threads, hoop and fabric, in indented JSON validated by a public JSON Schema, with namespaced extensions and versioning rules that let any program read, keep and write back data it does not understand \cite{nsd-spec}. Its reference implementation is NOVAstitch Designer \cite{novastitch-designer}; the format itself is governed by an open group \cite{nsd-governance}.
+  \item \textbf{TIMEMACHINE}, an engine that translates a DST file into an NSD design \cite{tm-contract}. It segments the stitch sequence, classifies each part, rebuilds a shape that a digitizer would draw, estimates the parameters of the reference stitch engine, and writes an NSD file with a per-object report of what was recognised and what was approximated.
+\end{enumerate}
+
+\paragraph{The principle.}
+The translation from a machine format to a working format loses information by definition: many designs produce the same stitches, and the stitches do not say which one was meant. The project therefore decided, at its start, to \emph{translate, not copy} \cite[\S0.1, decision of 25/11]{tm-contract}: every part of the DST is mapped to the closest NSD equivalent, and every approximation is declared. A later decision made the order of priorities explicit --- \emph{recognise first, measure later} (D6): what each part is and how it is said in NSD matters more than the exactness of the shape or the equality of the regenerated stitches \cite{tm-pr20}. Section~\ref{sec:recognition} explains why, with examples.
+
+\paragraph{Framing.}
+We treat the engine as reverse engineering of a machine path: from the program a machine executes, recover the design model --- shapes, stitch types, parameters --- in the same way that manufacturing feature recognition recovers machining features from a part or a toolpath \cite{han2000feature,xu2014gcode}. Pattern recognition and computational geometry are tools here; the final test is a design that a digitizer can edit and that sews correctly on a machine.
+
+\paragraph{Status.}
+The engine is developed in milestones M0--M6 \cite[\S5]{tm-contract}. This version of the report covers M0 (repository and format), M1 (DST reader), M2 (the complete chain with every run written as manual stitches, \cite{tm-pr12}) and M3 (ties, running stitch and satin with its underlay, \cite{tm-pr16}). At the time of writing M3 is under review and not yet tagged; its results are taken at a fixed commit (Appendix~\ref{app:repro}).
