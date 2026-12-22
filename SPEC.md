@@ -115,6 +115,7 @@ Document level (`nova`):
 | `hoopRef`, `hoopKind` | The hoop as chosen in the writer's list (`id`, `name` and, for a hoop preset, `rev`; section 15); `hoopKind`: `"flat"` or `"cap"` (a cap frame changes sewing order and compensation). |
 | `fabricPreset` | Identifier of the fabric preset used. |
 | `optimizations` | What the path optimizer optimized, one entry per optimization, with the values it was made with. Each entry MAY have `fabric`: `{ "fabric", "preset" }`, the design's `fabric` and `nova.fabricPreset` (`{ "id", "rev" }` or `null`) when the result was applied. A program MAY warn that the optimization should be made again when they differ from the current ones; without `fabric`, no warning. Information only: the embroidery does not change. |
+| `guides` | Ruler guides, information only: a list of `{ "axis", "at" }`. `axis` `"x"`: a vertical guide at x = `at`; `"y"`: a horizontal guide at y = `at`; `at` in mm in the design plane (section 4), any value. Order has no meaning; duplicates are allowed. The embroidery does not change, and changing hoop leaves `at` as it is. Showing and snapping are settings of the program, not of the file. Missing: no guides; a writer SHOULD NOT write an empty list. A reader skips a guide that is incomplete or wrong and keeps the others. |
 | `mode` | `"studio"` or `"assisted"`: how the design was edited. |
 | `edit`, `patchGroups`, `lesson` | Editor data (patch grids, lesson state). Readers that do not edit MAY ignore them, and MUST keep them. |
 | `ext` | Third-party extension data (section 9). |

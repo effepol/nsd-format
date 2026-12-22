@@ -78,7 +78,17 @@
         "optimizations": { "description": "What the path optimizer optimized, and with which values: one entry per «Optimize this group / the selection» or «Optimize design». The objects in the file are already the optimized ones; this only says so, for the program to ask before changing them and to optimize again. Ids no longer in the design are ignored.", "type": "array", "items": { "$ref": "#/$defs/Optimization" } },
         "mode": { "description": "The mode the project was saved in.", "enum": ["assisted", "studio"] },
         "lesson": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/LessonState" }] },
+        "guides": { "description": "Ruler guides of the design (SPEC §8, contract rev 2359): straight lines a person drags from the rulers to place things by. Each has axis \"x\" (a vertical line, from the left ruler; at is its x) or \"y\" (a horizontal line, from the top ruler; at is its y), at in mm in the design plane (origin at the top-left corner of the hoop, SPEC §4; any value, also outside the hoop or negative). Order means nothing; the same guide twice is allowed. No effect on the embroidery: stitches, order and export do not change; changing hoop leaves at as it is. Whether guides are shown or snapped to is a setting of the program, not of the file. Missing: no guides; a writer does not write an empty list. A reader skips a guide that is incomplete or wrong and keeps the others.", "type": "array", "items": { "$ref": "#/$defs/Guide" } },
         "ext": { "description": "Extended fields of third parties, keys with a prefix (\"org.example.field\").", "type": "object" }
+      }
+    },
+    "Guide": {
+      "description": "One ruler guide (SPEC §8).",
+      "type": "object",
+      "required": ["axis", "at"],
+      "properties": {
+        "axis": { "description": "\"x\": a vertical guide, at is its x; \"y\": a horizontal guide, at is its y.", "enum": ["x", "y"] },
+        "at": { "description": "Position in mm in the design plane (SPEC §4). The program rounds to 0.01 mm when it creates or moves a guide.", "type": "number" }
       }
     },
     "PatchGroup": {
