@@ -171,14 +171,14 @@ def collection_table(data: dict) -> tuple:
         "Group & Source program & Files & Stitches & \\texttt{verita.json} \\\\\n\\midrule\n"
         + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n"
     )
-    pulse = sum(m3["results"][f["folder"]]["summary"]["stitches"] for f in data["files"] if "il programma d'origine" in f["program"])
-    return table, pulse
+    origin = sum(m3["results"][f["folder"]]["summary"]["stitches"] for f in data["files"] if "programma professionale generico" in f["program"] or "programma d'origine" in f["program"])
+    return table, origin
 
 
 def main() -> int:
     data = json.loads(DATA.read_text(encoding="utf-8"))
     TABLES.mkdir(parents=True, exist_ok=True)
-    t3, pulse = collection_table(data)
+    t3, origin = collection_table(data)
     (TABLES / "collection.tex").write_text(t3, encoding="utf-8")
     t1, tot, stitches = manual_table(data)
     t2, n, n_type, n_full = group5_table(data)
@@ -194,9 +194,9 @@ def main() -> int:
     macro("NumStitches", f"{stitches:,}".replace(",", "\\,"))
     for m, (man, st) in tot.items():
         macro(f"Manual{m.replace('M2', 'Two').replace('M3', 'Three')}", pct(man, st))
-    macro("PulseStitchShare", pct(pulse, stitches))
+    macro("OriginStitchShare", pct(origin, stitches))
     macro("AuthorFiles", sum(f["author"] == "fp" for f in data["files"]))
-    macro("PulseFiles", sum("un programma professionale generico" == f["program"] for f in data["files"]))
+    macro("OriginFiles", sum("un programma professionale generico" == f["program"] for f in data["files"]))
     macro("GroupFiveFiles", n)
     macro("GroupFiveTypeOk", n_type)
     macro("GroupFiveFullOk", n_full)
