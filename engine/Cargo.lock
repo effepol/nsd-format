@@ -613,7 +613,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-rec-classify"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "libm",
  "nsd-rec-model",
@@ -627,7 +627,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-rec-cli"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap",
  "nsd-rec-model",
@@ -639,7 +639,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-rec-model"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -647,7 +647,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-rec-params"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "libm",
  "nsd-rec-classify",
@@ -661,7 +661,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-rec-read-dst"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "jsonschema",
  "nsd-rec-model",
@@ -673,7 +673,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-rec-segment"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "libm",
  "nsd-rec-model",
@@ -685,7 +685,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-rec-shape"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "libm",
  "nsd-rec-classify",
@@ -698,7 +698,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-rec-testkit"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "jsonschema",
  "serde_json",
@@ -706,7 +706,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-rec-write-nsd"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "jsonschema",
  "nsd-rec-classify",
@@ -723,7 +723,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-recognize"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "nsd-rec-classify",
  "nsd-rec-model",
@@ -739,7 +739,7 @@ dependencies = [
 
 [[package]]
 name = "nsd-recognize-wasm"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "nsd-rec-classify",
  "nsd-rec-model",
