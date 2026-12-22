@@ -57,6 +57,7 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
   - KDE Liberty, «Tajima Ternary»;
   - pyembroidery (EmbroidePy, **licenza MIT** verificata sul file `LICENSE`, commit `c16d1b4` del 27/03/2024), `DstReader.py` ed `EmbPattern.interpolate_trims`.
   - embroidery-ksy (BroideryFab, **licenza MIT** verificata sul file `LICENSE`, commit `6e7c33e` del 26/11/2026), `formats/tajima_dst/README.md` e i campioni di `formats/tajima_dst/samples/`. Specifiche Kaitai Struct scritte da fatti, senza codice copyleft: si leggono come documentazione, non si usano per generare codice. È la prima fonte da citare per gli altri formati (M6).
+- **Formati PES e JEF (M6):** embroidery-ksy, stesso commit, `formats/brother_pes/README.md`, `formats/brother_pec/README.md`, `formats/janome_jef/README.md` e i loro campioni; EduTech Wiki, «Embroidery format PEC» e «Embroidery format JEF»; pyembroidery 1.5.1 (MIT), `PecReader.py`, `PecWriter.py`, `JefReader.py`, `JefWriter.py`, e per le tavolozze `EmbThreadPec.py` ed `EmbThreadJef.py`.
 
   Il lettore si scrive da zero partendo da queste descrizioni. Consultare pyembroidery è permesso dalla regola sulle licenze, perché è MIT. Il lettore DST del Designer (`crates/formats/src/dst.rs`) è un port GPL di pystitch, che a sua volta deriva da pyembroidery: non si apre e non si copia.
 - **Parametri di arrivo e convenzioni di esportazione:** codice di NOVAstitch Designer, **commit `b8c786a` (`main` del 04/12)**: è il solo riferimento del contratto. Letto la prima volta al commit `feb4e14` (25/11) e ricontrollato su `b8c786a`: da allora sono cambiati solo `model.rs` (parametri nuovi delle varietà, aggiunti al §2.6), `satin.rs`, `assemble.rs` e il nome della riga di comando (`novastitch`, RD3); le regole usate dal contratto sono rimaste uguali. È stato letto per ricavare **nomi, unità e valori predefiniti**, senza copiare codice. File letti:
@@ -221,6 +222,72 @@ I campi numerici si leggono così: spazi ignorati, segno facoltativo (assente = 
 | `end.trailing` | Dati dopo la fine, **esclusi** i due trailer noti `1A` e `1A 00 00`, che non danno avviso | Li ignora e segnala quanti byte |
 | `color.empty` | Cambio colore senza punti prima | Non crea un blocco vuoto |
 | `sequins.present` | Paillettes nel file | Le conserva in `records`. Nell'NSD non c'è un equivalente (nome riservato `devices`): vanno nella provenienza dell'oggetto, con l'approssimazione `sequins.notInNsd` (D3 → a, 04/12) |
+
+Avvisi dei soli PES e JEF (M6):
+
+| Codice | Formato | Quando | Cosa fa il lettore |
+|---|---|---|---|
+| `header.version` | PES | Versione che nessuna fonte del §1.6 nomina | Legge lo stesso il blocco PEC |
+| `pec.offset` | PES | Il puntatore dell'intestazione non porta al blocco PEC | Cerca il blocco dai suoi byte fissi (`LA:` e, 517 byte dopo, `31 FF F0`) |
+| `pec.startMissing` | PES | Manca il punto d'inizio prima dei record (§1.6) | Legge come record anche quei 4 byte |
+| `header.hoop` | JEF | Sempre | Dice il telaio dell'intestazione, che non si usa |
+
+Gli altri codici valgono anche qui, con questo significato:
+
+- `header.missing`: manca la firma `#PES`/`#PEC`, oppure in un JEF l'inizio dei punti non torna con il numero dei colori (si parte da `0x74` + 8 × colori);
+- `header.coCount`: più colori nell'intestazione che cambi colore + 1;
+- `header.extents`: misura (PES) o distanze dal punto d'inizio (JEF) diverse da quelle dei punti e di tutti i record, oltre 0,1 mm;
+- `header.stCount` (JEF): il numero di parole di 2 byte non torna;
+- `header.encoding` (PES): nome non ASCII;
+- `record.invalid`: bit `0x40` in un valore lungo del PEC; comando JEF diverso da `01`, `02`, `10` (letto come salto);
+- `record.truncated`, `end.missing`, `end.trailing` (JEF), `color.empty`: come nel DST. Nel PEC dopo la fine ci sono le miniature: non danno avviso.
+
+### 1.6 Il file PES
+
+Fonti: embroidery-ksy `formats/brother_pes` e `formats/brother_pec`; EduTech Wiki, «Embroidery format PEC»; pyembroidery `PecReader.py` e `PecWriter.py` (§0.2).
+
+Un PES ha due parti: il disegno del programma (oggetti del PE-Design) e il **blocco PEC**, cioè ciò che la macchina cuce. Si legge **solo il blocco PEC**. Un file `#PEC0001` è il blocco da solo: si legge allo stesso modo, con `source.format` = `pes`.
+
+| Dove | Byte | Contenuto | Uso nel motore |
+|---|---|---|---|
+| File, 0 | 4 + 4 | `#PES` e versione (`0001`…`0100`), oppure `#PEC0001` | `header.fields.PES` o `.PEC`; avviso `header.version` |
+| File, 8 | 4 | Posizione del blocco PEC (little-endian); in un `#PEC` il blocco comincia qui | Inizio della lettura; avviso `pec.offset` |
+| Blocco, 0 | 3 + 16 | `LA:` e nome del disegno | `header.label` → NSD `name`; `fields.LA` |
+| 48 | 1 + n | Numero dei colori meno uno (`FF` = nessuno) e un indice per blocco nella tavolozza Brother | `header.threads` |
+| 514 | 3 | Posizione delle miniature, da 512 | Limite della lettura: le miniature non sono punti |
+| 520, 522 | 2 + 2 | Larghezza e altezza, 0,1 mm | `fields.width`, `fields.height`; avviso `header.extents` |
+| 528 | 2 + 2 | **Punto d'inizio**: distanza dai bordi sinistro e alto del disegno, scritta come `0x9000` + valore | `fields.start`. **Non è un record** |
+| 532 | — | Record | `records`; `header.bodyStart` |
+
+**Record.** Lo spostamento x e poi y, in 0,1 mm, con **y verso il basso**: non si inverte. Ogni valore ha una di due forme:
+
+- 1 byte `0xxxxxxx`: 7 bit in complemento a due, −64…63;
+- 2 byte `1ftjvvvv vvvvvvvv`: 12 bit in complemento a due, −2048…2047; `j` (`0x10`) = salto, `t` (`0x20`) = taglio, `f` (`0x40`) sconosciuto. Il bit vale se sta su uno dei due assi.
+
+`FE B0 xx` = cambio colore o stop, senza spostamento (`xx` alterna 2 e 1: non dice nulla). `FF` = fine.
+
+**Taglio.** È scritto: un gruppo di salti consecutivi con almeno un bit `0x20` è **un** taglio, di qualunque lunghezza. Senza quel bit non è un taglio, per quanti salti abbia. `read.trimJumps` non si usa.
+
+**Punto d'inizio che manca.** I 4 byte a 528 hanno la stessa forma di un salto. Brother PE-Design, Wilcom, Premier+, My Editor, il campione `random1-ew` e NOVAstitch ci scrivono il punto d'inizio; pyembroidery 1.5.1 lo tralascia, e lì c'è già il primo record. Si riconosce dal valore: è il punto d'inizio se è uguale (± 0,1 mm) alla distanza dai bordi calcolata dai record che seguono, oppure al centro della misura dichiarata (Premier+ v10 e My Editor dichiarano il telaio). Altrimenti è un record, con l'avviso `pec.startMissing`. **Limite noto:** se il disegno di pyembroidery comincia esattamente nel suo angolo in alto a sinistra (016) le due letture coincidono, e il disegno resta uguale ma il punto d'inizio si sposta del primo salto.
+
+### 1.7 Il file JEF
+
+Fonti: embroidery-ksy `formats/janome_jef`; EduTech Wiki, «Embroidery format JEF»; pyembroidery `JefReader.py` e `JefWriter.py` (§0.2). Interi little-endian.
+
+| Byte | Contenuto | Uso nel motore |
+|---|---|---|
+| 0x00 | Inizio dei punti: `0x74` + 8 × colori (+ 22 nel JEF+) | Firma del formato: un JEF non ne ha un'altra |
+| 0x04, 0x08 | Valore fisso (di solito `0x14`); data, 14 cifre | `fields.flags`, `fields.date` |
+| 0x18 | Numero dei colori | `fields.colors`; avviso `header.coCount` |
+| 0x1C | Lunghezza dei punti in parole di 2 byte, fine compresa | `fields.points`; avviso `header.stCount` |
+| 0x20 | Telaio: 0 = 110 × 110, 1 = 50 × 50, 2 = 140 × 200, 3 = 126 × 110, 4 = 200 × 200 mm (da pyembroidery, non controllati su una macchina) | `fields.hoop`; avviso `header.hoop` |
+| 0x24 | Distanze dal punto d'inizio: sinistra, alto, destra, basso (JEF+: alto, sinistra, basso, destra) | `header.extents`; avviso `header.extents` |
+| 0x34 | Distanze dai bordi di quattro telai | Non si leggono |
+| 0x74 | Un indice per colore nella tavolozza Janome; poi altrettanti valori, sempre 13 | `header.threads`. 0 = stop senza filo: resta il colore di prima |
+
+**Record.** `dx dy`, un byte con segno per asse, in 0,1 mm, **y verso l'alto**: si inverte una volta, come nel DST. Se il primo byte è `80` è un comando: `80 01 dx dy` cambio colore o stop, `80 02 dx dy` salto, `80 10` fine.
+
+**Taglio** (decisione del 22/12). Un salto a zero, `80 02 00 00`, è un taglio dichiarato, e un gruppo di salti consecutivi è **un taglio solo**, per quanti salti a zero abbia: NOVAstitch ne scrive tre per taglio, seguiti dallo spostamento. Un gruppo senza salti a zero è un taglio da `read.trimJumps` salti in su, come nel DST. I due JEF del programma Janome in raccolta non hanno salti a zero: lì decide la macchina, che secondo le sue impostazioni può tagliare anche i salti lunghi.
 
 ## 2. Formati intermedi e regole di traduzione
 
@@ -640,7 +707,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 |---|---|---|---|
 | model | `engine/crates/model` (`nsd-rec-model`) | Tipi, configurazione, numeri, impronta | M1 |
 | testkit | `engine/crates/testkit` (`nsd-rec-testkit`, `publish = false`) | Generatore di DST per i test, anche rovinati | M1 |
-| read | `engine/crates/read-dst` (`nsd-rec-read-dst`) | 1 | M1 |
+| read | `engine/crates/read-dst` (`nsd-rec-read-dst`), `read-pes`, `read-jef`; ciò che hanno in comune è in `read-common` | 1 | M1, M6 |
 | segment | `engine/crates/segment` | 2 | M2 |
 | classify | `engine/crates/classify` | 3 | M2 (solo tratti e fermature) → M3 → M4 |
 | shape | `engine/crates/shape` | 4 | M3, M4, M5 (Bézier) |
@@ -666,8 +733,9 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 
 - **Ingressi:** byte del file, nome del file, `config.read`.
 - **Uscite:** `Stitches` (§1, schema `stitches.schema.json`).
-- **Interfaccia:** `pub fn read_dst(bytes: &[u8], name: &str, cfg: &ReadConfig) -> Result<Stitches, ReadError>`. `ReadError` solo per file vuoti o senza nessun record decodificabile; il resto diventa avvisi.
-- **Configurazione:** `read.trimJumps` = 3.
+- **Interfaccia:** `pub fn read_dst(bytes: &[u8], name: &str, cfg: &ReadConfig) -> Result<Stitches, ReadError>`. `ReadError` solo per file vuoti o senza nessun record decodificabile; il resto diventa avvisi. Uguali `read_pes` (§1.6) e `read_jef` (§1.7), con la stessa uscita.
+- **Configurazione:** `read.trimJumps` = 3 (DST; JEF senza salti a zero; il PES non lo usa).
+- **Formato** (`nsd_recognize::Format::of`): dai byte (`#PES` o `#PEC`; `LA:`; inizio dei punti e colori del JEF che tornano), poi dall'estensione del nome, altrimenti DST. È in `source.format`: `dst`, `pes`, `jef`.
 - **Confini:** non interpreta i punti; non sceglie il telaio; non scarta nessun record. Scritto da zero (§0.2).
 - **Scelte di M1 approvate (04/12):** in `fields` i valori sono tolti di spazi e NUL solo ai due estremi; se un prefisso si ripete vale la prima riga, mentre le righe `TC` vanno tutte in `threads` (solo quelle con colore `#rrggbb`); lo spostamento di un record si applica a ogni comando, anche `sequinMode` ed `end`; il blocco vuoto dopo l'ultimo cambio colore («colore, fine») non si elenca e non dà avviso; `read.trimJumps` deve essere ≥ 1.
 
@@ -737,12 +805,12 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 
 - **pipeline:** `pub fn recognize(bytes: &[u8], name: &str, cfg: &Config) -> Result<Recognition, Error>`. `Recognition` contiene tutti gli intermedi e `nsd: Vec<u8>`. Le funzioni `run_from(step, …)` ripartono da un intermedio scritto altrove, così un passo si sostituisce.
 - **CLI `dst2nsd`:**
-  - `dst2nsd input.dst -o output.nsd [--mode commands|recognized] [--config cfg.json] [--dump cartella] [--stop-after read|regions|classify|shape|params] [--from file.json] [--force]`;
+  - `dst2nsd input.dst|.pes|.jef -o output.nsd [--mode commands|recognized] [--config cfg.json] [--dump cartella] [--stop-after read|regions|classify|shape|params] [--from file.json] [--force]`;
   - `--mode` (D12): `recognized` (valore di base) è il motore completo; `commands` è il livello di M2: fili, telaio, rasafili e salti tradotti, ogni tratto un `manual`, cuce come il DST. Il livello va anche nella configurazione (`mode`) e nell'interfaccia WebAssembly;
   - ogni `.nsd` scritto porta, quando lo standard li ha, `id` (un UUID nuovo) e `source`: `{ "kind": "converted", "format": "dst", "name", "sha256", "tool": { "name": "dst2nsd", "version" }, "level": "commands" | "recognized" }`. L'estensione del motore registra anche `mode`;
   - non sovrascrive l'ingresso; un file d'uscita esistente si sovrascrive solo con `--force`; scrive prima un file temporaneo e poi lo rinomina;
   - codici di uscita: 0 riuscito (anche con avvisi), 1 uso sbagliato, 2 file illeggibile, 3 difetto interno.
-- **WebAssembly:**
+- **WebAssembly** (`bytes` è un DST, un PES o un JEF, §3.2):
   - `recognize(bytes: Uint8Array, name: string, config?: string): { nsd: string, warnings: Warning[], summary: Summary }`, con `mode` nella configurazione (D12), più `recognizeWithIntermediates` per il debug;
   - pensato per girare in un Web Worker; nessun thread, nessun accesso alla rete;
   - dimensione proposta ≤ 1,5 MB compresso con gzip (test A.3).
@@ -815,6 +883,48 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | L.20 | Disegno che non torna all'inizio con `AX` = `AY` = 0 | Nessun `header.last` |
 | L.21 | `AY` scritto `     0`, `    +0`, `+    0` | Letto come 0 in tutti e tre, nessun `header.unreadable` |
 | L.22 | I 4 campioni di embroidery-ksy (appendice A, gruppo 1) | Come L.12; nessun avviso salvo `header.stCount` in `random1-premier.dst` (245 per 248) |
+
+**PES (M6).** File sintetici del `testkit` in `read-pes/tests/lettura.rs`; file veri in `recognize/tests/formati.rs`.
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| L.P.1 | Ogni forma di un valore, byte per byte: `3F 40`, `7F`, `80 40`, `8F BF`, `87 FF`, `88 00`, salto, taglio, `FE B0 02`, `FF` | +63 −64, −1, +64, −65, +2047, −2048…; posizioni esatte |
+| L.P.2 | 1.000 spostamenti casuali fino a ±2047 | Ultima posizione = somma intera / 10; al massimo un decimale |
+| L.P.3 | Punto d'inizio uguale alla distanza dai bordi; uguale al centro della misura | Non è un record; `fields.start` |
+| L.P.4 | Punto d'inizio assente, primo record un salto oppure un punto | Letto come record; `pec.startMissing` |
+| L.P.5 | Un salto con il bit `0x20`; 5 salti senza; un gruppo con due bit | Un taglio; nessuno; uno |
+| L.P.6 | 3 colori, 3 blocchi; più colori che blocchi; primo record un cambio colore | `threads` dalla tavolozza; `header.coCount`; `color.empty` |
+| L.P.7 | Fine mancante; ultimo record tagliato in ogni punto | `end.missing`; `record.truncated`, gli altri record intatti |
+| L.P.8 | Fine mancante e miniature dopo i punti | Le miniature non si leggono |
+| L.P.9 | Versione `0999`; `#PEC0001`; puntatore sbagliato | `header.version`; letto; `pec.offset` |
+| L.P.10 | File vuoto, sola firma, nessun record | `ReadError` |
+| L.P.11 | Bit `0x40` | `record.invalid`, valore letto |
+
+**JEF (M6).** Come sopra, in `read-jef/tests/lettura.rs`.
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| L.J.1 | `7F 81`, `FF 01`, `05 80`, salto, colore, fine | +127 −127, −1 +1, +5 −128 (`80` è un comando solo in x); y invertita |
+| L.J.2 | 1.000 spostamenti casuali | Come L.P.2 |
+| L.J.3 | Un salto a zero; tre di fila; tre e poi due salti lunghi; due separati da un punto | Un taglio; uno; uno; due |
+| L.J.4 | 2, 3 e 5 salti senza zeri; 3 con `trimJumps: 4` | Nessuno; uno; uno; nessuno |
+| L.J.5 | Colori 10, 0, 1; più colori che blocchi | 0 tiene il colore di prima; `header.coCount` |
+| L.J.6 | Fine mancante; record tagliato in ogni punto; 3 byte dopo la fine | `end.missing`; `record.truncated`; `end.trailing` |
+| L.J.7 | Telaio 3; distanze e lunghezza sbagliate | `header.hoop` con la misura; `header.stCount`, `header.extents` |
+| L.J.8 | Inizio dei punti sbagliato | `header.missing`, punti trovati dal numero dei colori |
+| L.J.9 | JEF, JEF+, ogni DST della raccolta | Riconosciuto; riconosciuto; mai preso per un JEF |
+| L.J.10, L.J.11 | Nessun record; comando sconosciuto | `ReadError`; `record.invalid`, letto come salto |
+
+**Tutti e due i formati**, sui file di `engine/tests/formati/`:
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| L.F.1 | 9 DST della raccolta convertiti in PES e JEF da pyembroidery e da NOVAstitch (36 file) | Stesse penetrazioni del DST entro 0,1 mm per asse, stessi blocchi, stessi tagli tra il primo e l'ultimo punto; ogni differenza è del convertitore ed è scritta nel test con la sua causa |
+| L.F.2 | 14 file di Brother PE-Design, Janome, Wilcom, Premier+, My Editor e un programma non dichiarato (`ew`) | Misura del disegno giusta (± 0,1 mm), fine trovata, solo gli avvisi previsti |
+| L.F.3 | La catena intera su tutti | `.nsd` valido, uguale in due esecuzioni; formato nella provenienza |
+| L.F.4 | Nome sbagliato o senza estensione | Il formato viene dai byte |
+
+G.5 (10.000 file casuali per formato), A.1 (`attesi_formati.txt`), G.2 (019 riscritto in PES e in JEF, stessi limiti) e X.5 (riga di comando) coprono anche PES e JEF.
 
 ### 4.2 S — Segmentazione
 
@@ -962,7 +1072,7 @@ Le soglie sono quelle approvate il 25/11 «per cominciare», riviste il 06/12 co
 | **M3B** | **Tatami semplice** (Architetto TIMEMACHINE, 16/12): contorno, direzione, passo, lunghezza, sottopunto sì o no. **B.6 e B.7 obbligatori** per chiudere. Il metodo «prima le coperture» (D7–D12) sul codice di M3: dipingere e regioni (§2.2), coperture e servizio (§2.3), forma di satin e punto steso con linee (D10) e angoli (D11), varietà (D9), livelli `commands` / `recognized` e `id` / `source` (D12). I gruppi «Dividi e dirigi» per le lettere, anticipati da M4 (decisione del Signor Poletti, 15/12): le colonne di satin di una stessa lettera (stesso filo, unite senza taglio, bordi che si toccano) in un gruppo `nova.splitGroups` (`SplitGroup` di `nsd.schema.json`: `source` = la sagoma con i buchi, `cuts`, `rungs`, `start`, `end`, `stitch`, `pieceIds`, `linkIds`, `overlap` misurato tra le colonne e sempre scritto, `laps` per gli angoli che si sovrappongono senza taglio, `underlay` `"first"` quando l'originale cuce prima tutti i sottopunti del gruppo, `"perPart"` altrimenti). Le colonne restano oggetti satin con il `group` del gruppo, i collegamenti oggetti a punto dritto. `cornerStyle` si scrive sempre (§2.5), `contourUnderlayIds` solo se il gruppo ha il suo contorno come oggetto (§2.4: oggi mai). La parte degli stili di K.7 aspetta il nuovo CLI. File a `schemaVersion` 1 (RD8, decisione del Signor Poletti del 06/12). Il riempimento si riconosce come tipo; la sua traduzione resta M4. Tavole a ogni passo | K.1–K.12, S.3–S.7 (sulle regioni), C.1–C.6, C.10, C.14–C.16, F.1, F.2, P.1, P.2, P.6, P.7, B.6, B.7, M3.7 (alfabeti, anche 5.16–5.19) | Signor Poletti: tavole e prova a macchina su 3 file |
 | **M4** | **Tatami completo:** sezioni, più direzioni, sottopunto con parametri, contorno e spirale. Tatami e sottopunti del riempimento (parametri, sezioni, buchi, dal metodo di M3B), la scala completa del §3.4, appliqué e schiuma. **Primo rilascio utile** | Tutti i C (C.12: oggi esce come punto steso), S.4, S.5, F.3, F.4, P.3–P.5, P.8, B.1, B.5 sui file reali | Signor Poletti; revisione delle soglie |
 | **M5** | Bézier per il riempimento, stima fine dei parametri e delle varietà, banco di prova col Designer con area e direzione (B.6, B.7), `deviation` | F.5, B.2–B.7, A.2, A.3, G.2 completo | Signor Poletti + banco |
-| **M6** | Altri lettori (PES, EXP, JEF…), con la stessa uscita `stitches.json` | Gli stessi L.* per ogni formato | Architetto TIMEMACHINE |
+| **M6** | Altri lettori: **PES e JEF** (§1.6, §1.7), con la stessa uscita `stitches.json`. EXP è fuori (Signor Poletti, 22/12); altri formati solo se li chiede lui | L.P.*, L.J.*, L.F.*, A.1, G.2, G.5, X.5 | Architetto TIMEMACHINE; il Signor Poletti apre nel Designer un PES e un JEF riconosciuti |
 
 Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di questo contratto. Ogni PR fa girare i test del suo modulo; nessuna PR si unisce con il CI rosso.
 
@@ -1023,6 +1133,8 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 | 5 | Digitalizzati da lei, con `verita.json`: quadrato, cerchio e stella in tatami con e senza sottopunto; lettere in satin con sottopunto centrale, contorno e zigzag; punto steso dritto, curvo e triplo; fermature di stili diversi | 10–12 | Classificazione e parametri | **M3–M4** |
 | 6 | Loghi reali a più colori (20.000–60.000 punti) | 3–5 | Verifica complessiva, indicatore del `manual` | M4 |
 | 7 | Appliqué con stop; schiuma; paillettes se le usa | 1–2 ciascuno | Stop e cambi colore, paillettes | M4 |
+
+**File PES e JEF** (M6): `engine/tests/formati/`, con la provenienza di ognuno nel suo `README.md`.
 
 ### A.1 Gruppi 5–7, file per file
 

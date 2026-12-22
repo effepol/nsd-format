@@ -1,7 +1,7 @@
 [package]
 name = "nsd-recognize"
 version.workspace = true
-description = "The whole DST -> NSD recognition chain (steps 1-6) and restarts from an intermediate file"
+description = "The whole DST, PES, JEF -> NSD recognition chain (steps 1-6) and restarts from an intermediate file"
 publish = false
 edition.workspace = true
 license.workspace = true
@@ -15,6 +15,8 @@ validate = ["nsd-rec-write-nsd/validate"]
 nsd-rec-model.workspace = true
 serde.workspace = true
 nsd-rec-read-dst.workspace = true
+nsd-rec-read-jef.workspace = true
+nsd-rec-read-pes.workspace = true
 nsd-rec-segment.workspace = true
 nsd-rec-classify.workspace = true
 nsd-rec-shape.workspace = true
