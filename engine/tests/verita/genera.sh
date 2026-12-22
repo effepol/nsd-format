@@ -9,7 +9,8 @@
 # the tests do not need the binary; the CI job `verita-novastitch` runs this
 # script with --check and fails if a DST differs.
 #
-# The corners of two arms (satin-angolo-<degrees>-<style>, K.7) are sewn by
+# The corners of two arms (satin-angolo-<degrees>-<style>, K.7) and the
+# staircase with an exception (satin-scala-eccezione) are sewn by
 # cli-v0.7.0-ottimizza.2, the first one with the corner styles.
 #
 #   genera.sh [--check] [path/to/0.5.0 [path/to/0.7.0]]
@@ -51,7 +52,7 @@ for nsd in "$dir"/*.nsd; do
   name="$(basename "$nsd" .nsd)"
   out="$tmp/$name.dst"
   bin="$first"
-  [[ "$name" == satin-angolo-*-* ]] && bin="$corners"
+  [[ "$name" == satin-angolo-*-* || "$name" == satin-scala-* ]] && bin="$corners"
   "$bin" convert "$nsd" "$out" >/dev/null
   if [[ $check -eq 1 ]]; then
     if ! cmp -s "$out" "$dir/$name.dst"; then

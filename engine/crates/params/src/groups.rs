@@ -15,6 +15,8 @@ use crate::sides::sampled;
 type Rung = (Point, Point);
 type Segment = (Point, Point);
 
+/// How far a point may be from the columns and still be in them, mm.
+const HAIR: f64 = 0.05;
 /// How far from a line its two sides are looked at; points this near are one;
 /// step along a side (mm).
 const ASIDE: f64 = 0.02;
@@ -826,8 +828,20 @@ fn line(m: &Meeting, p: &[Piece], quads: &[Quad], out: &Outline, c: &GroupsConfi
         return None;
     }
     let m = middle((u, v));
-    // A line along the edge divides nothing.
-    let inside = quads.iter().any(|k| k.holds(m)) && out.away(m) >= STEP;
+    // A line along the edge divides nothing. A miter has its middle on the
+    // edge the two columns share: a hair either side will do.
+    let near = [
+        [0.0, 0.0],
+        [HAIR, 0.0],
+        [-HAIR, 0.0],
+        [0.0, HAIR],
+        [0.0, -HAIR],
+    ];
+    let held = near.iter().any(|d| {
+        let q = [m[0] + d[0], m[1] + d[1]];
+        quads.iter().any(|k| k.holds(q))
+    });
+    let inside = held && out.away(m) >= STEP;
     (dist(u, v) >= 0.3 && inside).then_some((u, v))
 }
 

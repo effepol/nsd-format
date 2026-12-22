@@ -26,6 +26,8 @@ pub struct Item {
     /// The thread of the original from the object before it, if it went
     /// straight from one to the other.
     pub before: Vec<Point>,
+    /// Where the cover of the original ends: its last long stretch.
+    pub exit: Option<Point>,
 }
 
 /// Side of a cell, mm.
@@ -360,17 +362,41 @@ fn halfway(cloth: &Cloth, i: &Item, k: usize, b: Point) -> Option<(f64, Vec<Poin
     }
     let off = |r: &(Point, Point)| point_segment(b, r.0, r.1).0;
     let row = (i.cloth.iter()).min_by(|p, q| off(p).total_cmp(&off(q)))?;
-    let way = if off(row) <= ROW {
+    // On the column itself the original may come out of the cap and go back
+    // over the column (002 o3): then the way from the cap comes first, and
+    // halfway only beats a cut. Under what comes later the original goes from
+    // the cap anyway.
+    let cap = |e: Point| {
+        let all = i.ways.iter().flatten().map(|c| dist(*c, e));
+        all.fold(f64::INFINITY, f64::min)
+    };
+    let on = off(row) <= ROW;
+    let other = if on
+        && i.exit
+            .is_some_and(|e| cap(e) <= ON_CAP && dist(e, b) > AWAY)
+    {
+        NOT_THERE
+    } else {
+        0.0
+    };
+    let way = if on {
         vec![between(row.0, row.1, 0.5), b]
     } else {
         cloth.way_out(i, b, k)?
     };
     let long: f64 = way.windows(2).map(|w| dist(w[0], w[1])).sum();
-    Some((HALFWAY + 0.1 * long, way))
+    Some((HALFWAY + other + 0.1 * long, way))
 }
 
 /// Coming out halfway costs more than going on under what comes later.
 const HALFWAY: f64 = 2.0;
+/// Where the original comes out of the cap it costs more than any way from
+/// there, less than a cut (100).
+const NOT_THERE: f64 = 50.0;
+/// The original comes out on the cap within this, and this far from the
+/// next one, mm.
+const ON_CAP: f64 = 1.0;
+const AWAY: f64 = 2.0;
 
 /// Which of its ways every object takes: the fewest cuts, then the shortest
 /// travels, then the order of the original.

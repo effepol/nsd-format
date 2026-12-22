@@ -1,0 +1,295 @@
+{
+  "version": 1,
+  "name": "satin-scala-eccezione",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                30.0,
+                42.0
+              ]
+            },
+            {
+              "p": [
+                58.0,
+                42.0
+              ]
+            },
+            {
+              "p": [
+                62.0,
+                38.0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                30.0,
+                38.0
+              ]
+            },
+            {
+              "p": [
+                58.0,
+                38.0
+              ]
+            },
+            {
+              "p": [
+                62.0,
+                38.0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false
+      },
+      "ties": "start",
+      "link": "join"
+    },
+    {
+      "id": "o2",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                62.0,
+                38.0
+              ]
+            },
+            {
+              "p": [
+                58.0,
+                42.0
+              ]
+            },
+            {
+              "p": [
+                58.0,
+                72.0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                62.0,
+                38.0
+              ]
+            },
+            {
+              "p": [
+                62.0,
+                42.0
+              ]
+            },
+            {
+              "p": [
+                62.0,
+                72.0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false
+      },
+      "ties": "none",
+      "link": "join"
+    },
+    {
+      "id": "o3",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                62.0,
+                72.0
+              ]
+            },
+            {
+              "p": [
+                88.0,
+                72.0
+              ]
+            },
+            {
+              "p": [
+                92.0,
+                68.0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                62.0,
+                68.0
+              ]
+            },
+            {
+              "p": [
+                88.0,
+                68.0
+              ]
+            },
+            {
+              "p": [
+                92.0,
+                68.0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false
+      },
+      "ties": "none",
+      "link": "join"
+    },
+    {
+      "id": "o4",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                92.0,
+                68.0
+              ]
+            },
+            {
+              "p": [
+                88.0,
+                72.0
+              ]
+            },
+            {
+              "p": [
+                88.0,
+                100.0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                92.0,
+                68.0
+              ]
+            },
+            {
+              "p": [
+                92.0,
+                72.0
+              ]
+            },
+            {
+              "p": [
+                92.0,
+                100.0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false
+      },
+      "ties": "end"
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

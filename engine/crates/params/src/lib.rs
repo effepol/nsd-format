@@ -336,6 +336,9 @@ pub fn params(
     for (i, s) in items.iter_mut().skip(1).zip(sh.shapes.windows(2)) {
         i.before = thread_between(st, &layers, &sewn, &s[0], &s[1]);
     }
+    for (k, (i, s)) in items.iter_mut().zip(&sh.shapes).enumerate() {
+        i.exit = exit(st, s, sh.shapes.get(k + 1));
+    }
     if items.len() == objects.len() {
         objects = order::order(objects, &items, [c.link_shown, c.link_margin], c.same_road);
     }
@@ -423,7 +426,14 @@ fn thread_between(
             all.iter().map(|r| r.0).min()
         }
     };
-    let (last, first) = (at(a, true), at(b, false));
+    let (mut last, first) = (at(a, true), at(b, false));
+    // A satin ends where its cover ends, not on a scrap sewn after the next
+    // one (002 o3).
+    if let (Some(x), Some(y)) = (last, first) {
+        if x > y {
+            last = cover_end(a, y).map(|r| r.1).or(last);
+        }
+    }
     // Something else was sewn in between: the thread did not go from one to
     // the other. (A part of a drawing owns the way that comes to it.)
     if let (Some(x), Some(y), None) = (last, first, b.repeats) {
@@ -488,7 +498,28 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
         cloth,
         rows,
         before: Vec::new(),
+        exit: None,
     }
+}
+
+/// Where the cover of a satin ends in the original: the last of its long
+/// stretches, at least half as long as the longest (as in its order).
+fn exit(st: &Stitches, shape: &Shape, next: Option<&Shape>) -> Option<Point> {
+    let before = next.and_then(|n| n.records.as_deref()?.iter().map(|r| r.0).min());
+    let end = cover_end(shape, before.unwrap_or(usize::MAX))?;
+    penetrations(st, end).last().copied()
+}
+
+/// The last long stretch of a satin sewn before the record `before`.
+fn cover_end(shape: &Shape, before: usize) -> Option<Range> {
+    if shape.kind != ShapeKind::Satin {
+        return None;
+    }
+    let records = shape.records.as_deref()?;
+    let long = |r: &&Range| r.1 - r.0;
+    let longest = records.iter().map(|r| long(&r)).max()?;
+    let long = |r: &&Range| 2 * (r.1 - r.0) >= longest && r.1 < before;
+    records.iter().rfind(long).copied()
 }
 
 /// The longest stitch of the file (mm), between consecutive penetrations

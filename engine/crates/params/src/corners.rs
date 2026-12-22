@@ -118,8 +118,8 @@ fn pair(inner: &At, outer: &At) -> bool {
     inner.turn <= -SHARP && outer.turn >= SHARP && (inner.turn + outer.turn).abs() <= ALIKE
 }
 
-/// Finds the corners, writes the less frequent styles on their outer vertex
-/// (`Node.corner`) and returns the most frequent one; None without corners.
+/// Finds the corners, writes the less frequent styles on the node nearest to
+/// their inner vertex (`Node.corner`, NOVAstitch rev 2205) and returns the most frequent one; None without corners.
 /// `aslant`: the cuts where a column runs out to a point.
 pub fn write(
     paths: &mut [SubPath],
@@ -140,13 +140,24 @@ pub fn write(
         let near = near.filter(|v| v.0 <= within);
         near.min_by(|a, b| a.0.total_cmp(&b.0)).map(|v| v.1)
     };
-    // Style and outer vertex of every corner.
+    // The node of the source nearest to `q`.
+    let nearest = |q: Point| {
+        let all = paths.iter().enumerate().flat_map(|(i, p)| {
+            p.nodes
+                .iter()
+                .enumerate()
+                .map(move |(k, n)| (dist(n.p, q), (i, k)))
+        });
+        all.min_by(|a, b| a.0.total_cmp(&b.0)).map(|v| v.1)
+    };
+    // Style and inner node of every corner.
     let mut found: Vec<(usize, (usize, usize))> = Vec::new();
     let mut add = |style: usize, v: Option<(usize, usize)>| {
         if let Some(v) = v.filter(|v| !found.iter().any(|f| f.1 == *v)) {
             found.push((style, v));
         }
     };
+    let inside = |a: &At| nearest(edges[a.path].at(a.s));
     let ends = |l: &(Point, Point)| {
         let length = dist(l.0, l.1);
         let (a, b) = (at(&edges, l.0, length), at(&edges, l.1, length));
@@ -159,7 +170,7 @@ pub fn write(
     };
     for l in laps {
         // Two arms one over the other are nothing else, whatever the tip.
-        add(3, node(ends(l).2, f64::INFINITY));
+        add(3, inside(&ends(l).0));
     }
     for (l, aslant) in cuts.iter().zip(aslant) {
         let (inner, outer, q, length) = ends(l);
@@ -172,7 +183,7 @@ pub fn write(
             })
         };
         if *aslant && pair(&inner, &outer) {
-            add(1, node(q, f64::INFINITY));
+            add(1, inside(&inner));
         } else if !aslant && inner.turn <= -SHARP && outer.turn.abs() < SHARP && !branch() {
             let e = &edges[outer.path];
             let tip = (sharp.iter().filter(|v| v.0 == outer.path))
@@ -185,17 +196,19 @@ pub fn write(
                         s,
                         turn: e.turn(s, length),
                     };
-                    (way <= CAP * length && pair(&inner, &there)).then_some((way, (v.0, v.1)))
+                    (way <= CAP * length && pair(&inner, &there)).then_some(way)
                 })
-                .min_by(|a, b| a.0.total_cmp(&b.0));
-            add(2, tip.map(|t| t.1));
+                .min_by(|a, b| a.total_cmp(b));
+            if tip.is_some() {
+                add(2, inside(&inner));
+            }
         }
     }
     for l in rungs {
         let (inner, outer, q, _) = ends(l);
         let i = edges[inner.path].at(inner.s);
-        if pair(&inner, &outer) && node(i, ON).is_some() {
-            add(0, node(q, ON));
+        if pair(&inner, &outer) && node(i, ON).is_some() && node(q, ON).is_some() {
+            add(0, inside(&inner));
         }
     }
     let mut count = [0usize; 4];

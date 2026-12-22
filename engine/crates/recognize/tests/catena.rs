@@ -801,6 +801,36 @@ fn k7_styles() {
     assert_eq!(split_groups(&v)[0]["stitch"]["cornerStyle"], "mitred");
 }
 
+/// `Node.corner` (NOVAstitch rev 2205): three corners in a row, mitred, capped,
+/// mitred. The group is mitred, and capped is on the node of its source nearest
+/// to the inner vertex of the second corner, nowhere else.
+#[test]
+fn corner_exception_on_inner_vertex() {
+    let t = check::truth_file("satin-scala-eccezione");
+    let (v, want) = (recognized(&t.dst_bytes(), &t.file_name()), t.design());
+    let (a, b) = (
+        point(&v["options"]["origin"]),
+        point(&want["options"]["origin"]),
+    );
+    let groups = split_groups(&v);
+    assert_eq!(groups.len(), 1);
+    let g = &groups[0];
+    assert_eq!(g["stitch"]["cornerStyle"], "mitred");
+    let mut marked = Vec::new();
+    for p in g["source"]["paths"].as_array().unwrap() {
+        for n in p["nodes"].as_array().unwrap() {
+            if let Some(c) = n.get("corner") {
+                marked.push((c.as_str().unwrap().to_string(), point(&n["p"])));
+            }
+        }
+    }
+    assert_eq!(marked.len(), 1, "{marked:?}");
+    assert_eq!(marked[0].0, "capped");
+    // The inner vertex of the second corner, in the truth file at (62, 68).
+    let inner = [62.0 + a[0] - b[0], 68.0 + a[1] - b[1]];
+    assert!(off(marked[0].1, inner) <= 0.3, "{marked:?} {inner:?}");
+}
+
 /// A column against the side of another is no corner: the stem of a T, a serif,
 /// the crossing of an X. The legs of A, M, N, V and W are one over the other.
 #[test]
