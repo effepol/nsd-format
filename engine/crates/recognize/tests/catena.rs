@@ -1261,7 +1261,7 @@ fn circles_are_circles() {
 
 /// M4, step 1: the tatami of 501–505 from its rows: rows 0,2 mm apart
 /// (0,21 on the squares), stitches of 4 mm, the pattern back every 4 rows,
-/// the NSD angle (Pulse 45° clockwise = 135°).
+/// the NSD angle (45° clockwise in the original program = 135°).
 #[test]
 fn tatami_from_its_rows() {
     let all = check::dst_files();
@@ -1319,7 +1319,7 @@ fn underpath_from_the_travels() {
     assert!(s.get("underpath").is_none());
 }
 
-/// M4, step 4: the underlay of a fill against what Pulse was told
+/// M4, step 4: the underlay of a fill against what the original program was told
 /// (`verita.json` of 501–505): none; perpendicular; edge and
 /// perpendicular; crossed; edge only. Rows 1,2 mm apart, 2,5 mm stitches,
 /// 0,6 mm from the edge.

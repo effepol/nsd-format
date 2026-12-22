@@ -290,7 +290,7 @@ fn applique_at(st: &Stitches, objects: &[Object], i: usize, c: &Cfg) -> Option<(
     }
     // The cover of the NSD appliqué goes straight across the edge, with fans
     // at the corners (no direction or corner style in AppliqueParams): how
-    // far the original's passes lean from it (701: Pulse starts leaning and
+    // far the original's passes lean from it (701: the original program starts leaning and
     // straightens halfway along a side, and mitres the corners).
     let own = own_points(st, b);
     let mut lean: Vec<f64> = (own.windows(2))
