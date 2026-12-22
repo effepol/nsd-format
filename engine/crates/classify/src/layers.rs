@@ -23,6 +23,133 @@ const DOUBTFUL: f64 = 0.65;
 /// Penetrations of a visible line next to a cover.
 const MIN_LINE: usize = 3;
 
+/// A bar (Architetto TIMEMACHINE, 22/12, §2.3): straight stitches back and
+/// forth on one line, at least `BAR` mm, the stitch before and the one after
+/// not along it (so not the last passes of a satin), with `SHOWN` mm or more
+/// in one piece that nothing sewn later in the run covers, and not inside the
+/// column sewn right after (its underlay). The crossbar of the small A of 605:
+/// 2.5 and 3.0 mm, sewn before the legs. Records of the stitches.
+fn bars(st: &Stitches, run: Range, what: &[Option<Part>]) -> Vec<(usize, usize)> {
+    use nsd_rec_shape::geom::{dist, point_segment};
+    let first = run.0;
+    let pens: Vec<(usize, Point)> = (run.0..=run.1)
+        .filter(|&i| st.records[i].command.is_penetration())
+        .map(|i| (i, [st.records[i].x, st.records[i].y]))
+        .collect();
+    let unit = |a: Point, b: Point| {
+        let l = dist(a, b).max(1e-9);
+        [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    };
+    let dot = |u: Point, v: Point| u[0] * v[0] + u[1] * v[1];
+    // Stitch k: from pens[k - 1] to pens[k], when sewn one after the other.
+    let stitch = |k: usize| {
+        (k >= 1 && k < pens.len() && pens[k].0 == pens[k - 1].0 + 1)
+            .then(|| (pens[k - 1].1, pens[k].1))
+    };
+    let along = |s: (Point, Point), line: (Point, Point)| {
+        let u = unit(line.0, line.1);
+        let v = unit(s.0, s.1);
+        dot(u, v).abs() >= ALONG && {
+            // Off the line itself, not off the stitch: the way back may go on.
+            let w = [s.1[0] - line.0[0], s.1[1] - line.0[1]];
+            (w[0] * u[1] - w[1] * u[0]).abs() <= BAR_WIDTH
+        }
+    };
+    let mut out = Vec::new();
+    let mut k = 1;
+    while k < pens.len() {
+        let Some(line) = stitch(k).filter(|s| dist(s.0, s.1) >= BAR) else {
+            k += 1;
+            continue;
+        };
+        let mut end = k;
+        while let Some(s) = stitch(end + 1) {
+            let back = dot(unit(s.0, s.1), unit(line.0, line.1))
+                * if (end - k) % 2 == 0 { -1.0 } else { 1.0 };
+            if back < ALONG || !along(s, line) || dist(s.0, s.1) < BAR {
+                break;
+            }
+            end += 1;
+        }
+        let n = end - k + 1;
+        let lone = |s: Option<(Point, Point)>| {
+            s.is_none_or(|s| dot(unit(s.0, s.1), unit(line.0, line.1)).abs() < PARALLEL)
+        };
+        // Only what is service today: a line already is one (the triple
+        // stitch of 009).
+        let service =
+            (pens[k].0..=pens[end].0).all(|i| !matches!(what[i - first], Some(Part::Running)));
+        if !service || !(2..=4).contains(&n) || !lone(stitch(k - 1)) || !lone(stitch(end + 1)) {
+            k += 1;
+            continue;
+        }
+        // What is sewn later over it, and the column sewn right after.
+        let last = pens[end].0;
+        let later: Vec<(Point, Point)> = (end + 2..pens.len()).filter_map(stitch).collect();
+        let next = (last + 1..=run.1).find(|&i| matches!(what[i - first], Some(Part::Cover(_))));
+        let next = next.map(|i| what[i - first]);
+        let column: Vec<(Point, Point)> = (end + 2..pens.len())
+            .filter(|&j| next.is_some() && what[pens[j].0 - first] == next.unwrap())
+            .filter_map(stitch)
+            .collect();
+        let long = (k..=end)
+            .filter_map(stitch)
+            .max_by(|a, b| dist(a.0, a.1).total_cmp(&dist(b.0, b.1)));
+        let Some((a, b)) = long else {
+            k += 1;
+            continue;
+        };
+        let steps = (dist(a, b) / STEP) as usize;
+        let (mut best, mut run_len, mut from) = ((0.0, a), 0.0, a);
+        for t in 0..=steps {
+            let q = [
+                a[0] + (b[0] - a[0]) * t as f64 / steps as f64,
+                a[1] + (b[1] - a[1]) * t as f64 / steps as f64,
+            ];
+            let covered = later.iter().any(|s| point_segment(q, s.0, s.1).0 <= THREAD);
+            if covered {
+                run_len = 0.0;
+            } else {
+                if run_len == 0.0 {
+                    from = q;
+                }
+                run_len += STEP;
+                if run_len > best.0 {
+                    best = (run_len, [0.5 * (from[0] + q[0]), 0.5 * (from[1] + q[1])]);
+                }
+            }
+        }
+        if best.0 >= SHOWN - 1e-6 && !inside(&column, best.1) {
+            out.push((pens[k].0, last));
+        }
+        k = end + 1;
+    }
+    out
+}
+
+/// `q` is inside the area that the stitches `s` of a column cover: between
+/// two of them sewn one after the other.
+fn inside(s: &[(Point, Point)], q: Point) -> bool {
+    let side = |a: Point, b: Point| (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
+    s.windows(2).filter(|w| w[0].1 == w[1].0).any(|w| {
+        let (a, b, c) = (w[0].0, w[0].1, w[1].1);
+        let (x, y, z) = (side(a, b), side(b, c), side(c, a));
+        (x >= 0.0 && y >= 0.0 && z >= 0.0) || (x <= 0.0 && y <= 0.0 && z <= 0.0)
+    })
+}
+
+/// A bar: its stitches at least this long, on one line within `BAR_WIDTH`,
+/// within `ALONG` of it (cosine); the stitches next to it off it by more than
+/// `PARALLEL` (cosine); shown in one piece at least `SHOWN`; a thread covers
+/// what is within `THREAD` of it; measured every `STEP` (mm).
+const BAR: f64 = 1.5;
+const BAR_WIDTH: f64 = 0.2;
+const ALONG: f64 = 0.996;
+const PARALLEL: f64 = 0.94;
+const SHOWN: f64 = 1.0;
+const THREAD: f64 = 0.2;
+const STEP: f64 = 0.05;
+
 /// What the records of a run are.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Part {
@@ -239,6 +366,9 @@ fn parts(
             }
         }
         k = end;
+    }
+    for (a, b) in bars(st, run.records, &what) {
+        what[a - first..=b - first].fill(Some(Part::Running));
     }
     let body = |p: &Option<Part>| matches!(p, Some(Part::Cover(_) | Part::Running));
     if !what.iter().any(body) {

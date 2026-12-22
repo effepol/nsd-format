@@ -490,16 +490,25 @@ fn no_scraps_as_objects() {
 /// group, with a cut, all three of them; before, the lower bowl (2.3 mm) had no
 /// side near the end of the other piece and the group was not made. The C of
 /// RACING walks along its middle once: it comes in where the original does, at
-/// its lower end, next to the I.
+/// its lower end, next to the I. The crossbar of the A is a line.
 #[test]
 fn small_letters_605() {
     let (_, v) = by_name("605", &Config::default());
     let objects = v["objects"].as_array().unwrap();
-    let group_of = |id: &str| {
-        let o = objects.iter().find(|o| o["id"] == id).unwrap();
-        o["group"].as_str().unwrap().to_owned()
+    // The object a record of the original is in.
+    let holding = |record: u64| {
+        objects
+            .iter()
+            .find(|o| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                r.iter()
+                    .any(|x| x[0].as_u64().unwrap() <= record && record <= x[1].as_u64().unwrap())
+            })
+            .unwrap()
     };
-    for (a, b) in [("o41", "o42"), ("o45", "o46"), ("o47", "o48")] {
+    let group_of = |record: u64| holding(record)["group"].as_str().unwrap().to_owned();
+    // The two pieces of each B: the big one and the lower bowl.
+    for (a, b) in [(5470, 5535), (5630, 5695), (5730, 5795)] {
         assert_eq!(group_of(a), group_of(b), "{a} {b}");
         let g = (split_groups(&v).iter())
             .find(|g| g["id"] == group_of(a).as_str())
@@ -507,7 +516,14 @@ fn small_letters_605() {
             .clone();
         assert_eq!(g["cuts"].as_array().unwrap().len(), 1, "{a}");
     }
-    let c = objects.iter().find(|o| o["id"] == "o17").unwrap();
+    // The crossbar of the small A: two straight stitches back and forth,
+    // 1 mm in sight between the legs (Architetto TIMEMACHINE, 22/12, §2.3).
+    assert_eq!(
+        holding(5552)["stitch"]["type"],
+        "running",
+        "traversa della A"
+    );
+    let c = holding(1450);
     assert_eq!(c["stitch"]["centerWalkRepeats"], 1);
     let start = point(&c["start"]);
     assert!(off(start, [75.95, 58.8]) <= 0.5, "{start:?}");
