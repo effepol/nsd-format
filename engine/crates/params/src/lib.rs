@@ -88,6 +88,13 @@ struct Cfg {
     fill_repeat: f64,
     /// A travel this close to the outline runs along it, mm.
     fill_edge: f64,
+    /// Underlay stitches this close to the outline, along it, are its edge
+    /// run (mm); the run is there when it is this share of the outline.
+    under_edge: f64,
+    under_edge_share: f64,
+    /// A second pass at right angles with this share of the rows of the
+    /// first: the two cross.
+    under_cross: f64,
 }
 
 impl Cfg {
@@ -133,6 +140,9 @@ impl Cfg {
             fill_lattice: get(&["fillLattice"]),
             fill_repeat: get(&["fillRepeat"]),
             fill_edge: get(&["fillEdge"]),
+            under_edge: get(&["fillUnderlayEdge"]),
+            under_edge_share: get(&["fillUnderlayEdgeShare"]),
+            under_cross: get(&["fillUnderlayCross"]),
             length_step: get(&["lengthStep"]),
             percent_step: get(&["percentStep"]),
             max_stitch_above: get(&["maxStitch", "above"]),
@@ -730,6 +740,7 @@ fn object(
             stitch = fill_stitch(st, c, run, cover, &own);
             let rings = shape.paths.as_deref().unwrap_or(&[]);
             travels(&mut stitch, st, absorbed, &own, rings, c.fill_edge);
+            fill_underlay(&mut stitch, st, run, cover, absorbed, &own, rings, c);
             equivalent = if stitch["underlay"] == true {
                 "fill.tatami+underlay"
             } else {
@@ -1524,6 +1535,192 @@ fn travels(
             step(lengths[lengths.len() / 2], 0.1).into(),
         );
     }
+}
+
+/// The underlay of a fill from its stitches (M4, step 4; rule 17): the edge
+/// run along the outline, and rows at one angle to the fill, their spacing,
+/// inset and stitch length. Every switch is written: in the Designer
+/// `underlay` is on by default. Rows are written only when there are at
+/// least 4 of them; otherwise the Designer's values stay.
+#[allow(clippy::too_many_arguments)]
+fn fill_underlay(
+    s: &mut Map<String, Value>,
+    st: &Stitches,
+    run: &[&ClassifiedLayer],
+    cover: &ClassifiedLayer,
+    absorbed: &[&ClassifiedLayer],
+    own: &[Range],
+    rings: &[SubPath],
+    c: &Cfg,
+) {
+    let rings: Vec<Vec<Point>> = rings.iter().map(sampled).collect();
+    if rings.is_empty() {
+        s.insert("underlayEdge".into(), false.into());
+        return;
+    }
+    let on = s.get("underlay") == Some(&Value::Bool(true));
+    let mut layers = if on {
+        cover_underlay(run, cover)
+    } else {
+        Vec::new()
+    };
+    let edge_of = |p: Point| {
+        let near = rings.iter().map(|r| (geom::point_polyline(p, r), r));
+        near.min_by(|a, b| a.0 .0.total_cmp(&b.0 .0))
+    };
+    let dir = |a: Point, b: Point| libm::atan2(b[1] - a[1], b[0] - a[0]).to_degrees();
+    let rel = |a: f64| (a + 90.0).rem_euclid(180.0) - 90.0;
+    let perimeter: f64 = rings.iter().map(|r| geom::length(r)).sum();
+    let points = |l: &ClassifiedLayer| {
+        let r = Range(l.records.0.saturating_sub(1), l.records.1);
+        nsd_rec_shape::moving(&penetrations(st, r))
+    };
+    // Stitches along the outline: near it, and turning with it there.
+    let along_edge = |ls: &[&ClassifiedLayer]| -> f64 {
+        let mut along = 0.0;
+        for l in ls {
+            for w in points(l).windows(2) {
+                let m = [(w[0][0] + w[1][0]) / 2.0, (w[0][1] + w[1][1]) / 2.0];
+                let Some(((d, at), ring)) = edge_of(m) else {
+                    continue;
+                };
+                let (a, b) = (at_length(ring, at - 0.5), at_length(ring, at + 0.5));
+                if d <= c.under_edge && rel(dir(w[0], w[1]) - dir(a, b)).abs() <= 30.0 {
+                    along += geom::dist(w[0], w[1]);
+                }
+            }
+        }
+        along
+    };
+    // A run along the edge sewn before the rows is the edge run, even where
+    // step 3 took it for a travel (505: «bordo»).
+    let first = own.iter().map(|r| r.0).min().unwrap_or(0);
+    let before: Vec<&ClassifiedLayer> = absorbed
+        .iter()
+        .filter(|l| l.class == LayerClass::Link && l.records.1 < first)
+        .copied()
+        .collect();
+    if !before.is_empty() && along_edge(&before) >= c.under_edge_share * perimeter {
+        layers.extend(before);
+        s.insert("underlay".into(), true.into());
+    }
+    if layers.is_empty() {
+        s.insert("underlayEdge".into(), false.into());
+        return;
+    }
+    let edge = along_edge(&layers) >= c.under_edge_share * perimeter;
+    s.insert("underlayEdge".into(), edge.into());
+    // The rows inside, at the angle most of them share. The records are y
+    // down: an NSD angle turns the other way.
+    let rows: Vec<Vec<Point>> = layers
+        .iter()
+        .flat_map(|l| tatami_rows(&points(l)))
+        .collect();
+    let fill_rows: Vec<Vec<Point>> = own
+        .iter()
+        .flat_map(|r| tatami_rows(&nsd_rec_shape::moving(&penetrations(st, *r))))
+        .collect();
+    let mut fa: Vec<f64> = fill_rows
+        .iter()
+        .map(|r| dir(r[0], r[r.len() - 1]).rem_euclid(180.0))
+        .collect();
+    if fa.len() < 10 {
+        return;
+    }
+    fa.sort_by(f64::total_cmp);
+    let fill = fa[fa.len() / 2];
+    let inner: Vec<(f64, &Vec<Point>)> = rows
+        .iter()
+        .filter(|r| {
+            let m = [
+                (r[0][0] + r[r.len() - 1][0]) / 2.0,
+                (r[0][1] + r[r.len() - 1][1]) / 2.0,
+            ];
+            edge_of(m).is_some_and(|((d, _), _)| d > c.under_edge)
+        })
+        .map(|r| (rel(fill - dir(r[0], r[r.len() - 1])), r))
+        .collect();
+    let mut bins: BTreeMap<i64, usize> = BTreeMap::new();
+    for (a, _) in &inner {
+        *bins.entry((a / 10.0).round() as i64).or_default() += 1;
+    }
+    let Some((&top, _)) = bins.iter().max_by_key(|(k, n)| (**n, -k.abs())) else {
+        return;
+    };
+    let main: Vec<(f64, &Vec<Point>)> = inner
+        .into_iter()
+        .filter(|(a, _)| rel(a - top as f64 * 10.0).abs() <= 10.0)
+        .collect();
+    if main.len() < 4 {
+        return;
+    }
+    // Within 2° of a multiple of 5 it is that multiple (the file goes in
+    // 0,1 mm steps); -90 is 90.
+    let snap = |a: f64| {
+        let five = (a / 5.0).round() * 5.0;
+        let a = if (a - five).abs() <= 2.0 {
+            five
+        } else {
+            a.round()
+        };
+        if a <= -90.0 {
+            a + 180.0
+        } else {
+            a
+        }
+    };
+    let mut angles: Vec<f64> = main.iter().map(|x| x.0).collect();
+    angles.sort_by(f64::total_cmp);
+    let mut angle = snap(angles[angles.len() / 2]);
+    // A second pass at right angles to the first: the two cross (504:
+    // «incrociato»), written as the angle between them and `underlayCross`.
+    let cross = bins.iter().any(|(k, n)| {
+        *n >= 4
+            && *n as f64 >= c.under_cross * main.len() as f64
+            && rel((k - top) as f64 * 10.0 - 90.0).abs() <= 10.0
+    });
+    if cross {
+        angle = snap(rel(angle - 45.0));
+    }
+    s.insert("underlayCross".into(), cross.into());
+    let rows: Vec<Vec<Point>> = main.iter().map(|x| x.1.clone()).collect();
+    let m = row_measures(&rows, c.fill_lattice);
+    let mut inset: Vec<f64> = rows
+        .iter()
+        .flat_map(|r| [r[0], r[r.len() - 1]])
+        .filter_map(|p| edge_of(p).map(|x| x.0 .0))
+        .collect();
+    inset.sort_by(f64::total_cmp);
+    s.insert("underlayAngle".into(), angle.into());
+    if let Some(x) = m.spacing {
+        s.insert("underlaySpacing".into(), step(x, 0.05).into());
+    }
+    if let Some(x) = m.stitch {
+        s.insert("underlayStitchLength".into(), step(x, 0.1).into());
+    }
+    if !inset.is_empty() {
+        s.insert(
+            "underlayInset".into(),
+            step(inset[inset.len() / 2], 0.05).into(),
+        );
+    }
+}
+
+/// The point of a polyline at arc length `t` (clamped to its ends).
+fn at_length(line: &[Point], t: f64) -> Point {
+    let mut left = t.max(0.0);
+    for w in line.windows(2) {
+        let d = geom::dist(w[0], w[1]);
+        if left <= d && d > 0.0 {
+            let u = left / d;
+            return [
+                w[0][0] + (w[1][0] - w[0][0]) * u,
+                w[0][1] + (w[1][1] - w[0][1]) * u,
+            ];
+        }
+        left -= d;
+    }
+    line[line.len() - 1]
 }
 
 /// A closed path, sampled along its curves.

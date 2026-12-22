@@ -1317,3 +1317,46 @@ fn underpath_from_the_travels() {
     let s = fill("515-satin-tatami", 300);
     assert!(s.get("underpath").is_none());
 }
+
+/// M4, step 4: the underlay of a fill against what Pulse was told
+/// (`verita.json` of 501–505): none; perpendicular; edge and
+/// perpendicular; crossed; edge only. Rows 1,2 mm apart, 2,5 mm stitches,
+/// 0,6 mm from the edge.
+#[test]
+fn fill_underlay_as_digitised() {
+    let all = check::dst_files();
+    let stitch = |name: &str| -> Value {
+        let f = all.iter().find(|f| f.name == name).unwrap();
+        let (_, v) = run_mode(f, &Config::default());
+        let o = (v["objects"].as_array().unwrap().iter())
+            .find(|o| o["stitch"]["type"] == "fill")
+            .unwrap();
+        o["stitch"].clone()
+    };
+    let s = stitch("501-quadrato-tatami");
+    assert_eq!(
+        (s["underlay"].clone(), s["underlayEdge"].clone()),
+        (json!(false), json!(false))
+    );
+    for (name, edge, cross) in [
+        ("502-quadrato-tatami-perpendicolare", false, false),
+        ("503-cerchio-tatami", true, false),
+        ("504-stella-tatami", true, true),
+    ] {
+        let s = stitch(name);
+        assert_eq!(s["underlay"], true, "{name}");
+        assert_eq!(s["underlayEdge"], edge, "{name}");
+        assert_eq!(s["underlayCross"], cross, "{name}");
+        let angle = if cross { 45.0 } else { 90.0 };
+        assert_eq!(s["underlayAngle"].as_f64(), Some(angle), "{name}");
+        assert_eq!(s["underlaySpacing"].as_f64(), Some(1.2), "{name}");
+        assert_eq!(s["underlayStitchLength"].as_f64(), Some(2.5), "{name}");
+        assert_eq!(s["underlayInset"].as_f64(), Some(0.6), "{name}");
+    }
+    let s = stitch("505-anello-tatami");
+    assert_eq!(
+        (s["underlay"].clone(), s["underlayEdge"].clone()),
+        (json!(true), json!(true))
+    );
+    assert!(s.get("underlayAngle").is_none());
+}
