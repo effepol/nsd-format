@@ -250,11 +250,12 @@ fn every_file() {
             .chain(std::iter::once("type".to_owned()))
             .collect()
     };
-    let (running, satin, fill, manual) = (
+    let (running, satin, fill, manual, applique) = (
         keys("RunningParams"),
         keys("SatinParams"),
         keys("FillParams"),
         keys("ManualParams"),
+        keys("AppliqueParams"),
     );
     for f in check::dst_files() {
         let st = read_dst(&f.bytes(), &f.file_name(), &ReadConfig::default()).unwrap();
@@ -264,6 +265,7 @@ fn every_file() {
                 "running" => &running,
                 "satin" => &satin,
                 "fill" => &fill,
+                "applique" => &applique,
                 _ => &manual,
             };
             for k in o.stitch.keys() {

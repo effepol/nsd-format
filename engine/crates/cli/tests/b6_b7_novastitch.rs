@@ -384,7 +384,19 @@ fn b6_b7_every_object_sewn_again() {
                 raw
             };
             let area = closed;
-            let (a, d) = (area >= limits.area_match, off <= limits.direction_error);
+            let (a, mut d) = (area >= limits.area_match, off <= limits.direction_error);
+            // An appliqué: the area only (Architetto, 22/12). Its cover in the
+            // Designer goes straight across, fans at the corners, and
+            // AppliqueParams cannot say otherwise; the direction is reported.
+            if kind == "applique" {
+                d = true;
+                println!(
+                    "  {} {} applique: {:.0}%, direzione {off:.0}° (riportata, non conta)",
+                    f.name,
+                    o["id"].as_str().unwrap(),
+                    100.0 * area
+                );
+            }
             let t = types.entry(kind.to_owned()).or_default();
             t[0] += 1;
             t[1] += usize::from(a);

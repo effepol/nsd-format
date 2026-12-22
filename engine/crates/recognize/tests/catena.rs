@@ -124,6 +124,7 @@ fn assert_w8(v: &Value, name: &str) {
             "running" => params("RunningParams"),
             "satin" => params("SatinParams"),
             "fill" => params("FillParams"),
+            "applique" => params("AppliqueParams"),
             _ => params("ManualParams"),
         };
         check_level(&o["stitch"], &allowed, "stitch");

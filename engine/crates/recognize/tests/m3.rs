@@ -159,6 +159,8 @@ fn nsd_type(tipo: &str) -> &'static str {
         "satin" | "satin spezzato" => "satin",
         "punto steso" | "punto triplo" => "running",
         "tatami" | "spirale" | "contorno" | "circolare" => "fill",
+        "appliqué" => "applique",
+        "schiuma" => "satin",
         _ => "?",
     }
 }
@@ -605,5 +607,43 @@ fn m3_7_alphabets() {
         assert_eq!(a.manual, 0, "{}: manual", t.name);
         assert_eq!(a.missing, 0, "{}: colonne senza satin", t.name);
         assert_eq!(a.underlay, 0, "{}: sottopunto diverso", t.name);
+    }
+}
+
+/// M4, step 7: the appliqué of 701 is one `applique` (placement, the stop,
+/// tack-down on the line, satin cover 3 mm outside by 0,8 mm); the foam of
+/// 702 is dense satin with the `foam` block, its first cap gone into it.
+#[test]
+fn m4_7_applique_and_foam() {
+    let (got, want, manual) = group5("701-applique");
+    assert_eq!(manual, 0);
+    let types: Vec<&str> = got.iter().map(|x| x.0.as_str()).collect();
+    assert_eq!(types, ["applique"], "verità {want:?}");
+    let file = check::dst_files()
+        .into_iter()
+        .find(|f| f.name == "701-applique")
+        .unwrap();
+    let v = nsd(&file.bytes(), &file.file_name());
+    let s = &v["objects"][0]["stitch"];
+    assert_eq!(s["tackdown"], "run", "{s}");
+    assert_eq!(s["stops"], true);
+    assert!((s["coverWidth"].as_f64().unwrap() - 3.0).abs() < 0.1, "{s}");
+    assert!(
+        (s["coverOffset"].as_f64().unwrap() - 0.8).abs() < 0.1,
+        "{s}"
+    );
+
+    let (got, _, manual) = group5("702-schiuma");
+    assert_eq!(manual, 0);
+    assert!(got.iter().all(|x| x.0 == "satin"), "{got:?}");
+    let file = check::dst_files()
+        .into_iter()
+        .find(|f| f.name == "702-schiuma")
+        .unwrap();
+    let v = nsd(&file.bytes(), &file.file_name());
+    let objects = v["objects"].as_array().unwrap();
+    assert_eq!(objects.len(), 2, "il primo cappuccio sta nel satin");
+    for o in objects {
+        assert_eq!(o["stitch"]["foam"]["caps"], true, "{}", o["stitch"]);
     }
 }

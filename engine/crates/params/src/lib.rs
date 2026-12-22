@@ -26,6 +26,7 @@ pub mod groups;
 pub mod order;
 pub mod report;
 pub mod sides;
+mod special;
 
 use std::collections::BTreeMap;
 
@@ -100,6 +101,18 @@ struct Cfg {
     /// the gaps is within a third of the median.
     ring_crossings: f64,
     ring_regular: f64,
+    /// Appliqué (M4, step 7): a placement line this long at least (mm); the
+    /// cover within this many objects after it; a point this far outside the
+    /// band of the cover is still in it (mm), and this share in it.
+    applique_min: f64,
+    applique_reach: usize,
+    applique_band: f64,
+    applique_share: f64,
+    /// Foam: a cap this wide at most (mm), on a satin this dense (spacing at
+    /// most, mm); the satin's spacing is multiplied by the factor.
+    foam_cap: f64,
+    foam_spacing: f64,
+    foam_density: f64,
 }
 
 impl Cfg {
@@ -150,6 +163,13 @@ impl Cfg {
             under_cross: get(&["fillUnderlayCross"]),
             ring_crossings: get(&["ringCrossings"]),
             ring_regular: get(&["ringRegular"]),
+            applique_min: get(&["appliqueMin"]),
+            applique_reach: get(&["appliqueReach"]) as usize,
+            applique_band: get(&["appliqueBand"]),
+            applique_share: get(&["appliqueShare"]),
+            foam_cap: get(&["foamCap"]),
+            foam_spacing: get(&["foamSpacing"]),
+            foam_density: get(&["foamDensity"]),
             length_step: get(&["lengthStep"]),
             percent_step: get(&["percentStep"]),
             max_stitch_above: get(&["maxStitch", "above"]),
@@ -387,6 +407,13 @@ pub fn params(
             c.same_road,
             c.travel,
         );
+    }
+
+    // Appliqué and foam (M4, step 7), then the ids again in order.
+    special::applique(st, &mut objects, &c);
+    special::foam(&mut objects, &c);
+    for (n, o) in objects.iter_mut().enumerate() {
+        o.id = format!("o{}", n + 1);
     }
 
     // machine.maxStitch (§1.3, rule of M3).
