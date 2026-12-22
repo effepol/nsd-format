@@ -471,9 +471,19 @@ fn run_layers(
             Part::Cover(k) => {
                 let cover = &covers[k];
                 let sure = if cover.doubtful { DOUBTFUL } else { SURE };
-                let class = match cover.kind {
-                    Kind::Fill => LayerClass::Fill,
-                    _ => LayerClass::Satin,
+                // Thread in no order (points at random, C.12): no cover type
+                // fits, it stays as it is sewn.
+                let all: Vec<Range> = (parts.iter())
+                    .filter(|p| p.1 == Part::Cover(k))
+                    .map(|p| p.0)
+                    .collect();
+                let class = if ordered(st, &all) < cfg.cover.ordered {
+                    LayerClass::Unknown
+                } else {
+                    match cover.kind {
+                        Kind::Fill => LayerClass::Fill,
+                        _ => LayerClass::Satin,
+                    }
                 };
                 let mut l = layer(class, sure);
                 l.extra.insert("cover".into(), json!(cover.id));
@@ -563,4 +573,37 @@ fn direction(r: &Region) -> f64 {
     }
     let a = (libm::atan2(y, x).to_degrees() / 2.0).rem_euclid(180.0);
     (a * 1e6).round() / 1e6
+}
+
+/// How much the stitches of a cover agree on a direction, a few at a time:
+/// the median, over every 8 stitches in a row, of the length of their mean
+/// axial direction (1: parallel; points at random, C.12: about 0,3). The
+/// passes of a satin agree even round a curve, the rows of a fill too.
+fn ordered(st: &Stitches, parts: &[Range]) -> f64 {
+    const W: usize = 8;
+    let mut dirs: Vec<(f64, f64)> = Vec::new();
+    for r in parts {
+        let p = crate::points(st, *r);
+        for w in p.windows(2) {
+            let (dx, dy) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
+            let l = libm::hypot(dx, dy);
+            if l >= 0.3 {
+                dirs.push((l, 2.0 * libm::atan2(dy, dx)));
+            }
+        }
+    }
+    if dirs.len() < 2 * W {
+        return 1.0;
+    }
+    let mut agree: Vec<f64> = dirs
+        .windows(W)
+        .map(|w| {
+            let (c, s, l) = w.iter().fold((0.0, 0.0, 0.0), |(c, s, l), (len, a)| {
+                (c + len * libm::cos(*a), s + len * libm::sin(*a), l + len)
+            });
+            libm::hypot(c, s) / l
+        })
+        .collect();
+    agree.sort_by(f64::total_cmp);
+    agree[agree.len() / 2]
 }

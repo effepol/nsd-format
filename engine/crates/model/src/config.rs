@@ -171,6 +171,9 @@ pub struct CoverConfig {
     pub uneven_rows: usize,
     /// Passes on each side of the cut between a fill and its border.
     pub border_rows: usize,
+    /// How much the stitches of a cover agree on a direction, below which it
+    /// is thread in no order (C.12).
+    pub ordered: f64,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

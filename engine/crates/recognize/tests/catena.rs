@@ -1396,3 +1396,36 @@ fn ring_fills() {
     let s = method_at("020-63", 26000);
     assert_eq!(s["type"], "running");
 }
+
+/// C.12 (M4, step 6): a run with a satin, then 100 points scattered at
+/// random in 10 × 10 mm, then a running line. After the ladder only those
+/// points are `manual`; the satin and the line stay recognized.
+#[test]
+fn c12_scattered_points() {
+    use nsd_rec_testkit::synth::Seq;
+    let mut s = Seq::new();
+    s.satin_x(0, 0, 300, 40, 4)
+        .run_to(400, 20, 25)
+        .scatter(400, 0, 100, 100, 7)
+        .run_to(550, 50, 25)
+        .run_to(800, 50, 25);
+    let bytes = nsd_rec_testkit::build(&s.desc()).unwrap();
+    let r = recognize(&bytes, "c12.dst", &Config::default()).unwrap();
+    let v: Value = serde_json::from_slice(&r.nsd.unwrap()).unwrap();
+    let kinds: Vec<(String, Value)> = (v["objects"].as_array().unwrap().iter())
+        .map(|o| {
+            (
+                o["stitch"]["type"].as_str().unwrap().to_owned(),
+                o[RECOGNITION_KEY]["records"].clone(),
+            )
+        })
+        .collect();
+    println!("{kinds:?}");
+    assert!(kinds.iter().any(|k| k.0 == "satin"), "{kinds:?}");
+    let manual: Vec<&(String, Value)> = kinds.iter().filter(|k| k.0 == "manual").collect();
+    assert_eq!(manual.len(), 1, "{kinds:?}");
+    assert!(
+        kinds.iter().filter(|k| k.0 == "running").count() >= 1,
+        "{kinds:?}"
+    );
+}

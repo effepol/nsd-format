@@ -26,6 +26,7 @@
     "fieldStep": 1.0
   },
   "cover": {
+    "ordered": 0.35,
     "splitShare": 0.5,
     "fillAngleSpread": 10,
     "letterShare": 0.25,

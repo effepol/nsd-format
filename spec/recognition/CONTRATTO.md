@@ -588,6 +588,7 @@ Valori approvati dal Signor Poletti il 15/12 per cominciare; si tarano in opera 
 | `teeth.back`, `teeth.lean` | 0,2 mm; 1,1 | Un dente del festone torna nello stesso foro; quanto può pendere, in larghezze (verso un angolo il Designer li inclina **[D]**) |
 | `teeth.tolerance`, `teeth.straight`, `teeth.corner` | 0,1 mm; 0,12 mm; 30° | La linea di mezzo: scarto, lato dritto, angolo |
 | `params.cornerRebuilt`, `params.splitBeside` | 0,2 mm, 0,6 mm | Codici `corner.reconstructed` e `variety.generic` (§2.7) |
+| `cover.ordered` | 0,35 | Accordo minimo della direzione di 8 punti di seguito in una copertura; sotto è filo senza ordine, `manual` (C.12) |
 | `cover.alignedRows` | 0,6 mm | Le passate finiscono accanto a quelle prima: niente sfalsamento, quindi satin |
 | `cover.unevenRows` | 100 | Passate che servono per dire che un'area è frastagliata |
 | `groups.touch` | 0,3 mm | Gruppi «Dividi e dirigi»: il capo di una colonna a questa distanza da un'altra la incontra; più lontano sono due lettere (E e N di 003) |
@@ -867,7 +868,7 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 | C.9 | Tatami con sottopunto a 90°; con bordo; con due passate incrociate | `underlay` `fillRows` ×1; `edgeRun` + `fillRows`; `fillRows` ×2 |
 | C.10 | Punto triplo | `running`, `beanRepeats` 2 |
 | C.11 | Collegamento interno tra due sezioni di un tatami | `link` `travel` |
-| C.12 (M4) | Tratto di punti sparsi a caso (100 punti entro 10 × 10 mm). Oggi esce come punto steso | Dopo la scala: `manual` solo per quei punti; gli oggetti vicini restano riconosciuti |
+| C.12 (M4) | Tratto di punti sparsi a caso (100 punti entro 10 × 10 mm). In M3B usciva come tre satin | Dopo la scala: `manual` solo per quei punti; gli oggetti vicini restano riconosciuti. Una copertura i cui punti, 8 alla volta, non hanno una direzione comune (mediana della lunghezza della direzione media assiale sotto `cover.ordered`: punti a caso circa 0,3, satin e riempimenti veri da 0,44 in su) è filo senza ordine: `manual`. Prova `c12_scattered_points`; sulla raccolta nessun oggetto cambia (M4, passo 6) |
 | C.13 | Tratto misto (satin + 20 punti irregolari + satin) | Due satin riconosciuti più un `manual` di ≤ 25 punti (nuova segmentazione, §3.4 punto 2) |
 | C.14 | Fascia diagonale in alto a destra di `604-bandiera` (satin spezzato che finisce a ventaglio) | I record 6500–7200, ventaglio compreso, in un satin; il contorno e il centrale della colonna dopo restano sottopunti |
 | C.15 | Pancia della R di `602-lettere-grs` (punti interi e spezzati alternati dove la colonna gira) | I record 480–540 nel satin, non `link` |
