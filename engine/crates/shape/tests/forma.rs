@@ -232,7 +232,7 @@ fn f7_c_three_rungs() {
 }
 
 /// F.8: a column sewn by another program with short stitches on the inside
-/// of its corner (the L of `tests/dst/507-lettera-l-satin`, Pulse): the ends of the
+/// of its corner (the L of `tests/dst/507-lettera-l-satin`, program of origin): the ends of the
 /// short stitches are not the rail, so the L comes back with five lines
 /// and the leg square to its rails.
 #[test]
@@ -263,7 +263,7 @@ fn real(prefix: &str) -> Stitches {
     read_dst(&f.bytes(), &f.file_name(), &ReadConfig::default()).unwrap()
 }
 
-/// F.10: a back and forth in place at the start of a file (`509`, Pulse:
+/// F.10: a back and forth in place at the start of a file (`509`, program of origin:
 /// five penetrations between two points 0,6 mm apart, across the path) is
 /// a back and forth tie, declared irregular, not the nearest figure.
 #[test]

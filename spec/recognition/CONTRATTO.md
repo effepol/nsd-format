@@ -1,6 +1,6 @@
 # TIMEMACHINE — motore di riconoscimento DST → NSD — Contratto dell'Architetto TIMEMACHINE
 
-Bozza 7 · 15/12/2026 (bozza 1 del 25/11; la 7 il metodo «prima le coperture», D7–D12, e la tappa M3B; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1; la 6 quelle di embroidery-ksy, gli stop di Pulse in `CO` e il verso degli angoli) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
+Bozza 7 · 15/12/2026 (bozza 1 del 25/11; la 7 il metodo «prima le coperture», D7–D12, e la tappa M3B; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1; la 6 quelle di embroidery-ksy, gli stop del programma d'origine in `CO` e il verso degli angoli) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
 Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
 
 Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
@@ -148,8 +148,8 @@ Anche un cambio colore o un salto possono portare uno spostamento, e il lettore 
 - **Punto d'ancoraggio:** dopo un salto alcuni programmi scrivono un punto di lunghezza 0 (il Designer sì **[D]**).
 - **Codice di fine:** di solito è preceduto da un cambio colore, e alcuni file non lo hanno.
 - **Convenzioni trovate nei DST reali** (raccolta di M1, `engine/tests/dst/`):
-  - un byte `0x1A` (fine file DOS) dopo il codice di fine: Pulse DG/ML 15 (019) e i file 001–008, la monotesta Topwisdom (020, 021);
-  - `ST` = record **meno uno** (la fine non è contata): Pulse (019) e 001–008; `ST` = tutti i record, fine compresa: Topwisdom (020–022) e l'esempio del contratto;
+  - un byte `0x1A` (fine file DOS) dopo il codice di fine: un programma professionale generico (019) e i file 001–008, la monotesta Topwisdom (020, 021);
+  - `ST` = record **meno uno** (la fine non è contata): un programma professionale generico (019) e 001–008; `ST` = tutti i record, fine compresa: Topwisdom (020–022) e l'esempio del contratto;
   - `CO` = numero dei **colori**, cioè cambi colore + 1: Topwisdom (020–022);
   - salti iniziali fino al primo punto (spesso 3 o più) e salti finali che tornano al punto d'inizio;
   - `AX` scritto con «cifre negative» dal firmware Topwisdom (022: `- /..-` per −1223);
@@ -208,7 +208,7 @@ L'arrotondamento a 0,1 mm (`write.snapOffset`) tiene ogni nodo `manual` sulla gr
 |---|---|---|
 | `header.missing` | Mancano i primi 512 byte con `LA:` | Prova il corpo a 512 e a 0 e prende la lettura con meno record non validi (a parità, 0). L'inizio scelto va in `header.bodyStart` |
 | `header.stCount` | `ST` diverso **sia** dal numero dei record (fine compresa) **sia** da quel numero meno uno | Vale ciò che dicono i record. `ST` = record o record − 1 sono normali, senza avviso |
-| `header.coCount` | `CO` **maggiore** del numero di record `color` + 1 | Come sopra. Sono normali tutti i valori fino a `color` + 1: cambi colore + 1 (numero dei colori, Topwisdom, Premier+), cambi colore (Wilcom), e meno ancora quando il programma non conta gli stop, che nel file sono lo stesso `C3` (Pulse, file 701: `CO` = 0 con un `C3`) |
+| `header.coCount` | `CO` **maggiore** del numero di record `color` + 1 | Come sopra. Sono normali tutti i valori fino a `color` + 1: cambi colore + 1 (numero dei colori, Topwisdom, Premier+), cambi colore (Wilcom), e meno ancora quando il programma non conta gli stop, che nel file sono lo stesso `C3` (program of origin, file 701: `CO` = 0 con un `C3`) |
 | `header.extents` | `+X −X +Y −Y` diversi sia dall'ingombro delle penetrazioni sia da quello di tutti i record | Come sopra |
 | `header.extentsSwapped` | `+Y` e `−Y` corrispondono ai record solo scambiati (NOVAstitch File Editor, 009–018) | Al posto di `header.extents`, così il difetto del programma si riconosce |
 | `header.last` | `AX`/`AY` diversi dall'ultima posizione, **tranne** `AX` = `AY` = 0: molti programmi e macchine li lasciano a zero (Premier+, My Editor, Topwisdom 020), e non è un avviso | Come sopra |
@@ -315,7 +315,7 @@ Tutti gli schemi sono JSON Schema 2020-12 e fanno riferimento a `common.schema.j
 ### 2.2 Tagliare e dipingere (passo 2)
 
 1. **Blocchi:** si taglia a ogni record `color`.
-2. **Tratti:** dentro un blocco si taglia a ogni rasafilo e a ogni gruppo di 1–2 salti. `end` dice cosa segue il tratto. **Dentro un tratto non si taglia più** (niente punti di cambiamento sulla sequenza): è il taglio fine che spezzava i satin di Pulse con punti interi e spezzati alternati (602).
+2. **Tratti:** dentro un blocco si taglia a ogni rasafilo e a ogni gruppo di 1–2 salti. `end` dice cosa segue il tratto. **Dentro un tratto non si taglia più** (niente punti di cambiamento sulla sequenza): è il taglio fine che spezzava i satin del programma d'origine con punti interi e spezzati alternati (602).
 3. **Dipingere** (D8). Ogni tratto si dipinge sulla sua griglia, limitata al riquadro del tratto, con passo `coverage.cell` (0,1 mm, la risoluzione del DST: ogni penetrazione cade su una cella). Ogni punto è un segmento largo `coverage.threadWidth` (0,4 mm per il titolo 40, proporzionale agli altri titoli). Per ogni cella:
    - **copertura per direzione:** 12 piani di 15°; ogni punto si dipinge nei piani entro `coverage.directionTolerance` (30°) dalla sua direzione;
    - **ordine:** il punto cucito per ultimo.
@@ -515,7 +515,7 @@ Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lo
 | Nel DST | NSD | Approssimazione dichiarata |
 |---|---|---|
 | Lunghezze dei punti o sfalsamenti tra righe che si ripetono in sequenza | `lengthPattern`, `offsetPattern` **[D]** (varietà, dal 30/11); sequenza irregolare → `lengthRange`/`offsetRange` | `fill.irregularPattern` (M5) |
-| Righe parallele | `method: "tatami"`, `angle` in gradi **antiorari come si vedono sullo schermo** (cioè nel sistema con y verso l'alto del DST), ridotto a [0, 180): una riga che sale verso destra è tra 0 e 90 **[D]** (`fill.rs`, campo `-angle` nel piano con y verso il basso). Pulse mostra gli angoli in senso orario: 45° in Pulse sono 135° NSD (file 501–502), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
+| Righe parallele | `method: "tatami"`, `angle` in gradi **antiorari come si vedono sullo schermo** (cioè nel sistema con y verso l'alto del DST), ridotto a [0, 180): una riga che sale verso destra è tra 0 e 90 **[D]** (`fill.rs`, campo `-angle` nel piano con y verso il basso). Il programma d'origine mostra gli angoli in senso orario: 45° lì sono 135° NSD (file 501–502), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
 | Collegamenti interni tra sezioni | `underpath: true`; `travelLength` | `link.travel` |
 | Bordo cucito prima del sottopunto | `underlayEdge: true` | — |
 | Righe rade con un altro angolo | `underlay: true`, `underlayAngle` (relativo all'angolo del riempimento), `underlaySpacing`, `underlayStitchLength`, `underlayInset` | — |
@@ -946,12 +946,12 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 |---|---|---|
 | K.1 | Lo stesso DST, nativo e WebAssembly | Stessa griglia (somma di controllo delle celle) e stessi poligoni, byte per byte |
 | K.2 | Satin 40 × 4 mm con sottopunto centrale e contorno | Una regione satin; due parti di servizio, sottopunto centrale e contorno, della stessa copertura; nessun oggetto in più |
-| K.3 | Satin di Pulse con punti interi e spezzati alternati (602, pancia della R) | Una regione sola, un satin (non pezzi e collegamenti) |
+| K.3 | Satin del programma d'origine con punti interi e spezzati alternati (602, pancia della R) | Una regione sola, un satin (non pezzi e collegamenti) |
 | K.4 | Bordo satin a larghezza costante, chiuso (605) e aperto | Una linea (satin da linea di mezzo, `stitch.width` entro ±0,1 mm dalla vera), chiusa per il bordo (D10) |
 | K.5 | Festone e zigzag larghi 3 mm, passo 2 mm, dritti, curvi e chiusi (`linea-festone-*`, `linea-zigzag-*`, cuciti da cli-v0.5.0) | Una linea con metodo `eStitch` e `zigzag`, `width` entro 0,1 mm, `spacing` entro 0,05 mm, chiusa dove lo è |
 | K.6 | Lettere M, N, W dei font del Signor Poletti, cucite in più tratti | Colonne della stessa lettera unite nella stessa sagoma (M3B: giunzioni e gruppo «Dividi e dirigi») |
 | K.7 | Angoli di 60°, 90° e 120° in un satin largo 4 mm (`satin-angolo-*`). Gli stili (a 45°, a cappuccio, sovrapposti): gli stessi angoli in due bracci (`satin-angolo-*-mitred`, `-capped`, `-overlap`), cuciti da cli-v0.7.0-ottimizza.2; e la L di 702 | I due vertici sul punto d'incontro dei lati dritti, entro 0,2 mm; `cornerStyle` scritto. Due bracci: un gruppo, con la sua linea e lo stile giusto (D11) |
-| K.8 | Punta della A e della V degli alfabeti di Pulse (611–614) | Gli spigoli della punta stanno sui fianchi prolungati, entro 0,2 mm, e non sull'ultimo punto (D11) |
+| K.8 | Punta della A e della V degli alfabeti del programma d'origine (611–614) | Gli spigoli della punta stanno sui fianchi prolungati, entro 0,2 mm, e non sull'ultimo punto (D11) |
 | K.9 | Sottopunto sotto due coperture (602, R) | Ogni copertura ha l'interruttore; `underlay.multiCover` |
 | K.10 | DST sintetico: due colonne unite per la via corta, poi una linea cucita sopra il loro bordo | Il collegamento sparisce (`service.dropped`), il dettaglio è un punto steso |
 | K.11 | `--mode commands` e `--mode recognized` sullo stesso DST | `source.level` giusto; con `commands` ogni tratto un `manual` e W.9 vero (D12) |
@@ -989,7 +989,7 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 | F.5 | (M5) Cerchio Ø 20 a punto steso | ≤ 8 nodi Bézier; scarto massimo ≤ 0,1 mm |
 | F.6 | L in satin disegnata con 5 linee (taglio, squadra all'angolo interno, diagonale, squadra, taglio) | Le stesse 5 linee: angoli entro 3°, lunghezze entro 0,3 mm; binari dritti senza maniglie |
 | F.7 | C in satin disegnata con 3 linee e binari a curva | 3 linee; binari con maniglie; scarto medio ≤ 0,1 mm, massimo ≤ 0,3 mm |
-| F.8 | L di Pulse con punti corti nell'angolo interno (`507-lettera-l-satin`) | 5 linee; quella all'angolo interno e quella del piede in squadra con i binari entro 2° |
+| F.8 | L del programma d'origine con punti corti nell'angolo interno (`507-lettera-l-satin`) | 5 linee; quella all'angolo interno e quella del piede in squadra con i binari entro 2° |
 | F.11 | Anello satin Ø 30 / Ø 24 di Designer (`satin-anello`, binari chiusi) | Un satin con i due binari chiusi; nessuna coppia di linee (giunzione compresa) a meno di `shape.joinDistance`; curve entro le tolleranze di §2.4 |
 | F.12 | Bordo satin dello scudetto `605-scudetto-babbini` | Almeno un satin con i due binari chiusi |
 
@@ -1081,7 +1081,7 @@ Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di 
 | Rischio | Causa | Contromisura |
 |---|---|---|
 | Fermature scambiate per dettagli e viceversa | Fermature e piccoli dettagli sono entrambi pochi punti corti | Fermature solo agli estremi, con ritorno al punto d'ancoraggio (§2.3); test C.2, C.3 sui DST reali di programmi diversi |
-| Ogni programma ha convenzioni sue | Rasafili, fermature e sottopunti cambiano tra Wilcom, Tajima, Pulse… | Raccolta di prova con l'origine di ogni file (appendice A); soglie in configurazione |
+| Ogni programma ha convenzioni sue | Rasafili, fermature e sottopunti cambiano da un programma all’altro | Raccolta di prova con l'origine di ogni file (appendice A); soglie in configurazione |
 | Compensazione contata due volte | La forma ricostruita contiene già la compensazione; un preset del Designer ne aggiunge altra | D1 → a: compensazione 0 e parametri in `nova.edited` (§2.5, RD5); approssimazione `compensation.inShape` dichiarata; test P.9 |
 | Parametri di arrivo sbagliati | Valori letti dal codice del Designer **[D]**, che può cambiare | RD2: conferma del Designer; banco a versione fissata; test P.8 sullo schema |
 | Schema dello standard non ancora nel repository | Oggi sta nel Designer con nomi NOVAstitch | RD1 prima di M0; fino ad allora il CI usa una copia dello schema CC0 del Designer, al commit indicato |
@@ -1121,11 +1121,11 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 
 - `disegno.dst`;
 - `info.json` (`{programma, versione, macchina, autore, licenza, note}`, più il facoltativo `eccezioni`: `{"<controllo>": "motivo"}` per un difetto noto del file, per esempio `{"AX/AY": "la macchina scrive 0 per un disegno che non torna all'inizio"}`; con un'eccezione il test pretende l'avviso corrispondente invece di fallire);
-- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo e ciò che si sa (forma, sottopunto, fermature, densità, lunghezza, angolo, larghezza, rasafilo, stop). Formato: `schema/verita.schema.json`, esempio `examples/verita.json` (il disegno di `esempio.dst`). Bastano anche solo le cose che lei sa: obbligatori sono solo `n` e `tipo`. Un appliqué è **un solo oggetto** (posizionamento, fissaggio e copertura), come il tipo NSD `applique`, qualunque siano gli stop o i cambi colore al suo interno. Se il programma conta gli angoli in senso orario (Pulse), `verita.json` lo dice con `verso_angolo: "orario"`.
+- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo e ciò che si sa (forma, sottopunto, fermature, densità, lunghezza, angolo, larghezza, rasafilo, stop). Formato: `schema/verita.schema.json`, esempio `examples/verita.json` (il disegno di `esempio.dst`). Bastano anche solo le cose che lei sa: obbligatori sono solo `n` e `tipo`. Un appliqué è **un solo oggetto** (posizionamento, fissaggio e copertura), come il tipo NSD `applique`, qualunque siano gli stop o i cambi colore al suo interno. Se il programma conta gli angoli in senso orario (programma d'origine), `verita.json` lo dice con `verso_angolo: "orario"`.
 
 | Gruppo | Cosa | Quanti | Serve a | Quando |
 |---|---|---|---|---|
-| 1 | DST da programmi diversi (Wilcom, Tajima DG/ML, Pulse, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
+| 1 | DST da programmi diversi (Wilcom, un programma professionale generico, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
 | 1b | I 4 campioni di embroidery-ksy, già pubblicabili (MIT, da EmbroidePy/samples): `random1-wilcom.DST`, `random1-premier.dst`, `random1-me.dst`, `spiralbox-wilcom.DST`, con `info.json` e la NOTICE di EmbroidePy | 4 | Tre programmi che la raccolta del Signor Poletti non ha | M1 |
 | 2 | DST salvati o modificati da una macchina (chiavetta, dischetto) | 2–3 | Intestazioni e varianti delle macchine | M1 |
 | 3 | File rovinati veri, se ne ha (troncati, intestazione strana) | quanti ne ha | L.4–L.6 | M1 |
@@ -1159,9 +1159,9 @@ Un DST per voce, digitalizzato da lei con il programma che usa di solito (meglio
 | 5.13 | Linea dritta 50 mm | Punto triplo | — | C.10 |
 | 5.14 | Sei piccoli quadrati 10 mm a punto steso, separati da rasafilo, ognuno con uno stile di fermatura diverso del suo programma | Punto steso | — | C.2, C.3, P.6 |
 | 5.15 | Satin seguito da tatami nello stesso tratto, senza rasafilo | Satin + tatami | A piacere | S.5 |
-| 5.16–5.19 | Alfabeti completi di Pulse, 25 mm: maiuscole e minuscole, senza grazie (5.16, 5.17) e con grazie (5.18, 5.19), un rasafilo tra le lettere. `verita.json` con tipo e sottopunto per lettera. L'uscita DST di Pulse è usabile liberamente (Signor Poletti, 06/12) | Satin | Lo stesso in tutto il file | M3.7, M4.3 |
+| 5.16–5.19 | Alfabeti completi del programma d'origine, 25 mm: maiuscole e minuscole, senza grazie (5.16, 5.17) e con grazie (5.18, 5.19), un rasafilo tra le lettere. `verita.json` con tipo e sottopunto per lettera. L'uscita DST del programma d'origine è usabile liberamente (Signor Poletti, 06/12) | Satin | Lo stesso in tutto il file | M3.7, M4.3 |
 
-Accanto agli alfabeti di Pulse, l'Operaio prepara file di verità dai font inclusi in NOVAstitch Designer, uno senza e uno con grazie, convertiti con `novastitch convert` (decisione del 06/12: entrambe le fonti).
+Accanto agli alfabeti del programma d'origine, l'Operaio prepara file di verità dai font inclusi in NOVAstitch Designer, uno senza e uno con grazie, convertiti con `novastitch convert` (decisione del 06/12: entrambe le fonti).
 
 **Gruppo 6 — loghi reali (`verita.json` facoltativo, basta il tipo per oggetto), per M4**
 
