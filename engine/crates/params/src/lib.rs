@@ -86,6 +86,8 @@ struct Cfg {
     /// a fill repeats its pattern when this share of them is in line.
     fill_lattice: f64,
     fill_repeat: f64,
+    /// A travel this close to the outline runs along it, mm.
+    fill_edge: f64,
 }
 
 impl Cfg {
@@ -130,6 +132,7 @@ impl Cfg {
             split_beside: get(&["splitBeside"]),
             fill_lattice: get(&["fillLattice"]),
             fill_repeat: get(&["fillRepeat"]),
+            fill_edge: get(&["fillEdge"]),
             length_step: get(&["lengthStep"]),
             percent_step: get(&["percentStep"]),
             max_stitch_above: get(&["maxStitch", "above"]),
@@ -725,6 +728,8 @@ fn object(
         }
         (Geometry::Fill { .. }, ShapeKind::Fill) if c.plain_fills && shape.paths.is_some() => {
             stitch = fill_stitch(st, c, run, cover, &own);
+            let rings = shape.paths.as_deref().unwrap_or(&[]);
+            travels(&mut stitch, st, absorbed, &own, rings, c.fill_edge);
             equivalent = if stitch["underlay"] == true {
                 "fill.tatami+underlay"
             } else {
@@ -1445,6 +1450,105 @@ fn fill_stitch(
     let under = cover_kinds(run, cover).is_some_and(|k| !k.is_empty());
     s.insert("underlay".into(), under.into());
     s
+}
+
+/// The travels of the original between the sections of a fill (M4, step
+/// 3): inside the shape it travels under the rows, `underpath: true`; along
+/// the outline only, `false`. The length of their stitches is
+/// `travelLength`. Without travels nothing is written (the Designer's
+/// default).
+fn travels(
+    s: &mut Map<String, Value>,
+    st: &Stitches,
+    absorbed: &[&ClassifiedLayer],
+    own: &[Range],
+    rings: &[SubPath],
+    edge: f64,
+) {
+    let (Some(lo), Some(hi)) = (own.iter().map(|r| r.0).min(), own.iter().map(|r| r.1).max())
+    else {
+        return;
+    };
+    let rings: Vec<Vec<Point>> = rings.iter().map(sampled).collect();
+    if rings.is_empty() {
+        return;
+    }
+    let inside = |p: Point| rings.iter().filter(|r| geom::inside(p, r)).count() % 2 == 1;
+    let near = |p: Point| rings.iter().any(|r| geom::point_polyline(p, r).0 <= edge);
+    let (mut within, mut along, mut all) = (0usize, 0usize, 0usize);
+    let mut lengths: Vec<f64> = Vec::new();
+    for l in absorbed.iter().filter(|l| l.class == LayerClass::Link) {
+        let r = l.records;
+        if r.0 <= lo || r.1 >= hi {
+            continue;
+        }
+        let p = nsd_rec_shape::moving(&penetrations(st, Range(r.0 - 1, r.1)));
+        let long: f64 = p.windows(2).map(|w| geom::dist(w[0], w[1])).sum();
+        // One step from a row to the next is not a travel.
+        if long < 3.0 {
+            continue;
+        }
+        let (mut a, mut b, mut n) = (0, 0, 0);
+        for w in p.windows(2) {
+            for k in 0..=4 {
+                let t = f64::from(k) / 4.0;
+                let x = [
+                    w[0][0] + (w[1][0] - w[0][0]) * t,
+                    w[0][1] + (w[1][1] - w[0][1]) * t,
+                ];
+                n += 1;
+                if near(x) {
+                    b += 1;
+                } else if inside(x) {
+                    a += 1;
+                }
+            }
+        }
+        (within, along, all) = (within + a, along + b, all + n);
+        if 2 * a >= n {
+            lengths.extend(p.windows(2).map(|w| geom::dist(w[0], w[1])));
+        }
+    }
+    if all == 0 {
+        return;
+    }
+    if 2 * within >= all {
+        s.insert("underpath".into(), true.into());
+    } else if 2 * along >= all {
+        s.insert("underpath".into(), false.into());
+    }
+    if lengths.len() >= 5 {
+        lengths.sort_by(f64::total_cmp);
+        s.insert(
+            "travelLength".into(),
+            step(lengths[lengths.len() / 2], 0.1).into(),
+        );
+    }
+}
+
+/// A closed path, sampled along its curves.
+fn sampled(p: &SubPath) -> Vec<Point> {
+    let n = p.nodes.len();
+    let mut out = Vec::new();
+    for k in 0..n {
+        let (a, b) = (&p.nodes[k], &p.nodes[(k + 1) % n]);
+        let c = [a.p, a.o.unwrap_or(a.p), b.i.unwrap_or(b.p), b.p];
+        for u in 0..16 {
+            let t = f64::from(u) / 16.0;
+            let m = 1.0 - t;
+            out.push([
+                m * m * m * c[0][0]
+                    + 3.0 * m * m * t * c[1][0]
+                    + 3.0 * m * t * t * c[2][0]
+                    + t * t * t * c[3][0],
+                m * m * m * c[0][1]
+                    + 3.0 * m * m * t * c[1][1]
+                    + 3.0 * m * t * t * c[2][1]
+                    + t * t * t * c[3][1],
+            ]);
+        }
+    }
+    out
 }
 
 /// The rows of a fill: stitches in a straight line (within 8°), from one

@@ -1285,3 +1285,35 @@ fn tatami_from_its_rows() {
         assert_eq!(s["staggers"], 4, "{name}");
     }
 }
+
+/// M4, step 3: the travels of the original between the sections of a fill.
+/// Inside the shape: `underpath: true` with their stitch length (501, the
+/// way from the corner to the middle; 505, around the hole). Along the
+/// outline only: `false` (601 o18). Without travels nothing is written.
+#[test]
+fn underpath_from_the_travels() {
+    let all = check::dst_files();
+    let fill = |name: &str, holding: usize| -> Value {
+        let f = all.iter().find(|f| f.name == name).unwrap();
+        let (_, v) = run_mode(f, &Config::default());
+        let o = (v["objects"].as_array().unwrap().iter())
+            .find(|o| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                o["stitch"]["type"] == "fill"
+                    && r.iter().any(|r| {
+                        r[0].as_u64().unwrap() as usize <= holding
+                            && holding <= r[1].as_u64().unwrap() as usize
+                    })
+            })
+            .unwrap();
+        o["stitch"].clone()
+    };
+    for (name, at) in [("501-quadrato-tatami", 700), ("505-anello-tatami", 900)] {
+        let s = fill(name, at);
+        assert_eq!(s["underpath"], true, "{name}");
+        let t = s["travelLength"].as_f64().unwrap();
+        assert!((2.5..=3.0).contains(&t), "{name}: {t}");
+    }
+    let s = fill("515-satin-tatami", 300);
+    assert!(s.get("underpath").is_none());
+}
