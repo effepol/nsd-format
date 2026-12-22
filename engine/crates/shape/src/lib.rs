@@ -1,56 +1,62 @@
 //! Shape reconstruction of the recognition engine: step 4 of the chain
 //! (spec/recognition/CONTRATTO.md §2.4 and §3.5).
 //!
-//! M2 builds only `manual` shapes: one per run, with every penetration of the
-//! run in order and as it is, ties included (NOVAstitch Designer adds no
-//! locks to a `manual`, CONTRATTO.md §2.6). Running, satin and fill shapes
-//! arrive with M3–M4.
+//! [`chain`] makes the shapes of the layers: [`columns`] cuts a satin cover
+//! into columns and [`fit`] draws their rails; [`outline`] draws a fill;
+//! [`strokes`] a running line as a drawing, [`teeth`] a blanket stitch or a
+//! zigzag. Every shape declares its `deviation` from the penetrations it
+//! comes from.
 
-use nsd_rec_model::{
-    engine, Classified, ClassifiedLayer, Deviation, Geometry, Point, Range, Shape, ShapeConfig,
-    ShapeKind, Shapes, Stitches, FORMAT_VERSION, SHAPES_FORMAT,
-};
-use serde_json::Map;
+pub mod chain;
+pub mod columns;
+pub mod fit;
+pub mod geom;
+pub mod outline;
+pub mod strokes;
+pub mod teeth;
 
-/// One shape per run of `cl`, in sewing order.
-pub fn shapes(st: &Stitches, cl: &Classified, cfg: &ShapeConfig) -> Shapes {
-    let mut out = Vec::new();
-    for run in runs(&cl.layers) {
-        let first = run[0].records.0;
-        let last = run[run.len() - 1].records.1;
-        out.push(Shape {
-            id: format!("s{}", out.len() + 1),
-            run: run[0].run.clone(),
-            kind: ShapeKind::Manual,
-            cover: run.iter().map(|l| l.id.clone()).collect(),
-            absorbed: Vec::new(),
-            geometry: Geometry::Manual {
-                points: manual_points(st, Range(first, last)),
-            },
-            paths: None,
-            tolerance: None,
-            // The points are the penetrations themselves.
-            deviation: Some(Deviation {
-                mean: 0.0,
-                max: 0.0,
-            }),
-            extra: Map::new(),
-        });
-    }
-    Shapes {
-        format: SHAPES_FORMAT.to_owned(),
-        version: FORMAT_VERSION,
-        source: cl.source.clone(),
-        engine: engine(),
-        config: Some(serde_json::to_value(cfg).expect("ShapeConfig is JSON")),
-        warnings: Vec::new(),
-        shapes: out,
-        extra: Map::new(),
+use nsd_rec_model::{ClassifiedLayer, LayerClass, Point, Range, ShapeConfig, Stitches};
+use serde_json::Value;
+
+/// `shape.simplifyTolerance` (default of `config.default.json` if missing).
+pub fn simplify_tolerance(cfg: &ShapeConfig) -> f64 {
+    cfg.extra
+        .get("simplifyTolerance")
+        .and_then(Value::as_f64)
+        .unwrap_or(0.1)
+}
+
+/// The thresholds of the satin rails (`shape.*`, defaults of
+/// `config.default.json` if missing).
+pub fn fit_config(cfg: &ShapeConfig) -> fit::FitConfig {
+    let d = fit::FitConfig::default();
+    let get = |k: &str, v: f64| cfg.extra.get(k).and_then(Value::as_f64).unwrap_or(v);
+    fit::FitConfig {
+        tolerance: get("bezierTolerance", d.tolerance),
+        max_deviation: get("bezierMaxDeviation", d.max_deviation),
+        angle_tolerance: get("lineAngleTolerance", d.angle_tolerance),
+        square_angle: get("squareAngle", d.square_angle),
+        lean_angle: get("leanAngle", d.lean_angle),
+        lean_spread: get("leanSpread", d.lean_spread),
+        line_square: get("lineSquare", d.line_square),
+        fan_turn: get("fanTurn", d.fan_turn),
+        idle_turn: get("idleTurn", d.idle_turn),
+        min_passes: get("minPasses", d.min_passes),
+        min_passes_alone: get("minPassesAlone", d.min_passes_alone),
+        lost_share: get("lostShare", d.lost_share),
+        lost_distance: get("lostDistance", d.lost_distance),
+        line_length: get("lineLength", d.line_length),
+        line_width: get("lineWidth", d.line_width),
+        line_width_share: get("lineWidthShare", d.line_width_share),
+        start_on_the_way: get("startOnTheWay", d.start_on_the_way),
+        max_turn: get("lineMaxTurn", d.max_turn),
+        corner_angle: get("cornerAngle", d.corner_angle),
+        join: get("joinDistance", d.join),
     }
 }
 
 /// Consecutive layers of the same run.
-fn runs(layers: &[ClassifiedLayer]) -> Vec<&[ClassifiedLayer]> {
+pub fn runs(layers: &[ClassifiedLayer]) -> Vec<&[ClassifiedLayer]> {
     let mut out = Vec::new();
     let mut start = 0;
     for i in 1..=layers.len() {
@@ -62,11 +68,100 @@ fn runs(layers: &[ClassifiedLayer]) -> Vec<&[ClassifiedLayer]> {
     out
 }
 
-/// `manual`: every penetration of `records`, in order and as it is.
-pub fn manual_points(st: &Stitches, records: Range) -> Vec<Point> {
+/// A layer that becomes an object.
+pub fn is_cover(l: &ClassifiedLayer) -> bool {
+    matches!(
+        l.class,
+        LayerClass::Running | LayerClass::Satin | LayerClass::Fill | LayerClass::Unknown
+    )
+}
+
+/// Penetrations of `records`, in order.
+pub fn points(st: &Stitches, records: Range) -> Vec<Point> {
     st.records[records.0..=records.1]
         .iter()
         .filter(|r| r.command.is_penetration())
         .map(|r| [r.x, r.y])
         .collect()
+}
+
+/// Consecutive repetitions dropped.
+pub fn moving(pts: &[Point]) -> Vec<Point> {
+    let mut out: Vec<Point> = Vec::with_capacity(pts.len());
+    for p in pts {
+        if out.last() != Some(p) {
+            out.push(*p);
+        }
+    }
+    out
+}
+
+/// The point where the needle is when `records` starts: the last
+/// penetration before it, inside the run.
+fn entry(st: &Stitches, run: &[ClassifiedLayer], records: Range) -> Option<Point> {
+    let run_first = run.iter().map(|l| l.records.0).min()?;
+    (run_first..records.0)
+        .rev()
+        .find(|&i| st.records[i].command.is_penetration())
+        .map(|i| [st.records[i].x, st.records[i].y])
+}
+
+/// The path of a running cover once: bean stitches and repeated passes
+/// folded (as `classified.json` says), from the entry point.
+pub fn running_path(st: &Stitches, run: &[ClassifiedLayer], cover: &ClassifiedLayer) -> Vec<Point> {
+    let mut pts = Vec::new();
+    if let Some(e) = entry(st, run, cover.records) {
+        pts.push(e);
+    }
+    pts.extend(points(st, cover.records));
+    let pts = moving(&pts);
+    let get = |k: &str| {
+        cover
+            .running
+            .as_ref()
+            .and_then(|r| r.get(k))
+            .and_then(Value::as_u64)
+            .unwrap_or(0)
+    };
+    let bean = get("beanRepeats") as usize;
+    let repeats = get("repeats").max(1) as usize;
+    let mut path = if bean > 0 {
+        // Each forward stitch is sewn 1 + bean times: keep a, b of a b a b….
+        let step = bean + 1;
+        let mut out = vec![pts[0]];
+        let mut i = 0;
+        while i + step < pts.len() {
+            let (a, b) = (pts[i], pts[i + 1]);
+            let regular = (0..=step).all(|k| {
+                let want = if k % 2 == 0 { a } else { b };
+                geom::dist(pts[i + k], want) <= 0.2
+            });
+            out.push(b);
+            i += if regular { step } else { 1 };
+        }
+        out.extend(pts[i + 1..].iter().copied());
+        moving(&out)
+    } else {
+        pts
+    };
+    if repeats > 1 {
+        // The first pass: up to the first turn back.
+        if let Some(k) = (1..path.len().saturating_sub(1))
+            .find(|&k| geom::turn(path[k - 1], path[k], path[k + 1]) > 150.0)
+        {
+            path.truncate(k + 1);
+        }
+    }
+    path
+}
+
+/// The polyline of a running path within `tol`, and whether it is closed.
+pub fn running_polyline(path: &[Point], tol: f64) -> (Vec<Point>, bool) {
+    let keep = geom::douglas_peucker(path, tol);
+    let mut nodes: Vec<Point> = keep.iter().map(|&i| path[i]).collect();
+    let closed = nodes.len() >= 4 && geom::dist(nodes[0], nodes[nodes.len() - 1]) <= tol;
+    if closed {
+        nodes.pop();
+    }
+    (nodes, closed)
 }

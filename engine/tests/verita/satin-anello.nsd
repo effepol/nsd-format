@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "name": "satin-anello",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                90,
+                75
+              ],
+              "i": [
+                90.0,
+                66.7157
+              ],
+              "o": [
+                90.0,
+                83.2843
+              ]
+            },
+            {
+              "p": [
+                75,
+                90
+              ],
+              "i": [
+                83.2843,
+                90.0
+              ],
+              "o": [
+                66.7157,
+                90.0
+              ]
+            },
+            {
+              "p": [
+                60,
+                75
+              ],
+              "i": [
+                60.0,
+                83.2843
+              ],
+              "o": [
+                60.0,
+                66.7157
+              ]
+            },
+            {
+              "p": [
+                75,
+                60
+              ],
+              "i": [
+                66.7157,
+                60.0
+              ],
+              "o": [
+                83.2843,
+                60.0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                87,
+                75
+              ],
+              "i": [
+                87.0,
+                68.3726
+              ],
+              "o": [
+                87.0,
+                81.6274
+              ]
+            },
+            {
+              "p": [
+                75,
+                87
+              ],
+              "i": [
+                81.6274,
+                87.0
+              ],
+              "o": [
+                68.3726,
+                87.0
+              ]
+            },
+            {
+              "p": [
+                63,
+                75
+              ],
+              "i": [
+                63.0,
+                81.6274
+              ],
+              "o": [
+                63.0,
+                68.3726
+              ]
+            },
+            {
+              "p": [
+                75,
+                63
+              ],
+              "i": [
+                68.3726,
+                63.0
+              ],
+              "o": [
+                81.6274,
+                63.0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "underlayAuto": false,
+        "shortStitchInset": 0,
+        "centerWalkRepeats": 2,
+        "centerWalkPosition": 0.5,
+        "underlayStitchLength": 2.5
+      },
+      "ties": "both",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

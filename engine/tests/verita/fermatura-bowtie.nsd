@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "name": "fermatura-bowtie",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "bowtie",
+    "lockEnd": "bowtie",
+    "lockLength": 0.7,
+    "lockScale": 100
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                55,
+                75
+              ]
+            },
+            {
+              "p": [
+                95,
+                75
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2.5,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "ties": "both",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

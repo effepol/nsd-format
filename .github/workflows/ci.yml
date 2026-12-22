@@ -45,7 +45,7 @@ jobs:
         run: cargo test --locked -p nsd-rec-cli --features validate
       - name: G.2 lettura (release, soglia doppia in CI)
         run: cargo test --locked --release -p nsd-rec-read-dst --test prestazioni -- --nocapture
-      - name: G.2 catena intera (release, soglia doppia in CI)
+      - name: G.2 catena intera (release, limite 6 s)
         run: cargo test --locked --release -p nsd-recognize --test prestazioni -- --nocapture
       - name: dst2nsd senza la funzione validate
         run: cargo build --locked --release -p nsd-rec-cli --bin dst2nsd
@@ -87,6 +87,10 @@ jobs:
         env:
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
         run: cargo test --locked --target wasm32-unknown-unknown -p nsd-recognize-wasm --test a1_wasm
+      - name: K.12, memory of the module on the largest design
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+        run: cargo test --locked --target wasm32-unknown-unknown -p nsd-recognize-wasm --test k12_memoria -- --nocapture
 
   licenses:
     runs-on: ubuntu-latest
@@ -103,7 +107,8 @@ jobs:
         run: cargo deny --locked check licenses
 
   # W.3: DST -> .nsd (dst2nsd) -> DST (novastitch convert, NOVAstitch Designer
-  # cli-v0.5.0). The binary is public, downloaded without a token and checked
+  # cli-v0.7.0-ottimizza.2, the CLI the Signor Poletti uses; Architetto
+  # TIMEMACHINE, 22/12). The binary is public, downloaded without a token and checked
   # against its SHA-256. If it cannot be downloaded the job says so and
   # passes: it does not block the PRs. If the test fails, the job fails.
   w3-novastitch:
@@ -111,6 +116,43 @@ jobs:
     defaults:
       run:
         working-directory: engine
+    env:
+      NOVASTITCH_URL: https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.7.0-ottimizza.2/novastitch
+      NOVASTITCH_SHA256: 47abfd0ffd09d7869f6e1126b93d66edd93f439bc323c799d0d29912dc64a40c
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Download novastitch (cli-v0.7.0-ottimizza.2)
+        id: download
+        run: |
+          bin="$RUNNER_TEMP/novastitch"
+          if curl -sSfL --retry 3 -o "$bin" "$NOVASTITCH_URL" \
+             && echo "$NOVASTITCH_SHA256  $bin" | sha256sum -c --quiet; then
+            chmod +x "$bin"
+            "$bin" --help | head -1
+            echo "bin=$bin" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=W.3 non eseguito::impossibile scaricare novastitch cli-v0.7.0-ottimizza.2 o SHA-256 diverso ($NOVASTITCH_URL)"
+          fi
+      - name: Toolchain (engine/rust-toolchain.toml)
+        if: steps.download.outputs.bin != ''
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: W.3
+        if: steps.download.outputs.bin != ''
+        env:
+          NOVASTITCH: ${{ steps.download.outputs.bin }}
+        run: cargo test --locked -p nsd-rec-cli --test w3_novastitch -- --nocapture
+      - name: B.6/B.7 (area e direzione, oggetto per oggetto)
+        if: steps.download.outputs.bin != ''
+        env:
+          NOVASTITCH: ${{ steps.download.outputs.bin }}
+        run: cargo test --locked -p nsd-rec-cli --test b6_b7_novastitch -- --nocapture
+
+  # M3: the DST files of the truth files (engine/tests/verita/*.nsd) are made
+  # again with novastitch cli-v0.5.0 (SHA-256 checked) and must equal the
+  # committed ones. Like W.3: if the binary cannot be downloaded the job says
+  # so and passes; if a DST differs, the job fails.
+  verita-novastitch:
+    runs-on: ubuntu-latest
     env:
       NOVASTITCH_URL: https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.5.0/novastitch
       NOVASTITCH_SHA256: df9961bc97b07da1c80196270219079afe1f484cbd224e7bc92ac9e41f86cc22
@@ -122,17 +164,10 @@ jobs:
           bin="$RUNNER_TEMP/novastitch"
           if curl -sSfL --retry 3 -o "$bin" "$NOVASTITCH_URL" \
              && echo "$NOVASTITCH_SHA256  $bin" | sha256sum -c --quiet; then
-            chmod +x "$bin"
-            "$bin" --help | head -1
             echo "bin=$bin" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning title=W.3 non eseguito::impossibile scaricare novastitch cli-v0.5.0 o SHA-256 diverso ($NOVASTITCH_URL)"
+            echo "::warning title=Verità non controllata::impossibile scaricare novastitch cli-v0.5.0 o SHA-256 diverso ($NOVASTITCH_URL)"
           fi
-      - name: Toolchain (engine/rust-toolchain.toml)
+      - name: genera.sh --check
         if: steps.download.outputs.bin != ''
-        run: rustup toolchain install && rustup show active-toolchain
-      - name: W.3
-        if: steps.download.outputs.bin != ''
-        env:
-          NOVASTITCH: ${{ steps.download.outputs.bin }}
-        run: cargo test --locked -p nsd-rec-cli --test w3_novastitch -- --nocapture
+        run: engine/tests/verita/genera.sh --check "${{ steps.download.outputs.bin }}"

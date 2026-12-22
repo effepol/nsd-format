@@ -16,8 +16,8 @@ mod validate;
 use std::fmt;
 
 use nsd_rec_model::{
-    to_json_bytes, Config, Engine, Machine, Object, ObjectRecognition, Objects, Source, Stitches,
-    SubPath, Warning, WriteConfig, ENGINE_NAME, ENGINE_VERSION,
+    to_json_bytes, Config, Engine, Machine, Object, ObjectRecognition, Objects, Source, SplitGroup,
+    Stitches, SubPath, Warning, WriteConfig, ENGINE_NAME, ENGINE_VERSION,
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -185,9 +185,17 @@ pub fn write_nsd(st: &Stitches, obj: &Objects, cfg: &Config) -> Result<Vec<u8>, 
                 thread: o.thread,
             });
         }
-        let group = o.group.as_ref().filter(|_| w.group_runs).cloned();
+        let split = |g: &&String| obj.split_groups.iter().any(|s| s.id == **g);
+        let group = (o.group.as_ref())
+            .filter(|g| w.group_runs || split(g))
+            .cloned();
         if let Some(g) = &group {
-            group_names.insert(g.clone(), Value::from(group_name(g, o.thread, w)));
+            let split = obj.split_groups.iter().position(|s| s.id == *g);
+            let name = match split {
+                Some(n) => w.split_name.replace("{n}", &(n + 1).to_string()),
+                None => group_name(g, o.thread, w),
+            };
+            group_names.insert(g.clone(), Value::from(name));
         }
         objects.push(NsdObject {
             id: &o.id,
@@ -195,6 +203,9 @@ pub fn write_nsd(st: &Stitches, obj: &Objects, cfg: &Config) -> Result<Vec<u8>, 
             group,
             paths: o.paths.iter().map(|p| moved(p, place.offset)).collect(),
             stitch: &o.stitch,
+            routed: o.routed,
+            start: o.start.map(|p| at(p, place.offset)),
+            end: o.end.map(|p| at(p, place.offset)),
             ties: &o.ties,
             lock: o.lock.as_ref(),
             force_lock: o.force_lock,
@@ -235,6 +246,7 @@ pub fn write_nsd(st: &Stitches, obj: &Objects, cfg: &Config) -> Result<Vec<u8>, 
                 recognition: Provenance {
                     version: RECOGNITION_VERSION,
                     engine: nsd_rec_model::engine(),
+                    mode: cfg.mode.name(),
                     source: &st.source,
                     config: serde_json::to_value(cfg).expect("Config is JSON"),
                     hoop: ProvenanceHoop {
@@ -254,9 +266,45 @@ pub fn write_nsd(st: &Stitches, obj: &Objects, cfg: &Config) -> Result<Vec<u8>, 
                     warnings,
                 },
             },
+            split_groups: (obj.split_groups.iter())
+                .map(|g| split_group(g, place.offset))
+                .collect(),
         },
     };
     Ok(to_json_bytes(&doc))
+}
+
+/// A `SplitGroup` of `nsd.schema.json`, moved into the hoop.
+fn split_group(g: &SplitGroup, offset: [f64; 2]) -> Value {
+    let lines = |l: &[[[f64; 2]; 2]]| -> Vec<[[f64; 2]; 2]> {
+        l.iter().map(|r| r.map(|p| at(p, offset))).collect()
+    };
+    let paths: Vec<SubPath> = g.paths.iter().map(|p| moved(p, offset)).collect();
+    serde_json::json!({
+        "id": g.id,
+        "source": {
+            "id": format!("{}.source", g.id),
+            "thread": format!("t{}", g.thread),
+            "paths": paths,
+            "stitch": { "type": "satin" },
+        },
+        "cuts": lines(&g.cuts),
+        "rungs": lines(&g.rungs),
+        "start": g.start.map(|p| at(p, offset)),
+        "end": g.end.map(|p| at(p, offset)),
+        "stitch": g.stitch,
+        "pieceIds": g.piece_ids,
+        "linkIds": g.link_ids,
+        "overlap": g.overlap,
+        "laps": lines(&g.laps),
+        "underlay": g.underlay,
+    })
+}
+
+/// A point moved into the hoop, to a tenth of a micron.
+fn at(p: [f64; 2], offset: [f64; 2]) -> [f64; 2] {
+    let r4 = |v: f64| (v * 1e4).round() / 1e4;
+    [r4(shift(p[0], offset[0])), r4(shift(p[1], offset[1]))]
 }
 
 fn moved(p: &SubPath, offset: [f64; 2]) -> SubPath {
@@ -387,6 +435,12 @@ struct NsdObject<'a> {
     group: Option<String>,
     paths: Vec<SubPath>,
     stitch: &'a Map<String, Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    routed: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    start: Option<[f64; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    end: Option<[f64; 2]>,
     ties: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     lock: Option<&'a Value>,
@@ -408,6 +462,8 @@ struct Nova<'a> {
     schema_version: u32,
     app: App,
     ext: Ext<'a>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    split_groups: Vec<Value>,
 }
 
 #[derive(Serialize)]
@@ -426,6 +482,7 @@ struct Ext<'a> {
 struct Provenance<'a> {
     version: u32,
     engine: Engine,
+    mode: &'static str,
     source: &'a Source,
     config: Value,
     hoop: ProvenanceHoop,

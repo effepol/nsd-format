@@ -4,16 +4,60 @@
   "source": {
     "name": "esempio.dst",
     "format": "dst",
-    "sha256": "0aff1d816392f5db13c01d2c6264f32b66ad04aaa393baeff2f763d9ff0f7cea",
-    "bytes": 671
+    "sha256": "e62fff9fe4b83117975303aff433f83cbff1b5d3b5d5fc9b712dcf72d1bb3cde",
+    "bytes": 761
   },
   "engine": {
     "name": "dst2nsd",
-    "version": "0.0.0-esempio"
+    "version": "0.3.0"
   },
   "config": {
-    "accept": 0.6,
-    "minFit": 0.7
+    "classify": {
+      "accept": 0.6,
+      "fitTolerance": 0.2,
+      "running": {
+        "lengthCv": 0.35,
+        "maxReversal": 0.1,
+        "maxTurn": 45
+      },
+      "satin": {
+        "maxSpacing": 1,
+        "maxWidth": 15,
+        "minReversal": 0.8,
+        "regularWindow": 5
+      },
+      "tie": {
+        "lengthTolerance": 0.08,
+        "maxAmplitude": 1.5,
+        "maxStitches": 9,
+        "profileTolerance": 0.15,
+        "returnTolerance": 0.3,
+        "shapeMatch": 0.35
+      }
+    },
+    "cover": {
+      "fillAngleSpread": 10,
+      "letterShare": 0.25,
+      "maxSatinWidth": 15,
+      "rowRatio": 2,
+      "splitShare": 0.5,
+      "unevenRatio": 3,
+      "wide": 8
+    },
+    "service": {
+      "bulgeDepth": 1,
+      "centerBand": 0.15,
+      "centerShare": 0.75,
+      "contourInset": 1.6,
+      "doubtShare": 0.4,
+      "fillDensity": 0.5,
+      "kindShare": 0.6,
+      "linkDetour": 1.5,
+      "linkMaxLength": 15,
+      "tieMaxStitches": 8,
+      "tieRadius": 1.5,
+      "zigzagAcross": 0.3
+    }
   },
   "warnings": [],
   "layers": [
@@ -25,21 +69,16 @@
         4
       ],
       "class": "tie",
-      "confidence": 0.92,
-      "fit": 0.95,
+      "confidence": 0.9,
       "tie": {
         "at": "start",
-        "style": "halfStitch",
-        "length": 1
+        "style": "backForth",
+        "length": 0.5
       },
       "candidates": [
         {
           "class": "tie",
-          "confidence": 0.92
-        },
-        {
-          "class": "running",
-          "confidence": 0.05
+          "confidence": 0.9
         }
       ]
     },
@@ -51,20 +90,15 @@
         8
       ],
       "class": "running",
-      "confidence": 0.95,
-      "fit": 0.95,
+      "confidence": 1,
       "running": {
-        "repeats": 1,
-        "beanRepeats": 0
+        "beanRepeats": 0,
+        "repeats": 1
       },
       "candidates": [
         {
           "class": "running",
-          "confidence": 0.95
-        },
-        {
-          "class": "link",
-          "confidence": 0.1
+          "confidence": 1
         }
       ]
     },
@@ -77,11 +111,10 @@
       ],
       "class": "tie",
       "confidence": 0.9,
-      "fit": 0.95,
       "tie": {
         "at": "end",
-        "style": "halfStitch",
-        "length": 1
+        "style": "backForth",
+        "length": 0.5
       },
       "candidates": [
         {
@@ -95,24 +128,17 @@
       "run": "b1.r2",
       "records": [
         17,
-        25
+        17
       ],
-      "class": "underlay",
-      "confidence": 0.88,
-      "fit": 0.95,
-      "underlay": {
-        "of": "b1.r2.l2",
-        "kind": "centerWalk",
-        "passes": 2
+      "class": "link",
+      "confidence": 0.9,
+      "link": {
+        "role": "travel"
       },
       "candidates": [
         {
-          "class": "underlay",
-          "confidence": 0.88
-        },
-        {
-          "class": "running",
-          "confidence": 0.2
+          "class": "link",
+          "confidence": 0.9
         }
       ]
     },
@@ -120,24 +146,20 @@
       "id": "b1.r2.l2",
       "run": "b1.r2",
       "records": [
-        26,
-        47
+        18,
+        25
       ],
-      "class": "satin",
-      "confidence": 0.94,
-      "fit": 0.95,
-      "satin": {
-        "split": false,
-        "shortStitches": false
+      "class": "underlay",
+      "confidence": 0.9,
+      "underlay": {
+        "kind": "centerWalk",
+        "of": "b1.r2.l3",
+        "passes": 2
       },
       "candidates": [
         {
-          "class": "satin",
-          "confidence": 0.94
-        },
-        {
-          "class": "fill",
-          "confidence": 0.08
+          "class": "underlay",
+          "confidence": 0.9
         }
       ]
     },
@@ -145,21 +167,43 @@
       "id": "b1.r2.l3",
       "run": "b1.r2",
       "records": [
-        48,
-        51
+        26,
+        77
+      ],
+      "class": "satin",
+      "confidence": 0.9,
+      "satin": {
+        "split": false
+      },
+      "candidates": [
+        {
+          "class": "satin",
+          "confidence": 0.9
+        }
+      ],
+      "cover": "b1.r2.a1",
+      "underlayKinds": [
+        "centerWalk"
+      ]
+    },
+    {
+      "id": "b1.r2.l4",
+      "run": "b1.r2",
+      "records": [
+        78,
+        81
       ],
       "class": "tie",
-      "confidence": 0.85,
-      "fit": 0.95,
+      "confidence": 0.9,
       "tie": {
         "at": "end",
-        "style": "halfStitch",
-        "length": 1
+        "style": "backForth",
+        "length": 0.5
       },
       "candidates": [
         {
           "class": "tie",
-          "confidence": 0.85
+          "confidence": 0.9
         }
       ]
     }

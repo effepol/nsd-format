@@ -20,7 +20,7 @@ members = [
 [workspace.package]
 # One version for the whole engine: written in `engine.version` of every file
 # and in the tag `engine-v<version>` of the WebAssembly package (M2.5).
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.100"
@@ -46,3 +46,13 @@ nsd-rec-shape = { path = "crates/shape" }
 nsd-rec-params = { path = "crates/params" }
 nsd-rec-write-nsd = { path = "crates/write-nsd" }
 nsd-recognize = { path = "crates/recognize" }
+
+# The tests read every DST of the collection: without optimisation they take
+# half an hour. Checks and assertions of the debug build stay on.
+[profile.dev]
+opt-level = 2
+
+# One crate at a time, all together: the whole chain is a fifth faster (G.2).
+[profile.release]
+lto = "fat"
+codegen-units = 1

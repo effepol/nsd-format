@@ -2,13 +2,16 @@
 //! (spec/recognition/CONTRATTO.md §3.8).
 //!
 //! ```text
-//! dst2nsd input.dst -o output.nsd [--config cfg.json] [--dump cartella]
-//!         [--stop-after read|segment|classify|shape|params] [--from file.json]
+//! dst2nsd input.dst -o output.nsd [--mode commands|recognized]
+//!         [--config cfg.json] [--dump cartella]
+//!         [--stop-after read|regions|classify|shape|params] [--from file.json]
 //!         [--force] [--validate]
 //! ```
 //!
 //! - never overwrites the input; an existing output only with `--force`;
 //!   writes a temporary file next to the output, then renames it;
+//! - `--mode`: `recognized` (default) is the whole engine, `commands` keeps
+//!   every run as it is sewn;
 //! - `--dump`: the intermediate files of the steps that ran, in the folder;
 //! - `--stop-after`: stops after that step; `-o` receives its intermediate;
 //! - `--from`: starts again from an intermediate file of the same DST;
@@ -23,7 +26,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Parser;
-use nsd_rec_model::Config;
+use nsd_rec_model::{Config, Mode};
 use nsd_recognize::{read, run_from, Error, Intermediate, Step};
 
 const USAGE: u8 = 1;
@@ -39,13 +42,17 @@ struct Args {
     /// The .nsd to write (with --stop-after: the intermediate of that step).
     #[arg(short = 'o', long = "output")]
     output: PathBuf,
+    /// commands (every run as it is sewn) or recognized (the whole engine,
+    /// the default).
+    #[arg(long)]
+    mode: Option<String>,
     /// Configuration (JSON) merged over the defaults.
     #[arg(long)]
     config: Option<PathBuf>,
     /// Folder for the intermediate files of the steps that ran.
     #[arg(long)]
     dump: Option<PathBuf>,
-    /// Stop after this step: read, segment, classify, shape, params.
+    /// Stop after this step: read, regions, classify, shape, params.
     #[arg(long = "stop-after", value_name = "STEP")]
     stop_after: Option<String>,
     /// Start again from this intermediate file (of the same DST).
@@ -108,11 +115,19 @@ fn run(args: &Args) -> Result<(), Fail> {
         None => None,
         Some(name) => Some(Step::from_name(name).ok_or_else(|| {
             usage(format!(
-                "--stop-after: passo sconosciuto «{name}» (read, segment, classify, shape, params)"
+                "--stop-after: passo sconosciuto «{name}» (read, regions, classify, shape, params)"
             ))
         })?),
     };
-    let cfg = match &args.config {
+    let mode = match &args.mode {
+        None => None,
+        Some(name) => Some(Mode::from_name(name).ok_or_else(|| {
+            usage(format!(
+                "--mode: livello sconosciuto «{name}» (commands, recognized)"
+            ))
+        })?),
+    };
+    let mut cfg = match &args.config {
         None => Config::default(),
         Some(path) => {
             let text =
@@ -121,6 +136,9 @@ fn run(args: &Args) -> Result<(), Fail> {
         }
     };
 
+    if let Some(mode) = mode {
+        cfg.mode = mode;
+    }
     let bytes = fs::read(&args.input)
         .map_err(|e| Fail(UNREADABLE, format!("{}: {e}", args.input.display())))?;
     let name = args
@@ -158,13 +176,13 @@ fn run(args: &Args) -> Result<(), Fail> {
         fs::create_dir_all(dir).map_err(|e| usage(format!("{}: {e}", dir.display())))?;
         for step in [
             Step::Read,
-            Step::Segment,
+            Step::Regions,
             Step::Classify,
             Step::Shape,
             Step::Params,
         ] {
             if let Some(b) = result.intermediate_bytes(step) {
-                write_atomic(&dir.join(step.file_name()), &b)?;
+                write_atomic(&dir.join(result.file_name(step)), &b)?;
             }
         }
     }

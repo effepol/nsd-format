@@ -4,22 +4,41 @@
   "source": {
     "name": "esempio.dst",
     "format": "dst",
-    "sha256": "0aff1d816392f5db13c01d2c6264f32b66ad04aaa393baeff2f763d9ff0f7cea",
-    "bytes": 671
+    "sha256": "e62fff9fe4b83117975303aff433f83cbff1b5d3b5d5fc9b712dcf72d1bb3cde",
+    "bytes": 761
   },
   "engine": {
     "name": "dst2nsd",
-    "version": "0.0.0-esempio"
+    "version": "0.3.0"
   },
   "config": {
-    "lengthStep": 0.01
+    "fillRowSpacing": [
+      0.2,
+      2
+    ],
+    "fillStitchLength": [
+      1,
+      7
+    ],
+    "fills": "tatami",
+    "lengthStep": 0.01,
+    "linkInSight": true,
+    "travelObjects": false,
+    "linkSameRoad": 0.4,
+    "linkShown": 2,
+    "maxStitch": {
+      "above": 12.1,
+      "cap": 17.2,
+      "step": 0.1
+    },
+    "percentStep": 1
   },
   "warnings": [],
   "machine": {
     "ties": true,
-    "lockStart": "halfStitch",
-    "lockEnd": "halfStitch",
-    "lockLength": 0.7
+    "lockStart": "backForth",
+    "lockEnd": "backForth",
+    "lockLength": 0.5
   },
   "objects": [
     {
@@ -46,15 +65,23 @@
         }
       ],
       "stitch": {
-        "type": "running",
+        "beanRepeats": 0,
         "length": 2.5,
         "repeats": 1,
-        "beanRepeats": 0
+        "type": "running"
       },
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        10,
+        0
+      ],
       "ties": "both",
       "trimAfter": true,
       "recognition": {
-        "confidence": 0.95,
+        "confidence": 1,
         "recognized": "running",
         "equivalent": "running",
         "records": [
@@ -70,8 +97,8 @@
               0,
               4
             ],
-            "as": "lock.start=halfStitch",
-            "confidence": 0.92
+            "as": "lock.start=backForth",
+            "confidence": 0.9
           },
           {
             "class": "tie",
@@ -79,16 +106,11 @@
               9,
               12
             ],
-            "as": "lock.end=halfStitch",
+            "as": "lock.end=backForth",
             "confidence": 0.9
           }
         ],
-        "approximations": [
-          {
-            "code": "tie.lengthFromStitch",
-            "detail": "Fermatura a mezzo punto lunga 1,0 mm; il motore di riferimento la ricava dal primo punto (0,5–1,5 mm): rigenerata lunga 1,5 mm."
-          }
-        ]
+        "approximations": []
       }
     },
     {
@@ -131,61 +153,79 @@
           ]
         }
       ],
+      "stitch": {
+        "centerWalk": true,
+        "centerWalkPosition": 0.5,
+        "centerWalkRepeats": 2,
+        "contourUnderlay": false,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "pushComp": 0,
+        "shortStitchInset": 0,
+        "spacing": 0.4,
+        "type": "satin",
+        "underlayAuto": false,
+        "underlayStitchLength": 2.5,
+        "zigzagUnderlay": false
+      },
+      "start": [
+        20,
+        1.5
+      ],
+      "end": [
+        30,
+        1.5
+      ],
+      "ties": "end",
       "nova": {
         "edited": [
           "stitch.pullComp",
           "stitch.pullCompPct"
         ]
       },
-      "stitch": {
-        "type": "satin",
-        "spacing": 1,
-        "pullComp": 0,
-        "pullCompPct": 0,
-        "centerWalk": true,
-        "centerWalkRepeats": 2,
-        "centerWalkPosition": 0.5,
-        "contourUnderlay": false,
-        "zigzagUnderlay": false,
-        "underlayAuto": false,
-        "underlayStitchLength": 2.5,
-        "shortStitchInset": 0
-      },
-      "ties": "end",
       "recognition": {
-        "confidence": 0.94,
+        "confidence": 0.9,
         "recognized": "satin",
         "equivalent": "satin+centerWalk",
         "records": [
           [
             17,
-            51
+            81
           ]
         ],
         "absorbed": [
           {
-            "class": "underlay",
+            "class": "link",
             "records": [
               17,
+              17
+            ],
+            "as": "link=join",
+            "confidence": 0.9
+          },
+          {
+            "class": "underlay",
+            "records": [
+              18,
               25
             ],
             "as": "stitch.centerWalk",
-            "confidence": 0.88
+            "confidence": 0.9
           },
           {
             "class": "tie",
             "records": [
-              48,
-              51
+              78,
+              81
             ],
-            "as": "lock.end=halfStitch",
-            "confidence": 0.85
+            "as": "lock.end=backForth",
+            "confidence": 0.9
           }
         ],
         "approximations": [
           {
             "code": "compensation.inShape",
-            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0."
+            "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
           }
         ]
       }

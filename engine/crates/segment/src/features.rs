@@ -7,7 +7,15 @@
 //!   penetrations of the layer, without those of length 0.
 //!
 //! `angle`, `angleSpread`, `spacing` and `width` describe rows and satin
-//! stitches: they arrive with the classification of M3.
+//! stitches:
+//!
+//! - `angle` and `angleSpread`: median orientation of the long stitches
+//!   (length at least the median) and its interquartile range;
+//! - `spacing`: median distance between a penetration and the one two
+//!   places on, only for zig-zags (reversal share ≥ ½): the distance
+//!   between parallel satin stitches or rows;
+//! - `width`: median length of a crossing (consecutive stitches going the
+//!   same way, split stitches joined), only for zig-zags.
 
 use nsd_rec_model::{Bounds, Features, LengthStats, Range, SegmentConfig, Stitches};
 use serde_json::Map;
@@ -89,19 +97,85 @@ pub fn features(st: &Stitches, records: Range, cfg: &SegmentConfig) -> Features 
         };
     }
 
+    // Moving penetrations, for the zig-zag measurements.
+    let mut moving: Vec<[f64; 2]> = Vec::new();
+    for &i in &pens {
+        let p = [st.records[i].x, st.records[i].y];
+        if moving.last() != Some(&p) {
+            moving.push(p);
+        }
+    }
+    let long: Vec<f64> = vectors
+        .iter()
+        .filter(|&&(dx, dy)| libm::sqrt(dx * dx + dy * dy) >= length.median)
+        .map(|&(dx, dy)| {
+            let o = libm::atan2(-dy, dx).to_degrees().rem_euclid(180.0);
+            if o >= 180.0 {
+                0.0
+            } else {
+                o
+            }
+        })
+        .collect();
+    let orientation = crate::changes::orientation_stats(&long);
+    let zig = reversal_rate >= 0.5;
+    let spacing = if zig {
+        let mut v: Vec<f64> = moving
+            .windows(3)
+            .map(|w| libm::hypot(w[2][0] - w[0][0], w[2][1] - w[0][1]))
+            .collect();
+        v.sort_by(f64::total_cmp);
+        (!v.is_empty()).then(|| median_sorted(&v))
+    } else {
+        None
+    };
+    let width = if zig {
+        let mut v = crossing_lengths(&moving);
+        v.sort_by(f64::total_cmp);
+        (!v.is_empty()).then(|| median_sorted(&v))
+    } else {
+        None
+    };
+
     Features {
         stitches: pens.len() as u64,
         zero_length: zero_length as u64,
         length,
         reversal_rate,
         turn_median,
-        angle: None,
-        angle_spread: None,
-        spacing: None,
-        width: None,
+        angle: orientation.map(|o| o.0),
+        angle_spread: orientation.map(|o| o.1),
+        spacing,
+        width,
         extent,
         extra: Map::new(),
     }
+}
+
+/// Lengths of the crossings of a zig-zag: runs of stitches that turn by less
+/// than 25° from one to the next, measured from the first penetration to the
+/// last.
+fn crossing_lengths(pts: &[[f64; 2]]) -> Vec<f64> {
+    let mut out = Vec::new();
+    if pts.len() < 2 {
+        return out;
+    }
+    let mut start = 0;
+    for k in 1..pts.len() {
+        let end_here = k + 1 == pts.len() || {
+            let u = (pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+            let v = (pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]);
+            turn_angle(u, v) >= 25.0
+        };
+        if end_here {
+            out.push(libm::hypot(
+                pts[k][0] - pts[start][0],
+                pts[k][1] - pts[start][1],
+            ));
+            start = k;
+        }
+    }
+    out
 }
 
 /// Median of sorted values (mean of the two middle ones for an even count).

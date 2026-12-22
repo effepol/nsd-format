@@ -4,7 +4,7 @@
 //! recognize(bytes: Uint8Array, name: string, config?: string)
 //!     → { nsd: string, warnings: Warning[], summary: Summary }
 //! recognizeWithIntermediates(bytes, name, config?)
-//!     → the same, plus stitches, segments, classified, shapes, objects
+//!     → the same, plus stitches, regions, classified, shapes, objects
 //!       (the text of each intermediate file)
 //! ```
 //!
@@ -34,7 +34,8 @@ pub struct Output {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Intermediates {
     pub stitches: String,
-    pub segments: String,
+    /// `segments.json` in the mode `commands`.
+    pub regions: String,
     pub classified: String,
     pub shapes: String,
     pub objects: String,
@@ -60,7 +61,7 @@ pub fn run(
     };
     let intermediates = with_intermediates.then(|| Intermediates {
         stitches: text(Step::Read),
-        segments: text(Step::Segment),
+        regions: text(Step::Regions),
         classified: text(Step::Classify),
         shapes: text(Step::Shape),
         objects: text(Step::Params),

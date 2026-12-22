@@ -10,6 +10,7 @@
       "properties": {
         "version": { "const": 1 },
         "engine": { "$ref": "urn:nsd:recognition:common#/$defs/engine" },
+        "mode": { "description": "How far the engine went (D12): `commands` = every run kept as it is sewn, `recognized` = the whole engine.", "enum": ["commands", "recognized"] },
         "source": { "$ref": "urn:nsd:recognition:common#/$defs/source" },
         "config": { "description": "The complete configuration used (config.default.json with the overrides applied).", "type": "object" },
         "hoop": {

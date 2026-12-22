@@ -19,6 +19,7 @@
           "kind": { "enum": ["running", "satin", "fill", "manual"] },
           "cover": { "description": "Layer ids sewn as this object (normally one).", "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/id" }, "minItems": 1 },
           "absorbed": { "description": "Layer ids translated into parameters of this object (ties, underlay, travel).", "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/id" } },
+          "records": { "description": "The records of the cover layers that are this shape: one cover can give more than one (the columns of a letter). Without it, all of them.", "$ref": "urn:nsd:recognition:common#/$defs/ranges" },
           "geometry": {
             "oneOf": [
               {
@@ -67,6 +68,9 @@
             ]
           },
           "paths": { "description": "From M5: the geometry as NSD sub-paths with Bézier handles, within `shape.bezierTolerance`.", "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/subPath" } },
+          "repeats": { "description": "A line taken from one that goes over itself: how many times it is sewn.", "type": "integer", "minimum": 1 },
+          "line": { "description": "A satin of constant width (D10): its middle line, its width and how far the width goes from it (mm).", "type": "object", "required": ["path", "width", "spread"], "properties": { "path": { "$ref": "urn:nsd:recognition:common#/$defs/subPath" }, "width": { "type": "number", "exclusiveMinimum": 0 }, "spread": { "type": "number", "minimum": 0 }, "method": { "description": "How its teeth are sewn, with their spacing (mm) and, if true, the first edge on the right of the line.", "enum": ["satin", "zigzag", "sStitch", "eStitch"] }, "spacing": { "type": "number", "exclusiveMinimum": 0 }, "swapped": { "type": "boolean" } } },
+          "ways": { "description": "Where the shape can begin and end, as pairs [start, end]; the order of the original first.", "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "urn:nsd:recognition:common#/$defs/point" } } },
           "tolerance": { "description": "Simplification tolerance used (mm).", "type": "number", "minimum": 0 },
           "deviation": {
             "description": "Distance between the geometry and the penetrations it was built from: running = penetration to path; satin = penetration to its rail; fill = row end to outline.",

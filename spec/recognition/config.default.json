@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "mode": "recognized",
   "read": {
     "trimJumps": 3
   },
@@ -9,28 +10,160 @@
     "changePoint": { "window": 8, "lengthRatio": 1.6, "spacingRatio": 1.6, "angleChange": 20, "reversalStep": 0.5 },
     "minLayerStitches": 3
   },
+  "coverage": {
+    "cell": 0.1,
+    "threadWidth": 0.4,
+    "minDensity": 3.4,
+    "minWidth": 1.0,
+    "minArea": 1.0,
+    "minStitches": 6,
+    "minShare": 0.6,
+    "directionTolerance": 30,
+    "directionBreak": 35,
+    "sparseStep": 1.0,
+    "sparseRatio": 2.0,
+    "hiddenShare": 0.9,
+    "fieldStep": 1.0
+  },
+  "cover": {
+    "splitShare": 0.5,
+    "fillAngleSpread": 10,
+    "letterShare": 0.25,
+    "rowRatio": 2.0,
+    "wide": 8.0,
+    "unevenRatio": 3.0,
+    "maxSatinWidth": 15.0,
+    "alignedRows": 0.6,
+    "unevenRows": 100,
+    "borderRows": 20
+  },
+  "service": {
+    "tieRadius": 1.5,
+    "tieMaxStitches": 8,
+    "linkDetour": 1.5,
+    "linkMaxLength": 15,
+    "bulgeDepth": 1.0,
+    "centerBand": 0.15,
+    "contourInset": 1.6,
+    "zigzagAcross": 0.3,
+    "kindShare": 0.6,
+    "centerShare": 0.75,
+    "doubtShare": 0.4,
+    "fillDensity": 0.5
+  },
   "classify": {
     "accept": 0.6,
-    "minFit": 0.7,
     "fitTolerance": 0.2,
-    "maxResplitDepth": 3,
-    "tie": { "maxAmplitude": 1.5, "returnTolerance": 0.3, "shapeMatch": 0.35 },
-    "underlay": { "coveredShare": 0.9, "minZigzagSpacing": 1.0, "minInset": 0.15 },
-    "satin": { "maxSpacing": 1.0, "maxWidth": 15.0, "rowAngleVariation": 10, "minAspect": 2.0 },
-    "fill": { "angleTolerance": 2, "minRows": 4 },
-    "running": { "lengthCv": 0.35 },
-    "link": { "maxLength": 15.0 }
+    "tie": { "maxAmplitude": 1.5, "returnTolerance": 0.3, "shapeMatch": 0.35, "profileTolerance": 0.15, "lengthTolerance": 0.08, "maxStitches": 9 },
+    "satin": { "maxSpacing": 1.0, "maxWidth": 15.0, "minReversal": 0.8, "regularWindow": 5 },
+    "running": { "lengthCv": 0.35, "maxTurn": 45, "maxReversal": 0.1 }
   },
   "shape": {
     "simplifyTolerance": 0.1,
     "bezierTolerance": 0.1,
-    "fillStripFactor": 1.0
+    "bezierMaxDeviation": 0.3,
+    "lineAngleTolerance": 15,
+    "lineMaxTurn": 150,
+    "squareAngle": 25,
+    "leanAngle": 5,
+    "leanSpread": 8,
+    "lineSquare": 8,
+    "cornerAngle": 30,
+    "joinDistance": 1.5,
+    "fanTurn": 25,
+    "idleTurn": 8,
+    "minPasses": 6,
+    "minPassesAlone": 3,
+    "lostShare": 0.1,
+    "lostDistance": 0.6,
+    "lineLength": 6,
+    "lineWidth": 0.3,
+    "lineWidthShare": 0.15,
+    "startOnTheWay": 1.5
+  },
+  "columns": {
+    "touch": 1.5,
+    "onwards": 155,
+    "onwardsMet": 140,
+    "parallel": 10,
+    "oneRow": 1.0,
+    "small": 1.5,
+    "exit": 0.6,
+    "under": 0.5
+  },
+  "outline": {
+    "reach": 0.35,
+    "corner": 60,
+    "bend": 30,
+    "tip": 110,
+    "tolerance": 0.2,
+    "fillTolerance": 0.35,
+    "side": 3.0,
+    "sideInCurve": 8.0
+  },
+  "strokes": {
+    "passDistance": 1.0,
+    "passAngle": 30,
+    "starTurn": 100,
+    "starTurns": 6,
+    "starWidth": 0.75,
+    "wayLength": 15,
+    "ringShare": 0.4,
+    "tieSized": 1.5,
+    "touch": 0.25,
+    "touchShare": 0.2,
+    "again": 0.25,
+    "mostStrokes": 24,
+    "mostPasses": 4.5,
+    "meet": 0.6,
+    "straight": 30,
+    "least": 40,
+    "short": 2.0,
+    "scrap": 1.0,
+    "change": 8.0,
+    "wayRound": 1.5
+  },
+  "teeth": {
+    "least": 8,
+    "share": 0.9,
+    "minWidth": 1.0,
+    "minSpacing": 1.0,
+    "width": 0.3,
+    "widthShare": 0.15,
+    "uneven": 0.35,
+    "back": 0.2,
+    "lean": 1.1,
+    "tolerance": 0.1,
+    "straight": 0.12,
+    "corner": 30
   },
   "params": {
+    "fills": "tatami",
+    "fillRowSpacing": [0.2, 2.0],
+    "fillStitchLength": [1.0, 7.0],
+    "satinSparse": 0.55,
+    "cornerRebuilt": 0.2,
+    "splitBeside": 0.6,
+    "satinJagged": 0.9,
+    "linkShown": 2.0,
+    "linkMargin": 0.4,
+    "linkInSight": true,
+    "travelObjects": false,
+    "linkSameRoad": 0.4,
     "lengthStep": 0.01,
-    "angleStep": 1,
-    "percentStep": 1
+    "percentStep": 1,
+    "maxStitch": { "above": 12.1, "step": 0.1, "cap": 17.2 }
   },
+  "groups": {
+    "touch": 0.3,
+    "lapShare": 0.25,
+    "reach": 0.35,
+    "snap": 0.45,
+    "overlap": 0.3,
+    "hole": 0.5,
+    "tolerance": 0.05
+  },
+  "check": { "areaMatch": 0.9, "directionError": 10 },
   "write": {
     "hoopSizes": [50, 100, 150, 200, 250, 300, 350, 400, 450, 500],
     "hoopStepAfter": 50,
@@ -41,6 +174,7 @@
     "useHeaderColors": true,
     "palette": ["#1f3a93", "#cc1219", "#2e8b57", "#f2b705", "#6a1b9a", "#e67e22", "#00838f", "#5d4037", "#c2185b", "#7cb342", "#455a64", "#f06292", "#3949ab", "#8d6e63", "#26a69a", "#212121"],
     "threadName": "Colore {n}",
-    "groupName": "Colore {thread} · tratto {run}"
+    "groupName": "Colore {thread} · tratto {run}",
+    "splitName": "Forma divisa {n}"
   }
 }

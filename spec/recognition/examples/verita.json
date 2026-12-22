@@ -17,7 +17,7 @@
       "tipo": "satin",
       "forma": "colonna 10 × 3 mm",
       "larghezza": 3,
-      "densita": 1,
+      "densita": 0.4,
       "sottopunto": ["centrale"],
       "fermatura_inizio": "nessuna",
       "fermatura_fine": "mezzo punto"
