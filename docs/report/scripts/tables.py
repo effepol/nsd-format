@@ -138,7 +138,7 @@ def group_of(number: str) -> str:
 # English rendering of the `programma` field of info.json (Italian in the repository).
 PROGRAM_EN = {
     "NOVAstitch File Editor (conversione da PES o JEF)": "NOVAstitch File Editor (converted from PES or JEF)",
-    "non noto (alcuni file della raccolta sono di Pulse, versioni diverse)": "unknown (several are Pulse, various versions)",
+    "non noto (alcuni file della raccolta sono del programma d'origine, versioni diverse)": "unknown (several are il programma d'origine, various versions)",
     "salvato dalla macchina (pannello Topwisdom)": "saved by a machine (Topwisdom panel)",
 }
 
@@ -171,7 +171,7 @@ def collection_table(data: dict) -> tuple:
         "Group & Source program & Files & Stitches & \\texttt{verita.json} \\\\\n\\midrule\n"
         + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n"
     )
-    pulse = sum(m3["results"][f["folder"]]["summary"]["stitches"] for f in data["files"] if "Pulse" in f["program"])
+    pulse = sum(m3["results"][f["folder"]]["summary"]["stitches"] for f in data["files"] if "il programma d'origine" in f["program"])
     return table, pulse
 
 
@@ -196,7 +196,7 @@ def main() -> int:
         macro(f"Manual{m.replace('M2', 'Two').replace('M3', 'Three')}", pct(man, st))
     macro("PulseStitchShare", pct(pulse, stitches))
     macro("AuthorFiles", sum(f["author"] == "fp" for f in data["files"]))
-    macro("PulseFiles", sum("Pulse DG/ML" == f["program"] for f in data["files"]))
+    macro("PulseFiles", sum("un programma professionale generico" == f["program"] for f in data["files"]))
     macro("GroupFiveFiles", n)
     macro("GroupFiveTypeOk", n_type)
     macro("GroupFiveFullOk", n_full)

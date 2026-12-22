@@ -13891,7 +13891,7 @@
    "licence": "MIT",
    "machine": "non nota",
    "number": "001",
-   "program": "non noto (alcuni file della raccolta sono di Pulse, versioni diverse)",
+   "program": "non noto (alcuni file della raccolta sono del programma d'origine, versioni diverse)",
    "program_version": "non nota",
    "truth": null,
    "variant": ""
@@ -13903,7 +13903,7 @@
    "licence": "MIT",
    "machine": "non nota",
    "number": "002",
-   "program": "non noto (alcuni file della raccolta sono di Pulse, versioni diverse)",
+   "program": "non noto (alcuni file della raccolta sono del programma d'origine, versioni diverse)",
    "program_version": "non nota",
    "truth": null,
    "variant": ""
@@ -13915,7 +13915,7 @@
    "licence": "MIT",
    "machine": "non nota",
    "number": "003",
-   "program": "non noto (alcuni file della raccolta sono di Pulse, versioni diverse)",
+   "program": "non noto (alcuni file della raccolta sono del programma d'origine, versioni diverse)",
    "program_version": "non nota",
    "truth": null,
    "variant": ""
@@ -13927,7 +13927,7 @@
    "licence": "MIT",
    "machine": "non nota",
    "number": "004",
-   "program": "non noto (alcuni file della raccolta sono di Pulse, versioni diverse)",
+   "program": "non noto (alcuni file della raccolta sono del programma d'origine, versioni diverse)",
    "program_version": "non nota",
    "truth": null,
    "variant": ""
@@ -13939,7 +13939,7 @@
    "licence": "MIT",
    "machine": "non nota",
    "number": "005",
-   "program": "non noto (alcuni file della raccolta sono di Pulse, versioni diverse)",
+   "program": "non noto (alcuni file della raccolta sono del programma d'origine, versioni diverse)",
    "program_version": "non nota",
    "truth": null,
    "variant": ""
@@ -13951,7 +13951,7 @@
    "licence": "MIT",
    "machine": "non nota",
    "number": "006",
-   "program": "non noto (alcuni file della raccolta sono di Pulse, versioni diverse)",
+   "program": "non noto (alcuni file della raccolta sono del programma d'origine, versioni diverse)",
    "program_version": "non nota",
    "truth": null,
    "variant": ""
@@ -13963,7 +13963,7 @@
    "licence": "MIT",
    "machine": "non nota",
    "number": "007",
-   "program": "non noto (alcuni file della raccolta sono di Pulse, versioni diverse)",
+   "program": "non noto (alcuni file della raccolta sono del programma d'origine, versioni diverse)",
    "program_version": "non nota",
    "truth": null,
    "variant": ""
@@ -13975,7 +13975,7 @@
    "licence": "MIT",
    "machine": "non nota",
    "number": "008",
-   "program": "non noto (alcuni file della raccolta sono di Pulse, versioni diverse)",
+   "program": "non noto (alcuni file della raccolta sono del programma d'origine, versioni diverse)",
    "program_version": "non nota",
    "truth": null,
    "variant": ""
@@ -14107,7 +14107,7 @@
    "licence": "MIT",
    "machine": "non nota",
    "number": "019",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": null,
    "variant": ""
@@ -14203,7 +14203,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "501",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14229,7 +14229,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "501",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14256,7 +14256,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "502",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14282,7 +14282,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "502",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14309,7 +14309,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "503",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14336,7 +14336,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "504",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14345,7 +14345,7 @@
       "colore": 1,
       "forma": "stella a 5 punte 50 mm",
       "n": 1,
-      "note": "incrociato = perpendicolare + parallela, in quest'ordine (Pulse)",
+      "note": "incrociato = perpendicolare + parallela, in quest'ordine (il programma d'origine)",
       "sottopunto": [
        "incrociato"
       ],
@@ -14363,7 +14363,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "505",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14389,7 +14389,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "506",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14415,7 +14415,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "506",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14442,7 +14442,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "507",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14467,7 +14467,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "508",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14510,7 +14510,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "509",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14556,7 +14556,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "510",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14564,7 +14564,7 @@
       "colore": 1,
       "forma": "colonna curva larga",
       "n": 1,
-      "note": "varietà satin di Pulse",
+      "note": "varietà satin del programma d'origine",
       "sottopunto": [
        "zigzag"
       ],
@@ -14582,7 +14582,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "511",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14605,7 +14605,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "512",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14627,7 +14627,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "513",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14649,7 +14649,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "514",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14735,7 +14735,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "515",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14761,14 +14761,14 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "701",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
      {
       "forma": "posizionamento, fissaggio e copertura satin",
       "n": 1,
-      "note": "strumento appliqué di Pulse; una sola sosta, dopo la linea di posizionamento",
+      "note": "strumento appliqué del programma d'origine; una sola sosta, dopo la linea di posizionamento",
       "tipo": "appliqué"
      }
     ],
@@ -14783,7 +14783,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "702",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
@@ -14805,7 +14805,7 @@
    "licence": "MIT",
    "machine": "nessuna (salvato dal programma)",
    "number": "703",
-   "program": "Pulse DG/ML",
+   "program": "un programma professionale generico",
    "program_version": "15",
    "truth": {
     "oggetti": [
