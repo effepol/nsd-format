@@ -1090,7 +1090,7 @@ fn rails_do_not_cross() {
     }
 }
 
-/// K.8: the tips of A and V of Pulse (611–614). The outer corners of the
+/// K.8: the tips of A and V of the program of origin (611–614). The outer corners of the
 /// letter at its tip lie on its legs, prolonged from where they are straight,
 /// and reach the last row.
 #[test]
