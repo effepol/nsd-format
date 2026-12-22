@@ -221,6 +221,26 @@ Designer, alignment rule below):
   are unknown data now, and a program that writes the file back keeps them
   untouched (SPEC.md, section 9). `nova.schemaVersion` stays 1 (SPEC 1.0 is
   still a draft).
+- 22/12/2026 (pending, with module q of NOVAstitch Designer): preset files
+  completed (SPEC section 15, contract rev 2346-2348), in `nsd.schema.json`.
+  - Hoop: `cornerRadius` and `outer` (`HoopExtra`, in the document's `hoop`
+    and in hoop presets), **temporary in `nsd.schema.json` until the engine
+    has the field**. `HoopExtra` only adds: `name`, `width`, `height` and
+    `shape` stay the core's. Module 0 adds `corner_radius` to the engine's
+    `Hoop` before 1.0, `core.schema.json` is generated again, and in the same
+    commit `cornerRadius` leaves `nsd.schema.json`.
+  - Hoop presets (`HoopPresetData`): also `kind`, `brand`, `code`.
+    `nova.hoopRef` gets an optional `rev`.
+  - New preset type `variety` (`VarietyPresetData`): its fields are references
+    to the core's `FillParams` and `SatinParams`. `nova.varietyPreset` on an
+    object.
+  - `presets` also in a design: copies of the presets it refers to.
+  - A preset file has no threads and no objects. `presets` is declared next to
+    its `required`, so that strict validators (Ajv's `strictRequired`) accept
+    the schema.
+
+  All optional for a design: `nova.schemaVersion` stays 1. `core.schema.json`
+  unchanged.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields

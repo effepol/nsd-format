@@ -7,7 +7,7 @@
   "type": "object",
   "allOf": [
     { "$ref": "urn:nsd:schema:core" },
-    { "if": { "properties": { "content": { "const": "presets" } }, "required": ["content"] }, "then": { "required": ["presets"] } }
+    { "if": { "properties": { "content": { "const": "presets" } }, "required": ["content"] }, "then": { "required": ["presets"], "properties": { "presets": true, "threads": { "type": "array", "maxItems": 0 }, "objects": { "type": "array", "maxItems": 0 } } } }
   ],
   "required": ["version", "threads", "objects", "nova"],
   "properties": {
@@ -18,11 +18,12 @@
     "groupParents": { "description": "Nested groups: the group each group sits in.", "type": "object", "additionalProperties": { "type": "string" } },
     "objects": { "type": "array", "items": { "$ref": "#/$defs/InterfaceObject" } },
     "threads": { "type": "array", "items": { "$ref": "#/$defs/NovaThreadEntry" } },
+    "hoop": { "description": "The design's hoop: the core fields (core.schema.json) plus the optional ones the engine does not use.", "$ref": "#/$defs/HoopExtra" },
     "content": { "description": "What the file holds (SPEC §15, contract rev 2107-2109): \"design\", an embroidery (missing: design), or \"presets\", settings to save and share, in \"presets\"; threads and objects are then empty. The extension is .nsd either way: only this field says it. A reader meeting another value does not open the file as a design: it says the content is not supported and leaves the file untouched. \"font\" is reserved (SPEC §12).", "enum": ["design", "presets"], "default": "design" },
     "license": { "$ref": "#/$defs/License" },
     "author": { "description": "Who made the file's content, as it goes in a copyright notice: a person, a company or a group (SPEC §14).", "type": "string", "minLength": 1 },
     "year": { "description": "Year of the copyright notice (SPEC §14).", "type": "integer", "minimum": 1000, "maximum": 9999 },
-    "presets": { "description": "The presets of a file with content \"presets\" (SPEC §15): at least one; each is handled on its own when the file is opened.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Preset" } }
+    "presets": { "description": "Presets (SPEC §15). With content \"presets\": what the file holds, at least one; each is handled on its own when the file is opened. In a design (content missing or \"design\"): copies of the person's presets the design refers to, and only those, so that another computer has them; the design's own values stay the truth and opening installs nothing. Missing: none. Ids are unique within the list.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Preset" } }
   },
   "$defs": {
     "NovaThreadEntry": {
@@ -55,7 +56,7 @@
           "description": "The hoop picked from the user's list; its sizes are in doc.hoop.",
           "oneOf": [
             { "type": "null" },
-            { "type": "object", "required": ["id", "name"], "properties": { "id": { "type": "string", "minLength": 1 }, "name": { "type": "string" } } }
+            { "type": "object", "required": ["id", "name"], "properties": { "id": { "type": "string", "minLength": 1 }, "name": { "type": "string" }, "rev": { "description": "Revision of the hoop preset (SPEC §15). Missing: chosen before hoops were presets.", "type": "integer", "minimum": 0 } } }
           ]
         },
         "hoopKind": { "description": "Flat hoop (default) or a cap frame.", "enum": ["flat", "cap"] },
@@ -246,7 +247,8 @@
       "properties": {
         "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } },
         "order": { "$ref": "#/$defs/OrderConstraint" },
-        "stitchPreset": { "description": "The stitch preset (SPEC §15, type \"stitch\") the object's stitch comes from, for updating it; the object still carries all its parameters, and applying the preset again leaves those in \"edited\" as they are (contract rev 2107-2109).", "$ref": "#/$defs/PresetRef" }
+        "stitchPreset": { "description": "The stitch preset (SPEC §15, type \"stitch\") the object's stitch comes from, for updating it; the object still carries all its parameters, and applying the preset again leaves those in \"edited\" as they are (contract rev 2107-2109).", "$ref": "#/$defs/PresetRef" },
+        "varietyPreset": { "description": "The variety (SPEC §15, type \"variety\") chosen for the object. Information: the values in stitch are the truth; when they are no longer the variety's, the program shows them as the object's own.", "$ref": "#/$defs/PresetRef" }
       }
     },
     "OrderConstraint": {
@@ -357,7 +359,7 @@
       "type": "object",
       "required": ["type", "id", "rev", "name", "data"],
       "properties": {
-        "type": { "description": "What the preset is: a type of this specification (\"stitch\", \"optimizer\", \"hoop\", \"fabric\"; registered in SPEC §15 and schema/README.md) or another program's, with a namespaced name (SPEC §9). A reader that does not know the type says so and leaves the preset untouched.", "type": "string", "anyOf": [{ "enum": ["stitch", "optimizer", "hoop", "fabric"] }, { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }] },
+        "type": { "description": "What the preset is: a type of this specification (\"stitch\", \"variety\", \"optimizer\", \"hoop\", \"fabric\"; registered in SPEC §15 and schema/README.md) or another program's, with a namespaced name (SPEC §9). A reader that does not know the type says so and leaves the preset untouched.", "type": "string", "anyOf": [{ "enum": ["stitch", "variety", "optimizer", "hoop", "fabric"] }, { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }] },
         "id": { "type": "string", "minLength": 1 },
         "rev": { "type": "integer", "minimum": 0 },
         "name": { "type": "string", "minLength": 1 },
@@ -372,8 +374,88 @@
       "allOf": [
         { "if": { "properties": { "type": { "const": "stitch" } } }, "then": { "properties": { "data": { "description": "Like an object's stitch: type and its parameters; the parameters given are the preset's, the others stay as they are.", "$ref": "urn:nsd:schema:core#/$defs/StitchParams" } } } },
         { "if": { "properties": { "type": { "const": "optimizer" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/OptimizerSettings" } } } },
-        { "if": { "properties": { "type": { "const": "hoop" } } }, "then": { "properties": { "data": { "$ref": "urn:nsd:schema:core#/$defs/Hoop" } } } },
+        { "if": { "properties": { "type": { "const": "hoop" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/HoopPresetData" } } } },
+        { "if": { "properties": { "type": { "const": "variety" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/VarietyPresetData" } } } },
         { "if": { "properties": { "type": { "const": "fabric" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/FabricPresetData" } } } }
+      ]
+    },
+    "HoopExtra": {
+      "description": "Optional fields added to the core Hoop, in a design and in a hoop preset; name, width, height and shape are the core's and are not defined again here. Temporary in nsd.schema.json until the engine has the fields (schema/README.md). width × height are the sewable area, as the hoop sits on the machine.",
+      "type": "object",
+      "properties": {
+        "cornerRadius": { "description": "Radius of the four rounded corners of the sewable area (mm), only with shape \"rect\" (or none); with \"oval\" it is ignored. At most half the shorter side: a reader uses that when it finds more. Missing: 0, square corners.", "type": "number", "minimum": 0, "default": 0 },
+        "outer": { "description": "Outer size of the hoop (mm), as it sits on the machine. Information only: the sewable area is width × height.", "type": "object", "required": ["width", "height"], "properties": { "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 } } }
+      }
+    },
+    "HoopPresetData": {
+      "description": "A hoop preset (SPEC §15): the document's hoop, plus what the design keeps in nova.hoopKind and who makes it.",
+      "type": "object",
+      "allOf": [{ "$ref": "urn:nsd:schema:core#/$defs/Hoop" }, { "$ref": "#/$defs/HoopExtra" }],
+      "properties": {
+        "kind": { "description": "Flat hoop or cap frame: goes in nova.hoopKind. Missing: \"flat\".", "enum": ["flat", "cap"], "default": "flat" },
+        "brand": { "description": "The maker, for lists.", "type": "string", "minLength": 1 },
+        "code": { "description": "The maker's code of the hoop.", "type": "string", "minLength": 1 }
+      }
+    },
+    "VarietyPresetData": {
+      "description": "A variety (SPEC §15): the pattern of the needle points of a tatami (type \"fill\") or of the split stitches of a satin (type \"satin\"). The fields are the ones of the core's FillParams and SatinParams: same names, units and limits. A field that is here says something: no empty sequence, no null range, no carve \"none\". Applying it replaces the whole group: SPEC §15 lists the fields taken away from the object.",
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "enum": ["fill", "satin"] } },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "fill" } } }, "then": { "$ref": "#/$defs/FillVariety" } },
+        { "if": { "properties": { "type": { "const": "satin" } } }, "then": { "$ref": "#/$defs/SatinVariety" } }
+      ]
+    },
+    "FillVariety": {
+      "description": "Tatami. One way for the needle points: a carving, or sequences and ranges. One way for the lengths: maxStitchLength, lengthPattern or lengthRange.",
+      "type": "object",
+      "properties": {
+        "maxStitchLength": { "$ref": "urn:nsd:schema:core#/$defs/FillParams/properties/maxStitchLength" },
+        "lengthPattern": { "$ref": "urn:nsd:schema:core#/$defs/FillParams/properties/lengthPattern", "type": "array", "minItems": 1 },
+        "offsetPattern": { "$ref": "urn:nsd:schema:core#/$defs/FillParams/properties/offsetPattern", "type": "array", "minItems": 1 },
+        "lengthRange": { "$ref": "urn:nsd:schema:core#/$defs/FillParams/properties/lengthRange", "type": "array" },
+        "offsetRange": { "$ref": "urn:nsd:schema:core#/$defs/FillParams/properties/offsetRange", "type": "array" },
+        "carve": { "$ref": "urn:nsd:schema:core#/$defs/FillParams/properties/carve", "not": { "const": "none" } },
+        "carveSize": { "$ref": "urn:nsd:schema:core#/$defs/FillParams/properties/carveSize" }
+      },
+      "oneOf": [
+        { "properties": { "carve": true, "lengthPattern": false, "offsetPattern": false, "lengthRange": false, "offsetRange": false }, "required": ["carve"] },
+        {
+          "properties": { "carve": false, "carveSize": false },
+          "anyOf": [
+            { "properties": { "lengthPattern": true }, "required": ["lengthPattern"] },
+            { "properties": { "offsetPattern": true }, "required": ["offsetPattern"] },
+            { "properties": { "lengthRange": true }, "required": ["lengthRange"] },
+            { "properties": { "offsetRange": true }, "required": ["offsetRange"] }
+          ]
+        }
+      ],
+      "allOf": [
+        { "not": { "properties": { "maxStitchLength": true, "lengthPattern": true }, "required": ["maxStitchLength", "lengthPattern"] } },
+        { "not": { "properties": { "maxStitchLength": true, "lengthRange": true }, "required": ["maxStitchLength", "lengthRange"] } },
+        { "not": { "properties": { "lengthPattern": true, "lengthRange": true }, "required": ["lengthPattern", "lengthRange"] } },
+        { "not": { "properties": { "offsetPattern": true, "offsetRange": true }, "required": ["offsetPattern", "offsetRange"] } }
+      ]
+    },
+    "SatinVariety": {
+      "description": "Split satin stitches: sequences or random ranges.",
+      "type": "object",
+      "properties": {
+        "splitLengthPattern": { "$ref": "urn:nsd:schema:core#/$defs/SatinParams/properties/splitLengthPattern", "type": "array", "minItems": 1 },
+        "splitOffsetPattern": { "$ref": "urn:nsd:schema:core#/$defs/SatinParams/properties/splitOffsetPattern", "type": "array", "minItems": 1 },
+        "splitLengthRange": { "$ref": "urn:nsd:schema:core#/$defs/SatinParams/properties/splitLengthRange", "type": "array" },
+        "splitOffsetRange": { "$ref": "urn:nsd:schema:core#/$defs/SatinParams/properties/splitOffsetRange", "type": "array" }
+      },
+      "anyOf": [
+        { "properties": { "splitLengthPattern": true }, "required": ["splitLengthPattern"] },
+        { "properties": { "splitOffsetPattern": true }, "required": ["splitOffsetPattern"] },
+        { "properties": { "splitLengthRange": true }, "required": ["splitLengthRange"] },
+        { "properties": { "splitOffsetRange": true }, "required": ["splitOffsetRange"] }
+      ],
+      "allOf": [
+        { "not": { "properties": { "splitLengthPattern": true, "splitLengthRange": true }, "required": ["splitLengthPattern", "splitLengthRange"] } },
+        { "not": { "properties": { "splitOffsetPattern": true, "splitOffsetRange": true }, "required": ["splitOffsetPattern", "splitOffsetRange"] } }
       ]
     },
     "FabricPresetData": {
