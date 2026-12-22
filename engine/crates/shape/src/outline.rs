@@ -786,8 +786,80 @@ fn outline(ring: &[Point], needles: &Needles, fill: bool, c: &OutlineConfig) -> 
             node
         })
         .collect();
-    Some(Outline {
+    let found = Outline {
         corners: nodes.iter().map(|x| sharp.contains(&x.p)).collect(),
+        path: SubPath {
+            closed: true,
+            nodes,
+            extra: Map::new(),
+        },
+    };
+    // With no corner, within the tolerance of a circle it is a circle: four
+    // nodes on the quadrants, as one draws it (503, 505).
+    if corners.is_empty() {
+        if let Some(circle) = circle(&found.sampled(), tol) {
+            return Some(circle);
+        }
+    }
+    Some(found)
+}
+
+/// The circle through `points` (least squares), if none is farther than
+/// `tol` from it: four nodes on the quadrants, in the same turn.
+fn circle(points: &[Point], tol: f64) -> Option<Outline> {
+    let n = points.len() as f64;
+    if n < 8.0 {
+        return None;
+    }
+    let (mx, my) = (
+        points.iter().map(|p| p[0]).sum::<f64>() / n,
+        points.iter().map(|p| p[1]).sum::<f64>() / n,
+    );
+    let (mut suu, mut svv, mut suv, mut suuu, mut svvv, mut suvv, mut svuu) =
+        (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    for p in points {
+        let (u, v) = (p[0] - mx, p[1] - my);
+        suu += u * u;
+        svv += v * v;
+        suv += u * v;
+        suuu += u * u * u;
+        svvv += v * v * v;
+        suvv += u * v * v;
+        svuu += v * u * u;
+    }
+    let det = suu * svv - suv * suv;
+    if det.abs() < 1e-9 {
+        return None;
+    }
+    let (bu, bv) = (0.5 * (suuu + suvv), 0.5 * (svvv + svuu));
+    let uc = (bu * svv - bv * suv) / det;
+    let vc = (bv * suu - bu * suv) / det;
+    let c = [mx + uc, my + vc];
+    let r = libm::sqrt(uc * uc + vc * vc + (suu + svv) / n);
+    if points.iter().any(|p| (dist(*p, c) - r).abs() > tol) {
+        return None;
+    }
+    // The turn of the ring, from its signed area.
+    let area: f64 = points
+        .windows(2)
+        .map(|w| w[0][0] * w[1][1] - w[1][0] * w[0][1])
+        .sum();
+    let turn = if area >= 0.0 { 1.0 } else { -1.0 };
+    let k = 0.552_284_749_830_793_6 * r;
+    let nodes: Vec<Node> = (0..4)
+        .map(|q| {
+            let a = turn * f64::from(q) * core::f64::consts::FRAC_PI_2;
+            let (s, co) = (libm::sin(a), libm::cos(a));
+            let p = [c[0] + r * co, c[1] + r * s];
+            let t = [-s * turn * k, co * turn * k];
+            let mut node = Node::at(p);
+            node.o = Some([p[0] + t[0], p[1] + t[1]]);
+            node.i = Some([p[0] - t[0], p[1] - t[1]]);
+            node
+        })
+        .collect();
+    Some(Outline {
+        corners: vec![false; 4],
         path: SubPath {
             closed: true,
             nodes,

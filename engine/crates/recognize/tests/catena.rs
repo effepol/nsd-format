@@ -1223,3 +1223,37 @@ fn k10_way_and_detail() {
     let (a, b) = (point(&long[0]["p"]), point(&long[long.len() - 1]["p"]));
     assert!((off(a, b) - 68.0).abs() <= 0.5, "{a:?} {b:?}");
 }
+
+/// Circles and rings are circles (Signor Poletti, 22/12): four nodes on the
+/// quadrants, the hole too, at the radius of the original (503: 40 mm,
+/// 505: 40 and 15 mm).
+#[test]
+fn circles_are_circles() {
+    let all = check::dst_files();
+    for (name, radii) in [
+        ("503-cerchio-tatami", vec![20.0]),
+        ("505-anello-tatami", vec![20.0, 7.5]),
+    ] {
+        let f = all.iter().find(|f| f.name == name).unwrap();
+        let (_, v) = run_mode(f, &Config::default());
+        let fills: Vec<&Value> = (v["objects"].as_array().unwrap().iter())
+            .filter(|o| o["stitch"]["type"] == "fill")
+            .collect();
+        assert_eq!(fills.len(), 1, "{name}");
+        let paths = fills[0]["paths"].as_array().unwrap();
+        assert_eq!(paths.len(), radii.len(), "{name}");
+        for (p, r) in paths.iter().zip(radii) {
+            let nodes = p["nodes"].as_array().unwrap();
+            assert_eq!(nodes.len(), 4, "{name}");
+            let at = |k: usize, i: usize| nodes[k]["p"][i].as_f64().unwrap();
+            let c = [(at(0, 0) + at(2, 0)) / 2.0, (at(0, 1) + at(2, 1)) / 2.0];
+            for (k, node) in nodes.iter().enumerate() {
+                let d = ((at(k, 0) - c[0]).powi(2) + (at(k, 1) - c[1]).powi(2)).sqrt();
+                assert!((d - r).abs() <= 0.3, "{name}: raggio {d}");
+                assert!(node.get("o").is_some() && node.get("i").is_some());
+            }
+            // On the quadrants: two nodes on a level, two on a vertical.
+            assert!((at(0, 1) - at(2, 1)).abs() < 1e-6 && (at(1, 0) - at(3, 0)).abs() < 1e-6);
+        }
+    }
+}
