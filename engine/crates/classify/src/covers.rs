@@ -112,6 +112,39 @@ pub struct Covers {
 /// Classifies regions and service.
 pub fn covers(st: &Stitches, rg: &Regions, cfg: &Config) -> Covers {
     let design = Design::new(st);
+    // A sparse region is a cover only as a satin with no underlay (018); a
+    // sparse fill is not yet one (M4, step 5): its records go back to service.
+    let mut rg = rg.clone();
+    for b in &mut rg.blocks {
+        let thread = b.thread;
+        for run in &mut b.runs {
+            let sparse: Vec<usize> = (0..run.regions.len())
+                .filter(|&i| {
+                    let r = &run.regions[i];
+                    r.density < cfg.coverage.min_density
+                        && Area::of(&design, run, r, 0, thread, cfg)
+                            .iter()
+                            .any(|a| a.cover.kind == Kind::Fill)
+                })
+                .collect();
+            for &i in sparse.iter().rev() {
+                let r = run.regions.remove(i);
+                run.service.extend(r.records);
+            }
+            if !sparse.is_empty() {
+                run.service.sort_by_key(|r| r.0);
+                let mut merged: Vec<Range> = Vec::new();
+                for r in run.service.drain(..) {
+                    match merged.last_mut() {
+                        Some(l) if r.0 <= l.1 + 1 => l.1 = l.1.max(r.1),
+                        _ => merged.push(r),
+                    }
+                }
+                run.service = merged;
+            }
+        }
+    }
+    let rg = &rg;
     let mut runs: Vec<(&RegionRun, u32)> = Vec::new();
     for b in &rg.blocks {
         runs.extend(b.runs.iter().map(|r| (r, b.thread)));
@@ -333,6 +366,13 @@ impl Piece {
             && high >= cfg.cover.uneven_ratio * low
             && high >= 1.6 * mid;
         let turns = spread(&long) > cfg.cover.fill_angle_spread;
+        if split && std::env::var("DBG").is_ok() {
+            eprintln!(
+                "piece {:?} reg {:.2} turns {turns} uneven {uneven}",
+                records,
+                regular(d, &long, cfg.cover.lattice)
+            );
+        }
         let kind = match (split, turns) {
             (false, _) => Kind::Satin,
             (true, true) if uneven => Kind::Fill,
@@ -343,6 +383,11 @@ impl Piece {
                     && quantile(&lengths, 0.95) < cfg.cover.row_ratio * pass
                     && aligned(d, &long, cfg.cover.aligned_rows) =>
             {
+                Kind::SplitSatin
+            }
+            // The penetrations of a fill fall in regular rows, repeated
+            // every few rows; scattered, they split a satin (018).
+            (true, false) if regular(d, &long, cfg.cover.lattice) < cfg.cover.lattice_share => {
                 Kind::SplitSatin
             }
             (true, false) => Kind::Fill,
@@ -430,6 +475,49 @@ fn aligned(d: &Design, ways: &[&Pass], beside: f64) -> bool {
         }
     }
     off.len() >= 10 && quantile(&off, 0.8) <= beside
+}
+
+/// The best share, over a repeat of 1 to 6 rows, of the penetrations inside
+/// a row with one of the row that many rows later within `near` mm along the
+/// row: a fill repeats its pattern (501: 0,95), a split satin may not (018:
+/// 0,34 at most).
+fn regular(d: &Design, ways: &[&Pass], near: f64) -> f64 {
+    let rows: Vec<((f64, f64), Vec<(f64, f64)>)> = ways
+        .iter()
+        .filter(|p| p.last > p.first)
+        .map(|p| {
+            let len = distance(p.from, p.to).max(CELL);
+            let along = ((p.to.0 - p.from.0) / len, (p.to.1 - p.from.1) / len);
+            let inside = (p.first..p.last).filter_map(|i| d.stitch(i).map(|s| s.1));
+            (along, inside.collect())
+        })
+        .collect();
+    let mut best: f64 = 0.0;
+    for k in 1..=6 {
+        let (mut all, mut lined) = (0usize, 0usize);
+        for j in k..rows.len() {
+            let ((u, a), (_, b)) = (&rows[j - k], &rows[j]);
+            for p in a {
+                let Some(q) = b
+                    .iter()
+                    .min_by(|x, y| distance(*p, **x).total_cmp(&distance(*p, **y)))
+                else {
+                    continue;
+                };
+                all += 1;
+                if ((q.0 - p.0) * u.0 + (q.1 - p.1) * u.1).abs() < near {
+                    lined += 1;
+                }
+            }
+        }
+        if all >= 20 {
+            best = best.max(lined as f64 / all as f64);
+        }
+    }
+    if best == 0.0 {
+        return 1.0;
+    }
+    best
 }
 
 /// Deviation from the mean direction that holds 90% of the thread, degrees.

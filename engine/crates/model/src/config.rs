@@ -119,6 +119,19 @@ pub struct CoverageConfig {
     pub thread_width: f64,
     /// Least density of a region (mm of its own thread per mm²).
     pub min_density: f64,
+    /// Least density of a sparse region, a cover only if nothing sewn later
+    /// in the run lies over it.
+    pub sparse_density: f64,
+    /// Share of a sparse region under a later one from which it is service.
+    pub sparse_under: f64,
+    /// Share of the stitches of a sparse region that turn back: a zigzag.
+    pub sparse_zigzag: f64,
+    /// Stitches within this angle in a row are one pass split in pieces.
+    pub sparse_straight: f64,
+    /// Penetrations of two rows this close along the row are in line (mm).
+    pub sparse_lattice: f64,
+    /// A sparse region with this share in line is a fill, not yet a cover.
+    pub sparse_regular: f64,
     /// Parallel thread narrower than this is a line, not a cover.
     pub min_width: f64,
     /// Least area of a region (mm²).
@@ -171,6 +184,11 @@ pub struct CoverConfig {
     pub uneven_rows: usize,
     /// Passes on each side of the cut between a fill and its border.
     pub border_rows: usize,
+    /// Penetrations of two rows this close along the row are in line (mm).
+    pub lattice: f64,
+    /// Share of penetrations in line, over the best repeat, below which
+    /// split rows are a satin.
+    pub lattice_share: f64,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

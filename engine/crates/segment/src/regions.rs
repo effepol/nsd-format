@@ -8,7 +8,7 @@
 //! `coverage.minWidth` wide is cover. A stitch belongs to the cover if it
 //! lies in the cover of its own direction.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use nsd_rec_model::{
     engine, CoverageConfig, Point, Range, Region, RegionBlock, RegionRun, Regions, Stitches,
@@ -199,6 +199,9 @@ struct Draft {
     /// Painted cells, gaps between stitches filled.
     mask: Vec<u16>,
     cells: usize,
+    /// Thinner than `coverage.minDensity`: a cover only if nothing sewn
+    /// later in the run lies over it.
+    sparse: bool,
 }
 
 fn run_regions(st: &Stitches, raw: &RawRun, id: String, cfg: &CoverageConfig) -> RegionRun {
@@ -779,6 +782,33 @@ fn split(
             part_of.insert(i, l as usize);
         }
     }
+    // The pieces of a pass split in a straight line go where the pass goes:
+    // the piece at the edge has its middle outside the core (018).
+    let straight = |i: usize, j: usize| {
+        let d = (run.angle[i] - run.angle[j]).abs();
+        j == i + 1 && d.min(180.0 - d) < cfg.sparse_straight && !run.back[i]
+    };
+    loop {
+        let mut more = Vec::new();
+        let around = part_of.keys().flat_map(|&i| [i.wrapping_sub(1), i + 1]);
+        let open: BTreeSet<usize> = around
+            .filter(|&i| i < run.strands.len() && !part_of.contains_key(&i))
+            .collect();
+        for &i in &open {
+            let next = (i + 1 < run.strands.len()).then_some(i + 1);
+            let side = [i.checked_sub(1), next].into_iter().flatten();
+            let l = side
+                .filter(|&j| straight(i, j) || straight(j, i))
+                .find_map(|j| part_of.get(&j).copied());
+            if let Some(l) = l {
+                more.push((i, l));
+            }
+        }
+        if more.is_empty() {
+            break;
+        }
+        part_of.extend(more);
+    }
     // The two halves of a column may leave a slit between them.
     let mut same = Groups((0..=n as usize).collect());
     for (a, b) in joined {
@@ -806,14 +836,97 @@ fn split(
         let cells = mask.iter().filter(|c| **c != 0).count();
         let thread: f64 = stitches.iter().map(|&i| run.length[i]).sum::<f64>() * cfg.cell;
         let area = cells as f64 * cell2;
-        if area >= cfg.min_area && thread / area >= cfg.min_density {
+        let density = thread / area;
+        // Thinner than a cover, it is one only as the zigzag of a satin with
+        // no underlay (018); a sparse spiral or contour fill is not yet (M4).
+        let zigzag = turning(run, &stitches, cfg.sparse_straight) as f64
+            >= cfg.sparse_zigzag * stitches.len() as f64;
+        let thick = density >= cfg.min_density;
+        // Rows of a sparse fill have their penetrations in a pattern; a
+        // sparse fill is not yet a cover (M4, step 5).
+        let satin = || regular(run, &stitches, cfg.sparse_lattice / cfg.cell) < cfg.sparse_regular;
+        if area >= cfg.min_area && (thick || density >= cfg.sparse_density && zigzag && satin()) {
             out.push(Draft {
                 stitches,
                 window,
                 mask,
                 cells,
+                sparse: !thick,
             });
         }
+    }
+}
+
+/// Stitches of passes that turn back at their end. A pass is one stitch or
+/// several in a straight line (a long stitch split by the program that made
+/// the file, 018).
+fn turning(run: &Run, stitches: &[usize], straight: f64) -> usize {
+    let n = run.strands.len();
+    let along = |i: usize| {
+        let d = (run.angle[i] - run.angle[i + 1]).abs();
+        i + 1 < n && d.min(180.0 - d) < straight && !run.back[i]
+    };
+    let end = |mut i: usize| {
+        while i + 1 < n && along(i) {
+            i += 1;
+        }
+        i
+    };
+    stitches.iter().filter(|&&i| run.back[end(i)]).count()
+}
+
+/// The best share, over a repeat of 1 to 6 rows, of the penetrations inside
+/// a row in line with one of the row that many rows later (within `near`
+/// cells along the row). 1 when no row has penetrations inside.
+fn regular(run: &Run, stitches: &[usize], near: f64) -> f64 {
+    let mut rows: Vec<Vec<usize>> = Vec::new();
+    for (k, &i) in stitches.iter().enumerate() {
+        let joined = k > 0 && stitches[k - 1] + 1 == i && !run.back[i - 1];
+        match rows.last_mut() {
+            Some(r) if joined => r.push(i),
+            _ => rows.push(vec![i]),
+        }
+    }
+    let rows: Vec<((f64, f64), Vec<(f64, f64)>)> = rows
+        .iter()
+        .filter(|r| r.len() > 1)
+        .map(|r| {
+            let (a, b) = (run.strands[r[0]].a, run.strands[r[r.len() - 1]].b);
+            let (dx, dy) = ((b.0 - a.0) as f64, (b.1 - a.1) as f64);
+            let len = libm::hypot(dx, dy).max(1.0);
+            let inside = r[..r.len() - 1].iter().map(|&i| {
+                let p = run.strands[i].b;
+                (p.0 as f64, p.1 as f64)
+            });
+            ((dx / len, dy / len), inside.collect())
+        })
+        .collect();
+    let mut best: f64 = 0.0;
+    let mut counted = false;
+    for k in 1..=6 {
+        let (mut all, mut lined) = (0usize, 0usize);
+        for j in k..rows.len() {
+            let ((u, a), (_, b)) = (&rows[j - k], &rows[j]);
+            for p in a {
+                let dist = |q: &(f64, f64)| libm::hypot(q.0 - p.0, q.1 - p.1);
+                let Some(q) = b.iter().min_by(|x, y| dist(x).total_cmp(&dist(y))) else {
+                    continue;
+                };
+                all += 1;
+                if ((q.0 - p.0) * u.0 + (q.1 - p.1) * u.1).abs() < near {
+                    lined += 1;
+                }
+            }
+        }
+        if all >= 20 {
+            counted = true;
+            best = best.max(lined as f64 / all as f64);
+        }
+    }
+    if counted {
+        best
+    } else {
+        0.0
     }
 }
 
@@ -839,9 +952,12 @@ fn hide(drafts: Vec<Draft>, cfg: &CoverageConfig) -> Vec<Draft> {
         .iter()
         .map(|a| {
             drafts.iter().any(|b| {
-                middle(b) > middle(a)
-                    && b.cells > a.cells
-                    && common(a, b) as f64 >= cfg.hidden_share * a.cells as f64
+                let after = middle(b) > middle(a);
+                let under = common(a, b) as f64;
+                // A sparse satin without underlay is on top; a sparse
+                // underlay has its cover over it (018).
+                (a.sparse && after && under >= cfg.sparse_under * a.cells as f64)
+                    || (after && b.cells > a.cells && under >= cfg.hidden_share * a.cells as f64)
             })
         })
         .collect();
