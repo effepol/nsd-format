@@ -148,6 +148,7 @@
     "linkShown": 2.0,
     "linkMargin": 0.4,
     "linkInSight": true,
+    "travelObjects": false,
     "linkSameRoad": 0.4,
     "lengthStep": 0.01,
     "percentStep": 1,

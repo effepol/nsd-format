@@ -75,6 +75,9 @@ struct Cfg {
     sparse: f64,
     jagged: f64,
     same_road: Option<f64>,
+    /// Ways that are not one straight stitch become running objects; off
+    /// (Signor Poletti, 22/12): only straight hidden joins, otherwise a cut.
+    travel: bool,
     /// A corner this far from every stitch was rebuilt, mm.
     corner_rebuilt: f64,
     /// A split row cut this far from even pieces is a variety, mm.
@@ -110,6 +113,15 @@ impl Cfg {
             jagged: get(&["satinJagged"]),
             same_road: (cfg.extra.get("linkInSight") != Some(&Value::Bool(false)))
                 .then(|| get(&["linkSameRoad"])),
+            travel: cfg
+                .extra
+                .get("travelObjects")
+                .and_then(Value::as_bool)
+                .unwrap_or_else(|| {
+                    defaults["params"]["travelObjects"]
+                        .as_bool()
+                        .unwrap_or(false)
+                }),
             corner_rebuilt: get(&["cornerRebuilt"]),
             split_beside: get(&["splitBeside"]),
             length_step: get(&["lengthStep"]),
@@ -342,7 +354,13 @@ pub fn params(
         i.exit = exit(st, s, sh.shapes.get(k + 1));
     }
     if items.len() == objects.len() {
-        objects = order::order(objects, &items, [c.link_shown, c.link_margin], c.same_road);
+        objects = order::order(
+            objects,
+            &items,
+            [c.link_shown, c.link_margin],
+            c.same_road,
+            c.travel,
+        );
     }
 
     // machine.maxStitch (§1.3, rule of M3).

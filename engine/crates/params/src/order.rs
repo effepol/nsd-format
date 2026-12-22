@@ -47,6 +47,8 @@ pub struct Cloth {
     /// A travel may also run in sight where the original did, this near to
     /// its thread, mm.
     same_road: Option<f64>,
+    /// Ways of more than one straight stitch are allowed (as objects).
+    travel: bool,
     last: Vec<u32>,
     search: RefCell<Search>,
 }
@@ -60,7 +62,12 @@ struct Search {
 }
 
 impl Cloth {
-    pub fn new(items: &[Item], [link_shown, margin]: [f64; 2], same_road: Option<f64>) -> Cloth {
+    pub fn new(
+        items: &[Item],
+        [link_shown, margin]: [f64; 2],
+        same_road: Option<f64>,
+        travel: bool,
+    ) -> Cloth {
         let all = || items.iter().flat_map(|i| i.cloth.iter());
         let all = all().flat_map(|(a, b)| [*a, *b]);
         let all: Vec<Point> = all
@@ -75,6 +82,7 @@ impl Cloth {
             size,
             link_shown,
             same_road,
+            travel,
             last: vec![0; size[0] * size[1]],
             search: RefCell::default(),
         };
@@ -285,7 +293,10 @@ const ROW: f64 = 0.6;
 fn join(cloth: &Cloth, items: &[Item], k: usize, a: Point, b: Point) -> Option<(f64, Vec<Point>)> {
     let long = |w: &[Point]| w.windows(2).map(|w| dist(w[0], w[1])).sum::<f64>();
     if let Some(way) = cloth.way(a, b, k) {
-        return Some((0.1 * long(&way), way));
+        // Without travel objects only one straight stitch, or where the
+        // original went in one stitch: the editor's join from its own corner
+        // (`comandi`, records 151–152).
+        return (cloth.travel || way.len() == 2).then(|| (0.1 * long(&way), way));
     }
     // In sight, where the original left the thread in sight, and on the same
     // road (Architetto TIMEMACHINE, 16/12).
@@ -348,7 +359,15 @@ fn join(cloth: &Cloth, items: &[Item], k: usize, a: Point, b: Point) -> Option<(
             cloth.hidden(p, k) || off(p) <= road
         })
     });
-    on.then(|| (IN_SIGHT + 0.1 * long(&way), way))
+    // Without travel objects only a road of one straight stitch (the join
+    // of the editor in `comandi`).
+    // or from the end of a satin, whose corner is the editor's choice: its
+    // own join walks the road (`comandi`, records 151–152).
+    if on && !cloth.travel && satin {
+        return Some((IN_SIGHT + 0.1 * dist(a, b), vec![a, b]));
+    }
+    let straight = cloth.travel || way.len() == 2;
+    (on && straight).then(|| (IN_SIGHT + 0.1 * long(&way), way))
 }
 
 /// Out of the satin `i`, already sewn, halfway along its column (Architetto
@@ -381,8 +400,10 @@ fn halfway(cloth: &Cloth, i: &Item, k: usize, b: Point) -> Option<(f64, Vec<Poin
     };
     let way = if on {
         vec![between(row.0, row.1, 0.5), b]
-    } else {
+    } else if cloth.travel {
         cloth.way_out(i, b, k)?
+    } else {
+        return None;
     };
     let long: f64 = way.windows(2).map(|w| dist(w[0], w[1])).sum();
     Some((HALFWAY + other + 0.1 * long, way))
@@ -479,11 +500,12 @@ pub fn order(
     items: &[Item],
     [link_shown, margin]: [f64; 2],
     same_road: Option<f64>,
+    walks_allowed: bool,
 ) -> Vec<Object> {
     if items.iter().any(|i| i.ways.is_empty()) {
         return objects;
     }
-    let cloth = Cloth::new(items, [link_shown, margin], same_road);
+    let cloth = Cloth::new(items, [link_shown, margin], same_road, walks_allowed);
     let chosen = directions(items, &cloth);
     let ends = |k: usize| items[k].ways.get(chosen[k]).copied();
     let mut out: Vec<Object> = Vec::with_capacity(objects.len());
@@ -512,7 +534,20 @@ pub fn order(
                     let walk = travel(one, &way, walks);
                     out.push(walk);
                 }
-            } else if let Some((cost, way)) = found {
+            } else if let Some((cost, way)) = found.filter(|(cost, way)| {
+                // Without travel objects a join must be straight and hidden
+                // from the corner the needle comes out at.
+                let near = |r: &&(Point, Point)| dist(between(r.0, r.1, 0.5), a[1]);
+                let row = (items[k - 1].cloth.iter())
+                    .min_by(|a, b| near(a).total_cmp(&near(b)))
+                    .filter(|_| items[k - 1].satin);
+                let hidden = |c: &&Point| cloth.shown(**c, way[1], k) <= link_shown;
+                // In sight it is the road of the original, from its corner.
+                walks_allowed
+                    || (way.len() == 2
+                        && (*cost >= IN_SIGHT
+                            || row.is_none_or(|(p, q)| [p, q].iter().all(hidden))))
+            }) {
                 // The needle comes out at a corner of the last row: the
                 // straight way must be hidden from there too.
                 let near = |r: &&(Point, Point)| dist(between(r.0, r.1, 0.5), a[1]);

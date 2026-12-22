@@ -439,6 +439,37 @@ fn k4_lines() {
     assert!(all.all(|o| o["stitch"].get("width").is_none()));
 }
 
+/// Ways under what comes later as running objects: off by default (Signor
+/// Poletti, 22/12), the tests of those ways turn them on.
+fn travel_on() -> Config {
+    Config::from_json(r#"{"params": {"travelObjects": true}}"#).unwrap()
+}
+
+/// No travel objects (Signor Poletti, 22/12: «togliere; più tagli fa niente»):
+/// a join is one straight stitch, hidden, otherwise a cut. RACING C–I of 605 is
+/// a cut.
+#[test]
+fn no_travel_objects() {
+    for name in ["605", "612"] {
+        let (_, v) = by_name(name, &Config::default());
+        let objects = v["objects"].as_array().unwrap();
+        let walks = objects
+            .iter()
+            .filter(|o| o[RECOGNITION_KEY]["recognized"] == "link");
+        assert_eq!(walks.count(), 0, "{name}");
+        for o in objects.iter().filter(|o| o["link"] == "join") {
+            assert!(o["trimAfter"] != true, "{name} {}", o["id"]);
+        }
+    }
+    let (_, v) = by_name("605", &Config::default());
+    let objects = v["objects"].as_array().unwrap();
+    let c = objects.iter().position(|o| {
+        let r = &o[RECOGNITION_KEY]["records"];
+        r[0][0] == 1403
+    });
+    assert_eq!(objects[c.unwrap()]["trimAfter"], true, "C di RACING");
+}
+
 fn by_name(name: &str, cfg: &Config) -> (Recognition, Value) {
     let f = check::dst_files();
     run_mode(f.iter().find(|f| f.name.starts_with(name)).unwrap(), cfg)
@@ -534,7 +565,7 @@ fn small_letters_605() {
 /// the three dots are apart and the thread between them is a join.
 #[test]
 fn attached_is_one_path_605() {
-    let (_, v) = by_name("605", &Config::default());
+    let (_, v) = by_name("605", &travel_on());
     let objects = v["objects"].as_array().unwrap();
     let k = objects.iter().position(|o| o["routed"] == true).unwrap();
     assert_eq!(objects.iter().filter(|o| o["routed"] == true).count(), 1);
@@ -608,7 +639,7 @@ fn travels_in_sight() {
     };
     let off = Config::from_json(r#"{"params": {"linkInSight": false}}"#).unwrap();
     assert!(shown(&by_name("605", &off).1).is_empty());
-    let (r, v) = by_name("605", &Config::default());
+    let (r, v) = by_name("605", &travel_on());
     let found = shown(&v);
     // To the three dots and on to the path.
     assert!(found.len() >= 3, "{}", found.len());
@@ -941,7 +972,7 @@ fn corners_of_letters() {
 /// cut. The original cuts 612 23 times.
 #[test]
 fn way_out_in_mid_column() {
-    let (_, v) = by_name("612", &Config::default());
+    let (_, v) = by_name("612", &travel_on());
     let objects = v["objects"].as_array().unwrap();
     let trims = objects.iter().filter(|o| o["trimAfter"] == true).count();
     assert!(trims <= 24, "{trims} tagli");
