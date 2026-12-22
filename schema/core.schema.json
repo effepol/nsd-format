@@ -1955,7 +1955,7 @@
               "type": "null"
             }
           ],
-          "description": "NOVAstitch (module 0, contract rev 2180–2183): the style of the satin's corner at this\nnode, when it differs from the satin's `cornerStyle`; \"free\": the corner's lines are the\nuser's own. Missing: the satin's style. The engine does not read it."
+          "description": "NOVAstitch (module 0, contract rev 2180–2183): the style of the corner at this node, when\nit differs from the satin's (or the group's) `cornerStyle`; \"free\": the corner's lines are\nthe user's own. The node is the one nearest to the corner's inner vertex: on the satin, or\non the source of a «Dividi e dirigi» group (splitGroups[].source). Missing: the satin's (or\ngroup's) style. The engine does not read it."
         },
         "i": {
           "items": {
