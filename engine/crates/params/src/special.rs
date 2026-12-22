@@ -31,8 +31,7 @@ fn own_points(st: &Stitches, o: &Object) -> Vec<Point> {
         .collect();
     let mut out = Vec::new();
     for r in &o.recognition.records {
-        for i in r.0..=r.1 {
-            let rec = &st.records[i];
+        for (i, rec) in st.records.iter().enumerate().take(r.1 + 1).skip(r.0) {
             if rec.command.is_penetration() && !taken.iter().any(|t| t.0 <= i && i <= t.1) {
                 out.push([rec.x, rec.y]);
             }
