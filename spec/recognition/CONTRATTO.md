@@ -1,6 +1,6 @@
 # TIMEMACHINE — motore di riconoscimento DST → NSD — Contratto dell'Architetto TIMEMACHINE
 
-Bozza 6 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1; la 6 quelle di embroidery-ksy, gli stop di Pulse in `CO` e il verso degli angoli) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
+Bozza 6 · 04/12/2026 (bozza 1 del 25/11; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1; la 6 quelle di embroidery-ksy, gli stop del programma d'origine in `CO` e il verso degli angoli) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
 Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
 
 Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
@@ -122,8 +122,8 @@ Anche un cambio colore o un salto possono portare uno spostamento, e il lettore 
 - **Punto d'ancoraggio:** dopo un salto alcuni programmi scrivono un punto di lunghezza 0 (il Designer sì **[D]**).
 - **Codice di fine:** di solito è preceduto da un cambio colore, e alcuni file non lo hanno.
 - **Convenzioni trovate nei DST reali** (raccolta di M1, `engine/tests/dst/`):
-  - un byte `0x1A` (fine file DOS) dopo il codice di fine: Pulse DG/ML 15 (019) e i file 001–008, la monotesta Topwisdom (020, 021);
-  - `ST` = record **meno uno** (la fine non è contata): Pulse (019) e 001–008; `ST` = tutti i record, fine compresa: Topwisdom (020–022) e l'esempio del contratto;
+  - un byte `0x1A` (fine file DOS) dopo il codice di fine: un programma professionale generico (019) e i file 001–008, la monotesta Topwisdom (020, 021);
+  - `ST` = record **meno uno** (la fine non è contata): il programma d'origine (019) e 001–008; `ST` = tutti i record, fine compresa: Topwisdom (020–022) e l'esempio del contratto;
   - `CO` = numero dei **colori**, cioè cambi colore + 1: Topwisdom (020–022);
   - salti iniziali fino al primo punto (spesso 3 o più) e salti finali che tornano al punto d'inizio;
   - `AX` scritto con «cifre negative» dal firmware Topwisdom (022: `- /..-` per −1223);
@@ -180,7 +180,7 @@ L'arrotondamento a 0,1 mm (`write.snapOffset`) tiene ogni nodo `manual` sulla gr
 |---|---|---|
 | `header.missing` | Mancano i primi 512 byte con `LA:` | Prova il corpo a 512 e a 0 e prende la lettura con meno record non validi (a parità, 0). L'inizio scelto va in `header.bodyStart` |
 | `header.stCount` | `ST` diverso **sia** dal numero dei record (fine compresa) **sia** da quel numero meno uno | Vale ciò che dicono i record. `ST` = record o record − 1 sono normali, senza avviso |
-| `header.coCount` | `CO` **maggiore** del numero di record `color` + 1 | Come sopra. Sono normali tutti i valori fino a `color` + 1: cambi colore + 1 (numero dei colori, Topwisdom, Premier+), cambi colore (Wilcom), e meno ancora quando il programma non conta gli stop, che nel file sono lo stesso `C3` (Pulse, file 701: `CO` = 0 con un `C3`) |
+| `header.coCount` | `CO` **maggiore** del numero di record `color` + 1 | Come sopra. Sono normali tutti i valori fino a `color` + 1: cambi colore + 1 (numero dei colori, Topwisdom, Premier+), cambi colore (Wilcom), e meno ancora quando il programma non conta gli stop, che nel file sono lo stesso `C3` (il programma d'origine, file 701: `CO` = 0 con un `C3`) |
 | `header.extents` | `+X −X +Y −Y` diversi sia dall'ingombro delle penetrazioni sia da quello di tutti i record | Come sopra |
 | `header.extentsSwapped` | `+Y` e `−Y` corrispondono ai record solo scambiati (NOVAstitch File Editor, 009–018) | Al posto di `header.extents`, così il difetto del programma si riconosce |
 | `header.last` | `AX`/`AY` diversi dall'ultima posizione, **tranne** `AX` = `AY` = 0: molti programmi e macchine li lasciano a zero (Premier+, My Editor, Topwisdom 020), e non è un avviso | Come sopra |
@@ -321,7 +321,7 @@ Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lo
 | Nel DST | NSD | Approssimazione dichiarata |
 |---|---|---|
 | Lunghezze dei punti o sfalsamenti tra righe che si ripetono in sequenza | `lengthPattern`, `offsetPattern` **[D]** (varietà, dal 30/11); sequenza irregolare → `lengthRange`/`offsetRange` | `fill.irregularPattern` (M5) |
-| Righe parallele | `method: "tatami"`, `angle` in gradi **antiorari come si vedono sullo schermo** (cioè nel sistema con y verso l'alto del DST), ridotto a [0, 180): una riga che sale verso destra è tra 0 e 90 **[D]** (`fill.rs`, campo `-angle` nel piano con y verso il basso). Pulse mostra gli angoli in senso orario: 45° in Pulse sono 135° NSD (file 501–502), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
+| Righe parallele | `method: "tatami"`, `angle` in gradi **antiorari come si vedono sullo schermo** (cioè nel sistema con y verso l'alto del DST), ridotto a [0, 180): una riga che sale verso destra è tra 0 e 90 **[D]** (`fill.rs`, campo `-angle` nel piano con y verso il basso). il programma d'origine mostra gli angoli in senso orario: 45° nel programma d'origine sono 135° NSD (file 501–502), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
 | Collegamenti interni tra sezioni | `underpath: true`; `travelLength` | `link.travel` |
 | Bordo cucito prima del sottopunto | `underlayEdge: true` | — |
 | Righe rade con un altro angolo | `underlay: true`, `underlayAngle` (relativo all'angolo del riempimento), `underlaySpacing`, `underlayStitchLength`, `underlayInset` | — |
@@ -674,7 +674,7 @@ Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di 
 | Rischio | Causa | Contromisura |
 |---|---|---|
 | Fermature scambiate per dettagli e viceversa | Fermature e piccoli dettagli sono entrambi pochi punti corti | Fermature solo agli estremi, con ritorno al punto d'ancoraggio (§2.3); test C.2, C.3 sui DST reali di programmi diversi |
-| Ogni programma ha convenzioni sue | Rasafili, fermature e sottopunti cambiano tra Wilcom, Tajima, Pulse… | Raccolta di prova con l'origine di ogni file (appendice A); soglie in configurazione |
+| Ogni programma ha convenzioni sue | Rasafili, fermature e sottopunti cambiano tra Wilcom, Tajima, il programma d'origine… | Raccolta di prova con l'origine di ogni file (appendice A); soglie in configurazione |
 | Compensazione contata due volte | La forma ricostruita contiene già la compensazione; un preset del Designer ne aggiunge altra | D1 → a: compensazione 0 e parametri in `nova.edited` (§2.5, RD5); approssimazione `compensation.inShape` dichiarata; test P.9 |
 | Parametri di arrivo sbagliati | Valori letti dal codice del Designer **[D]**, che può cambiare | RD2: conferma del Designer; banco a versione fissata; test P.8 sullo schema |
 | Schema dello standard non ancora nel repository | Oggi sta nel Designer con nomi NOVAstitch | RD1 prima di M0; fino ad allora il CI usa una copia dello schema CC0 del Designer, al commit indicato |
@@ -717,7 +717,7 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 
 | Gruppo | Cosa | Quanti | Serve a | Quando |
 |---|---|---|---|---|
-| 1 | DST da programmi diversi (Wilcom, Tajima DG/ML, Pulse, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
+| 1 | DST da programmi diversi (Wilcom, un programma professionale generico, il programma d'origine, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
 | 1b | I 4 campioni di embroidery-ksy, già pubblicabili (MIT, da EmbroidePy/samples): `random1-wilcom.DST`, `random1-premier.dst`, `random1-me.dst`, `spiralbox-wilcom.DST`, con `info.json` e la NOTICE di EmbroidePy | 4 | Tre programmi che la raccolta del Signor Poletti non ha | M1 |
 | 2 | DST salvati o modificati da una macchina (chiavetta, dischetto) | 2–3 | Intestazioni e varianti delle macchine | M1 |
 | 3 | File rovinati veri, se ne ha (troncati, intestazione strana) | quanti ne ha | L.4–L.6 | M1 |
