@@ -49,14 +49,14 @@ A future version will add an optional, machine-editable stitch plan (section 12)
 | `nova` | yes | The NSD block: `schemaVersion` (section 10), `app` (who wrote the file) and the standard's own document data (section 8). |
 | `threads` | yes | Thread list (section 6.3). May be empty. |
 | `objects` | yes | Design objects **in sewing order**: the first is sewn first. May be empty. |
-| `hoop` | should | Hoop: `name`, `width`, `height` (mm), `shape` (`"rect"` or `"oval"`). |
+| `hoop` | should | Hoop: `name`, `width`, `height` (mm: the sewable area, not the outer frame, as the hoop sits on the machine), `shape` (`"rect"` or `"oval"`), `cornerRadius` (mm, only `"rect"`: rounded corners), `outer` (`width`, `height`, mm: outer size, information only). |
 | `fabric` | should | Fabric kind: `cotton`, `polyester`, `denim`, `knit`, `sheer`, `felt`, `towel`, `cap`, `fleece`, `pique`, `leather`, `canvas`, `silk`. |
 | `machine` | may | Machine settings the engine uses: stitch limits, trim distance, ties and lock styles, speed (`spm`), cutter. |
 | `options` | may | Design-wide engine options (knockdown, basting…). |
 | `name`, `references`, `groupNames`, `groupParents`, `threadLocks`, `threadSources` | may | Title, reference pictures, layer groups, thread bookkeeping. |
 | `content` | may | What the file holds: `"design"` (missing: design) or `"presets"` (section 15). |
 | `license`, `author`, `year` | may | Licence and copyright notice of the file (section 14). |
-| `presets` | with `content: "presets"` | The presets (section 15). |
+| `presets` | with `content: "presets"` | The presets (section 15). In a design, optional: copies of the presets it uses. |
  
 The schema is the authoritative list of fields, types and defaults. A missing optional field means its default.
  
@@ -112,14 +112,15 @@ Document level (`nova`):
 |---|---|
 | `schemaVersion` | Integer, required. Section 10. |
 | `app` | `{ "name", "version" }` of the writer. Required for writers. |
-| `hoopRef`, `hoopKind` | The hoop as chosen in the writer's list; `hoopKind`: `"flat"` or `"cap"` (a cap frame changes sewing order and compensation). |
+| `hoopRef`, `hoopKind` | The hoop as chosen in the writer's list (`id`, `name` and, for a hoop preset, `rev`; section 15); `hoopKind`: `"flat"` or `"cap"` (a cap frame changes sewing order and compensation). |
 | `fabricPreset` | Identifier of the fabric preset used. |
 | `optimizations` | What the path optimizer optimized, one entry per optimization, with the values it was made with. Each entry MAY have `fabric`: `{ "fabric", "preset" }`, the design's `fabric` and `nova.fabricPreset` (`{ "id", "rev" }` or `null`) when the result was applied. A program MAY warn that the optimization should be made again when they differ from the current ones; without `fabric`, no warning. Information only: the embroidery does not change. |
+| `guides` | Ruler guides, information only: a list of `{ "axis", "at" }`. `axis` `"x"`: a vertical guide at x = `at`; `"y"`: a horizontal guide at y = `at`; `at` in mm in the design plane (section 4), any value. Order has no meaning; duplicates are allowed. The embroidery does not change, and changing hoop leaves `at` as it is. Showing and snapping are settings of the program, not of the file. Missing: no guides; a writer SHOULD NOT write an empty list. A reader skips a guide that is incomplete or wrong and keeps the others. |
 | `mode` | `"studio"` or `"assisted"`: how the design was edited. |
 | `edit`, `patchGroups`, `lesson` | Editor data (patch grids, lesson state). Readers that do not edit MAY ignore them, and MUST keep them. |
 | `ext` | Third-party extension data (section 9). |
  
-Object level (`objects[].nova`): `edited` — the names of parameters a person changed by hand (a preset must not overwrite them); `stitchPreset` — `{ "id", "rev" }` of the stitch preset the object's stitch comes from (section 15). The object still carries all its parameters.
+Object level (`objects[].nova`): `edited` — the names of parameters a person changed by hand (a preset must not overwrite them); `stitchPreset` — `{ "id", "rev" }` of the stitch preset the object's stitch comes from; `varietyPreset` — the same for its variety (section 15). The object still carries all its parameters.
  
 ## 9. Unknown data and extensions
  
@@ -191,6 +192,7 @@ The following names are reserved; writers MUST NOT use them for other purposes:
 - `vision` (document and object level): registration of the garment in the frame, reference marks, inspection results (missing stitches, breaks, distortion) compared with the design.
 - `measured` (object level and fabric data): values measured on the real result (pull, shrinkage, coverage) that a program may use to correct compensation and density in later jobs.
 - `history` (document level): traceability log — who or what did what, when, on which machine, real consumption and times.
+- `zones`, `outline`, `fastening` (in a hoop, section 15): areas drawn over the hoop (safe, centre, sides at risk of distortion: cap frames), a sewable area that is neither a rectangle nor an ellipse, how the fabric is held (screw, magnetic, clamp).
 - `"font"` as a value of `content` (section 15): an embroidery font in one NSD file.
 
 Until these are specified, programs that need them use namespaced extensions (section 9).
@@ -231,12 +233,19 @@ An NSD file can hold **presets** instead of a design: named settings to save, sh
 
 `threads` and `objects` stay, empty, so a preset file is also a valid design and an older reader shows an empty design instead of failing. A reader meeting a `content` it does not know MUST NOT open the file as a design: it says the content is not supported and leaves the file untouched.
 
+The same holds for `"presets"`:
+
+- A program that knows this section but does not use presets, or none of the file's types, MUST NOT open the file as a design: it says that the file holds presets, and which, and leaves it untouched.
+- A program checks `content` before anything else in the document, `nova.schemaVersion` included.
+- A writer leaves `threads` and `objects` empty. A reader that finds objects in a preset file reads the presets, says that the rest is ignored, and does not write the file back.
+- Programs made before this section open the file as an empty design. So that a person understands what it is, a writer SHOULD give the document a `name` that says it holds presets.
+
 **A preset** (`presets[]`, at least one):
 
 | Field | Required | Meaning |
 |---|---|---|
 | `type` | yes | What the preset is (below). |
-| `id` | yes | Stable identifier, chosen when the preset is made and never changed: a reversed domain and a name for a program's own presets, a UUID for a person's. |
+| `id` | yes | Unique within the file (a reader that finds it twice keeps the first and says so). Stable identifier, chosen when the preset is made and never changed: a reversed domain and a name for a program's own presets, a UUID for a person's. |
 | `rev` | yes | Revision, an integer that grows at every change. |
 | `name` | yes | The name people see; `names`: the same in other languages (BCP 47 tag → name). |
 | `data` | yes | The values, as the type says. |
@@ -247,8 +256,9 @@ An NSD file can hold **presets** instead of a design: named settings to save, sh
 | Type | `data` |
 |---|---|
 | `stitch` | Like an object's `stitch`: the stitch `type` and its parameters (a tatami, a satin…). The parameters given are the preset's; applying it leaves the others, and those listed in the object's `nova.edited`, as they are. |
-| `optimizer` | The settings of the path optimizer, as `nova.optimizer`. |
-| `hoop` | A hoop, as the document's `hoop`. |
+| `variety` | The pattern of the needle points of a tatami (`type: "fill"`) or of the split stitches of a satin (`type: "satin"`), with the field names of `stitch`. Applying it **replaces the whole group** ("Varieties" below). |
+| `optimizer` | The settings of the path optimizer, as `nova.optimizer`, without `preset`. A writer writes every value it knows, defaults included: a program's defaults may change. |
+| `hoop` | A hoop, as the document's `hoop`, plus `kind` (`"flat"`, the default, or `"cap"`), `brand` and `code` ("Hoops" below). |
 | `fabric` | A fabric: `base`, the document's `fabric` the engine uses (required); `elastic`; `overlap` between neighbouring fills (`flat`, `cap`, mm); the `satin`, `fill` and `running` parameters it sets; `satinContourFrom`; warning `limits`; `info` per language; `stabilizer`, `topping`, `needlePoint`. |
 
 **Parameters a program does not know.** When a program installs a preset whose `data` holds parameters it does not know (another program's, or a newer version's), it SHOULD install what it knows and tell the person which parameters it left out, rather than refuse the preset. This is about installing a preset in a program's own list; a program that writes the preset file back still keeps everything (section 9).
@@ -257,13 +267,40 @@ New types (fabrics, machines…) are added with their schema and a line in `sche
 
 **Identity.** The name is for people, not for identity. A program compares a preset with its own by `id`, `rev` and a fingerprint: the SHA-256 of `data` in canonical form (keys sorted, numbers as this specification writes them), computed by the program, not stored.
 
+For the fingerprint, a hoop's `data.name` is left out (it is a name), and so are the fields equal to the default the schema gives; writers SHOULD NOT write those in a hoop.
+
 - Same `id`, same fingerprint: the preset is already there.
 - Same `id`, another `rev`: another version of the same preset; the program asks whether to update or keep its own.
 - Another `id`, same fingerprint: already there under another name, which the program says.
 - Another `id`, same name as one of the person's: the program warns and asks whether to save it under another name or overwrite.
 
-Whether a preset is a program's **base preset**, whose name is locked and which cannot be changed or overwritten, is decided by the program from its own ids, never by the file: a file cannot lock a name. A preset with the same name as a base preset is saved only under another name.
+Whether a preset is a program's **base preset**, whose name is locked and which cannot be changed or overwritten, is decided by the program from its own ids, never by the file: a file cannot lock a name. A preset with the same name as a base preset is saved only under another name. Names are compared without regard to case and to spaces at the ends, in every language of `names`. A file's preset with the `id` of a base preset never replaces it: same fingerprint, it is already there; another, the program offers to save it as the person's own, with a new `id` and another name. To change a base preset, a person makes a copy: new `id` (a UUID), another name, `origin` the base preset's `id`.
 
 A design that uses a stitch preset records it in the object's `nova.stitchPreset` (section 8).
+
+**Hoops.** Applying a hoop preset sets the document's `hoop` (`name`, `width`, `height`, `shape`, `cornerRadius`, `outer`), `nova.hoopKind` from `kind`, and `nova.hoopRef: { "id", "name", "rev" }`. `width` × `height` are the sewable area, both above 0. A rounded hoop is a `"rect"` with `cornerRadius`, never another `shape`: a program that does not know the field sees a rectangle. The radius is at most half the shorter side; a reader that finds more uses that. With `"oval"` it is ignored.
+
+**Varieties.** A variety's `data` has `type` and fields of `stitch` with the same names, units and limits as there (`FillParams` and `SatinParams` in the schema). Applying one replaces a whole group of the object's fields:
+
+| `type` | Fields taken away | Fields a variety can set |
+|---|---|---|
+| `fill` | `lengthPattern`, `offsetPattern`, `lengthRange`, `offsetRange`, `carve` | the same, `maxStitchLength`, `carveSize` |
+| `satin` | `splitLengthPattern`, `splitOffsetPattern`, `splitLengthRange`, `splitOffsetRange` | the same |
+
+1. All the fields of the second column are taken away from the object's `stitch`, those in `nova.edited` too: the choice is the person's, and is made now. No other field is taken away.
+2. The fields the variety gives are written. Without `maxStitchLength` or `carveSize` in the variety, the object keeps its own.
+3. The fields changed are added to `nova.edited`, so that a fabric preset leaves them, and `nova.varietyPreset` records the variety.
+4. Everything else (density, compensation, underlay, seed, bisatin) stays as it is.
+
+A tatami variety has either a `carve` or sequences and ranges; for the lengths one of `maxStitchLength`, `lengthPattern`, `lengthRange`, for the shifts one of `offsetPattern`, `offsetRange`; the same for a satin's. A variety goes only on its own kind: a tatami without gradient or tartan, a satin without foam. Other stitch parameters found in a variety are not applied, and the program says so.
+
+"No variety" ("Normal" in a program's list) is not a preset and is never in a file: it is only the emptying of the group, step 1, and takes `nova.varietyPreset` away.
+
+**Presets inside a design, and which one wins.** What a file holds is said by `content` alone: a file with `presets` and `content` missing or `"design"` is a design. Its `presets` are copies of presets it refers to, and only those: in `nova.hoopRef`, `nova.fabricPreset`, `nova.optimizer.preset`, `nova.optimizations[].fabric.preset`, and in the objects' `nova.stitchPreset` and `nova.varietyPreset`. A writer leaves out, on saving, those nothing refers to any more, and base presets, which each program has; without any, there is no `presets`. Ids are unique here too.
+
+The values written in the design are the truth: `hoop`, `stitch`, `nova.optimizer` and the others are what is sewn, and no preset changes them unless a person applies it. Opening the design installs nothing: the program MAY offer to add the presets to the person's list.
+
+- To find a preset the design refers to, by `id`: first the design's `presets`, then the person's list, then the base presets. Not found: the design stays as it is, the reference too.
+- To start something the design does not decide (a new design's hoop, a new object's variety, the optimizer's settings when the design has none): the preset the person chose as default, else the base preset. The default is a setting of the program, never in a file.
 
 **Fabric presets and `nova.fabricPreset`.** Applying a fabric preset to a design sets `fabric` to the preset's `base`, puts its parameters into the objects (except those in an object's `nova.edited`), and records `nova.fabricPreset: { "id", "rev" }` with the preset's `id` and `rev`. The design keeps all the values, so it sews the same without the preset. A program that has a preset with that `id` and a higher `rev` may offer to apply the new values; with no such preset, it keeps `nova.fabricPreset` as it is. The `id` of a preset exported from a program is the one the program writes in `nova.fabricPreset`, so the two always match.

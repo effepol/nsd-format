@@ -117,6 +117,57 @@
         "topping": "none",
         "needlePoint": "normal"
       }
+    },
+    {
+      "type": "variety",
+      "id": "org.example.presets.brickwork",
+      "rev": 1,
+      "name": "Mattoni",
+      "names": {
+        "en": "Brickwork"
+      },
+      "data": {
+        "type": "fill",
+        "maxStitchLength": 4,
+        "offsetPattern": [
+          0,
+          0.5
+        ]
+      }
+    },
+    {
+      "type": "hoop",
+      "id": "org.example.presets.hoop-rounded",
+      "rev": 1,
+      "name": "Telaio stondato 200 × 140",
+      "names": {
+        "en": "Rounded hoop 200 × 140"
+      },
+      "data": {
+        "name": "Rounded hoop 200 × 140",
+        "width": 200,
+        "height": 140,
+        "cornerRadius": 20,
+        "outer": {
+          "width": 240,
+          "height": 180
+        }
+      }
+    },
+    {
+      "type": "hoop",
+      "id": "org.example.presets.hoop-cap",
+      "rev": 1,
+      "name": "Cappellino 130 × 60",
+      "names": {
+        "en": "Cap 130 × 60"
+      },
+      "data": {
+        "name": "Cap 130 × 60",
+        "width": 130,
+        "height": 60,
+        "kind": "cap"
+      }
     }
   ],
   "nova": {

@@ -483,6 +483,10 @@ class ValidatorTest(unittest.TestCase):
             ("a fabric preset with the base only", edit(lambda d: d["presets"].__setitem__(4, {**d["presets"][4], "data": {"base": "knit"}}))),
             ("a design that records its fabric preset", {**design, "fabric": "cap", "nova": {**design["nova"], "fabricPreset": {"id": "org.example.presets.cap-structured", "rev": 1}}}),
             ("an object that comes from a stitch preset", {**design, "objects": [{**design["objects"][0], "nova": {"stitchPreset": {"id": "org.example.presets.tatami-soft", "rev": 2}, "edited": ["stitch.rowSpacing"]}}]}),
+            ("a carving as a variety", edit(lambda d: d["presets"][5].__setitem__("data", {"type": "fill", "carve": "waves", "carveSize": 9}))),
+            ("a random variety", edit(lambda d: d["presets"][5].__setitem__("data", {"type": "fill", "lengthRange": [3, 4], "offsetRange": [0, 1]}))),
+            ("a satin variety", edit(lambda d: d["presets"][5].__setitem__("data", {"type": "satin", "splitLengthPattern": [4, 2]}))),
+            ("a design with a rounded hoop and the presets it refers to", {**design, "hoop": base["presets"][6]["data"], "presets": base["presets"][5:7], "objects": [{**design["objects"][0], "nova": {"varietyPreset": {"id": "org.example.presets.brickwork", "rev": 1}}}], "nova": {**design["nova"], "hoopRef": {"id": "org.example.presets.hoop-rounded", "name": "Rounded hoop 200 × 140", "rev": 1}}}),
         ]
         for what, doc in valid:
             with self.subTest(valid=what):
@@ -513,6 +517,16 @@ class ValidatorTest(unittest.TestCase):
             ("a year in words", edit(lambda d: d.__setitem__("year", "2026")), "$.year"),
             ("an empty author", edit(lambda d: d.__setitem__("author", "")), "$.author"),
             ("a stitch preset reference without rev", {**design, "objects": [{**design["objects"][0], "nova": {"stitchPreset": {"id": "p"}}}]}, "$.objects[0].nova.stitchPreset"),
+            ("a preset file with objects", edit(lambda d: d.__setitem__("objects", design["objects"])), "$.objects"),
+            ("a negative corner radius", edit(lambda d: d["presets"][6]["data"].__setitem__("cornerRadius", -1)), "$.presets[6].data"),
+            ("a rounded hoop as another shape", edit(lambda d: d["presets"][6]["data"].__setitem__("shape", "rounded")), "$.presets[6].data"),
+            ("an unknown kind of hoop", edit(lambda d: d["presets"][7]["data"].__setitem__("kind", "hat")), "$.presets[7].data"),
+            ("a variety of another stitch", edit(lambda d: d["presets"][5]["data"].__setitem__("type", "running")), "$.presets[5].data"),
+            ("a variety that says nothing", edit(lambda d: d["presets"][5].__setitem__("data", {"type": "fill", "maxStitchLength": 4})), "$.presets[5].data"),
+            ("a variety with carve none", edit(lambda d: d["presets"][5].__setitem__("data", {"type": "fill", "carve": "none"})), "$.presets[5].data"),
+            ("a variety with a carving and a sequence", edit(lambda d: d["presets"][5]["data"].__setitem__("carve", "waves")), "$.presets[5].data"),
+            ("a variety with a sequence and a range of shifts", edit(lambda d: d["presets"][5]["data"].__setitem__("offsetRange", [0, 1])), "$.presets[5].data"),
+            ("a variety reference without rev", {**design, "objects": [{**design["objects"][0], "nova": {"varietyPreset": {"id": "p"}}}]}, "$.objects[0].nova.varietyPreset"),
         ]
         for what, doc, where in refused:
             with self.subTest(refused=what):
@@ -671,6 +685,42 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn(where, err)
 
     # The fabric an optimization was made for (contract rev 2222, 2225).
+    # Ruler guides (contract rev 2359).
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_nova_guides(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(guides):
+            doc = copy.deepcopy(self.SPLIT)
+            doc["nova"].pop("splitGroups", None)
+            if guides is not None:
+                doc["nova"]["guides"] = guides
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for what, guides in (
+            ("missing", None),
+            ("two guides", [{"axis": "x", "at": 50}, {"axis": "y", "at": 25.5}]),
+            ("outside the hoop, negative, twice", [{"axis": "x", "at": -3.25}, {"axis": "x", "at": -3.25}, {"axis": "y", "at": 900}]),
+        ):
+            with self.subTest(valid=what):
+                code, err = check(guides)
+                self.assertEqual(code, 0, err)
+        for what, guides in (
+            ("axis z", [{"axis": "z", "at": 1}]),
+            ("without at", [{"axis": "x"}]),
+            ("without axis", [{"at": 1}]),
+            ("at as text", [{"axis": "y", "at": "10"}]),
+            ("not a list", {"axis": "x", "at": 1}),
+        ):
+            with self.subTest(refused=what):
+                code, err = check(guides)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn("examples/minimal.nsd", err)
+
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_optimization_fabric(self):
         import copy
