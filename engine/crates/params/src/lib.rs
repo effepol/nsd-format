@@ -82,6 +82,10 @@ struct Cfg {
     corner_rebuilt: f64,
     /// A split row cut this far from even pieces is a variety, mm.
     split_beside: f64,
+    /// Penetrations of two rows this close along the row are in line (mm);
+    /// a fill repeats its pattern when this share of them is in line.
+    fill_lattice: f64,
+    fill_repeat: f64,
 }
 
 impl Cfg {
@@ -124,6 +128,8 @@ impl Cfg {
                 }),
             corner_rebuilt: get(&["cornerRebuilt"]),
             split_beside: get(&["splitBeside"]),
+            fill_lattice: get(&["fillLattice"]),
+            fill_repeat: get(&["fillRepeat"]),
             length_step: get(&["lengthStep"]),
             percent_step: get(&["percentStep"]),
             max_stitch_above: get(&["maxStitch", "above"]),
@@ -1413,16 +1419,134 @@ fn fill_stitch(
         "angle".into(),
         (step(get("direction").unwrap_or(0.0), 1.0) % 180.0).into(),
     );
+    // From the rows themselves (M4, step 1): 1/density counts the underlay
+    // too (012: 0,30 mm of rows, 0,20 from the density).
+    let rows_of: Vec<Vec<Point>> = own
+        .iter()
+        .flat_map(|r| tatami_rows(&nsd_rec_shape::moving(&penetrations(st, *r))))
+        .collect();
+    let measured = row_measures(&rows_of, c.fill_lattice);
+    let rows = measured.spacing.map_or(rows, |x| step(x, 0.01));
+    let longest = measured.stitch.unwrap_or(longest);
     s.insert(
         "rowSpacing".into(),
         rows.clamp(c.fill_rows[0], c.fill_rows[1]).into(),
     );
     let longest = step(longest, 0.1).clamp(c.fill_stitch[0], c.fill_stitch[1]);
     s.insert("maxStitchLength".into(), longest.into());
+    // The pattern repeats every so many rows: written only when it is
+    // clear (D9); scattered penetrations keep the default.
+    if let Some((k, share)) = measured.repeat {
+        if share >= c.fill_repeat {
+            s.insert("staggers".into(), k.into());
+        }
+    }
     s.insert("pullComp".into(), 0.into());
     let under = cover_kinds(run, cover).is_some_and(|k| !k.is_empty());
     s.insert("underlay".into(), under.into());
     s
+}
+
+/// The rows of a fill: stitches in a straight line (within 8°), from one
+/// turn to the next, at least 2 mm from end to end.
+fn tatami_rows(p: &[Point]) -> Vec<Vec<Point>> {
+    let dir = |a: Point, b: Point| libm::atan2(b[1] - a[1], b[0] - a[0]).to_degrees();
+    let turn = |a: f64, b: f64| {
+        let d = (a - b).rem_euclid(360.0);
+        d.min(360.0 - d)
+    };
+    let mut out: Vec<Vec<Point>> = Vec::new();
+    let mut cur: Vec<Point> = Vec::new();
+    for w in p.windows(2) {
+        let straight = cur.len() >= 2
+            && turn(dir(cur[cur.len() - 2], cur[cur.len() - 1]), dir(w[0], w[1])) < 8.0;
+        if !straight {
+            if cur.len() >= 2 {
+                out.push(std::mem::take(&mut cur));
+            }
+            cur = vec![w[0]];
+        }
+        cur.push(w[1]);
+    }
+    if cur.len() >= 2 {
+        out.push(cur);
+    }
+    out.retain(|r| geom::dist(r[0], r[r.len() - 1]) > 2.0);
+    out
+}
+
+/// What the rows of a fill say about it.
+struct RowMeasures {
+    /// Median distance from one row to the next, across the row.
+    spacing: Option<f64>,
+    /// Median length of the stitches inside the rows (not the first and the
+    /// last, cut by the edge).
+    stitch: Option<f64>,
+    /// The repeat (rows) at which most penetrations come back in line, and
+    /// the share in line.
+    repeat: Option<(u32, f64)>,
+}
+
+fn row_measures(rows: &[Vec<Point>], near: f64) -> RowMeasures {
+    let along = |r: &Vec<Point>| {
+        let (a, b) = (r[0], r[r.len() - 1]);
+        let l = geom::dist(a, b).max(1e-9);
+        [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    };
+    let median = |mut v: Vec<f64>| -> Option<f64> {
+        (v.len() >= 10).then(|| {
+            v.sort_by(f64::total_cmp);
+            v[v.len() / 2]
+        })
+    };
+    let gaps: Vec<f64> = rows
+        .windows(2)
+        .map(|w| {
+            let (p, q) = (&w[0], &w[1]);
+            let u = along(p);
+            let m = [
+                (q[0][0] + q[q.len() - 1][0]) / 2.0,
+                (q[0][1] + q[q.len() - 1][1]) / 2.0,
+            ];
+            ((m[0] - p[0][0]) * u[1] - (m[1] - p[0][1]) * u[0]).abs()
+        })
+        .collect();
+    let inner: Vec<f64> = rows
+        .iter()
+        .filter(|r| r.len() > 3)
+        .flat_map(|r| r[1..r.len() - 1].windows(2).map(|w| geom::dist(w[0], w[1])))
+        .collect();
+    let mut shares: Vec<(u32, f64)> = Vec::new();
+    for k in 1..=8usize {
+        let (mut all, mut lined) = (0usize, 0usize);
+        for j in k..rows.len() {
+            let (a, b) = (&rows[j - k], &rows[j]);
+            let u = along(a);
+            let inside = &b[1..b.len() - 1];
+            for p in &a[1..a.len() - 1] {
+                let near_q = inside
+                    .iter()
+                    .min_by(|x, y| geom::dist(*p, **x).total_cmp(&geom::dist(*p, **y)));
+                let Some(q) = near_q else { continue };
+                all += 1;
+                if ((q[0] - p[0]) * u[0] + (q[1] - p[1]) * u[1]).abs() < near {
+                    lined += 1;
+                }
+            }
+        }
+        if all >= 20 {
+            shares.push((k as u32, lined as f64 / all as f64));
+        }
+    }
+    // Twice the repeat is in line as well: the shortest that does nearly as
+    // well as the best (604 o24: 3, not 6).
+    let best = shares.iter().map(|x| x.1).fold(0.0, f64::max);
+    let repeat = shares.into_iter().find(|x| x.1 >= best - 0.1);
+    RowMeasures {
+        spacing: median(gaps),
+        stitch: median(inner),
+        repeat,
+    }
 }
 
 fn stitch_lengths(st: &Stitches, r: Range) -> Vec<f64> {

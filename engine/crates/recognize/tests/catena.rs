@@ -1257,3 +1257,31 @@ fn circles_are_circles() {
         }
     }
 }
+
+/// M4, step 1: the tatami of 501–505 from its rows: rows 0,2 mm apart
+/// (0,21 on the squares), stitches of 4 mm, the pattern back every 4 rows,
+/// the NSD angle (Pulse 45° clockwise = 135°).
+#[test]
+fn tatami_from_its_rows() {
+    let all = check::dst_files();
+    for (name, angle) in [
+        ("501-quadrato-tatami", 135.0),
+        ("502-quadrato-tatami-perpendicolare", 135.0),
+        ("503-cerchio-tatami", 0.0),
+        ("504-stella-tatami", 0.0),
+        ("505-anello-tatami", 0.0),
+    ] {
+        let f = all.iter().find(|f| f.name == name).unwrap();
+        let (_, v) = run_mode(f, &Config::default());
+        let fills: Vec<&Value> = (v["objects"].as_array().unwrap().iter())
+            .filter(|o| o["stitch"]["type"] == "fill")
+            .collect();
+        assert_eq!(fills.len(), 1, "{name}");
+        let s = &fills[0]["stitch"];
+        let num = |k: &str| s[k].as_f64().unwrap();
+        assert_eq!(num("angle"), angle, "{name}");
+        assert!((num("rowSpacing") - 0.2).abs() <= 0.011, "{name}: {s}");
+        assert_eq!(num("maxStitchLength"), 4.0, "{name}");
+        assert_eq!(s["staggers"], 4, "{name}");
+    }
+}
