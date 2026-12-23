@@ -52,6 +52,7 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
 | 23/12 (Signor Poletti) | **La fermatura è una proprietà dell'oggetto, come il sottopunto.** Il motore dice **quale** fermatura c'è (`ties`, `machine.lockStart`/`lockEnd`, `lock.start`/`lock.end`: lo stile), non come si applica: grandezza, orientamento e posto li decide il Designer. Non si scrivono più `startScale`, `endScale`, `startLength`, `endLength`, `lockScale`, `lockLength`; la grandezza dell'originale è una perdita dichiarata una volta per tutto il file, `service.sizeNotKept` (§2.3, §2.5–2.7). Le ultime passate di un satin non sono una fermatura anche se l'ultimo punto è una mezza passata (605, dal record 8079) |
 | 23/12 (Signor Poletti) | **Il sottopunto, come la fermatura:** è parte della sagoma a cui appartiene. Il motore dice se c'è e di che tipo; rifarlo con le sue regole è compito del Designer. Satin: solo gli interruttori `centerWalk`, `contourUnderlay`, `zigzagUnderlay`; riempimento: `underlay`, `underlayEdge`, `underlayCross`. Nessuna misura (passate, posizione, rientro, passo, lunghezza, angolo): `service.sizeNotKept`, dichiarata una volta per tutto il file (§2.6, §2.7). Nei gruppi il sottopunto della lettera si guarda tutto insieme: un frammento di uno o due punti non decide niente (`groups.underFirst`, §2.4) |
 | 23/12 (Signor Poletti) | **Il satin rado.** Uno zigzag più rado di una copertura è sottopunto solo se poi ci si cuce sopra; se resta in vista è lui la copertura, un satin senza sottopunto (lettere di 018, anello di 020 e 022). Un satin può anche avere passate spezzate in punti senza un disegno regolare: conta che siano larghe uguali (§2.2, §2.3) |
+| 23/12 (Signor Poletti) | **Revisione delle soglie di M4.** Cinque portate al centro del tratto in cui la raccolta non cambia: `cover.unevenRatio` 3,5, `cover.latticeShare` 0,5, `cover.latticeWidth` 1,4, `coverage.sparseDensity` 2,0, `coverage.sparseUnder` 0,4. Le altre restano. Cinque casi vicini ai confini visti e giusti (601 due foglie, 012, 015, 010); per le foglie di 601 e per 015 vanno bene sia satin sia tatami (§2.9) |
 
 ### 0.2 Fonti
 
@@ -635,19 +636,19 @@ Valori approvati dal Signor Poletti il 15/12 per cominciare; si tarano in opera 
 | `coverage.directionTolerance` | 30° | Due punti entro questo angolo sono filo parallelo |
 | `coverage.directionBreak` | 35° | Come `shape.directionBreak`, per le regioni |
 | `coverage.sparseStep`, `coverage.sparseRatio` | 1,0 mm, 2 | Zigzag rado, da solo o rispetto alla copertura cucita sopra |
-| `coverage.sparseDensity`, `coverage.sparseArea` | 2,2 mm/mm², 10 mm² | Satin rado: densità e area minime (barre delle lettere di 018: da 13 mm²) |
+| `coverage.sparseDensity`, `coverage.sparseArea` | 2,0 mm/mm², 10 mm² | Satin rado: densità e area minime (barre delle lettere di 018: da 13 mm²) |
 | `coverage.sparseZigzag`, `coverage.sparseStraight` | 0,8, 8° | Satin rado: quota di punti in passate che tornano indietro; punti della stessa passata |
 | `coverage.sparseUneven` | 0,12 | Satin rado: scarto mediano tra una passata e la seguente, in quota della passata |
 | `coverage.sparseLattice`, `coverage.sparseRegular` | 0,15 mm, 0,35 | Satin rado: penetrazioni in fila, e quota da cui è un riempimento |
-| `coverage.sparseUnder` | 0,2 | Regione rada coperta per questa quota da una successiva: sottopunto |
+| `coverage.sparseUnder` | 0,4 | Regione rada coperta per questa quota da una successiva: sottopunto |
 | `coverage.hiddenShare` | 0,9 | Una regione coperta per questa quota da una successiva dello stesso tratto è servizio |
 | `coverage.fieldStep` | 1,0 mm | Passo dei campioni di direzione in `regions.json` |
 | `cover.splitShare` | 0,5 | Quota di passate con penetrazioni interne da cui una copertura è spezzata (era `cover.satinSpan`) |
 | `cover.letterShare` | 0,25 | Quota di satin che decide per tutta la sagoma, o che separa due coperture |
 | `cover.rowRatio` | 2 | Passate più lunghe rispetto alla mediana: sopra, non vanno da bordo a bordo |
-| `cover.wide` | 8,0 mm | Passate da cui un'area può essere tatami per la sua larghezza disuguale (fronda di 601: un solo esempio, provvisoria) |
-| `cover.unevenRatio` | 3 | Passate lunghe rispetto alle corte, da cui l'area è frastagliata (come sopra) |
-| `cover.lattice`, `cover.latticeShare`, `cover.latticeWidth` | 0,15 mm, 0,35, 1,25 | Passate con penetrazioni interne senza disegno (quota in fila sotto 0,35) e larghe uguali (nono decimo entro 1,25 volte il primo): satin spezzato, non riempimento (018, massimo 0,34; 501: 0,95; le fronde di 601 sono disuguali e restano riempimenti) |
+| `cover.wide` | 8,0 mm | Passate da cui un'area può essere tatami per la sua larghezza disuguale (fronda di 601: un solo esempio; vista con il Signor Poletti il 23/12) |
+| `cover.unevenRatio` | 3,5 | Passate lunghe rispetto alle corte, da cui l'area è frastagliata (come sopra) |
+| `cover.lattice`, `cover.latticeShare`, `cover.latticeWidth` | 0,15 mm, 0,5, 1,4 | Passate con penetrazioni interne senza disegno (quota in fila sotto 0,5) e larghe uguali (nono decimo entro 1,4 volte il primo): satin spezzato, non riempimento (018, massimo 0,34; 501: 0,95; le fronde di 601 sono disuguali e restano riempimenti) |
 | `cover.maxSatinWidth` | 15 mm | Oltre questa larghezza righe di direzione costante sono un riempimento anche senza sfalsamento |
 | `params.fills` | `"tatami"` | Riempimenti come tatami semplice (`fill.plainTatami`); con `"manual"` restano punto per punto (`fill.notYet`) |
 | `params.fillRowSpacing` | 0,2–2,0 mm | Passo delle file che il tatami semplice può avere |
