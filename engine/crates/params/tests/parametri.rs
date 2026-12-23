@@ -147,7 +147,8 @@ fn p6_machine_locks() {
         let l = ob.objects[i].lock.as_ref().unwrap();
         assert_eq!(l["start"], "triangle");
         assert_eq!(l["end"], "triangle");
-        assert!((l["startScale"].as_f64().unwrap() - 100.0).abs() <= 10.0);
+        // The style only (Signor Poletti, 23/12).
+        assert_eq!(l.as_object().unwrap().len(), 2, "{l}");
     }
     for o in &ob.objects {
         assert_eq!(o.ties, "both");

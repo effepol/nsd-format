@@ -45,18 +45,8 @@ fn pens_of(st: &Stitches, r: Range) -> Vec<(usize, Point)> {
         .collect()
 }
 
-/// `x` rounded to 6 decimals (the precision of every file).
-fn round(x: f64) -> f64 {
-    (x * 1e6).round() / 1e6
-}
-
-fn tie_info(at: TieAt, m: &ties::TieMatch, mid_run: bool, limit: Option<f64>) -> TieInfo {
+fn tie_info(at: TieAt, m: &ties::TieMatch, mid_run: bool) -> TieInfo {
     let mut extra = Map::new();
-    // The largest scale this figure may have where it is: half the width of
-    // its column (or `classify.tie.runningSize` on a running line).
-    if let (Some(l), Some(size)) = (limit, ties::figure_size(m.style)) {
-        extra.insert("maxScale".to_owned(), json!(round(100.0 * l / size)));
-    }
     if let Some((code, detail)) = &m.approximation {
         extra.insert(
             "approximation".to_owned(),
@@ -66,21 +56,13 @@ fn tie_info(at: TieAt, m: &ties::TieMatch, mid_run: bool, limit: Option<f64>) ->
     TieInfo {
         at,
         style: m.style.to_owned(),
-        scale: m.scale.map(round),
-        length: m.length.map(round),
         mid_run: mid_run.then_some(true),
         extra,
     }
 }
 
 /// The ties at the two ends of a run, from its penetrations.
-type EndTies = (
-    Option<ties::TieMatch>,
-    Option<ties::TieMatch>,
-    [Option<f64>; 2],
-);
-
-fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> EndTies {
+fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> (Option<ties::TieMatch>, Option<ties::TieMatch>) {
     let n = pens.len();
     let pts: Vec<Point> = pens.iter().map(|p| p.1).collect();
     let tcfg = c.tie();
@@ -113,11 +95,11 @@ fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> EndTies {
         if s.confidence < c.accept {
             return false;
         }
-        // The stitch at the very end may be shorter: the step into the
-        // middle that closes the column (605 o55: three passes of 3,4–3,5 mm
-        // and a last stitch of 1,8 mm were taken for a bowtie at 311 %).
         let m = analyze::moving(tie);
         let w = s.width;
+        // The stitch at the very end may be shorter: the step into the
+        // middle that closes the column (605 o55: three passes of 3.4–3.5 mm
+        // and a last stitch of 1.8 mm were taken for a bowtie).
         let m = if m.len() >= 4 && geom::dist(m[0], m[1]) < 0.65 * w {
             &m[1..]
         } else {
@@ -150,29 +132,7 @@ fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> EndTies {
             end = None;
         }
     }
-    // No tie larger than half its column (Signor Poletti, 23/12): the width
-    // of the satin that follows it, or `classify.tie.runningSize` on a
-    // running line. A figure that does not fit is measured again at the
-    // limit, and is that figure only if it still matches.
-    let half = |v: &[Point], k: usize| -> f64 {
-        analyze::satin(&analyze::moving(&next(v, k)), c)
-            .filter(|s| s.confidence >= c.accept)
-            .map_or(c.tie.running_size, |s| s.width * HALF)
-    };
-    let (mut first, mut last) = (None, None);
-    for (m, v, l) in [(&mut start, &pts, &mut first), (&mut end, &rev, &mut last)] {
-        let Some(t) = m.as_ref() else {
-            continue;
-        };
-        let lim = half(v, t.count);
-        *l = Some(lim);
-        let size = ties::figure_size(t.style).unwrap_or(0.0);
-        if t.scale.is_some_and(|s| s / 100.0 * size > lim + 1e-9) {
-            *m = ties::recognise_within(v, c.tie.max_stitches, &tcfg, Some(lim))
-                .filter(|x| x.count + 1 <= n);
-        }
-    }
-    (start, end, [first, last])
+    (start, end)
 }
 
 /// How many times a path runs the length of the column: 1 + the number of
@@ -217,4 +177,3 @@ pub fn class_name(c: LayerClass) -> &'static str {
         LayerClass::Unknown => "unknown",
     }
 }
-const HALF: f64 = 1.0;

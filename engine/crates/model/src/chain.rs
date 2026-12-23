@@ -253,11 +253,9 @@ pub enum TieAt {
 pub struct TieInfo {
     pub at: TieAt,
     /// A lock style of the reference engine, e.g. `halfStitch`.
+    /// Only the style: how large it is, the reference engine decides
+    /// (Signor Poletti, 23/12).
     pub style: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scale: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub length: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mid_run: Option<bool>,
     #[serde(flatten)]
@@ -509,10 +507,6 @@ pub struct Machine {
     pub ties: bool,
     pub lock_start: String,
     pub lock_end: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lock_length: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lock_scale: Option<f64>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
