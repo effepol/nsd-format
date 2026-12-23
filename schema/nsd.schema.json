@@ -369,7 +369,7 @@
       "type": "object",
       "required": ["type", "id", "rev", "name", "data"],
       "properties": {
-        "type": { "description": "What the preset is: a type of this specification (\"stitch\", \"variety\", \"optimizer\", \"hoop\", \"fabric\"; registered in SPEC §15 and schema/README.md) or another program's, with a namespaced name (SPEC §9). A reader that does not know the type says so and leaves the preset untouched.", "type": "string", "anyOf": [{ "enum": ["stitch", "variety", "optimizer", "hoop", "fabric"] }, { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }] },
+        "type": { "description": "What the preset is: a type of this specification (\"stitch\", \"variety\", \"optimizer\", \"hoop\", \"fabric\", \"threadChart\"; registered in SPEC §15 and schema/README.md) or another program's, with a namespaced name (SPEC §9). A reader that does not know the type says so and leaves the preset untouched.", "type": "string", "anyOf": [{ "enum": ["stitch", "variety", "optimizer", "hoop", "fabric", "threadChart"] }, { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }] },
         "id": { "type": "string", "minLength": 1 },
         "rev": { "type": "integer", "minimum": 0 },
         "name": { "type": "string", "minLength": 1 },
@@ -386,7 +386,8 @@
         { "if": { "properties": { "type": { "const": "optimizer" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/OptimizerSettings" } } } },
         { "if": { "properties": { "type": { "const": "hoop" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/HoopPresetData" } } } },
         { "if": { "properties": { "type": { "const": "variety" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/VarietyPresetData" } } } },
-        { "if": { "properties": { "type": { "const": "fabric" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/FabricPresetData" } } } }
+        { "if": { "properties": { "type": { "const": "fabric" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/FabricPresetData" } } } },
+        { "if": { "properties": { "type": { "const": "threadChart" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/ThreadChartData" } } } }
       ]
     },
     "HoopExtra": {
@@ -405,6 +406,27 @@
         "kind": { "description": "Flat hoop or cap frame: goes in nova.hoopKind. Missing: \"flat\".", "enum": ["flat", "cap"], "default": "flat" },
         "brand": { "description": "The maker, for lists.", "type": "string", "minLength": 1 },
         "code": { "description": "The maker's code of the hoop.", "type": "string", "minLength": 1 }
+      }
+    },
+    "ThreadChartData": {
+      "description": "A thread chart (SPEC §15): the colours of a maker's line, in the chart's order. A design that takes a colour gets color, name and code, and the preset's name as brand.",
+      "type": "object",
+      "required": ["brand", "threads"],
+      "properties": {
+        "brand": { "description": "The maker, for lists.", "type": "string", "minLength": 1 },
+        "series": { "description": "The maker's line.", "type": "string", "minLength": 1 },
+        "threads": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ChartThread" } }
+      }
+    },
+    "ChartThread": {
+      "description": "A colour of a thread chart: the fields of a design's Thread, without id. Names and codes may repeat within a chart.",
+      "type": "object",
+      "required": ["name", "color"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "color": { "description": "\"#rrggbb\": what a screen shows of the thread, an approximation.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "code": { "description": "The maker's code, as text (leading zeros count). Left out when there is none.", "type": "string", "minLength": 1 },
+        "lab": { "description": "The colour measured on the spool, CIE L*a*b*. Information only: color is what is used.", "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
       }
     },
     "VarietyPresetData": {
