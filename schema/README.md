@@ -256,6 +256,12 @@ Designer, alignment rule below):
   the names of the core's `Thread`. A design does not refer to a chart. Nothing
   changes for a design: `core.schema.json` unchanged, `nova.schemaVersion`
   stays 1.
+- 23/12/2026 (pending, with module q of NOVAstitch Designer): the family of a
+  variety preset, `Preset.family` in `nsd.schema.json`: optional text next to
+  `name`, outside `data`. Known values `plain`, `weave`, `lines`, `geometric`,
+  `animal`, `stone`, `plant`, `elements`, `metal`, `edge`, `figure`; an unknown
+  value or none is not an error. `core.schema.json` unchanged,
+  `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields

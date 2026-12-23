@@ -373,6 +373,7 @@
         "id": { "type": "string", "minLength": 1 },
         "rev": { "type": "integer", "minimum": 0 },
         "name": { "type": "string", "minLength": 1 },
+        "family": { "description": "Only for a variety preset: the family it is listed under, for people choosing among many (SPEC §15). Known values: \"plain\", \"weave\", \"lines\", \"geometric\", \"animal\", \"stone\", \"plant\", \"elements\", \"metal\", \"edge\", \"figure\". Outside data, so two equal varieties stay equal whatever their family. Missing, or a value a reader does not know: no family (listed under all), never an error. Other types ignore it.", "type": "string", "minLength": 1 },
         "names": { "description": "The name in other languages (BCP 47 tag → name).", "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
         "description": { "type": "string" },
         "author": { "type": "string", "minLength": 1 },
