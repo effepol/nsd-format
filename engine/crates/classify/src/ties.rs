@@ -249,6 +249,12 @@ fn profile(q: &[Point], cfg: &TieConfig) -> Option<f64> {
     Some(far)
 }
 
+/// Two penetrations in the same hole (mm).
+const SAME_HOLE: f64 = 0.05;
+
+/// Under this a stitch on the grid of the DST may be 20° or more off (mm).
+const TINY_STITCH: f64 = 0.35;
+
 /// Recognises a tie at an end of a run.
 ///
 /// `pts`: the penetrations of the run, read **from that end** (for an end
@@ -284,6 +290,21 @@ pub fn recognise(pts: &[Point], max_count: usize, cfg: &TieConfig) -> Option<Tie
         };
         let dir = sub(*next, anchor);
         let first_stitch = norm(dir);
+        // A first stitch of two or three steps of the DST has no direction of
+        // its own: the tie says it, if it goes about the same way (the last
+        // rows of a tatami in a corner).
+        let far = (tie.iter())
+            .map(|p| sub(*p, anchor))
+            .fold(
+                [0.0, 0.0],
+                |a: Point, b| if norm(b) > norm(a) { b } else { a },
+            );
+        let cos = (far[0] * dir[0] + far[1] * dir[1]) / (norm(far) * first_stitch).max(1e-9);
+        let dir = if first_stitch < TINY_STITCH && cos > 0.82 {
+            far
+        } else {
+            dir
+        };
         let q = dedup(&to_frame(tie, anchor, dir));
         if q.len() < 3 {
             continue;
@@ -294,7 +315,14 @@ pub fn recognise(pts: &[Point], max_count: usize, cfg: &TieConfig) -> Option<Tie
         if let Some(e) = profile_e.filter(|e| regular(&q, *e, cfg)) {
             let expected = first_stitch.clamp(HALF_STITCH_MIN, HALF_STITCH_MAX);
             let conf_size = trapezoid_down(e, cfg.max_amplitude, 2.0 * cfg.max_amplitude);
-            let m = if (e - expected).abs() <= cfg.length_tolerance {
+            // The first stitch may be a stitch of the original cut in two: the
+            // half stitch is as long as the two together (a spiral).
+            let whole = pts[count..]
+                .windows(2)
+                .find(|w| w[0] == *next && first_stitch < HALF_STITCH_MIN)
+                .map(|w| norm(sub(w[1], anchor)));
+            let as_long = |x: f64| (e - x).abs() <= cfg.length_tolerance;
+            let m = if as_long(expected) || whole.is_some_and(as_long) {
                 TieMatch {
                     style: "halfStitch",
                     count,
@@ -315,6 +343,33 @@ pub fn recognise(pts: &[Point], max_count: usize, cfg: &TieConfig) -> Option<Tie
             };
             consider(m, &mut best);
             continue;
+        }
+        // Out and back over the same holes to one that the path uses right
+        // after: a half stitch, even where the path leaves another way (the
+        // first rows of a tatami in a corner).
+        if let [p0, p1, p2, p3, p4] = tie {
+            let same = |a: Point, b: Point| norm(sub(a, b)) <= SAME_HOLE;
+            let half = [(p0[0] + p2[0]) / 2.0, (p0[1] + p2[1]) / 2.0];
+            let e = norm(sub(*p2, *p0));
+            if same(*p0, *p4)
+                && same(*p1, *p3)
+                && norm(sub(*p1, half)) <= cfg.length_tolerance
+                && (HALF_STITCH_MIN - cfg.length_tolerance..=HALF_STITCH_MAX).contains(&e)
+                && pts[count..].iter().take(6).any(|p| same(*p, *p2))
+            {
+                consider(
+                    TieMatch {
+                        style: "halfStitch",
+                        count,
+                        scale: None,
+                        length: Some(e),
+                        confidence: 0.9,
+                        approximation: None,
+                    },
+                    &mut best,
+                );
+                continue;
+            }
         }
         // Back and forth on one line that is not the path (in place, or
         // across it), at least twice and small: no figure has all its points

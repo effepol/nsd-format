@@ -118,6 +118,33 @@ fn m3_1_round_trip() {
                         assert_eq!(sa[k] == true, sb[k] == true, "{name}: {k}");
                     }
                 }
+                "fill" => {
+                    // P.3 and P.5; a missing switch is the default.
+                    let number = |k: &str, by: f64| {
+                        let (want, got) = (f(sa, k), f(sb, k));
+                        assert!((want - got).abs() <= by, "{name}: {k} {got} per {want}");
+                    };
+                    assert_eq!(sa["method"], sb["method"], "{name}: metodo");
+                    number("rowSpacing", 0.011);
+                    // Rings are sewn in equal parts, a little under the
+                    // longest stitch asked.
+                    let tatami = sa["method"] == "tatami";
+                    number("maxStitchLength", if tatami { 0.1 } else { 0.201 });
+                    if tatami {
+                        number("angle", 1.0);
+                        assert_eq!(sa["staggers"], sb["staggers"], "{name}: staggers");
+                    }
+                    for k in ["underlay", "underlayEdge", "underlayAuto"] {
+                        assert_eq!(sa[k], sb[k], "{name}: {k}");
+                    }
+                    assert_eq!(
+                        sa["underlayCross"] == true,
+                        sb["underlayCross"] == true,
+                        "{name}: underlayCross"
+                    );
+                    let rings = |o: &Value| o["paths"].as_array().unwrap().len();
+                    assert_eq!(rings(a), rings(b), "{name}: buchi");
+                }
                 _ => {}
             }
             // Commands: trim and jump as written; a join is kept between

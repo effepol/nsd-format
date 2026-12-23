@@ -89,6 +89,15 @@ fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> (Option<ties::TieMatch>, Option
     // The first rungs of a satin are not a tie: a «tie» whose crossings are
     // all as wide as the satin that follows it is that satin.
     let rungs = |tie: &[Point], next: &[Point]| -> bool {
+        // Passes never come back into the same holes; a tie does (the last
+        // rows of a tatami, tiny in a corner, look like a satin).
+        let same_hole = |i: usize| {
+            let again = |j: usize| geom::dist(tie[i], tie[j]) < 0.05;
+            (i + 2..tie.len()).any(again)
+        };
+        if (0..tie.len()).filter(|&i| same_hole(i)).count() >= 2 {
+            return false;
+        }
         let Some(s) = analyze::satin(&analyze::moving(next), c) else {
             return false;
         };

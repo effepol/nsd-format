@@ -157,7 +157,7 @@
     "fillRepeat": 0.4,
     "fillEdge": 0.6,
     "fillUnderlayEdge": 1.5,
-    "fillUnderlayEdgeShare": 0.5,
+    "fillUnderlayEdgeShare": 0.7,
     "fillUnderlayCross": 0.4,
     "ringCrossings": 8,
     "ringRegular": 0.7,

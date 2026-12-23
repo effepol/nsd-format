@@ -268,6 +268,17 @@ impl Design {
         Some(((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0))
     }
 
+    /// The two stitches run opposite ways, within 30°.
+    fn opposed(&self, i: usize, j: usize) -> bool {
+        match (self.stitch(i), self.stitch(j)) {
+            (Some((a, b)), Some((c, d))) => {
+                let dot = (b.0 - a.0) * (d.0 - c.0) + (b.1 - a.1) * (d.1 - c.1);
+                dot < -0.866 * distance(a, b) * distance(c, d)
+            }
+            _ => false,
+        }
+    }
+
     /// Stitch `j` turns back on stitch `i`.
     fn back(&self, i: usize, j: usize) -> bool {
         match (self.stitch(i), self.stitch(j)) {
@@ -328,12 +339,24 @@ struct Piece {
     border: bool,
 }
 
+/// The step from a row to the next along the edge, at most (mm).
+const ROW_STEP: f64 = 1.0;
+
 fn passes(d: &Design, first: usize, last: usize) -> Vec<Pass> {
     let ids: Vec<usize> = (first..=last).filter(|&i| d.length(i) > 0.0).collect();
     let mut out: Vec<Pass> = Vec::new();
+    // At the end of a level row the reference engine takes one short step along
+    // the edge and comes back: the turn is there.
+    let steps = |k: usize| {
+        k > 0
+            && k + 1 < ids.len()
+            && d.length(ids[k]) <= ROW_STEP
+            && !d.back(ids[k], ids[k + 1])
+            && d.opposed(ids[k - 1], ids[k + 1])
+    };
     for (k, &i) in ids.iter().enumerate() {
         let (a, b) = d.stitch(i).expect("a stitch with a length");
-        if k > 0 && !d.back(ids[k - 1], i) {
+        if k > 0 && !d.back(ids[k - 1], i) && !steps(k) {
             let p = out.last_mut().expect("a pass is open");
             p.last = i;
             p.to = b;

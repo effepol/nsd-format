@@ -42,7 +42,7 @@ use serde_json::{json, Map, Value};
 
 /// Code of the sequins kept only in the provenance (§1.5, D3 → a).
 pub const SEQUINS: &str = "sequins.notInNsd";
-/// Fills are recognised but translated from M4: until then `manual`.
+/// A fill left as `manual` by the configuration (`params.fills`).
 pub const FILL_NOT_YET: &str = "fill.notYet";
 /// A fill written as the simplest tatami, whatever its method.
 pub const FILL_PLAIN: &str = "fill.plainTatami";
@@ -756,8 +756,8 @@ fn object(
             .to_owned();
             "fill.tatami".clone_into(&mut recognized);
             nova = Some(json!({"edited": ["stitch.pullComp"]}));
-            let mut text = "Riempimento tradotto nel tatami semplice: contorno, direzione e passo \
-                            delle file; il metodo e la varietà arrivano con la tappa M4"
+            let mut text = "Riempimento tradotto in un tatami: contorno, direzione, passo delle \
+                            file, lunghezza e sfalsamento dei punti; nessuna varietà"
                 .to_owned();
             let off = turned(st, &own, stitch["angle"].as_f64().unwrap_or(0.0));
             if off > c.direction_error {
@@ -776,8 +776,8 @@ fn object(
                 recognized = "fill.tatami".to_owned();
                 approximations.push(Approximation::new(
                     FILL_NOT_YET,
-                    "Riempimento riconosciuto: la traduzione dei riempimenti arriva con la \
-                     tappa M4, per ora i punti restano in un manual",
+                    "Riempimento riconosciuto ma non tradotto, per configurazione \
+                     (params.fills): i punti restano in un manual",
                 ));
             } else if !cover.candidates.is_empty() {
                 let best = cover
@@ -1304,6 +1304,7 @@ fn fill_stitch(
     s.insert("pullComp".into(), 0.into());
     let under = cover_kinds(run, cover).is_some_and(|k| !k.is_empty());
     s.insert("underlay".into(), under.into());
+    s.insert("underlayAuto".into(), false.into());
     s
 }
 
@@ -1414,27 +1415,48 @@ fn fill_underlay(
     };
     let dir = |a: Point, b: Point| libm::atan2(b[1] - a[1], b[0] - a[0]).to_degrees();
     let rel = |a: f64| (a + 90.0).rem_euclid(180.0) - 90.0;
-    let perimeter: f64 = rings.iter().map(|r| geom::length(r)).sum();
     let points = |l: &ClassifiedLayer| {
         let r = Range(l.records.0.saturating_sub(1), l.records.1);
         nsd_rec_shape::moving(&penetrations(st, r))
     };
-    // Stitches along the outline: near it, and turning with it there.
+    // The longest way along the outline in one go, as a share of its ring:
+    // stitches near it, turning with it. The ways from a row to the next go
+    // along the edge too, but in pieces.
     let along_edge = |ls: &[&ClassifiedLayer]| -> f64 {
-        let mut along = 0.0;
+        // Pieces sewn one after the other are one way.
+        let mut ways: Vec<Range> = Vec::new();
         for l in ls {
-            for w in points(l).windows(2) {
+            match ways.last_mut() {
+                Some(w) if w.1 + 1 == l.records.0 => w.1 = l.records.1,
+                _ => ways.push(l.records),
+            }
+        }
+        let mut best: f64 = 0.0;
+        for r in ways {
+            let r = Range(r.0.saturating_sub(1), r.1);
+            let p = nsd_rec_shape::moving(&penetrations(st, r));
+            let (mut part, mut off) = (0.0, 0);
+            for w in p.windows(2) {
                 let m = [(w[0][0] + w[1][0]) / 2.0, (w[0][1] + w[1][1]) / 2.0];
-                let Some(((d, at), ring)) = edge_of(m) else {
-                    continue;
-                };
-                let (a, b) = (at_length(ring, at - 0.5), at_length(ring, at + 0.5));
-                if d <= c.under_edge && rel(dir(w[0], w[1]) - dir(a, b)).abs() <= 30.0 {
-                    along += geom::dist(w[0], w[1]);
+                let on = edge_of(m).and_then(|((d, at), ring)| {
+                    let (a, b) = (at_length(ring, at - 0.5), at_length(ring, at + 0.5));
+                    let on = d <= c.under_edge && rel(dir(w[0], w[1]) - dir(a, b)).abs() <= 30.0;
+                    on.then(|| geom::length(ring))
+                });
+                if let Some(round) = on {
+                    part += geom::dist(w[0], w[1]) / round;
+                    best = best.max(part);
+                    off = 0;
+                } else {
+                    off += 1;
+                    // A corner may take a stitch or two.
+                    if off > 2 {
+                        part = 0.0;
+                    }
                 }
             }
         }
-        along
+        best
     };
     // A run along the edge sewn before the rows is the edge run, even where
     // step 3 took it for a travel (505: «bordo»).
@@ -1444,7 +1466,7 @@ fn fill_underlay(
         .filter(|l| l.class == LayerClass::Link && l.records.1 < first)
         .copied()
         .collect();
-    if !before.is_empty() && along_edge(&before) >= c.under_edge_share * perimeter {
+    if !before.is_empty() && along_edge(&before) >= c.under_edge_share {
         layers.extend(before);
         s.insert("underlay".into(), true.into());
     }
@@ -1452,7 +1474,7 @@ fn fill_underlay(
         s.insert("underlayEdge".into(), false.into());
         return;
     }
-    let edge = along_edge(&layers) >= c.under_edge_share * perimeter;
+    let edge = along_edge(&layers) >= c.under_edge_share;
     s.insert("underlayEdge".into(), edge.into());
     // The rows inside, at the angle most of them share. The records are y
     // down: an NSD angle turns the other way.
@@ -1623,7 +1645,15 @@ fn ring_fill(path: &[Point], c: &Cfg) -> Option<(SubPath, Map<String, Value>, &'
         let round: Vec<f64> = full.iter().map(|s| s[k]).collect();
         let outer: Vec<f64> = full.iter().map(|s| s[s.len() - 1]).collect();
         let mean = round.iter().sum::<f64>() / round.len().max(1) as f64;
-        spread(&round) <= (0.3 * gap).max(0.03 * mean) && spread(&outer) > 2.0 * gap
+        // A travel under the rings adds a crossing on a few rays: most of them
+        // tell (a square sewn in circles by the reference engine).
+        let most = |v: &[f64]| {
+            let m = geom::median(v).unwrap_or(0.0);
+            let near = v.iter().filter(|x| (**x - m).abs() <= 0.8 * gap).count();
+            near as f64 >= 0.75 * v.len() as f64
+        };
+        (spread(&round) <= (0.3 * gap).max(0.03 * mean) || most(&round) && !most(&outer))
+            && spread(&outer) > 2.0 * gap
     };
     // The centre of a spiral: the middle of its first turn, from either end.
     let first_turn = |rev: bool| -> Point {
@@ -1655,7 +1685,18 @@ fn ring_fill(path: &[Point], c: &Cfg) -> Option<(SubPath, Map<String, Value>, &'
             walk[..k].iter().map(|q| q[1]).sum::<f64>() / n,
         ]
     };
-    let centres = [first_turn(false), first_turn(true), p[0], p[p.len() - 1]];
+    // Or the middle of the drawing, when the thread begins in a corner.
+    let side = |i: usize| {
+        let v = || p.iter().map(|q| q[i]);
+        (v().fold(f64::MAX, f64::min) + v().fold(f64::MIN, f64::max)) / 2.0
+    };
+    let centres = [
+        first_turn(false),
+        first_turn(true),
+        p[0],
+        p[p.len() - 1],
+        [side(0), side(1)],
+    ];
     let circled = centres.into_iter().find(|q| is_circles(&cast(*q)));
     let circles = circled.is_some();
     // Rings go all round the middle: nearly every ray crosses them (rows
@@ -1793,6 +1834,7 @@ fn ring_fill(path: &[Point], c: &Cfg) -> Option<(SubPath, Map<String, Value>, &'
     s.insert("pullComp".into(), 0.into());
     s.insert("underlay".into(), false.into());
     s.insert("underlayEdge".into(), false.into());
+    s.insert("underlayAuto".into(), false.into());
     Some((outline, s, method))
 }
 
@@ -1912,7 +1954,7 @@ fn tatami_rows(p: &[Point]) -> Vec<Vec<Point>> {
 
 /// What the rows of a fill say about it.
 struct RowMeasures {
-    /// Median distance from one row to the next, across the row.
+    /// Distance from one row to the next, across the row.
     spacing: Option<f64>,
     /// Median length of the stitches inside the rows (not the first and the
     /// last, cut by the edge).
@@ -1978,7 +2020,14 @@ fn row_measures(rows: &[Vec<Point>], near: f64) -> RowMeasures {
     let best = shares.iter().map(|x| x.1).fold(0.0, f64::max);
     let repeat = shares.into_iter().find(|x| x.1 >= best - 0.1);
     RowMeasures {
-        spacing: median(gaps),
+        // Rows 0,25 mm apart fall 0,2 and 0,3 apart on the grid of the DST:
+        // the mean of those a step away from the median.
+        spacing: median(gaps.clone()).map(|m| {
+            let near: Vec<f64> = (gaps.into_iter())
+                .filter(|g| (g - m).abs() <= 0.11)
+                .collect();
+            near.iter().sum::<f64>() / near.len() as f64
+        }),
         stitch: median(inner),
         repeat,
     }

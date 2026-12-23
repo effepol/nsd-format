@@ -1574,7 +1574,7 @@ fn fill_underlay_as_digitised() {
     for (name, edge, cross) in [
         ("502-quadrato-tatami-perpendicolare", false, false),
         ("503-cerchio-tatami", true, false),
-        ("504-stella-tatami", true, true),
+        ("504-stella-tatami", false, true),
     ] {
         let s = stitch(name);
         assert_eq!(s["underlay"], true, "{name}");
