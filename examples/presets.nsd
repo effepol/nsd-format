@@ -126,6 +126,7 @@
       "names": {
         "en": "Brickwork"
       },
+      "family": "geometric",
       "data": {
         "type": "fill",
         "maxStitchLength": 4,
