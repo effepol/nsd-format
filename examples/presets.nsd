@@ -168,6 +168,37 @@
         "height": 60,
         "kind": "cap"
       }
+    },
+    {
+      "type": "threadChart",
+      "id": "org.example.presets.threads-rayon",
+      "rev": 1,
+      "name": "Example Rayon",
+      "data": {
+        "brand": "Example",
+        "series": "Rayon",
+        "threads": [
+          {
+            "name": "White",
+            "color": "#f4f4f0",
+            "code": "0010"
+          },
+          {
+            "name": "Red",
+            "color": "#c4161c",
+            "code": "0147",
+            "lab": [
+              42.1,
+              62.3,
+              42.9
+            ]
+          },
+          {
+            "name": "Ecru",
+            "color": "#ece2c6"
+          }
+        ]
+      }
     }
   ],
   "nova": {

@@ -526,6 +526,11 @@ class ValidatorTest(unittest.TestCase):
             ("a variety with carve none", edit(lambda d: d["presets"][5].__setitem__("data", {"type": "fill", "carve": "none"})), "$.presets[5].data"),
             ("a variety with a carving and a sequence", edit(lambda d: d["presets"][5]["data"].__setitem__("carve", "waves")), "$.presets[5].data"),
             ("a variety with a sequence and a range of shifts", edit(lambda d: d["presets"][5]["data"].__setitem__("offsetRange", [0, 1])), "$.presets[5].data"),
+            ("a thread chart without threads", edit(lambda d: d["presets"][8]["data"].__setitem__("threads", [])), "$.presets[8].data"),
+            ("a thread chart without its maker", edit(lambda d: d["presets"][8]["data"].pop("brand")), "$.presets[8].data"),
+            ("a chart's thread without a colour", edit(lambda d: d["presets"][8]["data"]["threads"][0].pop("color")), "$.presets[8].data"),
+            ("a chart's colour that is not #rrggbb", edit(lambda d: d["presets"][8]["data"]["threads"][0].__setitem__("color", "red")), "$.presets[8].data"),
+            ("a chart's code as a number", edit(lambda d: d["presets"][8]["data"]["threads"][0].__setitem__("code", 10)), "$.presets[8].data"),
             ("a variety reference without rev", {**design, "objects": [{**design["objects"][0], "nova": {"varietyPreset": {"id": "p"}}}]}, "$.objects[0].nova.varietyPreset"),
         ]
         for what, doc, where in refused:
