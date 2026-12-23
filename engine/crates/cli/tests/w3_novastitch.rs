@@ -4,7 +4,8 @@
 //! first (`options.origin`). From M3 the objects are translated, not copied:
 //! the penetrations are regenerated, so their identity is only reported
 //! (the equivalence is measured by the test bench, M5); it is required only
-//! for `esempio`, whose objects the reference engine sews back exactly.
+//! for `esempio`, whose objects the reference engine sews back exactly once
+//! it is told how long the ties were (the file keeps only their style).
 //!
 //! M3.6: on 004 and 702 the second DST keeps stitches longer than 12.1 mm
 //! (`machine.maxStitch`): nothing is split at 12.1.
@@ -174,6 +175,16 @@ fn round_trip(bin: &Path, f: &DstFile, dir: &Path) -> (Stitches, Stitches) {
         .output()
         .unwrap();
     assert!(o.status.success(), "dst2nsd {}", f.name);
+    if f.name == "esempio" {
+        // How long a tie is the file does not say (Signor Poletti, 23/12):
+        // the ties of the original, 0.5 mm, are given here, so that
+        // everything else must come back exactly.
+        let mut v: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&nsd).unwrap()).unwrap();
+        assert!(v["machine"].get("lockLength").is_none());
+        v["machine"]["lockLength"] = 0.5.into();
+        std::fs::write(&nsd, v.to_string()).unwrap();
+    }
     let o = Command::new(bin)
         .arg("convert")
         .arg(&nsd)

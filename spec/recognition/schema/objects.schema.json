@@ -37,14 +37,6 @@
         },
         "lockEnd": {
           "$ref": "urn:nsd:recognition:common#/$defs/lockStyle"
-        },
-        "lockLength": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "lockScale": {
-          "type": "number",
-          "exclusiveMinimum": 0
         }
       }
     },
@@ -112,7 +104,7 @@
             ]
           },
           "lock": {
-            "description": "NSD object `lock` (start, end, startScale, endScale, startLength, endLength), only where it differs from `machine`.",
+            "description": "NSD object `lock`: the style only (start, end), where it differs from `machine`. Never a size: the reference engine decides it.",
             "type": "object"
           },
           "forceLock": {

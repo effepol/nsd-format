@@ -142,11 +142,6 @@ fn m3_1_round_trip() {
             }
             assert_eq!(a.get("link"), b.get("link"), "{name} {}: link", a["id"]);
         }
-        // Lock sizes of the figures (C.3 on the machine).
-        let scale = original["machine"]["lockScale"].as_f64().unwrap_or(100.0);
-        if let Some(s) = got["machine"]["lockScale"].as_f64() {
-            assert!((s - scale).abs() <= 0.1 * scale, "{name}: lockScale {s}");
-        }
     }
 }
 

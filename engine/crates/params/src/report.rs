@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use nsd_rec_model::{Approximation, ClassifiedLayer, LayerClass, Point, Shape, ShapeKind, SubPath};
+use nsd_rec_model::{
+    Approximation, ClassifiedLayer, LayerClass, Point, Shape, ShapeKind, Stitches, SubPath, TieAt,
+};
 use nsd_rec_shape::geom::{self, dist};
 use serde_json::Value;
 
@@ -11,6 +13,8 @@ use crate::sides::sampled;
 
 /// Service stitches that became no parameter.
 pub const SERVICE_DROPPED: &str = "service.dropped";
+/// How large the tie of the original was: the style is kept, not the size.
+pub const TIE_SIZE: &str = "tie.sizeNotKept";
 /// An underlay under more than one cover or column, given to each.
 pub const MULTI_COVER: &str = "underlay.multiCover";
 /// A variety that was not recognised: no parameter says it (D9).
@@ -250,6 +254,43 @@ pub fn dropped(absorbed: &[&ClassifiedLayer]) -> Option<Approximation> {
         a.extra.insert("records".into(), records.into());
         a
     })
+}
+
+/// The size of the ties of the original, which the file does not keep: only
+/// their style (Signor Poletti, 23/12). `start` and `end`: the farthest
+/// penetration from the anchor, where the path goes on, mm.
+pub fn tie_size(st: &Stitches, absorbed: &[&ClassifiedLayer]) -> Option<Approximation> {
+    let mut sizes: Vec<(&str, &str, f64)> = Vec::new();
+    for l in absorbed {
+        let Some(t) = &l.tie else { continue };
+        let (from, to) = (l.records.0, l.records.1);
+        let (key, name, anchor) = match t.at {
+            TieAt::Start => ("start", "inizio", to),
+            TieAt::End => ("end", "fine", from.saturating_sub(1)),
+        };
+        let at = |i: usize| [st.records[i].x, st.records[i].y];
+        let far = (from..=to).map(|i| dist(at(i), at(anchor)));
+        let size = (far.fold(0.0, f64::max) * 10.0).round() / 10.0;
+        sizes.push((key, name, size));
+    }
+    if sizes.is_empty() {
+        return None;
+    }
+    let said: Vec<String> = (sizes.iter())
+        .map(|(_, name, size)| format!("{name} {size:.1} mm"))
+        .collect();
+    let mut a = Approximation::new(
+        TIE_SIZE,
+        &format!(
+            "Grandezza della fermatura originale non conservata ({}): il file ne dice lo stile, \
+             grandezza e posto li decide il programma",
+            said.join(", ")
+        ),
+    );
+    for (key, _, size) in sizes {
+        a.extra.insert(key.into(), size.into());
+    }
+    Some(a)
 }
 
 /// The scraps given to an object (shape chain): one or two penetrations that

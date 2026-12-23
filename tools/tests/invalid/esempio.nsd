@@ -274,8 +274,7 @@
           },
           "params": {
             "lengthStep": 0.01,
-            "angleStep": 1,
-            "percentStep": 1
+            "angleStep": 1
           },
           "write": {
             "hoopSizes": [

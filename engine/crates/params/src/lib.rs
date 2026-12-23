@@ -55,7 +55,6 @@ pub const DEFAULT_LOCK: &str = "halfStitch";
 #[derive(Debug, Clone, Copy)]
 struct Cfg {
     length_step: f64,
-    percent_step: f64,
     max_stitch_above: f64,
     max_stitch_step: f64,
     max_stitch_cap: f64,
@@ -171,7 +170,6 @@ impl Cfg {
             foam_spacing: get(&["foamSpacing"]),
             foam_density: get(&["foamDensity"]),
             length_step: get(&["lengthStep"]),
-            percent_step: get(&["percentStep"]),
             max_stitch_above: get(&["maxStitch", "above"]),
             max_stitch_step: get(&["maxStitch", "step"]),
             max_stitch_cap: get(&["maxStitch", "cap"]),
@@ -215,12 +213,11 @@ fn join_ranges(mut v: Vec<Range>) -> Vec<Range> {
     out
 }
 
-/// What a tie became: style, its values, where.
+/// What a tie became: its style. The size, the turn and the place are the
+/// reference engine's, as for an underlay (Signor Poletti, 23/12).
 #[derive(Debug, Clone)]
 struct FoundTie {
     style: String,
-    scale: Option<f64>,
-    length: Option<f64>,
 }
 
 /// A tie of an object: where, inside the run, what.
@@ -233,8 +230,6 @@ fn found_tie(l: &ClassifiedLayer) -> Option<Tie> {
         t.mid_run.unwrap_or(false),
         FoundTie {
             style: t.style.clone(),
-            scale: t.scale,
-            length: t.length,
         },
     ))
 }
@@ -325,44 +320,18 @@ pub fn params(
     };
     let lock_start = most(TieAt::Start).unwrap_or_else(|| DEFAULT_LOCK.to_owned());
     let lock_end = most(TieAt::End).unwrap_or_else(|| lock_start.clone());
-    let median_of = |f: &dyn Fn(&FoundTie) -> Option<f64>, style: &str| -> Option<f64> {
-        let v: Vec<f64> = built
-            .iter()
-            .flat_map(|(_, t)| t.iter())
-            .filter(|(_, _, t)| t.style == style)
-            .filter_map(|(_, _, t)| f(t))
-            .collect();
-        geom::median(&v)
-    };
-    let figure = |s: &str| !matches!(s, "halfStitch" | "backForth");
-    let lock_length = ["backForth"]
-        .iter()
-        .filter(|s| **s == lock_start || **s == lock_end)
-        .find_map(|s| median_of(&|t| t.length, s))
-        .map(|x| c.len(x));
-    let lock_scale = [lock_start.as_str(), lock_end.as_str()]
-        .iter()
-        .filter(|s| figure(s))
-        .find_map(|s| median_of(&|t| t.scale, s))
-        .map(|x| step(x, c.percent_step));
 
     // Second pass: an object's own lock where its style differs.
     let mut objects = Vec::new();
     for (mut o, ties) in built {
         let mut lock = Map::new();
         for (at, _mid, t) in &ties {
-            let (machine_style, key, scale_key, length_key) = match at {
-                TieAt::Start => (&lock_start, "start", "startScale", "startLength"),
-                TieAt::End => (&lock_end, "end", "endScale", "endLength"),
+            let (machine_style, key) = match at {
+                TieAt::Start => (&lock_start, "start"),
+                TieAt::End => (&lock_end, "end"),
             };
             if &t.style != machine_style {
                 lock.insert(key.to_owned(), Value::from(t.style.clone()));
-                if let Some(s) = t.scale.filter(|_| figure(&t.style)) {
-                    lock.insert(scale_key.to_owned(), Value::from(step(s, c.percent_step)));
-                }
-                if let Some(l) = t.length.filter(|_| t.style == "backForth") {
-                    lock.insert(length_key.to_owned(), Value::from(c.len(l)));
-                }
             }
         }
         if !lock.is_empty() && o.stitch.get("type") != Some(&Value::from("manual")) {
@@ -432,8 +401,6 @@ pub fn params(
             ties: true,
             lock_start,
             lock_end,
-            lock_length,
-            lock_scale,
             extra,
         },
         objects,
@@ -701,6 +668,7 @@ fn object(
             }
         }
     }
+    approximations.extend(report::tie_size(st, absorbed));
     let paths: Vec<SubPath>;
     match (&shape.geometry, shape.kind) {
         (Geometry::Running { .. }, ShapeKind::Running)

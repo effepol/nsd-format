@@ -517,6 +517,72 @@ fn no_scraps_as_objects() {
     assert!(dropped, "{report}");
 }
 
+/// A tie is a property of the object, like an underlay: the file says which
+/// one, never how large (Signor Poletti, 23/12). The size of the original goes
+/// in the report. No file of the collection has a scale or a length of a tie.
+///
+/// The last passes of a satin are not a tie even when the very last stitch is
+/// half a pass, the step into the middle that closes the column (605, from
+/// record 8079: 3.4, 3.5, 3.5 and 1.8 mm; it was a bowtie at 307 %).
+#[test]
+fn ties_say_only_their_style() {
+    let sizes = [
+        "startScale",
+        "endScale",
+        "startLength",
+        "endLength",
+        "lockScale",
+        "lockLength",
+    ];
+    for f in check::dst_files() {
+        let (_, v) = run_mode(&f, &Config::default());
+        let none = |m: &Value, at: &str| {
+            for k in sizes {
+                assert!(m.get(k).is_none(), "{} {at}: {k}", f.name);
+            }
+        };
+        none(&v["machine"], "machine");
+        for o in v["objects"].as_array().unwrap() {
+            let id = o["id"].as_str().unwrap();
+            none(&o["lock"], id);
+            let report = o[RECOGNITION_KEY]["approximations"].as_array().unwrap();
+            let absorbed = o[RECOGNITION_KEY]["absorbed"].as_array();
+            let ties = absorbed.is_some_and(|a| a.iter().any(|x| x["class"] == "tie"));
+            // An appliqué is several objects in one: it has its own ties.
+            if ties && o["stitch"]["type"] != "applique" {
+                assert!(
+                    report.iter().any(|a| a["code"] == "tie.sizeNotKept"),
+                    "{} {id}: {report:?}",
+                    f.name
+                );
+            }
+        }
+    }
+    // The object that ends a satin with half a pass: no tie there.
+    for (name, last) in [("605", 8082), ("506", 214), ("003", 1393), ("007", 596)] {
+        for f in check::dst_files()
+            .iter()
+            .filter(|f| f.name.starts_with(name))
+        {
+            let (_, v) = run_mode(f, &Config::default());
+            let holds = |o: &&Value| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                r.iter().any(|x| x[1] == last)
+            };
+            for o in v["objects"].as_array().unwrap().iter().filter(holds) {
+                let t = o["ties"].as_str().unwrap();
+                assert!(
+                    ["none", "start"].contains(&t),
+                    "{} {}: {t}",
+                    f.name,
+                    o["id"]
+                );
+                assert!(o["lock"].get("end").is_none(), "{} {}", f.name, o["id"]);
+            }
+        }
+    }
+}
+
 /// The small letters of 605 (test of the Signor Poletti, 22/12). The B of
 /// BABBINI in the oval, 4 mm high, is two pieces that touch: they are one
 /// group, with a cut, all three of them; before, the lower bowl (2.3 mm) had no

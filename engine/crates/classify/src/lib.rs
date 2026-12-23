@@ -45,11 +45,6 @@ fn pens_of(st: &Stitches, r: Range) -> Vec<(usize, Point)> {
         .collect()
 }
 
-/// `x` rounded to 6 decimals (the precision of every file).
-fn round(x: f64) -> f64 {
-    (x * 1e6).round() / 1e6
-}
-
 fn tie_info(at: TieAt, m: &ties::TieMatch, mid_run: bool) -> TieInfo {
     let mut extra = Map::new();
     if let Some((code, detail)) = &m.approximation {
@@ -61,8 +56,6 @@ fn tie_info(at: TieAt, m: &ties::TieMatch, mid_run: bool) -> TieInfo {
     TieInfo {
         at,
         style: m.style.to_owned(),
-        scale: m.scale.map(round),
-        length: m.length.map(round),
         mid_run: mid_run.then_some(true),
         extra,
     }
@@ -104,6 +97,14 @@ fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> (Option<ties::TieMatch>, Option
         }
         let m = analyze::moving(tie);
         let w = s.width;
+        // The stitch at the very end may be shorter: the step into the
+        // middle that closes the column (605 o55: three passes of 3.4–3.5 mm
+        // and a last stitch of 1.8 mm were taken for a bowtie).
+        let m = if m.len() >= 4 && geom::dist(m[0], m[1]) < 0.65 * w {
+            &m[1..]
+        } else {
+            &m[..]
+        };
         m.len() >= 2
             && m.windows(2).all(|x| {
                 let d = geom::dist(x[0], x[1]);
