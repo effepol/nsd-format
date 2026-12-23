@@ -146,12 +146,9 @@
         "pullComp": 0,
         "pullCompPct": 0,
         "centerWalk": true,
-        "centerWalkRepeats": 2,
-        "centerWalkPosition": 0.5,
         "contourUnderlay": false,
         "zigzagUnderlay": false,
         "underlayAuto": false,
-        "underlayStitchLength": 2.5,
         "shortStitchInset": 0
       },
       "ties": "end",
@@ -196,6 +193,10 @@
             "code": "tie.sizeNotKept",
             "detail": "Grandezza della fermatura originale non conservata (fine 0.5 mm): il file ne dice lo stile, grandezza e posto li decide il programma",
             "end": 0.5
+          },
+          {
+            "code": "underlay.sizeNotKept",
+            "detail": "Misure del sottopunto originale non conservate (rientro, passo, lunghezza, angolo, passate): il file ne dice il tipo, il programma lo rifà con le sue regole"
           },
           {
             "code": "compensation.inShape",

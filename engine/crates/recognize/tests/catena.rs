@@ -583,12 +583,52 @@ fn ties_say_only_their_style() {
     }
 }
 
+/// An underlay belongs to the shape it is under, like a tie: the file says
+/// that it is there and its kind, the Designer sews it by its own rules
+/// (Signor Poletti, 23/12). Nowhere in the collection a measure of it.
+///
+/// It is one thing for the whole letter: in 611, 612 and 614 every group has
+/// the underlay of all its columns first, in 613 none, whatever splinter of
+/// one or two stitches is left between the covers (612, last letter, records
+/// 17703–17704).
+#[test]
+fn underlay_says_only_its_kind() {
+    let sewn = [
+        "centerWalkRepeats",
+        "centerWalkPosition",
+        "contourInset",
+        "contourUnderlayRepeats",
+        "secondRail",
+        "zigzagUnderlaySpacing",
+        "zigzagUnderlayInset",
+        "underlayStitchLength",
+        "underlayAngle",
+        "underlayAngles",
+        "underlaySpacing",
+        "underlayInset",
+    ];
+    for f in check::dst_files() {
+        let (_, v) = run_mode(&f, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            for k in sewn {
+                assert!(o["stitch"].get(k).is_none(), "{} {}: {k}", f.name, o["id"]);
+            }
+        }
+        let want = match &f.name[..3] {
+            "611" | "612" | "614" => "first",
+            "613" => "perPart",
+            _ => continue,
+        };
+        for g in split_groups(&v) {
+            assert_eq!(g["underlay"], want, "{} {}", f.name, g["id"]);
+        }
+    }
+}
+
 /// The small letters of 605 (test of the Signor Poletti, 22/12). The B of
 /// BABBINI in the oval, 4 mm high, is two pieces that touch: they are one
 /// group, with a cut, all three of them; before, the lower bowl (2.3 mm) had no
-/// side near the end of the other piece and the group was not made. The C of
-/// RACING walks along its middle once: it comes in where the original does, at
-/// its lower end, next to the I. The crossbar of the A is a line.
+/// side near the end of the other piece and the group was not made. The crossbar of the A is a line.
 #[test]
 fn small_letters_605() {
     let (_, v) = by_name("605", &Config::default());
@@ -621,10 +661,9 @@ fn small_letters_605() {
         "running",
         "traversa della A"
     );
-    let c = holding(1450);
-    assert_eq!(c["stitch"]["centerWalkRepeats"], 1);
-    let start = point(&c["start"]);
-    assert!(off(start, [75.95, 58.8]) <= 0.5, "{start:?}");
+    // The C of RACING has a centre walk; how many passes, and so the end the
+    // cover begins from, the Designer decides (Signor Poletti, 23/12).
+    assert_eq!(holding(1450)["stitch"]["centerWalk"], true);
 }
 
 /// The drawing in running stitch of 605 (Signor Poletti, 16/12): what is
@@ -1387,8 +1426,7 @@ fn underpath_from_the_travels() {
 
 /// M4, step 4: the underlay of a fill against what the original program was told
 /// (`verita.json` of 501–505): none; perpendicular; edge and
-/// perpendicular; crossed; edge only. Rows 1,2 mm apart, 2,5 mm stitches,
-/// 0,6 mm from the edge.
+/// perpendicular; crossed; edge only. The kind, not how it is sewn.
 #[test]
 fn fill_underlay_as_digitised() {
     let all = check::dst_files();
@@ -1414,18 +1452,12 @@ fn fill_underlay_as_digitised() {
         assert_eq!(s["underlay"], true, "{name}");
         assert_eq!(s["underlayEdge"], edge, "{name}");
         assert_eq!(s["underlayCross"], cross, "{name}");
-        let angle = if cross { 45.0 } else { 90.0 };
-        assert_eq!(s["underlayAngle"].as_f64(), Some(angle), "{name}");
-        assert_eq!(s["underlaySpacing"].as_f64(), Some(1.2), "{name}");
-        assert_eq!(s["underlayStitchLength"].as_f64(), Some(2.5), "{name}");
-        assert_eq!(s["underlayInset"].as_f64(), Some(0.6), "{name}");
     }
     let s = stitch("505-anello-tatami");
     assert_eq!(
         (s["underlay"].clone(), s["underlayEdge"].clone()),
         (json!(true), json!(true))
     );
-    assert!(s.get("underlayAngle").is_none());
 }
 
 /// M4, step 5 (Signor Poletti, 22/12: fills, 512 too): a running thread

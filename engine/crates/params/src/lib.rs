@@ -341,17 +341,6 @@ pub fn params(
     }
 
     let mut items: Vec<order::Item> = (sh.shapes.iter()).map(|s| item(st, &layers, s)).collect();
-    for (i, o) in items.iter_mut().zip(&objects) {
-        // With an odd number of passes along the middle a satin ends where it
-        // begins **[D]**. The original walked to where its cover begins, from
-        // where the cover ends: it came in there, and that is its own way
-        // first (the C of RACING of 605, 22/12).
-        let odd = o.stitch.get("centerWalkRepeats").and_then(Value::as_u64);
-        if odd.is_some_and(|n| n % 2 == 1) && i.ways.len() > 1 {
-            let (a, b) = (i.ways[0][0], i.ways[1][0]);
-            i.ways = vec![[b, b], [a, a]];
-        }
-    }
     // What every object covers, to know what was sewn between two of them.
     let mut sewn = vec![false; st.records.len()];
     for s in &sh.shapes {
@@ -669,6 +658,7 @@ fn object(
         }
     }
     approximations.extend(report::tie_size(st, absorbed));
+    approximations.extend(report::underlay_size(absorbed));
     let paths: Vec<SubPath>;
     match (&shape.geometry, shape.kind) {
         (Geometry::Running { .. }, ShapeKind::Running)
@@ -729,8 +719,7 @@ fn object(
             paths = vec![l.path.clone()];
         }
         (Geometry::Satin { rails }, ShapeKind::Satin) => {
-            let closed = (shape.paths.iter().flatten()).any(|p| p.closed);
-            let (s, e, approx) = satin_stitch(st, c, cover, absorbed, &own, rails, closed, run);
+            let (s, e, approx) = satin_stitch(st, c, cover, absorbed, &own, rails, run);
             stitch = s;
             equivalent = e;
             approximations.extend(approx);
@@ -1052,17 +1041,6 @@ fn running_stitches(st: &Stitches, cover: &ClassifiedLayer) -> Vec<Point> {
     out
 }
 
-/// Length of the line halfway between two rails given by their rungs.
-fn middle_length(rails: &[Vec<Point>], closed: bool) -> f64 {
-    let mut m: Vec<Point> = (rails[0].iter().zip(&rails[1]))
-        .map(|(a, b)| [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0])
-        .collect();
-    if closed {
-        m.push(m[0]);
-    }
-    geom::length(&m)
-}
-
 /// The satin stitch, its equivalent and its approximations.
 #[allow(clippy::too_many_arguments)]
 fn satin_stitch(
@@ -1072,7 +1050,6 @@ fn satin_stitch(
     absorbed: &[&ClassifiedLayer],
     own: &[Range],
     rails: &[Vec<Point>],
-    closed: bool,
     run: &[&ClassifiedLayer],
 ) -> (Map<String, Value>, String, Vec<Approximation>) {
     let mut s = Map::new();
@@ -1184,192 +1161,36 @@ fn satin_stitch(
         "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0",
     ));
 
-    // Underlay from the absorbed layers.
+    // Underlay: which kinds are there, and nothing of how they are sewn; the
+    // reference engine makes them by its own rules (Signor Poletti, 23/12).
     let kinds = cover_kinds(run, cover);
-    // One column: its underlay is all its own, and its passes can be counted.
-    // Passes along the middle: their thread against the length of the column.
-    let column = middle_length(rails, closed);
-    let alone = kinds.is_none() || {
-        let id = cover.extra.get("cover");
-        let all = run.iter().filter(|l| l.extra.get("cover") == id);
-        let n: usize = all.map(|l| penetrations(st, l.records).len()).sum();
-        let own: usize = own.iter().map(|r| penetrations(st, *r).len()).sum();
-        own == n
-    };
-    let under: Vec<&ClassifiedLayer> = match &kinds {
-        Some(_) => cover_underlay(run, cover),
-        None => (absorbed.iter().copied())
-            .filter(|l| l.class == LayerClass::Underlay)
-            .collect(),
-    };
-    // Its penetrations that lie in this column.
-    let inside = |l: &ClassifiedLayer| -> Vec<Point> {
-        let pts = penetrations(st, l.records);
-        match raw.as_ref().filter(|_| !alone) {
-            Some(r) => pts.into_iter().filter(|p| r.contains(*p, 0.3)).collect(),
-            None => pts,
-        }
-    };
-    let on = |found: bool, name: &str| match &kinds {
+    let sewn: Vec<&str> = (absorbed.iter())
+        .filter(|l| l.class == LayerClass::Underlay)
+        .map(|l| underlay_kind(l))
+        .collect();
+    let on = |name: &str| match &kinds {
         Some(k) => k.iter().any(|x| x == name),
-        None => found,
+        None if name == "zigzag" => (sewn.iter()).any(|k| !matches!(*k, "centerWalk" | "contour")),
+        None => sewn.contains(&name),
     };
-    let kind = |l: &ClassifiedLayer| {
-        l.underlay
-            .as_ref()
-            .and_then(|u| u.get("kind"))
-            .and_then(Value::as_str)
-            .unwrap_or("other")
-            .to_owned()
-    };
-    let passes = |l: &ClassifiedLayer| {
-        l.underlay
-            .as_ref()
-            .and_then(|u| u.get("passes"))
-            .and_then(Value::as_u64)
-            .unwrap_or(1)
-    };
-    let full = Rails::from_points(&pts);
-    let cw: Vec<&ClassifiedLayer> = under
-        .iter()
-        .copied()
-        .filter(|l| kind(l) == "centerWalk")
-        .collect();
-    let ct: Vec<&ClassifiedLayer> = under
-        .iter()
-        .copied()
-        .filter(|l| kind(l) == "contour")
-        .collect();
-    let zz: Vec<&ClassifiedLayer> = under
-        .iter()
-        .copied()
-        .filter(|l| !matches!(kind(l).as_str(), "centerWalk" | "contour"))
-        .filter(|l| kinds.is_none() || kind(l) == "zigzag")
-        .collect();
     let mut equivalent = "satin".to_owned();
-    let mut lens: Vec<f64> = Vec::new();
-    let center = on(!cw.is_empty(), "centerWalk");
-    s.insert("centerWalk".into(), center.into());
-    if center {
-        equivalent.push_str("+centerWalk");
-    }
-    if center && !cw.is_empty() {
-        let n: u64 = if kinds.is_some() && column > 0.0 {
-            let walked: f64 = (cw.iter())
-                .flat_map(|l| stitch_lengths(st, l.records))
-                .sum();
-            (walked / column).round().max(1.0) as u64
-        } else {
-            cw.iter().map(|l| passes(l)).sum()
-        };
-        let ts: Vec<f64> = cw
-            .iter()
-            .flat_map(|l| inside(l))
-            .filter_map(|p| full.as_ref().map(|r| r.across(p).2))
-            .collect();
-        if alone {
-            s.insert("centerWalkRepeats".into(), n.into());
-        }
-        s.insert(
-            "centerWalkPosition".into(),
-            step(geom::median(&ts).unwrap_or(0.5), 0.01).into(),
-        );
-        for l in &cw {
-            lens.extend(stitch_lengths(st, l.records));
+    for (name, switch) in [
+        ("centerWalk", "centerWalk"),
+        ("contour", "contourUnderlay"),
+        ("zigzag", "zigzagUnderlay"),
+    ] {
+        s.insert(switch.into(), on(name).into());
+        if on(name) {
+            equivalent = format!("{equivalent}+{switch}");
         }
     }
-    let contour = on(!ct.is_empty(), "contour");
-    s.insert("contourUnderlay".into(), contour.into());
-    if contour {
-        equivalent.push_str("+contourUnderlay");
-    }
-    if contour && !ct.is_empty() {
-        let (mut ia, mut ib) = (Vec::new(), Vec::new());
-        for p in ct.iter().flat_map(|l| inside(l)) {
-            if let Some(r) = &full {
-                let (da, db, _) = r.across(p);
-                if da <= db {
-                    ia.push(da);
-                } else {
-                    ib.push(db);
-                }
-            }
-        }
-        let a = geom::median(&ia).unwrap_or(0.4);
-        let b = geom::median(&ib).unwrap_or(a);
-        s.insert("contourInset".into(), c.len(a).into());
-        if (a - b).abs() > 0.1 {
-            s.insert("secondRail".into(), json!({"contourInset": c.len(b)}));
-        }
-        let n: u64 = ct.iter().map(|l| passes(l)).sum();
-        if alone {
-            let n = n.div_ceil(2).max(1);
-            s.insert("contourUnderlayRepeats".into(), n.into());
-        }
-        for l in &ct {
-            lens.extend(stitch_lengths(st, l.records));
-        }
-    }
-    let zigzag = on(!zz.is_empty(), "zigzag");
-    s.insert("zigzagUnderlay".into(), zigzag.into());
-    if zigzag {
-        equivalent.push_str("+zigzagUnderlay");
-    }
-    if zigzag && !zz.is_empty() {
-        let zp: Vec<Point> = zz.iter().flat_map(|l| inside(l)).collect();
-        let zp = nsd_rec_shape::moving(&zp);
-        // The tips on each edge, whatever the stitches of a stroke.
-        let tips = Rails::from_points(&zp).map_or(Vec::new(), |r| [r.a, r.b].concat());
-        let gaps: Vec<f64> = (tips.windows(2))
-            .map(|w| geom::dist(w[0], w[1]))
-            .filter(|d| *d > 1e-9)
-            .collect();
-        let sp = geom::median(&gaps).unwrap_or(3.0);
-        let inset: Vec<f64> = (tips.iter())
-            .filter_map(|p| {
-                full.as_ref().map(|r| {
-                    let (a, b, _) = r.across(*p);
-                    a.min(b)
-                })
-            })
-            .collect();
-        s.insert("zigzagUnderlaySpacing".into(), c.len(sp).into());
-        s.insert(
-            "zigzagUnderlayInset".into(),
-            c.len(geom::median(&inset).unwrap_or(0.6)).into(),
-        );
-        if zz.iter().any(|l| kind(l) != "zigzag") {
-            approx.push(Approximation::new(
-                "underlay.nearestKind",
-                "Sottopunto di un altro tipo: tradotto nello zigzag, il più vicino per copertura",
-            ));
-        }
+    if kinds.is_none() && on("zigzag") && !sewn.contains(&"zigzag") {
+        approx.push(Approximation::new(
+            "underlay.nearestKind",
+            "Sottopunto di un altro tipo: tradotto nello zigzag, il più vicino per copertura",
+        ));
     }
     s.insert("underlayAuto".into(), false.into());
-    if let Some(l) = geom::median(&lens) {
-        s.insert("underlayStitchLength".into(), c.len(l).into());
-    }
-    // Order of the reference engine (RD2): with an even number of centre
-    // passes the centre walk first, with an odd number last.
-    if alone && !cw.is_empty() && (!ct.is_empty() || !zz.is_empty()) {
-        let cw_first = cw.iter().map(|l| l.records.0).min().unwrap_or(0);
-        let other_first = ct.iter().chain(&zz).map(|l| l.records.0).min().unwrap_or(0);
-        let n = s
-            .get("centerWalkRepeats")
-            .and_then(Value::as_u64)
-            .unwrap_or(2);
-        let found_first = cw_first < other_first;
-        if found_first != n.is_multiple_of(2) {
-            approx.push(Approximation::new(
-                "underlay.order",
-                &format!(
-                    "Ordine dei sottopunti trovato (centrale {}) diverso da quello che il motore \
-                     di riferimento dà con {n} passate del centrale",
-                    if found_first { "prima" } else { "dopo" }
-                ),
-            ));
-        }
-    }
     (s, equivalent, approx)
 }
 
@@ -1383,6 +1204,14 @@ fn short_rows(r: &Rails) -> bool {
     let short = |i: usize| w[i] < SHORT * w[i - 1].min(w[i + 1]);
     let found: Vec<usize> = (1..w.len().max(2) - 1).filter(|&i| short(i)).collect();
     found.windows(3).any(|x| x[2] - x[0] <= 6)
+}
+
+/// The kind of an underlay, as step 3 says it.
+fn underlay_kind(l: &ClassifiedLayer) -> &str {
+    (l.underlay.as_ref())
+        .and_then(|u| u.get("kind"))
+        .and_then(Value::as_str)
+        .unwrap_or("other")
 }
 
 /// The kinds of underlay the cover of `layer` has, if step 3 says them.
@@ -1557,11 +1386,11 @@ fn travels(
     }
 }
 
-/// The underlay of a fill from its stitches (M4, step 4; rule 17): the edge
-/// run along the outline, and rows at one angle to the fill, their spacing,
-/// inset and stitch length. Every switch is written: in the Designer
-/// `underlay` is on by default. Rows are written only when there are at
-/// least 4 of them; otherwise the Designer's values stay.
+/// The underlay of a fill from its stitches (M4, step 4; rule 17): whether it
+/// is there and of which kind, the edge run along the outline, rows inside,
+/// rows that cross. Their angle, spacing, inset and stitch length are the
+/// reference engine's (Signor Poletti, 23/12). Every switch is written: in the
+/// Designer `underlay` is on by default.
 #[allow(clippy::too_many_arguments)]
 fn fill_underlay(
     s: &mut Map<String, Value>,
@@ -1674,56 +1503,14 @@ fn fill_underlay(
     if main.len() < 4 {
         return;
     }
-    // Within 2° of a multiple of 5 it is that multiple (the file goes in
-    // 0,1 mm steps); -90 is 90.
-    let snap = |a: f64| {
-        let five = (a / 5.0).round() * 5.0;
-        let a = if (a - five).abs() <= 2.0 {
-            five
-        } else {
-            a.round()
-        };
-        if a <= -90.0 {
-            a + 180.0
-        } else {
-            a
-        }
-    };
-    let mut angles: Vec<f64> = main.iter().map(|x| x.0).collect();
-    angles.sort_by(f64::total_cmp);
-    let mut angle = snap(angles[angles.len() / 2]);
     // A second pass at right angles to the first: the two cross (504:
-    // «incrociato»), written as the angle between them and `underlayCross`.
+    // «incrociato»).
     let cross = bins.iter().any(|(k, n)| {
         *n >= 4
             && *n as f64 >= c.under_cross * main.len() as f64
             && rel((k - top) as f64 * 10.0 - 90.0).abs() <= 10.0
     });
-    if cross {
-        angle = snap(rel(angle - 45.0));
-    }
     s.insert("underlayCross".into(), cross.into());
-    let rows: Vec<Vec<Point>> = main.iter().map(|x| x.1.clone()).collect();
-    let m = row_measures(&rows, c.fill_lattice);
-    let mut inset: Vec<f64> = rows
-        .iter()
-        .flat_map(|r| [r[0], r[r.len() - 1]])
-        .filter_map(|p| edge_of(p).map(|x| x.0 .0))
-        .collect();
-    inset.sort_by(f64::total_cmp);
-    s.insert("underlayAngle".into(), angle.into());
-    if let Some(x) = m.spacing {
-        s.insert("underlaySpacing".into(), step(x, 0.05).into());
-    }
-    if let Some(x) = m.stitch {
-        s.insert("underlayStitchLength".into(), step(x, 0.1).into());
-    }
-    if !inset.is_empty() {
-        s.insert(
-            "underlayInset".into(),
-            step(inset[inset.len() / 2], 0.05).into(),
-        );
-    }
 }
 
 /// A running path that fills a shape going round it (M4, step 5; Signor

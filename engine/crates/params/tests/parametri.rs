@@ -94,9 +94,22 @@ fn p2_satin_spacing() {
     assert!((num(&ob.objects[0], "spacing") - 0.5).abs() <= 0.02);
 }
 
-/// P.4 (satin): contour (`contourInset` 0.4) and zig-zag
-/// (`zigzagUnderlaySpacing` 3.0) → 0.4 ± 0.1; 3.0 ± 0.2. Every switch
-/// written.
+/// The keys that say how an underlay is sewn: never written (Signor Poletti,
+/// 23/12).
+const SEWN: [&str; 9] = [
+    "centerWalkRepeats",
+    "centerWalkPosition",
+    "contourInset",
+    "contourUnderlayRepeats",
+    "secondRail",
+    "zigzagUnderlaySpacing",
+    "zigzagUnderlayInset",
+    "underlayStitchLength",
+    "underlayZigzagSpacing",
+];
+
+/// P.4 (satin): contour and zig-zag, centre walk: the switches, every one
+/// written, and nothing of how they are sewn.
 #[test]
 fn p4_satin_underlay() {
     let ob = truth("satin-contorno-zigzag");
@@ -105,16 +118,17 @@ fn p4_satin_underlay() {
     assert_eq!(o.stitch["zigzagUnderlay"], true);
     assert_eq!(o.stitch["centerWalk"], false);
     assert_eq!(o.stitch["underlayAuto"], false);
-    assert!((num(o, "contourInset") - 0.4).abs() <= 0.1);
-    assert!((num(o, "zigzagUnderlaySpacing") - 3.0).abs() <= 0.2);
-    assert!((num(o, "zigzagUnderlayInset") - 0.6).abs() <= 0.1);
-    assert_eq!(o.stitch["contourUnderlayRepeats"], 1);
+    for k in SEWN {
+        assert!(o.stitch.get(k).is_none(), "{k}");
+    }
+    let code = |a: &nsd_rec_model::Approximation| a.code == "underlay.sizeNotKept";
+    assert!(o.recognition.approximations.iter().any(code));
 
     let o = &truth("satin-centrale").objects[0];
     assert_eq!(o.stitch["centerWalk"], true);
-    assert_eq!(o.stitch["centerWalkRepeats"], 2);
-    assert!((num(o, "centerWalkPosition") - 0.5).abs() <= 0.05);
-    assert!((num(o, "underlayStitchLength") - 2.5).abs() <= 0.05);
+    for k in SEWN {
+        assert!(o.stitch.get(k).is_none(), "{k}");
+    }
 
     let o = &truth("satin-colonna").objects[0];
     for k in [

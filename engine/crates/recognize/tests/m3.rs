@@ -113,17 +113,9 @@ fn m3_1_round_trip() {
                     let corner = name.starts_with("satin-angolo-");
                     let close = corner || (want - got).abs() <= 0.05 * want;
                     assert!(close, "{name}: P.2 {got}");
-                    if sa["contourUnderlay"] == true {
-                        assert!((f(sa, "contourInset") - f(sb, "contourInset")).abs() <= 0.1);
-                    }
-                    if sa["zigzagUnderlay"] == true {
-                        assert!(
-                            (f(sa, "zigzagUnderlaySpacing") - f(sb, "zigzagUnderlaySpacing")).abs()
-                                <= 0.2
-                        );
-                    }
-                    if sa["centerWalk"] == true {
-                        assert_eq!(sa["centerWalkRepeats"], sb["centerWalkRepeats"], "{name}");
+                    // Of the underlay the switches, not how it is sewn.
+                    for k in ["contourUnderlay", "zigzagUnderlay", "centerWalk"] {
+                        assert_eq!(sa[k] == true, sb[k] == true, "{name}: {k}");
                     }
                 }
                 _ => {}

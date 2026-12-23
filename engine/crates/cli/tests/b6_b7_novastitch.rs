@@ -267,32 +267,6 @@ fn own(st: &Stitches, o: &Value) -> Vec<Stitch> {
 fn bare(design: &Value, o: &Value) -> Value {
     let mut v = design.clone();
     let mut o = o.clone();
-    let point = |p: &Value| [p[0].as_f64().unwrap(), p[1].as_f64().unwrap()];
-    // A walk along the middle that comes back once changes the end the rows
-    // begin from: without it they begin from the other one.
-    let s = &o["stitch"];
-    let odd = s["centerWalkRepeats"].as_u64().is_some_and(|n| n % 2 == 1);
-    let rails: Vec<Value> = o["paths"].as_array().unwrap().clone();
-    if s["type"] == "satin" && odd && o["start"].is_array() && rails[0]["closed"] == false {
-        let cap = |last: bool| {
-            let mut sum = [0.0, 0.0];
-            for r in &rails {
-                let n = r["nodes"].as_array().unwrap();
-                let p = point(&n[if last { n.len() - 1 } else { 0 }]["p"]);
-                sum = [sum[0] + p[0], sum[1] + p[1]];
-            }
-            sum.map(|v| v / rails.len() as f64)
-        };
-        let start = point(&o["start"]);
-        let (a, b) = (cap(false), cap(true));
-        let (near, far) = if length(&(a, start)) <= length(&(b, start)) {
-            (a, b)
-        } else {
-            (b, a)
-        };
-        o["start"] = json!(far);
-        o["end"] = json!(near);
-    }
     let kind = o["stitch"]["type"].as_str().unwrap().to_owned();
     let stitch = o["stitch"].as_object_mut().unwrap();
     match kind.as_str() {

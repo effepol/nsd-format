@@ -15,6 +15,8 @@ use crate::sides::sampled;
 pub const SERVICE_DROPPED: &str = "service.dropped";
 /// How large the tie of the original was: the style is kept, not the size.
 pub const TIE_SIZE: &str = "tie.sizeNotKept";
+/// How the underlay of the original was sewn: its kind is kept, not that.
+pub const UNDERLAY_SIZE: &str = "underlay.sizeNotKept";
 /// An underlay under more than one cover or column, given to each.
 pub const MULTI_COVER: &str = "underlay.multiCover";
 /// A variety that was not recognised: no parameter says it (D9).
@@ -291,6 +293,18 @@ pub fn tie_size(st: &Stitches, absorbed: &[&ClassifiedLayer]) -> Option<Approxim
         a.extra.insert(key.into(), size.into());
     }
     Some(a)
+}
+
+/// How the underlay was sewn, which the file does not keep: only that it is
+/// there and its kind (Signor Poletti, 23/12).
+pub fn underlay_size(absorbed: &[&ClassifiedLayer]) -> Option<Approximation> {
+    (absorbed.iter().any(|l| l.class == LayerClass::Underlay)).then(|| {
+        Approximation::new(
+            UNDERLAY_SIZE,
+            "Misure del sottopunto originale non conservate (rientro, passo, lunghezza, angolo, \
+             passate): il file ne dice il tipo, il programma lo rifà con le sue regole",
+        )
+    })
 }
 
 /// The scraps given to an object (shape chain): one or two penetrations that

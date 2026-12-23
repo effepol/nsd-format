@@ -400,21 +400,13 @@ pub(crate) fn foam(objects: &mut Vec<Object>, c: &Cfg) {
         if gone.contains(&n) || !(own || mate) || kind(o) != "satin" {
             continue;
         }
-        // One contour pass unless the column was sewn with two.
-        let passes = (o
-            .stitch
-            .get("contourUnderlayRepeats")
-            .and_then(Value::as_u64))
-        .filter(|_| o.group.is_none())
-        .unwrap_or(1)
-        .clamp(1, 2);
         if let Some(sp) = num(o, "spacing") {
             o.stitch
                 .insert("spacing".into(), json!(step(sp * c.foam_density, 0.01)));
         }
         o.stitch.insert(
             "foam".into(),
-            json!({"caps": true, "contourPasses": passes, "densityFactor": c.foam_density}),
+            json!({"caps": true, "contourPasses": 1, "densityFactor": c.foam_density}),
         );
         o.recognition.equivalent = format!("{}+foam", o.recognition.equivalent);
         o.recognition.approximations.push(Approximation::new(

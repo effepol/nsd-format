@@ -96,16 +96,13 @@ pub fn like_original(o: &mut Object, rows: &[(Point, Point)]) {
     let mid: Vec<Point> = rungs.iter().map(|r| middle(*r)).collect();
     let closed = o.paths[0].closed;
     let from_last = !closed && dist(start, mid[n - 1]) < dist(start, mid[0]);
-    // The walk along the middle goes to the other end first.
-    let walks = o.stitch.get("centerWalkRepeats").and_then(|v| v.as_u64());
-    let back = from_last != (!closed && walks.is_some_and(|w| w % 2 == 1));
     // Half the slant of the way back at each rung, as it is and from the other
     // rail.
     let slant = |i: usize, other: bool| {
         let (a, b) = rungs[i];
         let (a, b) = if other { (b, a) } else { (a, b) };
         let d = sub(mid[(i + 1).min(n - 1)], mid[i.saturating_sub(1)]);
-        let l = libm::hypot(d[0], d[1]).max(1e-9) * if back { -1.0 } else { 1.0 };
+        let l = libm::hypot(d[0], d[1]).max(1e-9) * if from_last { -1.0 } else { 1.0 };
         let to = [a[0] + spacing * d[0] / l, a[1] + spacing * d[1] / l];
         0.5 * turn(sub(a, b), sub(to, b))
     };
@@ -140,11 +137,7 @@ pub fn like_original(o: &mut Object, rows: &[(Point, Point)]) {
     match &mut o.paths[..] {
         [a, b] => std::mem::swap(a, b),
         [line] => reversed(line),
-        _ => return,
-    }
-    if let Some(p) = o.stitch.get("centerWalkPosition").and_then(|v| v.as_f64()) {
-        let p = ((1.0 - p) * 100.0).round() / 100.0;
-        o.stitch.insert("centerWalkPosition".into(), p.into());
+        _ => {}
     }
 }
 
@@ -158,7 +151,7 @@ mod tests {
         let rail = |x: f64| json!({"closed": false, "nodes": [{"p": [x, 0.0]}, {"p": [x, 20.0]}]});
         serde_json::from_value(json!({
             "id": "o1", "shape": "s1", "thread": 1, "paths": [rail(0.0), rail(2.0)],
-            "stitch": {"type": "satin", "spacing": 0.4, "centerWalkPosition": 0.4},
+            "stitch": {"type": "satin", "spacing": 0.4},
             "start": [1.0, start], "end": [1.0, 20.0 - start], "ties": "none",
             "recognition": {
                 "recognized": "satin", "equivalent": "satin", "confidence": 1.0, "records": [], "approximations": []
@@ -193,8 +186,6 @@ mod tests {
             like_original(&mut o, &rows(x));
             let first = o.paths[0].nodes[0].p[0];
             assert_eq!(first == 2.0, swapped, "{x} {start}");
-            let walk = o.stitch["centerWalkPosition"].as_f64().unwrap();
-            assert_eq!(walk, if swapped { 0.6 } else { 0.4 });
         }
     }
 }

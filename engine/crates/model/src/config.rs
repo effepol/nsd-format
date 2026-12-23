@@ -338,6 +338,9 @@ pub struct GroupsConfig {
     pub hole: f64,
     /// Deviation of the curves of the outline.
     pub tolerance: f64,
+    /// Share of the underlay of a letter sewn before its covers from which
+    /// the original sews the underlay first.
+    pub under_first: f64,
 }
 
 /// Section `outline`: the edge of a shape from its penetrations (step 4,
