@@ -506,6 +506,33 @@ fn a_fan_at_the_end_stays_at_the_end() {
     assert!(turn(1, 2) > 25.0, "{}", turn(1, 2));
 }
 
+/// The yellow cross of 604. The bar (records 14059-16665) is sewn last, over
+/// the cross, though scraps of its underlay come first; the two bands leaning
+/// 60° are as dense as the others (measured across the stitches, not along the
+/// edge); no thread goes straight over the flag to the top of the cross.
+#[test]
+fn the_cross_of_604() {
+    let (_, v) = by_name("604", &Config::default());
+    let all: Vec<&Value> = v["objects"].as_array().unwrap().iter().collect();
+    let at = |record: u64| -> usize {
+        let on = |o: &&Value| {
+            let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+            r.iter()
+                .any(|x| (x[0].as_u64().unwrap()..=x[1].as_u64().unwrap()).contains(&record))
+        };
+        all.iter().position(on).unwrap()
+    };
+    let bar = at(15000);
+    for record in [11000, 11600, 12000, 12500, 13000, 13800] {
+        assert!(at(record) < bar, "record {record}");
+    }
+    for record in [11600, 12000] {
+        let spacing = all[at(record)]["stitch"]["spacing"].as_f64().unwrap();
+        assert!((spacing - 0.4).abs() <= 0.05, "record {record}: {spacing}");
+    }
+    assert_ne!(all[at(12500)]["link"], "join");
+}
+
 /// Sparse satins with no underlay (Signor Poletti, 23/12). A zigzag thinner
 /// than a cover is underlay only when something is sewn over it; with nothing
 /// over it, it is the satin itself. In 018 the letters S, H, M and O are all
@@ -969,7 +996,8 @@ fn group_a_508() {
     assert_eq!((nodes(0), nodes(1)), (8, 3));
     let count = |k: &str| g[k].as_array().unwrap().len();
     assert_eq!((count("cuts"), count("laps"), count("pieceIds")), (2, 1, 3));
-    assert_eq!(g["stitch"]["spacing"], 0.45);
+    // Across the stitches: along the leaning leg it is 0.45.
+    assert_eq!(g["stitch"]["spacing"], 0.4);
     assert_eq!(
         (&g["overlap"], &g["underlay"]),
         (&json!(0.3), &json!("first"))

@@ -53,7 +53,7 @@ for nsd in "$dir"/*.nsd; do
   name="$(basename "$nsd" .nsd)"
   out="$tmp/$name.dst"
   bin="$first"
-  [[ "$name" == satin-angolo-*-* || "$name" == satin-scala-* || "$name" == tatami* || "$name" == riempimento-* ]] && bin="$corners"
+  [[ "$name" == satin-angolo-*-* || "$name" == satin-scala-* || "$name" == satin-obliquo || "$name" == tatami* || "$name" == riempimento-* ]] && bin="$corners"
   "$bin" convert "$nsd" "$out" >/dev/null
   if [[ $check -eq 1 ]]; then
     if ! cmp -s "$out" "$dir/$name.dst"; then

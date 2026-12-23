@@ -176,10 +176,11 @@ fn first(s: &Shape) -> usize {
 /// Its place in the order of sewing. A satin begins with scraps of underlay,
 /// or with half of it before its serifs and half after (612): the last of its
 /// long stretches, at least half as long as the longest, is the one that stays
-/// on top.
+/// on top. So a fill whose underlay is sewn in scraps on the way to other
+/// objects (604: the bar sewn over the cross came before it).
 fn sewn(s: &Shape) -> usize {
     let records = s.records.as_deref().unwrap_or_default();
-    if s.kind != ShapeKind::Satin {
+    if !matches!(s.kind, ShapeKind::Satin | ShapeKind::Fill) {
         return first(s);
     }
     let long = |r: &&Range| r.1 - r.0 + 1;

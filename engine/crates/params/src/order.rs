@@ -363,12 +363,34 @@ fn join(cloth: &Cloth, items: &[Item], k: usize, a: Point, b: Point) -> Option<(
     // of the editor in `comandi`).
     // or from the end of a satin, whose corner is the editor's choice: its
     // own join walks the road (`comandi`, records 151–152).
+    // But the join is straight: what is seen of it must be near that road (604:
+    // the original went round, under the cross).
+    let near_road = |cap: f64| {
+        let l = dist(a, b);
+        let n = (l / CELL).ceil().max(1.0) as usize;
+        let bare = (0..=n).filter(|t| {
+            let p = between(a, b, *t as f64 / n as f64);
+            !cloth.hidden(p, k) && off(p) > cap
+        });
+        bare.count() as f64 * l / (n + 1) as f64 <= cloth.link_shown
+    };
     if on && !cloth.travel && satin {
+        // From the middle of the end, and the original from a corner of it:
+        // half the last row may lie between.
+        let near = |r: &&(Point, Point)| dist(between(r.0, r.1, 0.5), a);
+        let row = (items[k - 1].cloth.iter()).min_by(|p, q| near(p).total_cmp(&near(q)));
+        let half = row.map_or(0.0, |r| dist(r.0, r.1) / 2.0);
+        if !near_road(half.max(ASTRAY)) {
+            return None;
+        }
         return Some((IN_SIGHT + 0.1 * dist(a, b), vec![a, b]));
     }
     let straight = cloth.travel || way.len() == 2;
     (on && straight).then(|| (IN_SIGHT + 0.1 * long(&way), way))
 }
+
+/// How far from the road of the original a join in sight may go, mm.
+const ASTRAY: f64 = 1.0;
 
 /// Out of the satin `i`, already sewn, halfway along its column (Architetto
 /// TIMEMACHINE, 17/12; **[D]** from cli-v0.7.0 on), to where object `k` begins:

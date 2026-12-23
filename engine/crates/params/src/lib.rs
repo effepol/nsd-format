@@ -1095,6 +1095,19 @@ fn satin_stitch(
         } else {
             along
         };
+        // The reference engine measures across the stitches, not along the rail:
+        // the same for a square column, half of it for one leaning 60° (604).
+        let across: Vec<f64> = (rail.windows(2).enumerate())
+            .filter(|(_, w)| geom::dist(w[0], w[1]) > 1e-9)
+            .map(|(k, w)| {
+                // The way of the two passes that leave and reach the gap.
+                let way = [0, 1].map(|d| r.b[k][d] - r.a[k][d] + r.b[k + 1][d] - r.a[k + 1][d]);
+                let gap = [w[1][0] - w[0][0], w[1][1] - w[0][1]];
+                let size = geom::dist(way, [0.0, 0.0]) * geom::dist(gap, [0.0, 0.0]);
+                (way[0] * gap[1] - way[1] * gap[0]).abs() / size.max(1e-9)
+            })
+            .collect();
+        let across = geom::median(&across).unwrap_or(1.0);
         let med = geom::median(&gaps).unwrap_or(0.4);
         let sp = along / gaps.len().max(1) as f64;
         // Only where it is sewn wide apart: the corners of a letter look the
@@ -1104,7 +1117,7 @@ fn satin_stitch(
                 "satin.variableSpacing",
                 &format!("Bordi frastagliati: usata la densità media lungo la colonna {sp:.2} mm"),
             ));
-            return sp.max(0.2);
+            return (sp * across).max(0.2);
         }
         let mean = gaps.iter().sum::<f64>() / gaps.len().max(1) as f64;
         let sd = libm::sqrt(gaps.iter().map(|g| (g - mean) * (g - mean)).sum::<f64>() / gaps.len().max(1) as f64);
@@ -1113,11 +1126,20 @@ fn satin_stitch(
                 "satin.variableSpacing",
                 &format!(
                     "Densità variabile lungo la colonna (media {mean:.2} mm, deviazione {sd:.2} mm): \
-                     usata la mediana {med:.2} mm"
+                     usata la mediana {:.2} mm",
+                    med * across
                 ),
             ));
         }
-        med
+        // Under this it is the teeth of a scrap, not a density.
+        // On the grid of the DST 0,57 mm is 0,5 and 0,6 by turns: the mean of
+        // the gaps a step away from the median.
+        let near: Vec<f64> = (gaps.iter().copied())
+            .filter(|g| (g - med).abs() <= 0.11)
+            .collect();
+        let even = near.iter().sum::<f64>() / near.len().max(1) as f64;
+        let even = if near.is_empty() { med } else { even };
+        (even * across).max(med.min(0.2))
     });
     s.insert("type".into(), "satin".into());
     s.insert("spacing".into(), c.len(spacing).into());
