@@ -42,27 +42,23 @@ fn novastitch() -> Option<PathBuf> {
     std::env::var_os("NOVASTITCH").map(PathBuf::from)
 }
 
-/// Stitches split by a maximum length: two consecutive stitches going the
-/// same way (within 1°) that together are longer than 12.1 mm.
+/// Stitches split by a maximum length: two stitches one after the other, with
+/// no jump between, going the same way (within 1°) that together are longer
+/// than 12.1 mm.
 fn splits(st: &Stitches) -> usize {
-    let pts: Vec<[f64; 2]> = st
-        .records
-        .iter()
-        .filter(|r| r.command == nsd_rec_model::Command::Stitch)
-        .map(|r| [r.x, r.y])
-        .collect();
-    pts.windows(3)
+    (st.records.windows(3))
         .filter(|w| {
+            let stitch = |i: usize| w[i].command == nsd_rec_model::Command::Stitch;
             let (u, v) = (
-                [w[1][0] - w[0][0], w[1][1] - w[0][1]],
-                [w[2][0] - w[1][0], w[2][1] - w[1][1]],
+                [w[1].x - w[0].x, w[1].y - w[0].y],
+                [w[2].x - w[1].x, w[2].y - w[1].y],
             );
             let (lu, lv) = (
                 (u[0] * u[0] + u[1] * u[1]).sqrt(),
                 (v[0] * v[0] + v[1] * v[1]).sqrt(),
             );
             let cos = (u[0] * v[0] + u[1] * v[1]) / (lu * lv).max(1e-12);
-            lu > 0.0 && lv > 0.0 && cos > 0.99985 && lu + lv > 12.1
+            stitch(0) && stitch(1) && stitch(2) && cos > 0.99985 && lu > 0.0 && lu + lv > 12.1
         })
         .count()
 }
@@ -290,9 +286,11 @@ fn w3_round_trip_through_novastitch() {
             let (l1, l2) = (longest(&first), longest(&second));
             let (s1, s2) = (splits(&first), splits(&second));
             println!("    M3.6: punto più lungo {l1:.2} → {l2:.2} mm; punti spezzati {s1} → {s2}");
-            // By share of the stitches: a fill is sewn again with its own
-            // rows (M3B), so two long stitches in line are not a split one.
-            if s2 * first.records.len() > s1 * second.records.len() {
+            // Within a tenth: a fill is sewn again with its own rows (M3B), so
+            // two long stitches in line are not always a split one. Not by
+            // share of all the stitches: the underlay is the Designer's own
+            // (Signor Poletti, 23/12), and with it their number.
+            if 10 * s2 > 11 * s1 {
                 failed.push(name);
             }
         }
