@@ -1121,6 +1121,10 @@ Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di 
 | NOVAstitch Designer cambia i parametri dopo il commit di riferimento | Il modello cresce di continuo (dal 25/11 al 04/12: varietà, bisatin, S/E interni) | Un solo commit di riferimento (`b8c786a`), aggiornato con una PR al contratto; test P.8 contro lo schema di quel commit |
 | Rischio legale sulla lettura del Designer | Il codice GPL è stato letto (decisione 5 → c) | Dal Designer si sono presi solo fatti (nomi dei campi, unità, valori predefiniti, convenzioni), citati con **[D]**; il lettore DST si scrive da zero partendo dalle fonti pubbliche e da pyembroidery (MIT) |
 
+**Difetti rimandati** alla prima revisione dopo la 0.4.0, o più in là (Signor Poletti, 23/12):
+- 018: la V in mezzo ad alcune M ha i binari fuori dal filo di 2–3 mm; ritagli agli angoli di M e H.
+- `mitred` a 120°: punta tronca di 0,8 mm, perché le ultime passate corte della punta sono prese per mozziconi di tragitto.
+
 ## 7. Domande e richieste
 
 ### 7.1 Domande per il Signor Poletti
