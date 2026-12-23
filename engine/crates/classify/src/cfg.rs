@@ -19,6 +19,9 @@ pub struct TieCfg {
     pub profile_tolerance: f64,
     pub length_tolerance: f64,
     pub max_stitches: usize,
+    /// A figure tie on a running line is at most this far from its anchor
+    /// (mm): on a column, half its width.
+    pub running_size: f64,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

@@ -55,7 +55,8 @@
   "classify": {
     "accept": 0.6,
     "fitTolerance": 0.2,
-    "tie": { "maxAmplitude": 1.5, "returnTolerance": 0.3, "shapeMatch": 0.35, "profileTolerance": 0.15, "lengthTolerance": 0.08, "maxStitches": 9 },
+    "tie": { "maxAmplitude": 1.5, "returnTolerance": 0.3, "shapeMatch": 0.35, "profileTolerance": 0.15, "lengthTolerance": 0.08, "maxStitches": 9,
+      "runningSize": 1.5 },
     "satin": { "maxSpacing": 1.0, "maxWidth": 15.0, "minReversal": 0.8, "regularWindow": 5 },
     "running": { "lengthCv": 0.35, "maxTurn": 45, "maxReversal": 0.1 }
   },

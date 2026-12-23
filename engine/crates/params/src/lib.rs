@@ -221,6 +221,8 @@ struct FoundTie {
     style: String,
     scale: Option<f64>,
     length: Option<f64>,
+    /// The largest scale it may have where it is (half its column).
+    max_scale: Option<f64>,
 }
 
 /// A tie of an object: where, inside the run, what.
@@ -235,6 +237,7 @@ fn found_tie(l: &ClassifiedLayer) -> Option<Tie> {
             style: t.style.clone(),
             scale: t.scale,
             length: t.length,
+            max_scale: t.extra.get("maxScale").and_then(Value::as_f64),
         },
     ))
 }
@@ -355,14 +358,22 @@ pub fn params(
                 TieAt::Start => (&lock_start, "start", "startScale", "startLength"),
                 TieAt::End => (&lock_end, "end", "endScale", "endLength"),
             };
+            // Never larger than half the column (23/12): the step rounds down.
+            let fits = |s: f64| match t.max_scale {
+                Some(m) if s > m => (m / c.percent_step).floor() * c.percent_step,
+                _ => step(s, c.percent_step),
+            };
             if &t.style != machine_style {
                 lock.insert(key.to_owned(), Value::from(t.style.clone()));
                 if let Some(s) = t.scale.filter(|_| figure(&t.style)) {
-                    lock.insert(scale_key.to_owned(), Value::from(step(s, c.percent_step)));
+                    lock.insert(scale_key.to_owned(), Value::from(fits(s)));
                 }
                 if let Some(l) = t.length.filter(|_| t.style == "backForth") {
                     lock.insert(length_key.to_owned(), Value::from(c.len(l)));
                 }
+            } else if let Some(s) = lock_scale.filter(|s| figure(&t.style) && fits(*s) < *s) {
+                // The scale of the document does not fit here: its own.
+                lock.insert(scale_key.to_owned(), Value::from(fits(s)));
             }
         }
         if !lock.is_empty() && o.stitch.get("type") != Some(&Value::from("manual")) {

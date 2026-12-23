@@ -198,10 +198,35 @@ fn fit_figure(q: &[Point], t: &[Point]) -> (f64, f64) {
     (s, mean / size.max(1e-9))
 }
 
+/// The size of a figure at 100 %: its farthest point from the anchor (mm).
+pub fn figure_size(name: &str) -> Option<f64> {
+    let (_, t) = FIGURES.iter().find(|f| f.0 == name)?;
+    Some(t.iter().map(|p| norm(*p)).fold(0.0, f64::max))
+}
+
+/// Mean relative distance of `q` against `t` at the scale `s`.
+fn fit_at(q: &[Point], t: &[Point], s: f64) -> f64 {
+    let size = t.iter().map(|p| norm(*p)).fold(0.0, f64::max) * s;
+    let mean = q
+        .iter()
+        .zip(t)
+        .map(|(a, b)| norm(sub(*a, [b[0] * s, b[1] * s])))
+        .sum::<f64>()
+        / q.len() as f64;
+    mean / size.max(1e-9)
+}
+
+/// A figure found: name, scale, distance, and the size it had (mm) when
+/// the scale had to be limited.
+type Figure = (&'static str, f64, f64, Option<f64>);
+
 /// The best figure for the tie points `q` (anchor first, frame of the path).
-/// The return to the anchor may be missing; mirrored figures count.
-fn best_figure(q: &[Point]) -> Option<(&'static str, f64, f64)> {
-    let mut best: Option<(&'static str, f64, f64)> = None;
+/// The return to the anchor may be missing; mirrored figures count. With
+/// `limit` (mm) no figure is larger than it: a larger fit is measured again
+/// at the size of the limit (605 o55, 4 points of 3,1 mm in a column 3,5 mm
+/// wide: a bowtie at 311 %).
+fn best_figure(q: &[Point], limit: Option<f64>) -> Option<Figure> {
+    let mut best: Option<Figure> = None;
     for (name, t) in FIGURES {
         let t = dedup(t);
         // The anchor may be missing at either end (an end tie written
@@ -217,9 +242,16 @@ fn best_figure(q: &[Point]) -> Option<(&'static str, f64, f64)> {
                 } else {
                     v.clone()
                 };
-                let (s, d) = fit_figure(q, &tv);
+                let (mut s, mut d) = fit_figure(q, &tv);
+                let size = tv.iter().map(|p| norm(*p)).fold(0.0, f64::max);
+                let mut was = None;
+                if let Some(l) = limit.filter(|l| s * size > *l && size > 0.0) {
+                    was = Some(s * size);
+                    s = l / size;
+                    d = fit_at(q, &tv, s);
+                }
                 if best.is_none_or(|b| d < b.2) {
-                    best = Some((name, s, d));
+                    best = Some((name, s, d, was));
                 }
             }
         }
@@ -256,6 +288,17 @@ fn profile(q: &[Point], cfg: &TieConfig) -> Option<f64> {
 /// path the reference engine would see. Tries every length a tie can have
 /// and keeps the best match; `None` if nothing is a tie.
 pub fn recognise(pts: &[Point], max_count: usize, cfg: &TieConfig) -> Option<TieMatch> {
+    recognise_within(pts, max_count, cfg, None)
+}
+
+/// As [`recognise`], with no figure larger than `limit` (mm from the
+/// anchor): half the width of the column where the tie is.
+pub fn recognise_within(
+    pts: &[Point],
+    max_count: usize,
+    cfg: &TieConfig,
+    limit: Option<f64>,
+) -> Option<TieMatch> {
     let mut best: Option<TieMatch> = None;
     let consider = |m: TieMatch, best: &mut Option<TieMatch>| {
         if m.confidence <= 0.0 {
@@ -354,23 +397,35 @@ pub fn recognise(pts: &[Point], max_count: usize, cfg: &TieConfig) -> Option<Tie
             continue;
         }
         // Figures.
-        if let Some((name, s, d)) = best_figure(&q) {
+        if let Some((name, s, d, was)) = best_figure(&q, limit) {
             if d <= cfg.shape_match && s > 0.0 {
                 // The figures are larger than a half stitch (the zig-zag lock
                 // is 2.8 mm at 100 %): up to three times `maxAmplitude`.
                 let conf_size =
                     trapezoid_down(amplitude, 3.0 * cfg.max_amplitude, 4.0 * cfg.max_amplitude);
                 let confidence = (1.0 - d).clamp(0.0, 1.0) * conf_size;
-                let approximation = (d > cfg.shape_match / 2.0).then(|| {
-                    (
-                        "tie.nearestShape",
+                let approximation = if let Some(w) = was {
+                    Some((
+                        "tie.scaled",
                         format!(
-                            "Fermatura vicina alla figura «{name}» (distanza {:.2}): \
-                             rigenerata con quella figura",
-                            d
+                            "Fermatura «{name}» grande {w:.2} mm, oltre metà della colonna \
+                             ({:.2} mm): scritta a {:.0}%",
+                            limit.unwrap_or(0.0),
+                            s * 100.0
                         ),
-                    )
-                });
+                    ))
+                } else {
+                    (d > cfg.shape_match / 2.0).then(|| {
+                        (
+                            "tie.nearestShape",
+                            format!(
+                                "Fermatura vicina alla figura «{name}» (distanza {:.2}): \
+                                 rigenerata con quella figura",
+                                d
+                            ),
+                        )
+                    })
+                };
                 consider(
                     TieMatch {
                         style: name,

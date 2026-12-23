@@ -378,18 +378,18 @@ fn parts(
     // The ties, by their shape.
     let pens = pens_of(st, run.records);
     let m = pens.len();
-    let (start, end) = end_ties(&pens, c);
+    let (start, end, limits) = end_ties(&pens, c);
     let mut infos = [None, None];
     let before = what.clone();
     if let Some(t) = &start {
         let last = pens[t.count - 1].0;
         what[..=last - first].fill(Some(Part::Tie(TieAt::Start)));
-        infos[0] = Some((tie_info(TieAt::Start, t, false), t.confidence));
+        infos[0] = Some((tie_info(TieAt::Start, t, false, limits[0]), t.confidence));
     }
     if let Some(t) = &end {
         let from = pens[m - t.count].0 + 1;
         what[from - first..].fill(Some(Part::Tie(TieAt::End)));
-        infos[1] = Some((tie_info(TieAt::End, t, false), t.confidence));
+        infos[1] = Some((tie_info(TieAt::End, t, false, limits[1]), t.confidence));
     }
 
     // Nothing but ties, or so small a thing that its ties are as big as it is
