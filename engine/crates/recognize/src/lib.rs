@@ -1,7 +1,7 @@
 //! The whole recognition chain (spec/recognition/CONTRATTO.md §2.1, §3.8):
 //!
 //! ```text
-//! file.dst ─1─▶ stitches ─2─▶ regions ─3─▶ classified ─4─▶ shapes ─5─▶ objects ─6─▶ .nsd
+//! file.dst, .pes, .jef ─1─▶ stitches ─2─▶ regions ─3─▶ classified ─4─▶ shapes ─5─▶ objects ─6─▶ .nsd
 //! ```
 //!
 //! [`recognize`] runs every step; [`run_from`] starts again from an
@@ -221,12 +221,48 @@ impl Recognition {
     }
 }
 
-/// Step 1: reads the DST.
-pub fn read(bytes: &[u8], name: &str, cfg: &Config) -> Result<Stitches, Error> {
-    nsd_rec_read_dst::read_dst(bytes, name, &cfg.read).map_err(Error::Read)
+/// A machine file format the engine reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Format {
+    Dst,
+    /// PES, and PEC alone.
+    Pes,
+    Jef,
 }
 
-/// The whole chain: DST bytes → `.nsd`.
+impl Format {
+    /// The format of a file: from its bytes; from the extension of `name`
+    /// when the bytes do not say; DST when nothing does.
+    pub fn of(bytes: &[u8], name: &str) -> Format {
+        if nsd_rec_read_pes::is_pes(bytes) {
+            return Format::Pes;
+        }
+        if bytes.starts_with(b"LA:") {
+            return Format::Dst;
+        }
+        if nsd_rec_read_jef::is_jef(bytes) {
+            return Format::Jef;
+        }
+        let extension = name.rsplit_once('.').map_or("", |(_, e)| e);
+        match extension.to_ascii_lowercase().as_str() {
+            "pes" | "pec" => Format::Pes,
+            "jef" | "jef+" => Format::Jef,
+            _ => Format::Dst,
+        }
+    }
+}
+
+/// Step 1: reads the machine file, whatever its format.
+pub fn read(bytes: &[u8], name: &str, cfg: &Config) -> Result<Stitches, Error> {
+    match Format::of(bytes, name) {
+        Format::Dst => nsd_rec_read_dst::read_dst(bytes, name, &cfg.read),
+        Format::Pes => nsd_rec_read_pes::read_pes(bytes, name, &cfg.read),
+        Format::Jef => nsd_rec_read_jef::read_jef(bytes, name, &cfg.read),
+    }
+    .map_err(Error::Read)
+}
+
+/// The whole chain: the bytes of a DST, PES or JEF → `.nsd`.
 pub fn recognize(bytes: &[u8], name: &str, cfg: &Config) -> Result<Recognition, Error> {
     let st = read(bytes, name, cfg)?;
     run_from(st, None, None, cfg)

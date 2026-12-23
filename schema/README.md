@@ -250,6 +250,13 @@ Designer, alignment rule below):
   from then have the same form. `core.schema.json` unchanged.
   `nova.schemaVersion` stays 1.
 
+- 23/12/2026 (pending, with module q of NOVAstitch Designer): thread charts as
+  presets (contract rev 2394), type `threadChart`, `ThreadChartData` and
+  `ChartThread` in `nsd.schema.json`. One preset is one chart; its threads have
+  the names of the core's `Thread`. A design does not refer to a chart. Nothing
+  changes for a design: `core.schema.json` unchanged, `nova.schemaVersion`
+  stays 1.
+
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields
 removed on 10/12/2026 (above).

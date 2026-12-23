@@ -193,6 +193,7 @@ The following names are reserved; writers MUST NOT use them for other purposes:
 - `measured` (object level and fabric data): values measured on the real result (pull, shrinkage, coverage) that a program may use to correct compensation and density in later jobs.
 - `history` (document level): traceability log — who or what did what, when, on which machine, real consumption and times.
 - `zones`, `outline`, `fastening` (in a hoop, section 15): areas drawn over the hoop (safe, centre, sides at risk of distortion: cap frames), a sewable area that is neither a rectangle nor an ellipse, how the fabric is held (screw, magnetic, clamp).
+- `weight`, `material`, `length`, `price` (in a thread chart and in its threads, section 15): the thread number, what it is made of, the spool's metres, what it costs.
 - `"font"` as a value of `content` (section 15): an embroidery font in one NSD file.
 
 Until these are specified, programs that need them use namespaced extensions (section 9).
@@ -260,6 +261,7 @@ The same holds for `"presets"`:
 | `optimizer` | The settings of the path optimizer, as `nova.optimizer`, without `preset`. A writer writes every value it knows, defaults included: a program's defaults may change. |
 | `hoop` | A hoop, as the document's `hoop`, plus `kind` (`"flat"`, the default, or `"cap"`), `brand` and `code` ("Hoops" below). |
 | `fabric` | A fabric: `base`, the document's `fabric` the engine uses (required); `elastic`; `overlap` between neighbouring fills (`flat`, `cap`, mm); the `satin`, `fill` and `running` parameters it sets; `satinContourFrom`; warning `limits`; `info` per language; `stabilizer`, `topping`, `needlePoint`. |
+| `threadChart` | A thread chart: the colours of a maker's line, with their codes ("Thread charts" below). |
 
 **Parameters a program does not know.** When a program installs a preset whose `data` holds parameters it does not know (another program's, or a newer version's), it SHOULD install what it knows and tell the person which parameters it left out, rather than refuse the preset. This is about installing a preset in a program's own list; a program that writes the preset file back still keeps everything (section 9).
 
@@ -295,6 +297,18 @@ A design that uses a stitch preset records it in the object's `nova.stitchPreset
 A tatami variety has either a `carve` or sequences and ranges; for the lengths one of `maxStitchLength`, `lengthPattern`, `lengthRange`, for the shifts one of `offsetPattern`, `offsetRange`; the same for a satin's. A variety goes only on its own kind: a tatami without gradient or tartan, a satin without foam. Other stitch parameters found in a variety are not applied, and the program says so.
 
 "No variety" ("Normal" in a program's list) is not a preset and is never in a file: it is only the emptying of the group, step 1, and takes `nova.varietyPreset` away.
+
+**Thread charts.** One preset is one chart: a maker's line, not a single colour. Its `data`:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `brand` | yes | The maker, to group charts in lists. |
+| `series` | no | The maker's line. |
+| `threads` | yes | The colours, at least one, in the chart's order. |
+
+Each of `threads` has the fields of a design's thread (section 6.3), with the same names: `name` and `color` (required), `code` as the maker writes it, always text (`"0003"`), left out when there is none. There is no `id`. `lab` (`[L, a, b]`) is a colour measured on the spool, information only. Names and codes may repeat within a chart: a reader keeps every entry. `color` is what a screen shows of the thread, an approximation.
+
+When a person chooses a colour of a chart, the design's thread gets its `color`, `name` and `code`, and the preset's `name` as `brand` (`"Example Rayon"`, never one of its `names`: the thread says the same in every language). The design does not refer to the chart and holds no copy of it, and no later change to the chart changes the design. The thread's `weight` is not touched: it changes what is sewn.
 
 **Presets inside a design, and which one wins.** What a file holds is said by `content` alone: a file with `presets` and `content` missing or `"design"` is a design. Its `presets` are copies of presets it refers to, and only those: in `nova.hoopRef`, `nova.fabricPreset`, `nova.optimizer.preset`, `nova.optimizations[].fabric.preset`, and in the objects' `nova.stitchPreset` and `nova.varietyPreset`. A writer leaves out, on saving, those nothing refers to any more, and base presets, which each program has; without any, there is no `presets`. Ids are unique here too.
 

@@ -660,15 +660,46 @@ dependencies = [
 ]
 
 [[package]]
+name = "nsd-rec-read-common"
+version = "0.3.0"
+dependencies = [
+ "nsd-rec-model",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "nsd-rec-read-dst"
 version = "0.4.0"
 dependencies = [
  "jsonschema",
  "nsd-rec-model",
+ "nsd-rec-read-common",
  "nsd-rec-testkit",
  "proptest",
  "serde_json",
- "sha2",
+]
+
+[[package]]
+name = "nsd-rec-read-jef"
+version = "0.3.0"
+dependencies = [
+ "nsd-rec-model",
+ "nsd-rec-read-common",
+ "nsd-rec-testkit",
+ "proptest",
+ "serde_json",
+]
+
+[[package]]
+name = "nsd-rec-read-pes"
+version = "0.3.0"
+dependencies = [
+ "nsd-rec-model",
+ "nsd-rec-read-common",
+ "nsd-rec-testkit",
+ "proptest",
+ "serde_json",
 ]
 
 [[package]]
@@ -729,6 +760,8 @@ dependencies = [
  "nsd-rec-model",
  "nsd-rec-params",
  "nsd-rec-read-dst",
+ "nsd-rec-read-jef",
+ "nsd-rec-read-pes",
  "nsd-rec-segment",
  "nsd-rec-shape",
  "nsd-rec-testkit",

@@ -1,6 +1,6 @@
 # TIMEMACHINE — motore di riconoscimento DST → NSD — Contratto dell'Architetto TIMEMACHINE
 
-Bozza 7 · 15/12/2026 (bozza 1 del 25/11; la 7 il metodo «prima le coperture», D7–D12, e la tappa M3B; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1; la 6 quelle di embroidery-ksy, gli stop di Pulse in `CO` e il verso degli angoli) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
+Bozza 7 · 15/12/2026 (bozza 1 del 25/11; la 7 il metodo «prima le coperture», D7–D12, e la tappa M3B; la 2 aggiunge le risposte D1–D5; la 3 le correzioni della revisione del Manager TIMEMACHINE; la 4 le risposte dell'Architetto NOVASTITCH a RD1–RD6 e il crate `testkit`; la 5 le convenzioni trovate nei DST reali di M1; la 6 quelle di embroidery-ksy, gli stop del programma d'origine in `CO` e il verso degli angoli) · Architetto TIMEMACHINE, per il Signor Poletti (approvazione) e il Manager TIMEMACHINE (revisione).
 Riferimento: standard NSD, SPEC 1.0 (bozza), `nova.schemaVersion = 1`. Repository: `effepol/nsd-format`.
 
 Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il motore. Le specifiche dei formati sono in inglese, in `spec/recognition/schema/`, e ogni formato ha un esempio valido in `spec/recognition/examples/`. I valori predefiniti di ogni soglia sono in `spec/recognition/config.default.json`: nel codice non c'è nessuna soglia scritta.
@@ -57,6 +57,7 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
   - KDE Liberty, «Tajima Ternary»;
   - pyembroidery (EmbroidePy, **licenza MIT** verificata sul file `LICENSE`, commit `c16d1b4` del 27/03/2024), `DstReader.py` ed `EmbPattern.interpolate_trims`.
   - embroidery-ksy (BroideryFab, **licenza MIT** verificata sul file `LICENSE`, commit `6e7c33e` del 26/11/2026), `formats/tajima_dst/README.md` e i campioni di `formats/tajima_dst/samples/`. Specifiche Kaitai Struct scritte da fatti, senza codice copyleft: si leggono come documentazione, non si usano per generare codice. È la prima fonte da citare per gli altri formati (M6).
+- **Formati PES e JEF (M6):** embroidery-ksy, stesso commit, `formats/brother_pes/README.md`, `formats/brother_pec/README.md`, `formats/janome_jef/README.md` e i loro campioni; EduTech Wiki, «Embroidery format PEC» e «Embroidery format JEF»; pyembroidery 1.5.1 (MIT), `PecReader.py`, `PecWriter.py`, `JefReader.py`, `JefWriter.py`, e per le tavolozze `EmbThreadPec.py` ed `EmbThreadJef.py`.
 
   Il lettore si scrive da zero partendo da queste descrizioni. Consultare pyembroidery è permesso dalla regola sulle licenze, perché è MIT. Il lettore DST del Designer (`crates/formats/src/dst.rs`) è un port GPL di pystitch, che a sua volta deriva da pyembroidery: non si apre e non si copia.
 - **Parametri di arrivo e convenzioni di esportazione:** codice di NOVAstitch Designer, **commit `b8c786a` (`main` del 04/12)**: è il solo riferimento del contratto. Letto la prima volta al commit `feb4e14` (25/11) e ricontrollato su `b8c786a`: da allora sono cambiati solo `model.rs` (parametri nuovi delle varietà, aggiunti al §2.6), `satin.rs`, `assemble.rs` e il nome della riga di comando (`novastitch`, RD3); le regole usate dal contratto sono rimaste uguali. È stato letto per ricavare **nomi, unità e valori predefiniti**, senza copiare codice. File letti:
@@ -147,8 +148,8 @@ Anche un cambio colore o un salto possono portare uno spostamento, e il lettore 
 - **Punto d'ancoraggio:** dopo un salto alcuni programmi scrivono un punto di lunghezza 0 (il Designer sì **[D]**).
 - **Codice di fine:** di solito è preceduto da un cambio colore, e alcuni file non lo hanno.
 - **Convenzioni trovate nei DST reali** (raccolta di M1, `engine/tests/dst/`):
-  - un byte `0x1A` (fine file DOS) dopo il codice di fine: Pulse DG/ML 15 (019) e i file 001–008, la monotesta Topwisdom (020, 021);
-  - `ST` = record **meno uno** (la fine non è contata): Pulse (019) e 001–008; `ST` = tutti i record, fine compresa: Topwisdom (020–022) e l'esempio del contratto;
+  - un byte `0x1A` (fine file DOS) dopo il codice di fine: un programma professionale generico (019) e i file 001–008, la monotesta Topwisdom (020, 021);
+  - `ST` = record **meno uno** (la fine non è contata): un programma professionale generico (019) e 001–008; `ST` = tutti i record, fine compresa: Topwisdom (020–022) e l'esempio del contratto;
   - `CO` = numero dei **colori**, cioè cambi colore + 1: Topwisdom (020–022);
   - salti iniziali fino al primo punto (spesso 3 o più) e salti finali che tornano al punto d'inizio;
   - `AX` scritto con «cifre negative» dal firmware Topwisdom (022: `- /..-` per −1223);
@@ -207,7 +208,7 @@ L'arrotondamento a 0,1 mm (`write.snapOffset`) tiene ogni nodo `manual` sulla gr
 |---|---|---|
 | `header.missing` | Mancano i primi 512 byte con `LA:` | Prova il corpo a 512 e a 0 e prende la lettura con meno record non validi (a parità, 0). L'inizio scelto va in `header.bodyStart` |
 | `header.stCount` | `ST` diverso **sia** dal numero dei record (fine compresa) **sia** da quel numero meno uno | Vale ciò che dicono i record. `ST` = record o record − 1 sono normali, senza avviso |
-| `header.coCount` | `CO` **maggiore** del numero di record `color` + 1 | Come sopra. Sono normali tutti i valori fino a `color` + 1: cambi colore + 1 (numero dei colori, Topwisdom, Premier+), cambi colore (Wilcom), e meno ancora quando il programma non conta gli stop, che nel file sono lo stesso `C3` (Pulse, file 701: `CO` = 0 con un `C3`) |
+| `header.coCount` | `CO` **maggiore** del numero di record `color` + 1 | Come sopra. Sono normali tutti i valori fino a `color` + 1: cambi colore + 1 (numero dei colori, Topwisdom, Premier+), cambi colore (Wilcom), e meno ancora quando il programma non conta gli stop, che nel file sono lo stesso `C3` (program of origin, file 701: `CO` = 0 con un `C3`) |
 | `header.extents` | `+X −X +Y −Y` diversi sia dall'ingombro delle penetrazioni sia da quello di tutti i record | Come sopra |
 | `header.extentsSwapped` | `+Y` e `−Y` corrispondono ai record solo scambiati (NOVAstitch File Editor, 009–018) | Al posto di `header.extents`, così il difetto del programma si riconosce |
 | `header.last` | `AX`/`AY` diversi dall'ultima posizione, **tranne** `AX` = `AY` = 0: molti programmi e macchine li lasciano a zero (Premier+, My Editor, Topwisdom 020), e non è un avviso | Come sopra |
@@ -221,6 +222,72 @@ I campi numerici si leggono così: spazi ignorati, segno facoltativo (assente = 
 | `end.trailing` | Dati dopo la fine, **esclusi** i due trailer noti `1A` e `1A 00 00`, che non danno avviso | Li ignora e segnala quanti byte |
 | `color.empty` | Cambio colore senza punti prima | Non crea un blocco vuoto |
 | `sequins.present` | Paillettes nel file | Le conserva in `records`. Nell'NSD non c'è un equivalente (nome riservato `devices`): vanno nella provenienza dell'oggetto, con l'approssimazione `sequins.notInNsd` (D3 → a, 04/12) |
+
+Avvisi dei soli PES e JEF (M6):
+
+| Codice | Formato | Quando | Cosa fa il lettore |
+|---|---|---|---|
+| `header.version` | PES | Versione che nessuna fonte del §1.6 nomina | Legge lo stesso il blocco PEC |
+| `pec.offset` | PES | Il puntatore dell'intestazione non porta al blocco PEC | Cerca il blocco dai suoi byte fissi (`LA:` e, 517 byte dopo, `31 FF F0`) |
+| `pec.startMissing` | PES | Manca il punto d'inizio prima dei record (§1.6) | Legge come record anche quei 4 byte |
+| `header.hoop` | JEF | Sempre | Dice il telaio dell'intestazione, che non si usa |
+
+Gli altri codici valgono anche qui, con questo significato:
+
+- `header.missing`: manca la firma `#PES`/`#PEC`, oppure in un JEF l'inizio dei punti non torna con il numero dei colori (si parte da `0x74` + 8 × colori);
+- `header.coCount`: più colori nell'intestazione che cambi colore + 1;
+- `header.extents`: misura (PES) o distanze dal punto d'inizio (JEF) diverse da quelle dei punti e di tutti i record, oltre 0,1 mm;
+- `header.stCount` (JEF): il numero di parole di 2 byte non torna;
+- `header.encoding` (PES): nome non ASCII;
+- `record.invalid`: bit `0x40` in un valore lungo del PEC; comando JEF diverso da `01`, `02`, `10` (letto come salto);
+- `record.truncated`, `end.missing`, `end.trailing` (JEF), `color.empty`: come nel DST. Nel PEC dopo la fine ci sono le miniature: non danno avviso.
+
+### 1.6 Il file PES
+
+Fonti: embroidery-ksy `formats/brother_pes` e `formats/brother_pec`; EduTech Wiki, «Embroidery format PEC»; pyembroidery `PecReader.py` e `PecWriter.py` (§0.2).
+
+Un PES ha due parti: il disegno del programma (oggetti del PE-Design) e il **blocco PEC**, cioè ciò che la macchina cuce. Si legge **solo il blocco PEC**. Un file `#PEC0001` è il blocco da solo: si legge allo stesso modo, con `source.format` = `pes`.
+
+| Dove | Byte | Contenuto | Uso nel motore |
+|---|---|---|---|
+| File, 0 | 4 + 4 | `#PES` e versione (`0001`…`0100`), oppure `#PEC0001` | `header.fields.PES` o `.PEC`; avviso `header.version` |
+| File, 8 | 4 | Posizione del blocco PEC (little-endian); in un `#PEC` il blocco comincia qui | Inizio della lettura; avviso `pec.offset` |
+| Blocco, 0 | 3 + 16 | `LA:` e nome del disegno | `header.label` → NSD `name`; `fields.LA` |
+| 48 | 1 + n | Numero dei colori meno uno (`FF` = nessuno) e un indice per blocco nella tavolozza Brother | `header.threads` |
+| 514 | 3 | Posizione delle miniature, da 512 | Limite della lettura: le miniature non sono punti |
+| 520, 522 | 2 + 2 | Larghezza e altezza, 0,1 mm | `fields.width`, `fields.height`; avviso `header.extents` |
+| 528 | 2 + 2 | **Punto d'inizio**: distanza dai bordi sinistro e alto del disegno, scritta come `0x9000` + valore | `fields.start`. **Non è un record** |
+| 532 | — | Record | `records`; `header.bodyStart` |
+
+**Record.** Lo spostamento x e poi y, in 0,1 mm, con **y verso il basso**: non si inverte. Ogni valore ha una di due forme:
+
+- 1 byte `0xxxxxxx`: 7 bit in complemento a due, −64…63;
+- 2 byte `1ftjvvvv vvvvvvvv`: 12 bit in complemento a due, −2048…2047; `j` (`0x10`) = salto, `t` (`0x20`) = taglio, `f` (`0x40`) sconosciuto. Il bit vale se sta su uno dei due assi.
+
+`FE B0 xx` = cambio colore o stop, senza spostamento (`xx` alterna 2 e 1: non dice nulla). `FF` = fine.
+
+**Taglio.** È scritto: un gruppo di salti consecutivi con almeno un bit `0x20` è **un** taglio, di qualunque lunghezza. Senza quel bit non è un taglio, per quanti salti abbia. `read.trimJumps` non si usa.
+
+**Punto d'inizio che manca.** I 4 byte a 528 hanno la stessa forma di un salto. Brother PE-Design, Wilcom, Premier+, My Editor, il campione `random1-ew` e NOVAstitch ci scrivono il punto d'inizio; pyembroidery 1.5.1 lo tralascia, e lì c'è già il primo record. Si riconosce dal valore: è il punto d'inizio se è uguale (± 0,1 mm) alla distanza dai bordi calcolata dai record che seguono, oppure al centro della misura dichiarata (Premier+ v10 e My Editor dichiarano il telaio). Altrimenti è un record, con l'avviso `pec.startMissing`. **Limite noto:** se il disegno di pyembroidery comincia esattamente nel suo angolo in alto a sinistra (016) le due letture coincidono, e il disegno resta uguale ma il punto d'inizio si sposta del primo salto.
+
+### 1.7 Il file JEF
+
+Fonti: embroidery-ksy `formats/janome_jef`; EduTech Wiki, «Embroidery format JEF»; pyembroidery `JefReader.py` e `JefWriter.py` (§0.2). Interi little-endian.
+
+| Byte | Contenuto | Uso nel motore |
+|---|---|---|
+| 0x00 | Inizio dei punti: `0x74` + 8 × colori (+ 22 nel JEF+) | Firma del formato: un JEF non ne ha un'altra |
+| 0x04, 0x08 | Valore fisso (di solito `0x14`); data, 14 cifre | `fields.flags`, `fields.date` |
+| 0x18 | Numero dei colori | `fields.colors`; avviso `header.coCount` |
+| 0x1C | Lunghezza dei punti in parole di 2 byte, fine compresa | `fields.points`; avviso `header.stCount` |
+| 0x20 | Telaio: 0 = 110 × 110, 1 = 50 × 50, 2 = 140 × 200, 3 = 126 × 110, 4 = 200 × 200 mm (da pyembroidery, non controllati su una macchina) | `fields.hoop`; avviso `header.hoop` |
+| 0x24 | Distanze dal punto d'inizio: sinistra, alto, destra, basso (JEF+: alto, sinistra, basso, destra) | `header.extents`; avviso `header.extents` |
+| 0x34 | Distanze dai bordi di quattro telai | Non si leggono |
+| 0x74 | Un indice per colore nella tavolozza Janome; poi altrettanti valori, sempre 13 | `header.threads`. 0 = stop senza filo: resta il colore di prima |
+
+**Record.** `dx dy`, un byte con segno per asse, in 0,1 mm, **y verso l'alto**: si inverte una volta, come nel DST. Se il primo byte è `80` è un comando: `80 01 dx dy` cambio colore o stop, `80 02 dx dy` salto, `80 10` fine.
+
+**Taglio** (decisione del 22/12). Un salto a zero, `80 02 00 00`, è un taglio dichiarato, e un gruppo di salti consecutivi è **un taglio solo**, per quanti salti a zero abbia: NOVAstitch ne scrive tre per taglio, seguiti dallo spostamento. Un gruppo senza salti a zero è un taglio da `read.trimJumps` salti in su, come nel DST. I due JEF del programma Janome in raccolta non hanno salti a zero, quindi vale la regola dei 3 salti (confermata dall'Architetto TIMEMACHINE, 22/12). La causa: un salto JEF arriva a 12,7 mm per asse, quindi uno spostamento oltre circa 25 mm (2 × 12,7 = 25,4 mm) è scritto con almeno 3 salti ed è un taglio, come nel DST (L.8). Sulla macchina il taglio dipende anche dalle sue impostazioni, che nel file non ci sono.
 
 ## 2. Formati intermedi e regole di traduzione
 
@@ -248,7 +315,7 @@ Tutti gli schemi sono JSON Schema 2020-12 e fanno riferimento a `common.schema.j
 ### 2.2 Tagliare e dipingere (passo 2)
 
 1. **Blocchi:** si taglia a ogni record `color`.
-2. **Tratti:** dentro un blocco si taglia a ogni rasafilo e a ogni gruppo di 1–2 salti. `end` dice cosa segue il tratto. **Dentro un tratto non si taglia più** (niente punti di cambiamento sulla sequenza): è il taglio fine che spezzava i satin di Pulse con punti interi e spezzati alternati (602).
+2. **Tratti:** dentro un blocco si taglia a ogni rasafilo e a ogni gruppo di 1–2 salti. `end` dice cosa segue il tratto. **Dentro un tratto non si taglia più** (niente punti di cambiamento sulla sequenza): è il taglio fine che spezzava i satin del programma d'origine con punti interi e spezzati alternati (602).
 3. **Dipingere** (D8). Ogni tratto si dipinge sulla sua griglia, limitata al riquadro del tratto, con passo `coverage.cell` (0,1 mm, la risoluzione del DST: ogni penetrazione cade su una cella). Ogni punto è un segmento largo `coverage.threadWidth` (0,4 mm per il titolo 40, proporzionale agli altri titoli). Per ogni cella:
    - **copertura per direzione:** 12 piani di 15°; ogni punto si dipinge nei piani entro `coverage.directionTolerance` (30°) dalla sua direzione;
    - **ordine:** il punto cucito per ultimo.
@@ -448,7 +515,7 @@ Lo stile più frequente va in `machine.lockStart`/`lockEnd`; l'oggetto ha un `lo
 | Nel DST | NSD | Approssimazione dichiarata |
 |---|---|---|
 | Lunghezze dei punti o sfalsamenti tra righe che si ripetono in sequenza | `lengthPattern`, `offsetPattern` **[D]** (varietà, dal 30/11); sequenza irregolare → `lengthRange`/`offsetRange` | `fill.irregularPattern` (M5) |
-| Righe parallele | `method: "tatami"`, `angle` in gradi **antiorari come si vedono sullo schermo** (cioè nel sistema con y verso l'alto del DST), ridotto a [0, 180): una riga che sale verso destra è tra 0 e 90 **[D]** (`fill.rs`, campo `-angle` nel piano con y verso il basso). Pulse mostra gli angoli in senso orario: 45° in Pulse sono 135° NSD (file 501–502), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
+| Righe parallele | `method: "tatami"`, `angle` in gradi **antiorari come si vedono sullo schermo** (cioè nel sistema con y verso l'alto del DST), ridotto a [0, 180): una riga che sale verso destra è tra 0 e 90 **[D]** (`fill.rs`, campo `-angle` nel piano con y verso il basso). Il programma d'origine mostra gli angoli in senso orario: 45° lì sono 135° NSD (file 501–502), `rowSpacing`, `maxStitchLength` (mediana dei punti interi), `staggers` (dallo sfalsamento tra righe consecutive) | — |
 | Collegamenti interni tra sezioni | `underpath: true`; `travelLength` | `link.travel` |
 | Bordo cucito prima del sottopunto | `underlayEdge: true` | — |
 | Righe rade con un altro angolo | `underlay: true`, `underlayAngle` (relativo all'angolo del riempimento), `underlaySpacing`, `underlayStitchLength`, `underlayInset` | — |
@@ -640,7 +707,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 |---|---|---|---|
 | model | `engine/crates/model` (`nsd-rec-model`) | Tipi, configurazione, numeri, impronta | M1 |
 | testkit | `engine/crates/testkit` (`nsd-rec-testkit`, `publish = false`) | Generatore di DST per i test, anche rovinati | M1 |
-| read | `engine/crates/read-dst` (`nsd-rec-read-dst`) | 1 | M1 |
+| read | `engine/crates/read-dst` (`nsd-rec-read-dst`), `read-pes`, `read-jef`; ciò che hanno in comune è in `read-common` | 1 | M1, M6 |
 | segment | `engine/crates/segment` | 2 | M2 |
 | classify | `engine/crates/classify` | 3 | M2 (solo tratti e fermature) → M3 → M4 |
 | shape | `engine/crates/shape` | 4 | M3, M4, M5 (Bézier) |
@@ -666,8 +733,9 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 
 - **Ingressi:** byte del file, nome del file, `config.read`.
 - **Uscite:** `Stitches` (§1, schema `stitches.schema.json`).
-- **Interfaccia:** `pub fn read_dst(bytes: &[u8], name: &str, cfg: &ReadConfig) -> Result<Stitches, ReadError>`. `ReadError` solo per file vuoti o senza nessun record decodificabile; il resto diventa avvisi.
-- **Configurazione:** `read.trimJumps` = 3.
+- **Interfaccia:** `pub fn read_dst(bytes: &[u8], name: &str, cfg: &ReadConfig) -> Result<Stitches, ReadError>`. `ReadError` solo per file vuoti o senza nessun record decodificabile; il resto diventa avvisi. Uguali `read_pes` (§1.6) e `read_jef` (§1.7), con la stessa uscita.
+- **Configurazione:** `read.trimJumps` = 3 (DST; JEF senza salti a zero; il PES non lo usa).
+- **Formato** (`nsd_recognize::Format::of`): dai byte (`#PES` o `#PEC`; `LA:`; inizio dei punti e colori del JEF che tornano), poi dall'estensione del nome, altrimenti DST. È in `source.format`: `dst`, `pes`, `jef`.
 - **Confini:** non interpreta i punti; non sceglie il telaio; non scarta nessun record. Scritto da zero (§0.2).
 - **Scelte di M1 approvate (04/12):** in `fields` i valori sono tolti di spazi e NUL solo ai due estremi; se un prefisso si ripete vale la prima riga, mentre le righe `TC` vanno tutte in `threads` (solo quelle con colore `#rrggbb`); lo spostamento di un record si applica a ogni comando, anche `sequinMode` ed `end`; il blocco vuoto dopo l'ultimo cambio colore («colore, fine») non si elenca e non dà avviso; `read.trimJumps` deve essere ≥ 1.
 
@@ -737,12 +805,12 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 
 - **pipeline:** `pub fn recognize(bytes: &[u8], name: &str, cfg: &Config) -> Result<Recognition, Error>`. `Recognition` contiene tutti gli intermedi e `nsd: Vec<u8>`. Le funzioni `run_from(step, …)` ripartono da un intermedio scritto altrove, così un passo si sostituisce.
 - **CLI `dst2nsd`:**
-  - `dst2nsd input.dst -o output.nsd [--mode commands|recognized] [--config cfg.json] [--dump cartella] [--stop-after read|regions|classify|shape|params] [--from file.json] [--force]`;
+  - `dst2nsd input.dst|.pes|.jef -o output.nsd [--mode commands|recognized] [--config cfg.json] [--dump cartella] [--stop-after read|regions|classify|shape|params] [--from file.json] [--force]`;
   - `--mode` (D12): `recognized` (valore di base) è il motore completo; `commands` è il livello di M2: fili, telaio, rasafili e salti tradotti, ogni tratto un `manual`, cuce come il DST. Il livello va anche nella configurazione (`mode`) e nell'interfaccia WebAssembly;
   - ogni `.nsd` scritto porta, quando lo standard li ha, `id` (un UUID nuovo) e `source`: `{ "kind": "converted", "format": "dst", "name", "sha256", "tool": { "name": "dst2nsd", "version" }, "level": "commands" | "recognized" }`. L'estensione del motore registra anche `mode`;
   - non sovrascrive l'ingresso; un file d'uscita esistente si sovrascrive solo con `--force`; scrive prima un file temporaneo e poi lo rinomina;
   - codici di uscita: 0 riuscito (anche con avvisi), 1 uso sbagliato, 2 file illeggibile, 3 difetto interno.
-- **WebAssembly:**
+- **WebAssembly** (`bytes` è un DST, un PES o un JEF, §3.2):
   - `recognize(bytes: Uint8Array, name: string, config?: string): { nsd: string, warnings: Warning[], summary: Summary }`, con `mode` nella configurazione (D12), più `recognizeWithIntermediates` per il debug;
   - pensato per girare in un Web Worker; nessun thread, nessun accesso alla rete;
   - dimensione proposta ≤ 1,5 MB compresso con gzip (test A.3).
@@ -816,6 +884,48 @@ Misure in mm, sistema start-y-down per gli intermedi e coordinate del telaio per
 | L.21 | `AY` scritto `     0`, `    +0`, `+    0` | Letto come 0 in tutti e tre, nessun `header.unreadable` |
 | L.22 | I 4 campioni di embroidery-ksy (appendice A, gruppo 1) | Come L.12; nessun avviso salvo `header.stCount` in `random1-premier.dst` (245 per 248) |
 
+**PES (M6).** File sintetici del `testkit` in `read-pes/tests/lettura.rs`; file veri in `recognize/tests/formati.rs`.
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| L.P.1 | Ogni forma di un valore, byte per byte: `3F 40`, `7F`, `80 40`, `8F BF`, `87 FF`, `88 00`, salto, taglio, `FE B0 02`, `FF` | +63 −64, −1, +64, −65, +2047, −2048…; posizioni esatte |
+| L.P.2 | 1.000 spostamenti casuali fino a ±2047 | Ultima posizione = somma intera / 10; al massimo un decimale |
+| L.P.3 | Punto d'inizio uguale alla distanza dai bordi; uguale al centro della misura | Non è un record; `fields.start` |
+| L.P.4 | Punto d'inizio assente, primo record un salto oppure un punto | Letto come record; `pec.startMissing` |
+| L.P.5 | Un salto con il bit `0x20`; 5 salti senza; un gruppo con due bit | Un taglio; nessuno; uno |
+| L.P.6 | 3 colori, 3 blocchi; più colori che blocchi; primo record un cambio colore | `threads` dalla tavolozza; `header.coCount`; `color.empty` |
+| L.P.7 | Fine mancante; ultimo record tagliato in ogni punto | `end.missing`; `record.truncated`, gli altri record intatti |
+| L.P.8 | Fine mancante e miniature dopo i punti | Le miniature non si leggono |
+| L.P.9 | Versione `0999`; `#PEC0001`; puntatore sbagliato | `header.version`; letto; `pec.offset` |
+| L.P.10 | File vuoto, sola firma, nessun record | `ReadError` |
+| L.P.11 | Bit `0x40` | `record.invalid`, valore letto |
+
+**JEF (M6).** Come sopra, in `read-jef/tests/lettura.rs`.
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| L.J.1 | `7F 81`, `FF 01`, `05 80`, salto, colore, fine | +127 −127, −1 +1, +5 −128 (`80` è un comando solo in x); y invertita |
+| L.J.2 | 1.000 spostamenti casuali | Come L.P.2 |
+| L.J.3 | Un salto a zero; tre di fila; tre e poi due salti lunghi; due separati da un punto | Un taglio; uno; uno; due |
+| L.J.4 | 2, 3 e 5 salti senza zeri; 3 con `trimJumps: 4` | Nessuno; uno; uno; nessuno |
+| L.J.5 | Colori 10, 0, 1; più colori che blocchi | 0 tiene il colore di prima; `header.coCount` |
+| L.J.6 | Fine mancante; record tagliato in ogni punto; 3 byte dopo la fine | `end.missing`; `record.truncated`; `end.trailing` |
+| L.J.7 | Telaio 3; distanze e lunghezza sbagliate | `header.hoop` con la misura; `header.stCount`, `header.extents` |
+| L.J.8 | Inizio dei punti sbagliato | `header.missing`, punti trovati dal numero dei colori |
+| L.J.9 | JEF, JEF+, ogni DST della raccolta | Riconosciuto; riconosciuto; mai preso per un JEF |
+| L.J.10, L.J.11 | Nessun record; comando sconosciuto | `ReadError`; `record.invalid`, letto come salto |
+
+**Tutti e due i formati**, sui file di `engine/tests/formati/`:
+
+| ID | Ingresso | Uscita attesa |
+|---|---|---|
+| L.F.1 | 9 DST della raccolta convertiti in PES e JEF da pyembroidery e da NOVAstitch (36 file) | Stesse penetrazioni del DST entro 0,1 mm per asse, stessi blocchi, stessi tagli tra il primo e l'ultimo punto; ogni differenza è del convertitore ed è scritta nel test con la sua causa |
+| L.F.2 | 14 file di Brother PE-Design, Janome, Wilcom, Premier+, My Editor e un programma non dichiarato (`ew`) | Misura del disegno giusta (± 0,1 mm), fine trovata, solo gli avvisi previsti |
+| L.F.3 | La catena intera su tutti | `.nsd` valido, uguale in due esecuzioni; formato nella provenienza |
+| L.F.4 | Nome sbagliato o senza estensione | Il formato viene dai byte |
+
+G.5 (10.000 file casuali per formato), A.1 (`attesi_formati.txt`), G.2 (019 riscritto in PES e in JEF, stessi limiti) e X.5 (riga di comando) coprono anche PES e JEF.
+
 ### 4.2 S — Segmentazione
 
 | ID | Ingresso | Uscita attesa |
@@ -836,12 +946,12 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 |---|---|---|
 | K.1 | Lo stesso DST, nativo e WebAssembly | Stessa griglia (somma di controllo delle celle) e stessi poligoni, byte per byte |
 | K.2 | Satin 40 × 4 mm con sottopunto centrale e contorno | Una regione satin; due parti di servizio, sottopunto centrale e contorno, della stessa copertura; nessun oggetto in più |
-| K.3 | Satin di Pulse con punti interi e spezzati alternati (602, pancia della R) | Una regione sola, un satin (non pezzi e collegamenti) |
+| K.3 | Satin del programma d'origine con punti interi e spezzati alternati (602, pancia della R) | Una regione sola, un satin (non pezzi e collegamenti) |
 | K.4 | Bordo satin a larghezza costante, chiuso (605) e aperto | Una linea (satin da linea di mezzo, `stitch.width` entro ±0,1 mm dalla vera), chiusa per il bordo (D10) |
 | K.5 | Festone e zigzag larghi 3 mm, passo 2 mm, dritti, curvi e chiusi (`linea-festone-*`, `linea-zigzag-*`, cuciti da cli-v0.5.0) | Una linea con metodo `eStitch` e `zigzag`, `width` entro 0,1 mm, `spacing` entro 0,05 mm, chiusa dove lo è |
 | K.6 | Lettere M, N, W dei font del Signor Poletti, cucite in più tratti | Colonne della stessa lettera unite nella stessa sagoma (M3B: giunzioni e gruppo «Dividi e dirigi») |
 | K.7 | Angoli di 60°, 90° e 120° in un satin largo 4 mm (`satin-angolo-*`). Gli stili (a 45°, a cappuccio, sovrapposti): gli stessi angoli in due bracci (`satin-angolo-*-mitred`, `-capped`, `-overlap`), cuciti da cli-v0.7.0-ottimizza.2; e la L di 702 | I due vertici sul punto d'incontro dei lati dritti, entro 0,2 mm; `cornerStyle` scritto. Due bracci: un gruppo, con la sua linea e lo stile giusto (D11) |
-| K.8 | Punta della A e della V degli alfabeti di Pulse (611–614) | Gli spigoli della punta stanno sui fianchi prolungati, entro 0,2 mm, e non sull'ultimo punto (D11) |
+| K.8 | Punta della A e della V degli alfabeti del programma d'origine (611–614) | Gli spigoli della punta stanno sui fianchi prolungati, entro 0,2 mm, e non sull'ultimo punto (D11) |
 | K.9 | Sottopunto sotto due coperture (602, R) | Ogni copertura ha l'interruttore; `underlay.multiCover` |
 | K.10 | DST sintetico: due colonne unite per la via corta, poi una linea cucita sopra il loro bordo | Il collegamento sparisce (`service.dropped`), il dettaglio è un punto steso |
 | K.11 | `--mode commands` e `--mode recognized` sullo stesso DST | `source.level` giusto; con `commands` ogni tratto un `manual` e W.9 vero (D12) |
@@ -879,7 +989,7 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 | F.5 | (M5) Cerchio Ø 20 a punto steso | ≤ 8 nodi Bézier; scarto massimo ≤ 0,1 mm |
 | F.6 | L in satin disegnata con 5 linee (taglio, squadra all'angolo interno, diagonale, squadra, taglio) | Le stesse 5 linee: angoli entro 3°, lunghezze entro 0,3 mm; binari dritti senza maniglie |
 | F.7 | C in satin disegnata con 3 linee e binari a curva | 3 linee; binari con maniglie; scarto medio ≤ 0,1 mm, massimo ≤ 0,3 mm |
-| F.8 | L di Pulse con punti corti nell'angolo interno (`507-lettera-l-satin`) | 5 linee; quella all'angolo interno e quella del piede in squadra con i binari entro 2° |
+| F.8 | L del programma d'origine con punti corti nell'angolo interno (`507-lettera-l-satin`) | 5 linee; quella all'angolo interno e quella del piede in squadra con i binari entro 2° |
 | F.11 | Anello satin Ø 30 / Ø 24 di Designer (`satin-anello`, binari chiusi) | Un satin con i due binari chiusi; nessuna coppia di linee (giunzione compresa) a meno di `shape.joinDistance`; curve entro le tolleranze di §2.4 |
 | F.12 | Bordo satin dello scudetto `605-scudetto-babbini` | Almeno un satin con i due binari chiusi |
 
@@ -962,7 +1072,7 @@ Le soglie sono quelle approvate il 25/11 «per cominciare», riviste il 06/12 co
 | **M3B** | **Tatami semplice** (Architetto TIMEMACHINE, 16/12): contorno, direzione, passo, lunghezza, sottopunto sì o no. **B.6 e B.7 obbligatori** per chiudere. Il metodo «prima le coperture» (D7–D12) sul codice di M3: dipingere e regioni (§2.2), coperture e servizio (§2.3), forma di satin e punto steso con linee (D10) e angoli (D11), varietà (D9), livelli `commands` / `recognized` e `id` / `source` (D12). I gruppi «Dividi e dirigi» per le lettere, anticipati da M4 (decisione del Signor Poletti, 15/12): le colonne di satin di una stessa lettera (stesso filo, unite senza taglio, bordi che si toccano) in un gruppo `nova.splitGroups` (`SplitGroup` di `nsd.schema.json`: `source` = la sagoma con i buchi, `cuts`, `rungs`, `start`, `end`, `stitch`, `pieceIds`, `linkIds`, `overlap` misurato tra le colonne e sempre scritto, `laps` per gli angoli che si sovrappongono senza taglio, `underlay` `"first"` quando l'originale cuce prima tutti i sottopunti del gruppo, `"perPart"` altrimenti). Le colonne restano oggetti satin con il `group` del gruppo, i collegamenti oggetti a punto dritto. `cornerStyle` si scrive sempre (§2.5), `contourUnderlayIds` solo se il gruppo ha il suo contorno come oggetto (§2.4: oggi mai). La parte degli stili di K.7 aspetta il nuovo CLI. File a `schemaVersion` 1 (RD8, decisione del Signor Poletti del 06/12). Il riempimento si riconosce come tipo; la sua traduzione resta M4. Tavole a ogni passo | K.1–K.12, S.3–S.7 (sulle regioni), C.1–C.6, C.10, C.14–C.16, F.1, F.2, P.1, P.2, P.6, P.7, B.6, B.7, M3.7 (alfabeti, anche 5.16–5.19) | Signor Poletti: tavole e prova a macchina su 3 file |
 | **M4** | **Tatami completo:** sezioni, più direzioni, sottopunto con parametri, contorno e spirale. Tatami e sottopunti del riempimento (parametri, sezioni, buchi, dal metodo di M3B), la scala completa del §3.4, appliqué e schiuma. **Primo rilascio utile** | Tutti i C (C.12: oggi esce come punto steso), S.4, S.5, F.3, F.4, P.3–P.5, P.8, B.1, B.5 sui file reali | Signor Poletti; revisione delle soglie |
 | **M5** | Bézier per il riempimento, stima fine dei parametri e delle varietà, banco di prova col Designer con area e direzione (B.6, B.7), `deviation` | F.5, B.2–B.7, A.2, A.3, G.2 completo | Signor Poletti + banco |
-| **M6** | Altri lettori (PES, EXP, JEF…), con la stessa uscita `stitches.json` | Gli stessi L.* per ogni formato | Architetto TIMEMACHINE |
+| **M6** | Altri lettori: **PES e JEF** (§1.6, §1.7), con la stessa uscita `stitches.json`. EXP è fuori (Signor Poletti, 22/12); altri formati solo se li chiede lui | L.P.*, L.J.*, L.F.*, A.1, G.2, G.5, X.5 | Architetto TIMEMACHINE; il Signor Poletti apre nel Designer un PES e un JEF riconosciuti |
 
 Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di questo contratto. Ogni PR fa girare i test del suo modulo; nessuna PR si unisce con il CI rosso.
 
@@ -971,7 +1081,7 @@ Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di 
 | Rischio | Causa | Contromisura |
 |---|---|---|
 | Fermature scambiate per dettagli e viceversa | Fermature e piccoli dettagli sono entrambi pochi punti corti | Fermature solo agli estremi, con ritorno al punto d'ancoraggio (§2.3); test C.2, C.3 sui DST reali di programmi diversi |
-| Ogni programma ha convenzioni sue | Rasafili, fermature e sottopunti cambiano tra Wilcom, Tajima, Pulse… | Raccolta di prova con l'origine di ogni file (appendice A); soglie in configurazione |
+| Ogni programma ha convenzioni sue | Rasafili, fermature e sottopunti cambiano da un programma all’altro | Raccolta di prova con l'origine di ogni file (appendice A); soglie in configurazione |
 | Compensazione contata due volte | La forma ricostruita contiene già la compensazione; un preset del Designer ne aggiunge altra | D1 → a: compensazione 0 e parametri in `nova.edited` (§2.5, RD5); approssimazione `compensation.inShape` dichiarata; test P.9 |
 | Parametri di arrivo sbagliati | Valori letti dal codice del Designer **[D]**, che può cambiare | RD2: conferma del Designer; banco a versione fissata; test P.8 sullo schema |
 | Schema dello standard non ancora nel repository | Oggi sta nel Designer con nomi NOVAstitch | RD1 prima di M0; fino ad allora il CI usa una copia dello schema CC0 del Designer, al commit indicato |
@@ -1011,11 +1121,11 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 
 - `disegno.dst`;
 - `info.json` (`{programma, versione, macchina, autore, licenza, note}`, più il facoltativo `eccezioni`: `{"<controllo>": "motivo"}` per un difetto noto del file, per esempio `{"AX/AY": "la macchina scrive 0 per un disegno che non torna all'inizio"}`; con un'eccezione il test pretende l'avviso corrispondente invece di fallire);
-- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo e ciò che si sa (forma, sottopunto, fermature, densità, lunghezza, angolo, larghezza, rasafilo, stop). Formato: `schema/verita.schema.json`, esempio `examples/verita.json` (il disegno di `esempio.dst`). Bastano anche solo le cose che lei sa: obbligatori sono solo `n` e `tipo`. Un appliqué è **un solo oggetto** (posizionamento, fissaggio e copertura), come il tipo NSD `applique`, qualunque siano gli stop o i cambi colore al suo interno. Se il programma conta gli angoli in senso orario (Pulse), `verita.json` lo dice con `verso_angolo: "orario"`.
+- se è nota, `verita.json`: per ogni oggetto in ordine di cucitura, il tipo e ciò che si sa (forma, sottopunto, fermature, densità, lunghezza, angolo, larghezza, rasafilo, stop). Formato: `schema/verita.schema.json`, esempio `examples/verita.json` (il disegno di `esempio.dst`). Bastano anche solo le cose che lei sa: obbligatori sono solo `n` e `tipo`. Un appliqué è **un solo oggetto** (posizionamento, fissaggio e copertura), come il tipo NSD `applique`, qualunque siano gli stop o i cambi colore al suo interno. Se il programma conta gli angoli in senso orario (programma d'origine), `verita.json` lo dice con `verso_angolo: "orario"`.
 
 | Gruppo | Cosa | Quanti | Serve a | Quando |
 |---|---|---|---|---|
-| 1 | DST da programmi diversi (Wilcom, Tajima DG/ML, Pulse, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
+| 1 | DST da programmi diversi (Wilcom, un programma professionale generico, Hatch o Embird, Ink/Stitch, PE-Design), anche semplici | 6–8 | Varianti di intestazione, rasafili, fermature | **M1**: subito dopo l'approvazione |
 | 1b | I 4 campioni di embroidery-ksy, già pubblicabili (MIT, da EmbroidePy/samples): `random1-wilcom.DST`, `random1-premier.dst`, `random1-me.dst`, `spiralbox-wilcom.DST`, con `info.json` e la NOTICE di EmbroidePy | 4 | Tre programmi che la raccolta del Signor Poletti non ha | M1 |
 | 2 | DST salvati o modificati da una macchina (chiavetta, dischetto) | 2–3 | Intestazioni e varianti delle macchine | M1 |
 | 3 | File rovinati veri, se ne ha (troncati, intestazione strana) | quanti ne ha | L.4–L.6 | M1 |
@@ -1023,6 +1133,8 @@ Cartella `engine/tests/dst/<NNN>-<nome>/`, nel repository pubblico: il Signor Po
 | 5 | Digitalizzati da lei, con `verita.json`: quadrato, cerchio e stella in tatami con e senza sottopunto; lettere in satin con sottopunto centrale, contorno e zigzag; punto steso dritto, curvo e triplo; fermature di stili diversi | 10–12 | Classificazione e parametri | **M3–M4** |
 | 6 | Loghi reali a più colori (20.000–60.000 punti) | 3–5 | Verifica complessiva, indicatore del `manual` | M4 |
 | 7 | Appliqué con stop; schiuma; paillettes se le usa | 1–2 ciascuno | Stop e cambi colore, paillettes | M4 |
+
+**File PES e JEF** (M6): `engine/tests/formati/`, con la provenienza di ognuno nel suo `README.md`.
 
 ### A.1 Gruppi 5–7, file per file
 
@@ -1047,9 +1159,9 @@ Un DST per voce, digitalizzato da lei con il programma che usa di solito (meglio
 | 5.13 | Linea dritta 50 mm | Punto triplo | — | C.10 |
 | 5.14 | Sei piccoli quadrati 10 mm a punto steso, separati da rasafilo, ognuno con uno stile di fermatura diverso del suo programma | Punto steso | — | C.2, C.3, P.6 |
 | 5.15 | Satin seguito da tatami nello stesso tratto, senza rasafilo | Satin + tatami | A piacere | S.5 |
-| 5.16–5.19 | Alfabeti completi di Pulse, 25 mm: maiuscole e minuscole, senza grazie (5.16, 5.17) e con grazie (5.18, 5.19), un rasafilo tra le lettere. `verita.json` con tipo e sottopunto per lettera. L'uscita DST di Pulse è usabile liberamente (Signor Poletti, 06/12) | Satin | Lo stesso in tutto il file | M3.7, M4.3 |
+| 5.16–5.19 | Alfabeti completi del programma d'origine, 25 mm: maiuscole e minuscole, senza grazie (5.16, 5.17) e con grazie (5.18, 5.19), un rasafilo tra le lettere. `verita.json` con tipo e sottopunto per lettera. L'uscita DST del programma d'origine è usabile liberamente (Signor Poletti, 06/12) | Satin | Lo stesso in tutto il file | M3.7, M4.3 |
 
-Accanto agli alfabeti di Pulse, l'Operaio prepara file di verità dai font inclusi in NOVAstitch Designer, uno senza e uno con grazie, convertiti con `novastitch convert` (decisione del 06/12: entrambe le fonti).
+Accanto agli alfabeti del programma d'origine, l'Operaio prepara file di verità dai font inclusi in NOVAstitch Designer, uno senza e uno con grazie, convertiti con `novastitch convert` (decisione del 06/12: entrambe le fonti).
 
 **Gruppo 6 — loghi reali (`verita.json` facoltativo, basta il tipo per oggetto), per M4**
 

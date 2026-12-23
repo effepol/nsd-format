@@ -6,7 +6,10 @@ resolver = "2"
 members = [
     "crates/model",
     "crates/testkit",
+    "crates/read-common",
     "crates/read-dst",
+    "crates/read-pes",
+    "crates/read-jef",
     "crates/segment",
     "crates/classify",
     "crates/shape",
@@ -39,6 +42,9 @@ wasm-bindgen-test = "0.3.80"
 clap = { version = "4.6.10", features = ["derive"] }
 nsd-rec-model = { path = "crates/model" }
 nsd-rec-testkit = { path = "crates/testkit" }
+nsd-rec-read-common = { path = "crates/read-common" }
+nsd-rec-read-pes = { path = "crates/read-pes" }
+nsd-rec-read-jef = { path = "crates/read-jef" }
 nsd-rec-read-dst = { path = "crates/read-dst" }
 nsd-rec-segment = { path = "crates/segment" }
 nsd-rec-classify = { path = "crates/classify" }

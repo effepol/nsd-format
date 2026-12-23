@@ -9,6 +9,8 @@
 #![cfg(target_arch = "wasm32")]
 
 mod common;
+#[path = "common/formati.rs"]
+mod formati;
 
 use nsd_rec_model::Config;
 use sha2::{Digest, Sha256};
@@ -43,6 +45,19 @@ fn a1_same_bytes_as_native() {
         differ.is_empty(),
         "A.1: byte diversi dal nativo: {differ:?}"
     );
+}
+
+/// PES and JEF: the same `.nsd` as the native build.
+#[wasm_bindgen_test]
+fn a1_same_bytes_as_native_other_formats() {
+    let cfg = Config::default();
+    let found: String = (formati::FORMAT_FILES.iter())
+        .map(|(name, bytes)| {
+            let r = nsd_recognize::recognize(bytes, name, &cfg).unwrap();
+            format!("{name} {}\n", hex(&r.nsd.unwrap()))
+        })
+        .collect();
+    assert_eq!(found, include_str!("attesi_formati.txt"));
 }
 
 /// The exported function, as JavaScript calls it.

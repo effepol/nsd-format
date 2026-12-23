@@ -1,14 +1,7 @@
 //! Body of the DST file: 3-byte records in balanced ternary (CONTRATTO.md §1.1).
 
 use nsd_rec_model::Command;
-
-/// One record as read: displacement in 0.1 mm, DST axes (y up).
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct RawRecord {
-    pub dx: i32,
-    pub dy: i32,
-    pub command: Command,
-}
+use nsd_rec_read_common::RawRecord;
 
 /// The decoded body.
 pub(crate) struct Body {

@@ -2,7 +2,7 @@
 
 ## Italiano
 
-Il motore legge un file da ricamo per macchina (DST) e lo traduce in un disegno NSD modificabile. Il contratto è in [`spec/recognition/CONTRATTO.md`](../spec/recognition/CONTRATTO.md); i formati intermedi sono in [`spec/recognition/schema/`](../spec/recognition/schema/). Licenza MIT.
+Il motore legge un file da ricamo per macchina (DST, PES, JEF) e lo traduce in un disegno NSD modificabile. Il contratto è in [`spec/recognition/CONTRATTO.md`](../spec/recognition/CONTRATTO.md); i formati intermedi sono in [`spec/recognition/schema/`](../spec/recognition/schema/). Licenza MIT.
 
 Oggi (tappa M2) la catena funziona da un capo all'altro, ma non riconosce ancora nulla: ogni tratto diventa un oggetto `manual`, con rasafili, salti, fili e telaio già tradotti.
 
@@ -10,6 +10,8 @@ Oggi (tappa M2) la catena funziona da un capo all'altro, ma non riconosce ancora
 |---|---|---|
 | `nsd-rec-model` | `crates/model` | Tipi degli intermedi, configurazione, scrittura del JSON |
 | `nsd-rec-read-dst` | `crates/read-dst` | Lettore DST → `stitches.json` (passo 1) |
+| `nsd-rec-read-pes`, `nsd-rec-read-jef` | `crates/read-pes`, `crates/read-jef` | Lettori PES (e PEC) e JEF → `stitches.json` (passo 1) |
+| `nsd-rec-read-common` | `crates/read-common` | Ciò che i lettori hanno in comune |
 | `nsd-rec-segment` | `crates/segment` | Blocchi, tratti, strati e misure → `segments.json`; regioni dipinte → `regions.json` (passo 2) |
 | `nsd-rec-classify` | `crates/classify` | Classificazione → `classified.json` (passo 3; in M2 solo lo scheletro) |
 | `nsd-rec-shape` | `crates/shape` | Forme → `shapes.json` (passo 4; in M2 solo `manual`) |
@@ -37,7 +39,9 @@ cargo test --release -p nsd-recognize --test prestazioni      # tempi della cate
 
 I DST reali stanno in `tests/dst/<NNN>-<nome>/`, con `disegno.dst` e `info.json` (`programma`, `versione`, `macchina`, `autore`, `licenza`, `note`). Il repository è pubblico: un file senza `licenza` fa fallire i test. Un DST nuovo va aggiunto anche a `crates/wasm/tests/common/mod.rs` (test A.1), e poi `NSD_AGGIORNA_A1=1 cargo test -p nsd-recognize-wasm --test a1_nativo`.
 
-**Convertire un file:**
+I PES e i JEF di prova stanno in [`tests/formati/`](tests/formati/README.md).
+
+**Convertire un file** (DST, PES o JEF: il formato si riconosce dai byte):
 
 ```sh
 cargo run --release -p nsd-rec-cli --features validate -- disegno.dst -o disegno.nsd --validate
@@ -50,7 +54,7 @@ Codici d'uscita: 0 riuscito (anche con avvisi), 1 uso sbagliato, 2 file illeggib
 
 ## English
 
-The engine reads a machine embroidery file (DST) and translates it into an editable NSD design. The contract is [`spec/recognition/CONTRATTO.md`](../spec/recognition/CONTRATTO.md) (Italian); the intermediate formats are specified in [`spec/recognition/schema/`](../spec/recognition/schema/). MIT licence.
+The engine reads a machine embroidery file (DST, PES, JEF) and translates it into an editable NSD design. The contract is [`spec/recognition/CONTRATTO.md`](../spec/recognition/CONTRATTO.md) (Italian); the intermediate formats are specified in [`spec/recognition/schema/`](../spec/recognition/schema/). MIT licence.
 
 Today (milestone M2) the chain runs end to end but recognises nothing yet: every run becomes a `manual` object, with trims, jumps, threads and hoop already translated.
 
@@ -58,6 +62,8 @@ Today (milestone M2) the chain runs end to end but recognises nothing yet: every
 |---|---|---|
 | `nsd-rec-model` | `crates/model` | Intermediate types, configuration, JSON writing |
 | `nsd-rec-read-dst` | `crates/read-dst` | DST reader → `stitches.json` (step 1) |
+| `nsd-rec-read-pes`, `nsd-rec-read-jef` | `crates/read-pes`, `crates/read-jef` | PES (and PEC) and JEF readers → `stitches.json` (step 1) |
+| `nsd-rec-read-common` | `crates/read-common` | What the readers share |
 | `nsd-rec-segment` | `crates/segment` | Blocks, runs, layers and measurements → `segments.json`; painted regions → `regions.json` (step 2) |
 | `nsd-rec-classify` | `crates/classify` | Classification → `classified.json` (step 3; skeleton only in M2) |
 | `nsd-rec-shape` | `crates/shape` | Shapes → `shapes.json` (step 4; `manual` only in M2) |
@@ -85,7 +91,9 @@ cargo test --release -p nsd-recognize --test prestazioni      # whole chain time
 
 Real DST files live in `tests/dst/<NNN>-<name>/`, with `disegno.dst` and `info.json` (`programma`, `versione`, `macchina`, `autore`, `licenza`, `note`). The repository is public: a file without `licenza` fails the tests. A new DST also goes into `crates/wasm/tests/common/mod.rs` (test A.1), then `NSD_AGGIORNA_A1=1 cargo test -p nsd-recognize-wasm --test a1_nativo`.
 
-**Convert a file:**
+The PES and JEF test files are in [`tests/formati/`](tests/formati/README.md).
+
+**Convert a file** (DST, PES or JEF: the format comes from the bytes):
 
 ```sh
 cargo run --release -p nsd-rec-cli --features validate -- design.dst -o design.nsd --validate
