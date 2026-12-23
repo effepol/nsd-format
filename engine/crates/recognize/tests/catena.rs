@@ -636,6 +636,21 @@ fn frond_and_leaf_601() {
     }
 }
 
+/// The seven squares of 514, the same bean stitch with seven ties
+/// (`verita.json`): none, small ones (squares 2–4), and wide ones sewn back
+/// over the line itself (5–7, up to 26 stitches).
+#[test]
+fn ties_of_the_seven_squares() {
+    let (_, v) = by_name("514", &Config::default());
+    let ties: Vec<&str> = (v["objects"].as_array().unwrap().iter())
+        .map(|o| o["ties"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        ties,
+        ["none", "both", "both", "both", "both", "both", "both"]
+    );
+}
+
 /// An underlay belongs to the shape it is under, like a tie: the file says
 /// that it is there and its kind, the Designer sews it by its own rules
 /// (Signor Poletti, 23/12). Nowhere in the collection a measure of it.

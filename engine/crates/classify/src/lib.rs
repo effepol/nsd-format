@@ -150,8 +150,82 @@ fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> (Option<ties::TieMatch>, Option
             end = None;
         }
     }
+    // The wide ties of a bean stitch, sewn on the line itself.
+    if start.is_none() {
+        start = over_the_line(&pts);
+    }
+    if end.is_none() {
+        end = over_the_line(&rev);
+    }
+    if used(&start) + used(&end) + 1 > n {
+        (start, end) = (None, None);
+    }
     (start, end)
 }
+
+/// Records from the end of a line where a tie sewn over it may begin.
+const NEAR_END: usize = 12;
+
+/// The tie of a bean stitch that goes back over its own line, two or more
+/// stitches one after the other, and comes again (V, Z and W of the squares 5–7
+/// of 514). In the bean stitch itself every way back is of one stitch. `pts`
+/// from the end where the tie would be. Which figure it was in the original
+/// program no file says: it is a back and forth along the line.
+fn over_the_line(pts: &[Point]) -> Option<ties::TieMatch> {
+    let p = analyze::moving(pts);
+    let near = |a: Point, b: Point| geom::dist(a, b) <= 0.15;
+    let turns = |k: usize| geom::turn(p[k - 1], p[k], p[k + 1]) > 150.0;
+    if p.len() < 3 * NEAR_END {
+        return None;
+    }
+    // Stitch k, from p[k] to p[k + 1], lies on one sewn before it.
+    let again = |k: usize| {
+        (0..k).any(|j| {
+            (near(p[j], p[k]) && near(p[j + 1], p[k + 1]))
+                || (near(p[j], p[k + 1]) && near(p[j + 1], p[k]))
+        })
+    };
+    let mut last = None;
+    let mut reach = NEAR_END;
+    let mut k = 1;
+    while k + 1 < p.len() - 1 && k <= reach {
+        if again(k) && again(k + 1) && !turns(k + 1) {
+            last = Some(k + 2);
+            reach = k + NEAR_END;
+        }
+        k += 1;
+    }
+    // The line after it is a bean stitch: two stitches in three go over one
+    // sewn before. In a satin after its centre walk none does.
+    let from = last?;
+    let body = from..(from + 3 * NEAR_END).min(p.len() - 1);
+    let over = body.clone().filter(|&k| again(k)).count();
+    if body.len() < 2 * NEAR_END || 2 * over < body.len() {
+        return None;
+    }
+    // Up to where the line goes on, in the points as they are.
+    let stop = p[from];
+    let count = 1
+        + (0..pts.len())
+            .filter(|&i| near(pts[i], stop))
+            .find(|&i| i >= from)?;
+    Some(ties::TieMatch {
+        style: "backForth",
+        count,
+        scale: None,
+        length: None,
+        confidence: 0.7,
+        approximation: Some((
+            OVER_THE_LINE,
+            "Fermatura larga, cucita avanti e indietro sulla linea: tradotta come avanti e \
+             indietro"
+                .to_owned(),
+        )),
+    })
+}
+
+/// The code of such a tie.
+const OVER_THE_LINE: &str = "tie.overTheLine";
 
 /// How many times a path runs the length of the column: 1 + the number of
 /// times its position along the column turns back (by more than a tenth of

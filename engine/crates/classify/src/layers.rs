@@ -14,6 +14,7 @@ use serde_json::{json, Map, Value};
 
 use crate::cfg::Cfg;
 use crate::covers::{covers, Cover, Kind, Role, Service, Underlay};
+use crate::ties::TieMatch;
 use crate::{analyze, end_ties, passes_along, pens_of, tie_info};
 
 /// Confidence of a cover, and of one decided by the others of its colour.
@@ -402,8 +403,11 @@ fn parts(
         };
         side(0).max(side(1))
     };
-    let tie = (start.iter().map(|t| size(0..t.count)))
-        .chain(end.iter().map(|t| size(m - t.count..m)))
+    // A wide tie over the line says nothing of how small the drawing is.
+    let small =
+        |t: &&TieMatch| (t.approximation.as_ref()).is_none_or(|a| a.0 != crate::OVER_THE_LINE);
+    let tie = (start.iter().filter(small).map(|t| size(0..t.count)))
+        .chain(end.iter().filter(small).map(|t| size(m - t.count..m)))
         .fold(0.0, f64::max);
     let dot = own.is_empty() && tie > 0.0 && size(0..m) <= tie_sized * tie;
     if dot || !what.iter().any(body) {
