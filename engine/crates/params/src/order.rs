@@ -7,7 +7,7 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
 use nsd_rec_model::{Approximation, Node, Object, Point, SubPath};
-use nsd_rec_shape::geom::{dist, douglas_peucker, point_segment};
+use nsd_rec_shape::geom::{dist, douglas_peucker, inside, point_segment};
 use serde_json::Map;
 
 /// A travel left in sight as in the original, with its mm.
@@ -28,6 +28,8 @@ pub struct Item {
     pub before: Vec<Point>,
     /// Where the cover of the original ends: its last long stretch.
     pub exit: Option<Point>,
+    /// The outline of a satin of two rails.
+    pub outline: Vec<Point>,
 }
 
 /// Side of a cell, mm.
@@ -397,12 +399,26 @@ const ASTRAY: f64 = 1.0;
 /// where that is on the column itself (a stem on its serif) from the middle of
 /// the row under it, otherwise under what comes later. Not from a ring, which
 /// comes out where it went in.
-fn halfway(cloth: &Cloth, i: &Item, k: usize, b: Point) -> Option<(f64, Vec<Point>)> {
+fn halfway(cloth: &Cloth, i: &Item, a: Point, k: usize, b: Point) -> Option<(f64, Vec<Point>)> {
     if !i.satin || i.ways.iter().any(|w| w[0] == w[1]) {
         return None;
     }
     let off = |r: &(Point, Point)| point_segment(b, r.0, r.1).0;
     let row = (i.cloth.iter()).min_by(|p, q| off(p).total_cmp(&off(q)))?;
+    let on = off(row) <= ROW;
+    // Right at the cap it came in from, or off the column, the editor does
+    // not come out there but at the other cap, and the join goes across (601
+    // o16, o22): the first row it does come out at.
+    let good = |r: &&(Point, Point)| {
+        let m = between(r.0, r.1, 0.5);
+        dist(m, a) >= INWARD && (i.outline.is_empty() || inside(m, &i.outline))
+    };
+    let row = if good(&row) || !on {
+        row
+    } else {
+        let next = (i.cloth.iter().filter(good)).min_by(|p, q| off(p).total_cmp(&off(q)))?;
+        (dist(between(next.0, next.1, 0.5), b) <= AWAY).then_some(next)?
+    };
     // On the column itself the original may come out of the cap and go back
     // over the column (002 o3): then the way from the cap comes first, and
     // halfway only beats a cut. Under what comes later the original goes from
@@ -411,7 +427,6 @@ fn halfway(cloth: &Cloth, i: &Item, k: usize, b: Point) -> Option<(f64, Vec<Poin
         let all = i.ways.iter().flatten().map(|c| dist(*c, e));
         all.fold(f64::INFINITY, f64::min)
     };
-    let on = off(row) <= ROW;
     let other = if on
         && i.exit
             .is_some_and(|e| cap(e) <= ON_CAP && dist(e, b) > AWAY)
@@ -440,6 +455,9 @@ const NOT_THERE: f64 = 50.0;
 /// next one, mm.
 const ON_CAP: f64 = 1.0;
 const AWAY: f64 = 2.0;
+/// How far from the cap it came in from a satin may come out, mm (tried on
+/// the editor: 0.3 is passed over, 1.0 is kept).
+const INWARD: f64 = 1.1;
 
 /// Which of its ways every object takes: the fewest cuts, then the shortest
 /// travels, then the order of the original.
@@ -459,10 +477,10 @@ fn directions(items: &[Item], cloth: &Cloth) -> Vec<usize> {
                 let Some(before) = best.last() else {
                     return (own, 0);
                 };
-                let half = halfway(cloth, &items[i - 1], i, way[0]);
-                let half = half.map_or(f64::INFINITY, |h| h.0);
                 let costs = before.iter().enumerate().map(|(u, b)| {
-                    let a = items[i - 1].ways[u][1];
+                    let [first, a] = items[i - 1].ways[u];
+                    let half = halfway(cloth, &items[i - 1], first, i, way[0]);
+                    let half = half.map_or(f64::INFINITY, |h| h.0);
                     let cost = join(cloth, items, i, a, way[0])
                         .map_or(100.0, |j| j.0)
                         .min(half);
@@ -544,7 +562,7 @@ pub fn order(
         if let (true, Some(a), Some(b)) = (linked, k.checked_sub(1).and_then(ends), ends(k)) {
             let one = out.last_mut().expect("an object");
             let found = join(&cloth, items, k, a[1], b[0]);
-            let half = halfway(&cloth, &items[k - 1], k, b[0])
+            let half = halfway(&cloth, &items[k - 1], a[0], k, b[0])
                 .filter(|_| one.stitch["type"] == "satin")
                 .filter(|h| found.as_ref().is_none_or(|f| h.0 < f.0));
             if let Some((_, way)) = half {

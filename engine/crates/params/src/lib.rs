@@ -528,6 +528,12 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
         rows,
         before: Vec::new(),
         exit: None,
+        outline: match &shape.geometry {
+            Geometry::Satin { rails } => {
+                (rails[0].iter().chain(rails[1].iter().rev()).copied()).collect()
+            }
+            _ => Vec::new(),
+        },
     }
 }
 
@@ -1107,7 +1113,10 @@ fn satin_stitch(
                 (way[0] * gap[1] - way[1] * gap[0]).abs() / size.max(1e-9)
             })
             .collect();
-        let across = geom::median(&across).unwrap_or(1.0);
+        // Beyond 70° the stitches run along the rails: these are not its rows,
+        // and the measure would pile the thread up (the V of the M of 018).
+        const LEAN: f64 = 0.34;
+        let across = geom::median(&across).filter(|a| *a >= LEAN).unwrap_or(1.0);
         let med = geom::median(&gaps).unwrap_or(0.4);
         let sp = along / gaps.len().max(1) as f64;
         // Only where it is sewn wide apart: the corners of a letter look the

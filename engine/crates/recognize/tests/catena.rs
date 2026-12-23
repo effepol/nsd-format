@@ -533,6 +533,49 @@ fn the_cross_of_604() {
     assert_ne!(all[at(12500)]["link"], "join");
 }
 
+/// No column comes out packed where the original is sparse: the V of the M of
+/// 018, whose stitches run along its rails (4.3 mm apart, not 0.2).
+#[test]
+fn nothing_packed_in_018() {
+    let (_, v) = by_name("018", &Config::default());
+    for o in v["objects"].as_array().unwrap() {
+        if o["stitch"]["type"] == "satin" {
+            let spacing = o["stitch"]["spacing"].as_f64().unwrap();
+            assert!(spacing >= 0.35, "{}: {spacing}", o["id"]);
+        }
+    }
+}
+
+/// The editor passes over an `end` right at the cap a satin came in from, or
+/// off its column: it comes out at the other cap and the join goes across
+/// (601, the blue spoke and the top leaf). There a cut, or an end further in.
+#[test]
+fn no_end_at_the_cap_it_came_from_601() {
+    let (_, v) = by_name("601", &Config::default());
+    for record in [2200, 6400] {
+        let on = |o: &&Value| {
+            let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+            r.iter()
+                .any(|x| (x[0].as_u64().unwrap()..=x[1].as_u64().unwrap()).contains(&record))
+        };
+        let o = v["objects"].as_array().unwrap().iter().find(on).unwrap();
+        if o["link"] != "join" {
+            continue;
+        }
+        let (a, b) = (point(&o["start"]), point(&o["end"]));
+        let far = (a[0] - b[0]).hypot(a[1] - b[1]);
+        assert!(far >= 1.0, "record {record}: {far:.2}");
+        let nodes = o["paths"].as_array().unwrap().iter();
+        let nodes = nodes.flat_map(|p| p["nodes"].as_array().unwrap());
+        let near = nodes.map(|n| {
+            let p = point(&n["p"]);
+            (p[0] - b[0]).hypot(p[1] - b[1])
+        });
+        let near = near.fold(f64::INFINITY, f64::min);
+        assert!(near <= 6.0, "record {record}: {near:.2}");
+    }
+}
+
 /// Sparse satins with no underlay (Signor Poletti, 23/12). A zigzag thinner
 /// than a cover is underlay only when something is sewn over it; with nothing
 /// over it, it is the satin itself. In 018 the letters S, H, M and O are all
