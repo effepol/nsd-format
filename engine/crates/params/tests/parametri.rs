@@ -121,8 +121,9 @@ fn p4_satin_underlay() {
     for k in SEWN {
         assert!(o.stitch.get(k).is_none(), "{k}");
     }
-    let code = |a: &nsd_rec_model::Approximation| a.code == "underlay.sizeNotKept";
-    assert!(o.recognition.approximations.iter().any(code));
+    // The loss is said once, for the whole file.
+    let said = |w: &&nsd_rec_model::Warning| w.code == "service.sizeNotKept";
+    assert_eq!(ob.warnings.iter().filter(said).count(), 1);
 
     let o = &truth("satin-centrale").objects[0];
     assert_eq!(o.stitch["centerWalk"], true);

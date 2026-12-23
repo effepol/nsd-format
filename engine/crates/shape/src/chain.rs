@@ -435,6 +435,7 @@ impl Build<'_> {
             outline,
             holes: holes.into_iter().flatten().filter_map(ring).collect(),
             area: 0.0,
+            sparse: false,
             density: 0.0,
             field: Vec::new(),
             extra: Map::new(),

@@ -385,7 +385,7 @@ pub fn params(
         source: sh.source.clone(),
         engine: engine(),
         config: Some(serde_json::to_value(cfg).expect("ParamsConfig is JSON")),
-        warnings: Vec::new(),
+        warnings: report::service_size(&objects).into_iter().collect(),
         machine: Machine {
             ties: true,
             lock_start,
@@ -657,8 +657,6 @@ fn object(
             }
         }
     }
-    approximations.extend(report::tie_size(st, absorbed));
-    approximations.extend(report::underlay_size(absorbed));
     let paths: Vec<SubPath>;
     match (&shape.geometry, shape.kind) {
         (Geometry::Running { .. }, ShapeKind::Running)

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use nsd_rec_model::{
-    Approximation, ClassifiedLayer, LayerClass, Point, Shape, ShapeKind, Stitches, SubPath, TieAt,
+    Approximation, ClassifiedLayer, LayerClass, Object, Point, Shape, ShapeKind, SubPath, Warning,
 };
 use nsd_rec_shape::geom::{self, dist};
 use serde_json::Value;
@@ -13,10 +13,9 @@ use crate::sides::sampled;
 
 /// Service stitches that became no parameter.
 pub const SERVICE_DROPPED: &str = "service.dropped";
-/// How large the tie of the original was: the style is kept, not the size.
-pub const TIE_SIZE: &str = "tie.sizeNotKept";
-/// How the underlay of the original was sewn: its kind is kept, not that.
-pub const UNDERLAY_SIZE: &str = "underlay.sizeNotKept";
+/// How ties and underlays of the original were sewn: only their kind is kept.
+/// Said once for the whole file.
+pub const SERVICE_SIZE: &str = "service.sizeNotKept";
 /// An underlay under more than one cover or column, given to each.
 pub const MULTI_COVER: &str = "underlay.multiCover";
 /// A variety that was not recognised: no parameter says it (D9).
@@ -133,52 +132,29 @@ pub fn dropped(absorbed: &[&ClassifiedLayer]) -> Option<Approximation> {
     })
 }
 
-/// The size of the ties of the original, which the file does not keep: only
-/// their style (Signor Poletti, 23/12). `start` and `end`: the farthest
-/// penetration from the anchor, where the path goes on, mm.
-pub fn tie_size(st: &Stitches, absorbed: &[&ClassifiedLayer]) -> Option<Approximation> {
-    let mut sizes: Vec<(&str, &str, f64)> = Vec::new();
-    for l in absorbed {
-        let Some(t) = &l.tie else { continue };
-        let (from, to) = (l.records.0, l.records.1);
-        let (key, name, anchor) = match t.at {
-            TieAt::Start => ("start", "inizio", to),
-            TieAt::End => ("end", "fine", from.saturating_sub(1)),
+/// The file says which ties and underlays there are, not how they were sewn
+/// (Signor Poletti, 23/12): said once, not object by object.
+pub fn service_size(objects: &[Object]) -> Option<Warning> {
+    let of = |class: LayerClass| {
+        let has = |o: &&Object| {
+            let absorbed = o.recognition.absorbed.iter().flatten();
+            absorbed.into_iter().any(|a| a.class == class)
         };
-        let at = |i: usize| [st.records[i].x, st.records[i].y];
-        let far = (from..=to).map(|i| dist(at(i), at(anchor)));
-        let size = (far.fold(0.0, f64::max) * 10.0).round() / 10.0;
-        sizes.push((key, name, size));
-    }
-    if sizes.is_empty() {
-        return None;
-    }
-    let said: Vec<String> = (sizes.iter())
-        .map(|(_, name, size)| format!("{name} {size:.1} mm"))
-        .collect();
-    let mut a = Approximation::new(
-        TIE_SIZE,
-        &format!(
-            "Grandezza della fermatura originale non conservata ({}): il file ne dice lo stile, \
-             grandezza e posto li decide il programma",
-            said.join(", ")
-        ),
-    );
-    for (key, _, size) in sizes {
-        a.extra.insert(key.into(), size.into());
-    }
-    Some(a)
-}
-
-/// How the underlay was sewn, which the file does not keep: only that it is
-/// there and its kind (Signor Poletti, 23/12).
-pub fn underlay_size(absorbed: &[&ClassifiedLayer]) -> Option<Approximation> {
-    (absorbed.iter().any(|l| l.class == LayerClass::Underlay)).then(|| {
-        Approximation::new(
-            UNDERLAY_SIZE,
-            "Misure del sottopunto originale non conservate (rientro, passo, lunghezza, angolo, \
-             passate): il file ne dice il tipo, il programma lo rifà con le sue regole",
-        )
+        objects.iter().filter(has).count()
+    };
+    let (ties, underlays) = (of(LayerClass::Tie), of(LayerClass::Underlay));
+    (ties + underlays > 0).then(|| {
+        let mut w = Warning::new(
+            SERVICE_SIZE,
+            format!(
+                "Grandezze di fermature e sottopunti non conservate: il file ne dice il tipo, il \
+                 programma li rifà con le sue regole (oggetti con fermature {ties}, con \
+                 sottopunto {underlays})"
+            ),
+        );
+        w.extra.insert("ties".into(), ties.into());
+        w.extra.insert("underlays".into(), underlays.into());
+        w
     })
 }
 

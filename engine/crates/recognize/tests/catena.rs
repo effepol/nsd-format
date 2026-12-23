@@ -476,6 +476,59 @@ fn by_name(name: &str, cfg: &Config) -> (Recognition, Value) {
     run_mode(f.iter().find(|f| f.name.starts_with(name)).unwrap(), cfg)
 }
 
+/// Sparse satins with no underlay (Signor Poletti, 23/12). A zigzag thinner
+/// than a cover is underlay only when something is sewn over it; with nothing
+/// over it, it is the satin itself. In 018 the letters S, H, M and O are all
+/// satins, also those whose long passes are split: what is left as a fill or a
+/// running stitch are scraps at the corners. The ring of 020 and 022 is one
+/// satin (it was ten, or running stitch). The fronds of 601, with passes of
+/// uneven width, are fills as before, and the tufts of 010 are no new satins.
+#[test]
+fn sparse_satins() {
+    let (_, v) = by_name("018", &Config::default());
+    let size = |o: &Value| -> u64 {
+        let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+        let ends = |x: &Value| (x[0].as_u64().unwrap(), x[1].as_u64().unwrap());
+        r.iter().map(ends).map(|(a, b)| b - a + 1).sum()
+    };
+    let of = |v: &Value, kind: &str| -> Vec<u64> {
+        let all = v["objects"].as_array().unwrap().iter();
+        all.filter(|o| o["stitch"]["type"] == kind)
+            .map(size)
+            .collect()
+    };
+    let (satin, all): (u64, u64) = (
+        of(&v, "satin").iter().sum(),
+        v["objects"].as_array().unwrap().iter().map(size).sum(),
+    );
+    assert!(satin as f64 > 0.93 * all as f64, "{satin} of {all}");
+    assert!(of(&v, "running").iter().all(|n| *n < 60));
+
+    for (name, from, to) in [("020", 26537, 27280), ("022", 1283, 2026)] {
+        let (_, v) = by_name(name, &Config::default());
+        let whole = serde_json::json!([[from, to]]);
+        let ring = (v["objects"].as_array().unwrap().iter())
+            .find(|o| o[RECOGNITION_KEY]["records"] == whole)
+            .unwrap_or_else(|| panic!("{name}: the ring is not one object"));
+        assert_eq!(ring["stitch"]["type"], "satin", "{name}");
+        assert_eq!(ring["stitch"]["zigzagUnderlay"], false, "{name}");
+    }
+
+    // The spiral of 020 under the ring keeps its outer laps: through a sparse
+    // satin the thread below is seen, it is no hidden travel.
+    let (_, v) = by_name("020", &Config::default());
+    let spiral = (v["objects"].as_array().unwrap().iter())
+        .find(|o| o["stitch"]["method"] == "spiral")
+        .unwrap();
+    let links = |a: &Value| a["class"] == "link";
+    let absorbed = spiral[RECOGNITION_KEY]["absorbed"].as_array().unwrap();
+    assert!(!absorbed.iter().any(links), "{absorbed:?}");
+
+    let count = |name: &str, kind: &str| of(&by_name(name, &Config::default()).1, kind).len();
+    assert_eq!(count("601", "fill"), 8);
+    assert_eq!(count("010", "satin"), 40);
+}
+
 /// Scraps (Architetto TIMEMACHINE, 22/12): a manual of one or two records is
 /// no object. A penetration with a trim on both sides lays no thread (the
 /// return home at the end of 010, 011, 012, 024; the lone penetrations of 015
@@ -518,8 +571,8 @@ fn no_scraps_as_objects() {
 }
 
 /// A tie is a property of the object, like an underlay: the file says which
-/// one, never how large (Signor Poletti, 23/12). The size of the original goes
-/// in the report. No file of the collection has a scale or a length of a tie.
+/// one, never how large (Signor Poletti, 23/12). The loss is said once for the
+/// whole file. No file of the collection has a scale or a length of a tie.
 ///
 /// The last passes of a satin are not a tie even when the very last stitch is
 /// half a pass, the step into the middle that closes the column (605, from
@@ -542,21 +595,25 @@ fn ties_say_only_their_style() {
             }
         };
         none(&v["machine"], "machine");
+        let mut service = false;
         for o in v["objects"].as_array().unwrap() {
             let id = o["id"].as_str().unwrap();
             none(&o["lock"], id);
             let report = o[RECOGNITION_KEY]["approximations"].as_array().unwrap();
-            let absorbed = o[RECOGNITION_KEY]["absorbed"].as_array();
-            let ties = absorbed.is_some_and(|a| a.iter().any(|x| x["class"] == "tie"));
-            // An appliqué is several objects in one: it has its own ties.
-            if ties && o["stitch"]["type"] != "applique" {
-                assert!(
-                    report.iter().any(|a| a["code"] == "tie.sizeNotKept"),
-                    "{} {id}: {report:?}",
-                    f.name
-                );
+            for a in report {
+                let code = a["code"].as_str().unwrap();
+                assert!(!code.ends_with("sizeNotKept"), "{} {id}: {code}", f.name);
             }
+            let absorbed = o[RECOGNITION_KEY]["absorbed"].as_array();
+            service |= absorbed.is_some_and(|a| a.iter().any(|x| x["class"] != "link"));
         }
+        // Said once for the whole file, and only where there is something.
+        let all = v["nova"]["ext"][RECOGNITION_KEY]["warnings"].as_array();
+        let said = all.map_or(0, |w| {
+            let one = |x: &&Value| x["code"] == "service.sizeNotKept";
+            w.iter().filter(one).count()
+        });
+        assert_eq!(said, usize::from(service), "{}", f.name);
     }
     // A bean stitch ends with stitches like all its others: no tie either.
     for (name, last) in [("513", 67), ("514", 60), ("009", 359)] {

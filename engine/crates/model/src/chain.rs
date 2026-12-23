@@ -201,6 +201,9 @@ pub struct Region {
     pub area: f64,
     /// mm of the region's own thread per mm².
     pub density: f64,
+    /// Thinner than a cover: only as a satin with no underlay it is one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sparse: bool,
     /// Samples `[x, y, direction]`, direction 0–180 counter-clockwise on
     /// screen.
     pub field: Vec<[f64; 3]>,

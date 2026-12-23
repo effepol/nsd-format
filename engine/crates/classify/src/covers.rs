@@ -112,6 +112,40 @@ pub struct Covers {
 /// Classifies regions and service.
 pub fn covers(st: &Stitches, rg: &Regions, cfg: &Config) -> Covers {
     let design = Design::new(st);
+    // A sparse region is a cover only as a satin with no underlay (018); a
+    // sparse fill is not yet one (M4, step 5): its records go back to service.
+    let mut rg = rg.clone();
+    for b in &mut rg.blocks {
+        let thread = b.thread;
+        for run in &mut b.runs {
+            let sparse: Vec<usize> = (0..run.regions.len())
+                .filter(|&i| {
+                    let r = &run.regions[i];
+                    r.sparse
+                        && Area::of(&design, run, r, 0, thread, cfg)
+                            .0
+                            .iter()
+                            .any(|a| a.cover.kind == Kind::Fill)
+                })
+                .collect();
+            for &i in sparse.iter().rev() {
+                let r = run.regions.remove(i);
+                run.service.extend(r.records);
+            }
+            if !sparse.is_empty() {
+                run.service.sort_by_key(|r| r.0);
+                let mut merged: Vec<Range> = Vec::new();
+                for r in run.service.drain(..) {
+                    match merged.last_mut() {
+                        Some(l) if r.0 <= l.1 + 1 => l.1 = l.1.max(r.1),
+                        _ => merged.push(r),
+                    }
+                }
+                run.service = merged;
+            }
+        }
+    }
+    let rg = &rg;
     let mut runs: Vec<(&RegionRun, u32)> = Vec::new();
     for b in &rg.blocks {
         runs.extend(b.runs.iter().map(|r| (r, b.thread)));
@@ -341,6 +375,8 @@ impl Piece {
             && high >= cfg.cover.uneven_ratio * low
             && high >= 1.6 * mid;
         let turns = spread(&long) > cfg.cover.fill_angle_spread;
+        // Passes all as wide, as in the bar of a letter.
+        let steady = quantile(&lengths, 0.9) <= cfg.cover.lattice_width * quantile(&lengths, 0.1);
         let kind = match (split, turns) {
             (false, _) => Kind::Satin,
             (true, true) if uneven => Kind::Fill,
@@ -350,6 +386,14 @@ impl Piece {
                 if pass <= cfg.cover.max_satin_width
                     && quantile(&lengths, 0.95) < cfg.cover.row_ratio * pass
                     && aligned(d, &long, cfg.cover.aligned_rows) =>
+            {
+                Kind::SplitSatin
+            }
+            // The penetrations of a fill fall in regular rows, repeated
+            // every few rows. Scattered, in passes all as wide, they split a
+            // satin (018); the fronds of 601, uneven, are fills all the same.
+            (true, false)
+                if steady && regular(d, &long, cfg.cover.lattice) < cfg.cover.lattice_share =>
             {
                 Kind::SplitSatin
             }
@@ -440,6 +484,52 @@ fn aligned(d: &Design, ways: &[&Pass], beside: f64) -> bool {
     off.len() >= 10 && quantile(&off, 0.8) <= beside
 }
 
+/// A row: its direction and the penetrations inside it.
+type Row = ((f64, f64), Vec<(f64, f64)>);
+
+/// The best share, over a repeat of 1 to 6 rows, of the penetrations inside
+/// a row with one of the row that many rows later within `near` mm along the
+/// row: a fill repeats its pattern (501: 0,95), a split satin may not (018:
+/// 0,34 at most).
+fn regular(d: &Design, ways: &[&Pass], near: f64) -> f64 {
+    let rows: Vec<Row> = ways
+        .iter()
+        .filter(|p| p.last > p.first)
+        .map(|p| {
+            let len = distance(p.from, p.to).max(CELL);
+            let along = ((p.to.0 - p.from.0) / len, (p.to.1 - p.from.1) / len);
+            let inside = (p.first..p.last).filter_map(|i| d.stitch(i).map(|s| s.1));
+            (along, inside.collect())
+        })
+        .collect();
+    let mut best: f64 = 0.0;
+    for k in 1..=6 {
+        let (mut all, mut lined) = (0usize, 0usize);
+        for j in k..rows.len() {
+            let ((u, a), (_, b)) = (&rows[j - k], &rows[j]);
+            for p in a {
+                let Some(q) = b
+                    .iter()
+                    .min_by(|x, y| distance(*p, **x).total_cmp(&distance(*p, **y)))
+                else {
+                    continue;
+                };
+                all += 1;
+                if ((q.0 - p.0) * u.0 + (q.1 - p.1) * u.1).abs() < near {
+                    lined += 1;
+                }
+            }
+        }
+        if all >= 20 {
+            best = best.max(lined as f64 / all as f64);
+        }
+    }
+    if best == 0.0 {
+        return 1.0;
+    }
+    best
+}
+
 /// Deviation from the mean direction that holds 90% of the thread, degrees.
 fn spread(ways: &[&Pass]) -> f64 {
     let angle = |p: &Pass| libm::atan2(p.to.1 - p.from.1, p.to.0 - p.from.0);
@@ -528,6 +618,8 @@ struct Area {
     field: BTreeMap<(i32, i32), f64>,
     step: i32,
     area: f64,
+    /// The threads below show through it.
+    sparse: bool,
 }
 
 impl Area {
@@ -707,6 +799,7 @@ impl Area {
             field,
             step,
             area: region.area,
+            sparse: region.sparse,
         }
     }
 
@@ -835,7 +928,8 @@ enum Place {
     Tie,
     /// Under covers of its run sewn later; kind by its position.
     Under(Vec<usize>, Option<Underlay>),
-    /// Under a cover of another run or thread sewn later.
+    /// Under a cover of another run or thread sewn later: not a sparse one,
+    /// the thread below shows through it (the spiral of 020 under its ring).
     Hidden,
     Open,
 }
@@ -866,7 +960,7 @@ fn place_run(
             .collect();
         let place = if !under.is_empty() {
             Place::Under(under, None)
-        } else if areas.iter().any(|a| a.run > k && a.holds(m)) {
+        } else if areas.iter().any(|a| a.run > k && !a.sparse && a.holds(m)) {
             Place::Hidden
         } else {
             Place::Open
