@@ -583,6 +583,31 @@ fn ties_say_only_their_style() {
     }
 }
 
+/// The underlay of the large frond of 601 is the frond's, not the small leaf's
+/// next to it, sewn in the same go: from record 8070 some of it was taken for
+/// the leaf. The file as DST gave a false satin, as PES and JEF, with the
+/// points rounded otherwise, the whole leaf as `manual`. Now the three agree.
+#[test]
+fn frond_and_leaf_601() {
+    let folder = check::repo_root().join("engine/tests");
+    let types = |path: &str| -> Vec<(String, usize)> {
+        let bytes = std::fs::read(folder.join(path)).unwrap();
+        let r = recognize(&bytes, path.rsplit('/').next().unwrap(), &Config::default()).unwrap();
+        let v: Value = serde_json::from_slice(&r.nsd.unwrap()).unwrap();
+        let all = v["objects"].as_array().unwrap();
+        let of = |t: &str| (all.iter()).filter(|o| o["stitch"]["type"] == t).count();
+        ["satin", "fill", "manual"]
+            .map(|t| (t.to_owned(), of(t)))
+            .into()
+    };
+    let dst = types("dst/601-stemma-repubblica/disegno.dst");
+    assert_eq!(dst[2].1, 0, "{dst:?}");
+    for f in ["pes", "jef"] {
+        let other = types(&format!("formati/novastitch/601-stemma-repubblica.{f}"));
+        assert_eq!(other, dst, "{f}");
+    }
+}
+
 /// An underlay belongs to the shape it is under, like a tie: the file says
 /// that it is there and its kind, the Designer sews it by its own rules
 /// (Signor Poletti, 23/12). Nowhere in the collection a measure of it.

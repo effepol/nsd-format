@@ -348,6 +348,8 @@ Ogni record `stitch` appartiene a una e una sola regione o al servizio (test S.7
 | `running` visibile | Riga singola del servizio candidato che non risponde alle prime tre domande qui sotto: segue un bordo o un disegno, cucita dopo e sopra una copertura, o fuori da ogni copertura (Signor Poletti, 13/12) |
 | `unknown` | Nessuna classe con confidenza ≥ `accept` (0,6) e adattamento ≥ `minFit`: si applica la scala (§3.4) |
 
+**Due coperture in una regione** (M4, passo 8, 23/12). Quando una regione si divide in un satin e un riempimento, un pezzo dell'uno che per almeno `coverage.hiddenShare` (90%) sta sotto le righe dell'altro cucite dopo è il suo sottopunto e torna al servizio: è la regola 8 delle regioni (§2.2), applicata dopo la divisione. Causa: in 601 il sottopunto della fronda grande (dal record 8070) finiva nella foglia piccola accanto, cucita nello stesso tratto; dal DST ne usciva un satin finto, dal PES e dal JEF tutta la foglia `manual`. Ora i tre formati danno gli stessi tipi (prova `frond_and_leaf_601`), e in 602 il satin o6 rientra in B.6.
+
 **Servizio** (D7). Ogni parte del servizio candidato, dello stesso filo, si classifica con queste domande, in quest'ordine:
 
 | Domanda | Esito |
@@ -1026,7 +1028,7 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 |---|---|---|
 | W.1 | Ingombri 92 × 60, 30 × 30, 31 × 10, 120 × 40 | Telai 150, 50, 100, 150; disegno al centro entro 0,05 mm |
 | W.2 | Ogni file di prova | Applicando `transform` a ogni record si ottengono esattamente le coordinate NSD dei nodi `manual` corrispondenti |
-| W.3 | DST → NSD → DST con il Designer | Il punto d'inizio del secondo DST è lo stesso del primo (`options.origin`); `esempio` torna uguale, con la lunghezza della fermatura d'origine data al CLI dalla prova (23/12: il file non la dice) |
+| W.3 | DST → NSD → DST con il Designer | Il punto d'inizio del secondo DST è lo stesso del primo (`options.origin`); `esempio` torna uguale, con le lunghezze della fermatura e del sottopunto d'origine date al CLI dalla prova (23/12: il file non le dice) |
 | W.4 | 3 blocchi senza `TC`; poi con `TC` | `t1–t3`, «Colore 1–3», colori della tavolozza; poi i colori del `TC` |
 | W.5 | Tratto con 3 colonne satin; tratto con un solo oggetto | Stesso `group` e `groupNames` = «Colore 1 · tratto 2»; nessun gruppo |
 | W.6 | Ogni uscita | Valida contro lo schema dello standard (da M0) e `recognition.schema.json` |

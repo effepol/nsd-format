@@ -5,7 +5,8 @@
 //! the penetrations are regenerated, so their identity is only reported
 //! (the equivalence is measured by the test bench, M5); it is required only
 //! for `esempio`, whose objects the reference engine sews back exactly once
-//! it is told how long the ties were (the file keeps only their style).
+//! it is told how the ties and the underlay were sewn (the file keeps their
+//! kind).
 //!
 //! M3.6: on 004 and 702 the second DST keeps stitches longer than 12.1 mm
 //! (`machine.maxStitch`): nothing is split at 12.1.
@@ -183,6 +184,13 @@ fn round_trip(bin: &Path, f: &DstFile, dir: &Path) -> (Stitches, Stitches) {
             serde_json::from_slice(&std::fs::read(&nsd).unwrap()).unwrap();
         assert!(v["machine"].get("lockLength").is_none());
         v["machine"]["lockLength"] = 0.5.into();
+        // The same for the centre walk of its satin: stitches of 2.5 mm.
+        for o in v["objects"].as_array_mut().unwrap() {
+            if o["stitch"]["centerWalk"] == true {
+                assert!(o["stitch"].get("underlayStitchLength").is_none());
+                o["stitch"]["underlayStitchLength"] = 2.5.into();
+            }
+        }
         std::fs::write(&nsd, v.to_string()).unwrap();
     }
     let o = Command::new(bin)
