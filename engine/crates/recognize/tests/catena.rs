@@ -558,6 +558,18 @@ fn ties_say_only_their_style() {
             }
         }
     }
+    // A bean stitch ends with stitches like all its others: no tie either.
+    for (name, last) in [("513", 67), ("514", 60), ("009", 359)] {
+        let (_, v) = by_name(name, &Config::default());
+        let objects = v["objects"].as_array().unwrap();
+        let o = (objects.iter())
+            .find(|o| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                r.iter().any(|x| x[1] == last)
+            })
+            .unwrap();
+        assert_eq!(o["ties"], "none", "{name}");
+    }
     // The object that ends a satin with half a pass: no tie there.
     for (name, last) in [("605", 8082), ("506", 214), ("003", 1393), ("007", 596)] {
         for f in check::dst_files()
@@ -605,6 +617,22 @@ fn frond_and_leaf_601() {
     for f in ["pes", "jef"] {
         let other = types(&format!("formati/novastitch/601-stemma-repubblica.{f}"));
         assert_eq!(other, dst, "{f}");
+    }
+    // The tip of the leaf, sewn before the rest (from record 8530), is of the
+    // leaf: one satin. The same for a tip of a column of 020.
+    for (name, a, b) in [("601", 8535, 8600), ("020", 14800, 14000)] {
+        let (_, v) = by_name(name, &Config::default());
+        let at = |record: u64| {
+            let holds = |o: &&Value| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                (r.iter()).any(|x| (x[0].as_u64()..=x[1].as_u64()).contains(&Some(record)))
+            };
+            let all = v["objects"].as_array().unwrap();
+            let o = all.iter().find(holds).unwrap();
+            (o["id"].clone(), o["stitch"]["type"].clone())
+        };
+        assert_eq!(at(a), at(b), "{name}");
+        assert_eq!(at(a).1, "satin", "{name}");
     }
 }
 
@@ -1145,48 +1173,21 @@ fn spacing_on_a_bend() {
     }
 }
 
-/// The satins whose style of corner is not clear say so, the others have it.
+/// Every satin says the style of its corners. In one column the stitches turn
+/// around them little by little, so it is `normal`: 23 satins whose edges turn
+/// far from each other had none, and they are curves (Signor Poletti, 17/12 and
+/// 22/12; at most 17° from a pass to the next, where 35° cut a column).
 #[test]
 fn corner_styles_are_written() {
-    for name in ["508", "602", "605", "612"] {
+    for name in ["001", "508", "601", "602", "605", "612"] {
         let (_, v) = by_name(name, &Config::default());
         for o in v["objects"].as_array().unwrap() {
-            let satin = o["stitch"]["type"] == "satin";
-            let unknown = report(o, "corner.styleUnknown").is_some();
-            let style = o["stitch"].get("cornerStyle").is_some();
-            assert_eq!(satin, style != unknown, "{name} {}", o["id"]);
-            assert!(!(style && unknown));
-        }
-    }
-}
-
-/// A normal corner is not taken for an unclear one: there the inner edge turns
-/// before the outer one, and the rungs of its fan end on the inner vertex a
-/// step of the DST apart (B of 509, D P R of 611, star and zigzag of 601).
-#[test]
-fn normal_corners_are_clear() {
-    for (file, ids) in [
-        ("003", &["o11", "o13", "o16", "o34"][..]),
-        ("509", &["o4"]),
-        ("601", &["o2", "o3", "o11", "o15", "o19"]),
-        ("604", &["o17"]),
-        ("611", &["o6", "o30", "o33"]),
-        ("612", &["o11"]),
-        ("614", &["o7", "o17", "o26"]),
-    ] {
-        let (_, v) = by_name(file, &Config::default());
-        for o in v["objects"].as_array().unwrap() {
-            if ids.iter().any(|i| o["id"] == *i) {
-                assert_eq!(o["stitch"]["cornerStyle"], "normal", "{file} {}", o["id"]);
+            if o["stitch"]["type"] == "satin" {
+                assert_eq!(o["stitch"]["cornerStyle"], "normal", "{name} {}", o["id"]);
             }
+            assert!(report(o, "corner.styleUnknown").is_none());
         }
     }
-    // Edges that turn far from each other, on a curve: not known.
-    let (_, v) = by_name("602", &Config::default());
-    let objects = v["objects"].as_array().unwrap();
-    let ring = objects.iter().find(|o| o["id"] == "o6").unwrap();
-    let a = report(ring, "corner.styleUnknown").unwrap();
-    assert!(a["apart"].as_f64() > a["normal"].as_f64());
 }
 
 /// The two rails of a column never cross: a stitch along the edge in the

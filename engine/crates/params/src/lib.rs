@@ -850,12 +850,9 @@ fn object(
         }
         approximations.extend(report::rebuilt(&kept, &needles, c.corner_rebuilt));
         if stitch.get("type") == Some(&"satin".into()) {
-            match report::style_unknown(&report::unclear_corners(&kept)) {
-                None => {
-                    stitch.insert("cornerStyle".into(), "normal".into());
-                }
-                Some(unknown) => approximations.push(unknown),
-            }
+            // Around a corner the stitches of one column turn little by little
+            // (a jump would have cut it): normal, or a curve, which has none.
+            stitch.insert("cornerStyle".into(), "normal".into());
         }
     }
     // Deviation of the shape over half the tolerance (§2.7).

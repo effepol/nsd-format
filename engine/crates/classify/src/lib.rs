@@ -111,6 +111,24 @@ fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> (Option<ties::TieMatch>, Option
                 d >= 0.65 * w && d <= 1.35 * w
             })
     };
+    // Nor are the last stitches of a bean stitch, back and forth like all the
+    // others and as long: a tie is made of smaller ones (513, 514: 2.5 mm in a
+    // line of 2.5 mm, taken for a zigzag at 182 %).
+    let same = |tie: &[Point], next: &[Point]| -> bool {
+        let lengths = |v: &[Point]| -> Vec<f64> {
+            let m = analyze::moving(v);
+            m.windows(2).map(|x| geom::dist(x[0], x[1])).collect()
+        };
+        let (own, line) = (lengths(tie), lengths(next));
+        let Some(l) = geom::median(&line).filter(|_| line.len() >= 2 * own.len()) else {
+            return false;
+        };
+        let back = next
+            .windows(3)
+            .filter(|w| geom::turn(w[0], w[1], w[2]) > 150.0);
+        let bean = 2 * back.count() >= next.len().saturating_sub(2);
+        bean && own.len() >= 2 && own.iter().all(|x| (0.8 * l..=1.25 * l).contains(x))
+    };
     // What follows a tie, without the other end of the run (its own tie).
     let next = |v: &[Point], k: usize| -> Vec<Point> {
         let stop = n.saturating_sub(c.tie.max_stitches).min(k - 1 + 40);
@@ -122,13 +140,13 @@ fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> (Option<ties::TieMatch>, Option
     };
     if let Some(m) = &start {
         let k = m.count;
-        if rungs(&pts[..k], &next(&pts, k)) {
+        if rungs(&pts[..k], &next(&pts, k)) || same(&pts[..k], &next(&pts, k)) {
             start = None;
         }
     }
     if let Some(m) = &end {
         let k = m.count;
-        if rungs(&rev[..k], &next(&rev, k)) {
+        if rungs(&rev[..k], &next(&rev, k)) || same(&rev[..k], &next(&rev, k)) {
             end = None;
         }
     }

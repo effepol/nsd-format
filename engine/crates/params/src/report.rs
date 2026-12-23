@@ -23,8 +23,6 @@ pub const MULTI_COVER: &str = "underlay.multiCover";
 pub const VARIETY_GENERIC: &str = "variety.generic";
 /// A corner put where it was drawn, beyond the rounding (D11).
 pub const CORNER_RECONSTRUCTED: &str = "corner.reconstructed";
-/// A corner whose style is not clear: `cornerStyle` is not written.
-pub const CORNER_STYLE_UNKNOWN: &str = "corner.styleUnknown";
 
 /// A turn from which a corner is sharp, degrees (as the editor, **[D]**).
 pub(crate) const SHARP: f64 = 30.0;
@@ -87,129 +85,6 @@ pub(crate) fn vertices(path: &SubPath) -> Vec<Vertex> {
             }
         })
         .collect()
-}
-
-/// A corner whose two vertices do not face each other.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Apart {
-    /// How far along the outer edge its vertex is from the row of the inner
-    /// one, and how far it may be in a normal corner, mm.
-    pub by: f64,
-    pub normal: f64,
-    /// Turn of the two edges, degrees, and where the outer one turns.
-    pub turn: f64,
-    pub at: Point,
-}
-
-/// The corners of a satin that is one column whose style is not clear. The
-/// stitches go around a corner, so it is `normal` (**[D]**): a direction line
-/// joins the two vertices, or the outer edge turns after the inner one by no
-/// more than the square of the corner, `width · tan(turn / 2)`. The other
-/// styles cut the column in two or make its arms overlap: they are in the
-/// group. Farther apart than that, within twice the width, the two turns may
-/// be a corner or two things: not clear. Where the column goes on straight,
-/// as under a serif, there is no corner.
-pub fn unclear_corners(paths: &[SubPath]) -> Vec<Apart> {
-    let [a, b] = paths else {
-        return Vec::new();
-    };
-    if a.nodes.len() != b.nodes.len() {
-        return Vec::new();
-    }
-    let sharp = |p: &SubPath| -> Vec<Vertex> {
-        let all = vertices(p).into_iter();
-        all.filter(|v| v.turn.abs() >= SHARP).collect()
-    };
-    let (va, vb) = (sharp(a), sharp(b));
-    let together = |x: &Vertex, y: &Vertex| (x.turn > 0.0) == (y.turn > 0.0);
-    let joined =
-        |x: &Vertex, y: &Vertex| together(x, y) && x.nodes.0 <= y.nodes.1 && y.nodes.0 <= x.nodes.1;
-    // Along an edge between the nearest of two spans of nodes.
-    let along = |p: &SubPath, x: (usize, usize), y: (usize, usize)| -> f64 {
-        let (s, e) = if x.1 < y.0 { (x.1, y.0) } else { (y.1, x.0) };
-        if s >= e {
-            return 0.0;
-        }
-        let one = |w: usize| dist(p.nodes[w].p, p.nodes[w + 1].p);
-        (s..e).map(one).sum()
-    };
-    let width = |x: &Vertex| {
-        let rows = (x.nodes.0..=x.nodes.1).map(|i| dist(a.nodes[i].p, b.nodes[i].p));
-        rows.fold(f64::INFINITY, f64::min)
-    };
-    // How much the column itself turns from before node `lo` to after `hi`.
-    let n = a.nodes.len();
-    let sub = |p: Point, q: Point| [p[0] - q[0], p[1] - q[1]];
-    let mid = |i: usize| {
-        let (p, q) = (a.nodes[i].p, b.nodes[i].p);
-        [0.5 * (p[0] + q[0]), 0.5 * (p[1] + q[1])]
-    };
-    let bend = |lo: usize, hi: usize| {
-        let mut before = (1..n).map(|k| (lo + n - k) % n).map(mid);
-        let mut after = (1..n).map(|k| (hi + k) % n).map(mid);
-        let p = before.find(|p| dist(*p, mid(lo)) > SAME)?;
-        let q = after.find(|q| dist(*q, mid(hi)) > SAME)?;
-        let (u, v) = (sub(mid(lo), p), sub(q, mid(hi)));
-        let cross = u[0] * v[1] - u[1] * v[0];
-        Some(libm::atan2(cross, u[0] * v[0] + u[1] * v[1]).to_degrees())
-    };
-    // Two by two, the nearest first, whichever edge is the first one.
-    let free_a = va.iter().filter(|x| !vb.iter().any(|y| joined(x, y)));
-    let free_b: Vec<&Vertex> = (vb.iter())
-        .filter(|y| !va.iter().any(|x| joined(x, y)))
-        .collect();
-    let mut pairs: Vec<(f64, &Vertex, &Vertex)> = free_a
-        .flat_map(|x| free_b.iter().map(move |y| (x, *y)))
-        .filter(|(x, y)| together(x, y))
-        .map(|(x, y)| {
-            // The outer edge is the longer one between the two rows.
-            let by = along(a, x.nodes, y.nodes).max(along(b, x.nodes, y.nodes));
-            (by, x, y)
-        })
-        .collect();
-    pairs.sort_by(|p, q| p.0.total_cmp(&q.0));
-    let mut used: Vec<(usize, usize)> = Vec::new();
-    let mut out = Vec::new();
-    for (by, x, y) in pairs {
-        if used.iter().any(|u| u.0 == x.nodes.0 || u.1 == y.nodes.0) {
-            continue;
-        }
-        used.push((x.nodes.0, y.nodes.0));
-        let (lo, hi) = (x.nodes.0.min(y.nodes.0), x.nodes.1.max(y.nodes.1));
-        if bend(lo, hi).is_some_and(|t| t.abs() < 0.5 * SHARP) {
-            continue;
-        }
-        // A blunt tip splits its turn in two: the sharper vertex says it.
-        let (w, turn) = (width(x).min(width(y)), x.turn.abs().max(y.turn.abs()));
-        let normal = w * libm::tan(turn.min(150.0).to_radians() / 2.0) + SAME;
-        if by > normal && by <= 2.0 * w {
-            out.push(Apart {
-                by,
-                normal,
-                turn,
-                at: y.at,
-            });
-        }
-    }
-    out
-}
-
-/// The report of corners that are not clear: the farthest apart speaks.
-pub fn style_unknown(corners: &[Apart]) -> Option<Approximation> {
-    let worst = corners.iter().max_by(|p, q| p.by.total_cmp(&q.by))?;
-    let mut a = Approximation::new(
-        CORNER_STYLE_UNKNOWN,
-        &format!(
-            "Tipo d'angolo non chiaro, il campo non è scritto: i due bordi girano a {:.2} mm \
-             l'uno dall'altro, in un angolo normale sarebbero al massimo {:.2} mm",
-            worst.by, worst.normal
-        ),
-    );
-    let r2 = |v: f64| (v * 100.0).round() / 100.0;
-    a.extra.insert("corners".into(), corners.len().into());
-    a.extra.insert("apart".into(), r2(worst.by).into());
-    a.extra.insert("normal".into(), r2(worst.normal).into());
-    Some(a)
 }
 
 /// The corners of `paths` that lie beyond the stitches: how many are more
@@ -428,30 +303,6 @@ mod tests {
             nodes: p.iter().map(|p| Node::at(*p)).collect(),
             extra: serde_json::Map::new(),
         }
-    }
-
-    /// An L 4 mm wide. Its corner is normal with a line from vertex to
-    /// vertex, with the inner one repeated a step of the DST apart, and with
-    /// square rungs only, where the outer edge turns 4 mm after the inner one.
-    /// With the outer vertex 6 mm after it is not clear.
-    #[test]
-    fn corners_of_an_l() {
-        let (o, i) = ([0.0, 0.0], [4.0, 4.0]);
-        let none = |a: &[Point], b: &[Point]| unclear_corners(&[path(a), path(b)]).is_empty();
-        let outer = [[0.0, 40.0], o, [40.0, 0.0]];
-        assert!(none(&outer, &[[4.0, 40.0], i, [40.0, 4.0]]));
-        let five = [[0.0, 40.0], [0.0, 4.0], o, [4.0, 0.0], [40.0, 0.0]];
-        let inside = [[4.0, 40.0], [4.0, 4.1], i, [3.9, 4.0], [40.0, 4.0]];
-        assert!(none(&five, &inside));
-        let square = [[0.0, 40.0], o, [4.0, 0.0], [40.0, 0.0]];
-        let apart = [[4.0, 40.0], [4.0, 8.0], i, [40.0, 4.0]];
-        assert!(none(&square, &apart));
-        let late = [[0.0, 40.0], o, [6.0, 0.0], [40.0, 0.0]];
-        let found = unclear_corners(&[path(&late), path(&apart)]);
-        assert_eq!(found.len(), 1);
-        // The row of the late vertex is 4.47 long.
-        let normal = 20.0_f64.sqrt() + SAME;
-        assert!((found[0].by - 6.0).abs() < 1e-9 && (found[0].normal - normal).abs() < 1e-9);
     }
 
     #[test]
