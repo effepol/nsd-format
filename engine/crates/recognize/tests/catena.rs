@@ -476,6 +476,36 @@ fn by_name(name: &str, cfg: &Config) -> (Recognition, Value) {
     run_mode(f.iter().find(|f| f.name.starts_with(name)).unwrap(), cfg)
 }
 
+/// A stem sewn square that fans only at its end (601, record 2350): the
+/// square rung goes beside the cut aslant, or the whole stem would turn.
+#[test]
+fn a_fan_at_the_end_stays_at_the_end() {
+    let (_, v) = by_name("601", &Config::default());
+    let holds = |o: &&Value| {
+        let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+        r.iter()
+            .any(|x| (x[0].as_u64().unwrap()..=x[1].as_u64().unwrap()).contains(&2350))
+    };
+    let stem = v["objects"].as_array().unwrap().iter().find(holds).unwrap();
+    let nodes = |k: usize| stem["paths"][k]["nodes"].as_array().unwrap();
+    assert_eq!((nodes(0).len(), nodes(1).len()), (3, 3));
+    let at = |k: usize, i: usize| {
+        let p = &nodes(k)[i]["p"];
+        [p[0].as_f64().unwrap(), p[1].as_f64().unwrap()]
+    };
+    let angle = |i: usize| {
+        let (p, q) = (at(0, i), at(1, i));
+        (q[1] - p[1]).atan2(q[0] - p[0]).to_degrees()
+    };
+    // From the first rung to the second the stitches turn little, then a lot.
+    let turn = |i: usize, j: usize| {
+        let d = (angle(i) - angle(j)).rem_euclid(180.0);
+        d.min(180.0 - d)
+    };
+    assert!(turn(0, 1) < 10.0, "{}", turn(0, 1));
+    assert!(turn(1, 2) > 25.0, "{}", turn(1, 2));
+}
+
 /// Sparse satins with no underlay (Signor Poletti, 23/12). A zigzag thinner
 /// than a cover is underlay only when something is sewn over it; with nothing
 /// over it, it is the satin itself. In 018 the letters S, H, M and O are all
