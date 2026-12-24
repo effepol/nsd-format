@@ -250,15 +250,18 @@ pub fn clean(a: &[Point], b: &[Point], margin: f64, fan_turn: f64) -> Vec<usize>
     let da: Vec<f64> = (0..n).map(|i| depth(a, b, i)).collect();
     let db: Vec<f64> = (0..n).map(|i| depth(b, a, i)).collect();
     let deepest = |d: &[f64]| d.iter().copied().fold(0.0, f64::max);
+    // Where the two rails come near each other end to end, in a star sewn all
+    // round, every rung ends near the other rail, and none is short (019).
+    let width: Vec<f64> = (0..n).map(|i| dist(a[i], b[i])).collect();
     let shallow = |d: &[f64], i: usize| -> bool {
-        let left = deepest(&d[i.saturating_sub(3)..i]);
-        let right = deepest(&d[i + 1..(i + 4).min(d.len())]);
-        d[i] < left.min(right) - 2.5 * margin
+        let near = i.saturating_sub(3)..(i + 4).min(d.len());
+        let left = deepest(&d[near.start..i]);
+        let right = deepest(&d[i + 1..near.end]);
+        d[i] < left.min(right) - 2.5 * margin && width[i] < deepest(&width[near]) - 2.5 * margin
     };
     // In a tight fan most of the stitches are short, in two or three lengths:
     // shorter than the longest on both sides, a dozen away at most (G and S of
     // 602). Where the stitches do not turn it is the column that narrows.
-    let width: Vec<f64> = (0..n).map(|i| dist(a[i], b[i])).collect();
     let short = |i: usize| -> bool {
         let longest = |w: &[f64]| w.iter().copied().fold(0.0, f64::max);
         let left = longest(&width[i.saturating_sub(FAN)..i]);
@@ -493,15 +496,23 @@ fn piece(
         return ok(m, x).then_some((Piece::Line, m, x));
     }
     let (m, x) = line_error(pts);
-    if ok(m, x) {
-        return Some((Piece::Line, m, x));
+    let line = ok(m, x).then_some((Piece::Line, m, x));
+    // Half the largest distance is not scatter: a small arc (tufts of 012).
+    if line.is_some() && x <= 0.5 * tol.1 {
+        return line;
     }
-    let reach = 1.5_f64.min(chords(pts)[pts.len() - 1] / 4.0);
-    let t0 = t0.or_else(|| start_tangent(pts, reach))?;
-    let rev: Vec<Point> = pts.iter().rev().copied().collect();
-    let t3 = t3.or_else(|| start_tangent(&rev, reach))?;
-    let (p1, p2, m, x) = cubic(pts, t0, t3);
-    ok(m, x).then_some((Piece::Cubic(p1, p2), m, x))
+    let curve = || {
+        let reach = 1.5_f64.min(chords(pts)[pts.len() - 1] / 4.0);
+        let t0 = t0.or_else(|| start_tangent(pts, reach))?;
+        let rev: Vec<Point> = pts.iter().rev().copied().collect();
+        let t3 = t3.or_else(|| start_tangent(&rev, reach))?;
+        let (p1, p2, m, x) = cubic(pts, t0, t3);
+        ok(m, x).then_some((Piece::Cubic(p1, p2), m, x))
+    };
+    match (line, curve()) {
+        (Some(l), Some(c)) if c.2 > 0.5 * l.2 => Some(l),
+        (line, curve) => curve.or(line),
+    }
 }
 
 /// The closer of the line and the cubic, whatever the distance (a piece
@@ -1094,7 +1105,16 @@ fn drop_idle(a: &mut Vec<Point>, b: &mut Vec<Point>, keep: &mut Vec<usize>, cfg:
         let (h, i, l) = (keep[k - 1], keep[k], keep[k + 1]);
         let straight = |s: &[Point]| line(&s[h..=i]) && line(&s[i..=l]);
         let (sa, sb) = (straight(a), straight(b));
-        let flat = |s: &[Point]| line_error(&s[h..=l]).1 <= cfg.max_deviation;
+        // A side that turns at the rung and leaves it more than a step of the
+        // DST off is a small arc (tufts of 012), not a straight side.
+        let flat = |s: &[Point]| {
+            let off = line_error(&s[h..=l]).1;
+            let (u, v) = (unit(sub(s[i], s[h])), unit(sub(s[l], s[i])));
+            let turn = u.zip(v).map_or(0.0, |(u, v)| {
+                libm::acos(dot(u, v).clamp(-1.0, 1.0)).to_degrees()
+            });
+            off <= 0.5 * cfg.max_deviation || (off <= cfg.max_deviation && turn <= cfg.idle_turn)
+        };
         if sa && sb && flat(a) && flat(b) && directions_ok(a, b, h, l, &strict) {
             a.drain(h + 1..l);
             b.drain(h + 1..l);
