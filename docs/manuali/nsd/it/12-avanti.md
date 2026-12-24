@@ -21,7 +21,25 @@ disegno al capo finito, letto e arricchito da tutti quelli che ci lavorano:
 Sono obiettivi, non funzioni. La versione 1.0 contiene disegni e preset. I nomi per il resto
 sono tenuti da parte (capitolo 9), così nessuno li usa per altro prima che siano definiti.
 
-## 12.2 Che cosa lo rende possibile
+## 12.2 Una telecamera e uno strato di correzioni
+
+Un esempio di quello che potrebbe arrivare. Si cuce il primo pezzo e una telecamera lo guarda.
+Il contorno è finito 0,4 mm a sinistra del suo riempimento, perché il tessuto si è mosso tra un
+colore e l'altro. Oggi un operatore lo vede, stima un valore e sposta il disegno a mano.
+
+Quella misura potrebbe stare nel file: per ogni colore, di quanto è caduto lontano da dove
+doveva, in x e in y. Il pezzo seguente si cuce con la correzione, la telecamera guarda di
+nuovo, e la misura si affina.
+
+Le correzioni sarebbero uno strato a sé, accanto al disegno e non dentro. Le forme restano
+quelle disegnate. Lo stesso disegno può portare una serie di correzioni per una polo in piqué
+su una macchina e un'altra per un cappellino su una seconda, e togliendo lo strato si riha
+l'originale.
+
+Niente di tutto questo è ancora definito. I nomi `vision` e `measured` sono riservati per
+questo.
+
+## 12.3 Che cosa lo rende possibile
 
 - La sorgente, non il risultato. Un file di punti è legato a una misura, un tessuto, una densità. Forme e parametri si ricuciono quando cambia il tessuto, il filo o la macchina.
 - Strati facoltativi. Ogni cosa nuova si aggiunge accanto a quello che c'è. Un programma usa gli strati che gli servono e conserva gli altri.
@@ -29,13 +47,23 @@ sono tenuti da parte (capitolo 9), così nessuno li usa per altro prima che sian
 - Prima si prova, poi si standardizza. Chiunque può aggiungere dati con un nome suo, senza permesso. Quello che si dimostra utile a molti entra nello standard.
 - Le modifiche hanno un passaggio. Una modifica incompatibile vuole una larga maggioranza e arriva con una migrazione pubblicata. Un file non diventa illeggibile perché il formato è cresciuto.
 
-## 12.3 Che cosa non cambierà
+## 12.4 Che cosa non cambierà
 
 - La specifica resta pubblica e gli schemi liberi, per programmi aperti e chiusi.
 - Il formato non è di nessun programma, nemmeno di quello da cui nasce.
 - Un formato macchina come il DST resta un'uscita valida: chi ha una macchina che legge solo DST non perde niente a tenere il disegno in NSD.
 
-## 12.4 Chi lo può portare avanti
+## 12.5 Che cosa resta al punciatore
+
+Un computer trova un percorso corto meglio di chiunque di noi. Il percorso più corto non è
+ancora un buon ricamo: quello dipende dai parametri, e i parametri vengono dall'esperienza su
+quel tessuto e su quella macchina.
+
+In un file di punti questo sapere va perso. In un `.nsd` si legge: la densità scelta, il
+sottopunto, la compensazione. Con i preset si può conservare, chiamare con un nome, firmare e
+passare ad altri, alle condizioni che decide chi l'ha fatto.
+
+## 12.6 Chi lo può portare avanti
 
 Chiunque trovi qualcosa che il formato non sa dire: un costruttore con un dispositivo nuovo,
 un programmatore con un motore migliore, un laboratorio che lavora in un modo che il file non
