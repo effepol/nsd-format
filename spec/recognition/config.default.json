@@ -102,7 +102,10 @@
     "oneRow": 1.0,
     "small": 1.5,
     "exit": 0.6,
-    "under": 0.5
+    "under": 0.5,
+    "rowStep": 1.6,
+    "rowShare": 0.75,
+    "rowTurn": 40
   },
   "outline": {
     "reach": 0.35,

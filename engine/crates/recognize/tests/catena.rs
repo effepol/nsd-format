@@ -1778,6 +1778,33 @@ fn a_satin_begins_on_its_rail() {
     );
 }
 
+/// A column goes on to its last row (24/12): the rows at the end of a tuft
+/// that gets narrow (012, record 97), of a star (019, 102396) and the last
+/// whole one before the next column (611, 6364). The way out does not make it
+/// longer (614, 14118).
+#[test]
+fn a_column_goes_to_its_last_row() {
+    // How far from the nearest node of the rails the needle stops.
+    let off = |name: &str, record: u64| {
+        let (_, v) = by_name(name, &Config::default());
+        let o = holding(&v, record);
+        let end: [f64; 2] = serde_json::from_value(o["end"].clone()).unwrap();
+        let nodes = (o["paths"].as_array().unwrap().iter())
+            .flat_map(|p| p["nodes"].as_array().unwrap().clone());
+        nodes
+            .map(|n| {
+                let p: [f64; 2] = serde_json::from_value(n["p"].clone()).unwrap();
+                (p[0] - end[0]).hypot(p[1] - end[1])
+            })
+            .fold(f64::INFINITY, f64::min)
+    };
+    for (name, record) in [("012", 100), ("019", 102_410), ("611", 6800)] {
+        let d = off(name, record);
+        assert!(d < 0.15, "{name} {record}: {d}");
+    }
+    assert!(off("614", 14_400) > 1.0);
+}
+
 /// What NOVAstitch Designer counts on to keep an imported `manual` still in
 /// its optimizer (CONTRATTO.md §2.7): the document says its format, every
 /// object the records it comes from.

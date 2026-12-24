@@ -6,6 +6,8 @@
 //!
 //! Set on the boards of 15/12. Lengths in mm, angles in degrees.
 
+use std::collections::BTreeSet;
+
 use nsd_rec_model::{ColumnsConfig, Point, Range, Stitches};
 
 use crate::geom::{dist, median, point_segment};
@@ -110,8 +112,11 @@ pub fn columns(
         }
     }
     let mut out: Vec<Column> = Vec::new();
+    let mut sewn: Vec<Vec<Pass>> = Vec::new();
     for r in ranges {
-        for passes in without_ways(entered(st, r, passes(st, r))) {
+        let all = entered(st, r, passes(st, r));
+        sewn.push(all.clone());
+        for passes in without_ways(all) {
             let cuts = cuts(&passes, direction_break);
             let mut pieces: Vec<(usize, usize)> = Vec::new();
             for w in cuts.windows(2) {
@@ -149,7 +154,102 @@ pub fn columns(
         without_entry(&mut c.passes);
         c.passes.reverse();
     }
+    to_the_last_row(&mut out, &sewn, cfg);
     out
+}
+
+/// A column goes on to the first and the last row of its piece. The steps
+/// above take the rows at the ends for a way when they get short, but a way
+/// does not go back and forth: a stitch that turns back over the one before,
+/// one row further on, as wide as the taper of the column says, is a row (tufts
+/// of 012, fan of 019). A shorter or a longer one is the way out, and stays out
+/// (leg of the A of 614). Only where no other column takes over: the rows
+/// between two columns are the corner of a letter.
+fn to_the_last_row(columns: &mut [Column], sewn: &[Vec<Pass>], cfg: &ColumnsConfig) {
+    let mut held: BTreeSet<usize> = (columns.iter())
+        .flat_map(|c| &c.passes)
+        .map(|p| p.records.1)
+        .collect();
+    for c in columns.iter_mut().filter(|c| !c.underlay) {
+        for _ in 0..2 {
+            c.passes.reverse();
+            let n = c.passes.len();
+            if n < ROWS {
+                continue;
+            }
+            let at = |p: &Pass| {
+                (sewn.iter().enumerate())
+                    .find_map(|(i, s)| Some((i, s.iter().position(|q| q.records == p.records)?)))
+            };
+            let (Some((i, k)), Some((j, before))) = (at(&c.passes[n - 1]), at(&c.passes[n - 2]))
+            else {
+                continue;
+            };
+            if i != j || k.abs_diff(before) != 1 {
+                continue;
+            }
+            // Out of the column, in the order of sewing or against it.
+            let rest: Vec<Pass> = if k > before {
+                sewn[i][k + 1..].to_vec()
+            } else {
+                sewn[i][..k].iter().rev().copied().collect()
+            };
+            let mut more = 0;
+            while more < rest.len() && next_row(&c.passes, &rest[more], cfg) {
+                c.passes.push(rest[more]);
+                more += 1;
+            }
+            // Beside another column of the piece only whole rows: the short
+            // ones there are its corner.
+            let alone = rest.iter().all(|p| !held.contains(&p.records.1));
+            let whole = |w: &[Pass]| w[1].width() >= 0.9 * w[0].width();
+            let own = (rest[..more].iter()).all(|p| !held.contains(&p.records.1))
+                && (alone || c.passes[n - 1..].windows(2).all(whole));
+            if !own || more > MOST_ROWS {
+                c.passes.truncate(n);
+            }
+            held.extend(c.passes[n..].iter().map(|p| p.records.1));
+        }
+    }
+}
+
+/// The most rows put back at an end.
+const MOST_ROWS: usize = 4;
+
+/// How far `q` goes from the row `a`, square to it, at the end they do not
+/// share; the sign is the side.
+fn advance(a: &Pass, q: &Pass) -> f64 {
+    let (v, l) = (a.vector(), a.width().max(1e-9));
+    let off = |x: Point| ((x[0] - a.from[0]) * v[1] - (x[1] - a.from[1]) * v[0]) / l;
+    let (x, y) = (off(q.from), off(q.to));
+    if x.abs() > y.abs() {
+        x
+    } else {
+        y
+    }
+}
+
+/// `q` is the row after the last of `p`.
+fn next_row(p: &[Pass], q: &Pass, cfg: &ColumnsConfig) -> bool {
+    let n = p.len();
+    let (a, b) = (p[n - 1], p[n - 2]);
+    let l = a.width().max(1e-9);
+    let steps: Vec<f64> = (p[n - WINDOW..].windows(2))
+        .map(|w| advance(&w[0], &w[1]).abs())
+        .collect();
+    let step = median(&steps).unwrap_or(0.0).max(0.4);
+    let expected = (2.0 * l - b.width()).clamp(0.5 * l, l);
+    // The rows of a star cross: they go on turning the same way.
+    let turn = |x: &Pass, y: &Pass| {
+        (orientation(&[*y]) - orientation(&[*x]) + 90.0).rem_euclid(180.0) - 90.0
+    };
+    let turns = [turn(&p[n - 3], &b), turn(&b, &a), turn(&a, q)];
+    let star = turns.iter().all(|t| *t > 0.0) || turns.iter().all(|t| *t < 0.0);
+    (star || advance(&a, q) * advance(&a, &b) < 0.0)
+        && advance(&a, q).abs() <= cfg.row_step * step
+        && between(orientation(&[a]), orientation(&[*q])) <= cfg.row_turn
+        && q.width() >= cfg.row_share * expected
+        && q.width() <= 1.35 * l
 }
 
 /// The first stitch of a piece begins where the needle already is, at the end

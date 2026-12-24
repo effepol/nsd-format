@@ -340,6 +340,13 @@ pub struct ColumnsConfig {
     pub exit: f64,
     /// A sparse zigzag is under the rows sewn later that are this near.
     pub under: f64,
+    /// A stitch after the last row is a row too when it goes this many rows
+    /// further at most,
+    pub row_step: f64,
+    /// is at least this share as wide as the rows before it say,
+    pub row_share: f64,
+    /// and turns this little against the row before.
+    pub row_turn: f64,
 }
 
 /// Section `groups`: the columns of one letter as a «Dividi e dirigi» group
