@@ -179,6 +179,11 @@ jobs:
           python3 ../bench/bench.py "${{ steps.download.outputs.bin }}" target/release/dst2nsd \
             --uscita "$RUNNER_TEMP/banco" | tee "$RUNNER_TEMP/b2.md"
           { echo "## B.2, lo scarto dei buchi"; echo; cat "$RUNNER_TEMP/b2.md"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Le misure del .nsd (nodi, oggetti, manual)
+        run: |
+          set -o pipefail
+          python3 ../bench/misure_nsd.py target/release/dst2nsd --uscita "$RUNNER_TEMP/banco" | tee "$RUNNER_TEMP/nsd.md"
+          { echo "## Le misure del .nsd"; echo; cat "$RUNNER_TEMP/nsd.md"; } >> "$GITHUB_STEP_SUMMARY"
       # At least 90 % of the known answers (CONTRATTO.md §4.9): it fails below.
       - name: B.3 e B.4 (tipo, sottopunto e fermature contro le risposte note)
         if: steps.download.outputs.bin != ''

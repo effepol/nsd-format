@@ -55,6 +55,7 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
 | 23/12 (Signor Poletti) | **Revisione delle soglie di M4.** Cinque portate al centro del tratto in cui la raccolta non cambia: `cover.unevenRatio` 3,5, `cover.latticeShare` 0,5, `cover.latticeWidth` 1,4, `coverage.sparseDensity` 2,0, `coverage.sparseUnder` 0,4. Le altre restano. Cinque casi vicini ai confini visti e giusti (601 due foglie, 012, 015, 010); per le foglie di 601 e per 015 vanno bene sia satin sia tatami (§2.9) |
 | 24/12 (Signor Poletti, testo concordato con NOVASTITCH) | **Che cosa scrive il motore (obiettivo).** «Il motore scrive ciò che legge esatto dal DST: partenza e arrivo di ogni oggetto (`start`, `end`), unione dritta tra due oggetti dove l'originale la fa (`link` `"join"`), tagli. Non scrive ciò che stima: grandezze, passi, angoli, numero di passate di fermature e sottopunti. Per quelli valgono i valori normali del Designer (tessuto e preset). All'apertura il Designer non sposta niente: capi, unioni e ordine li ricalcola solo Ottimizza, se l'utente la lancia, e solo per gli oggetti che Ottimizza può spostare.» **Misura in corso** (`params.route`, `params.ends`, §2.5): la 0.4.0 sceglieva i capi con meno tagli; ne uscivano girati circa 130 satin aperti su 598, 46 `join` oltre 3 mm fuori dalla strada dell'originale, 647 tagli ricuciti contro 435. **Signor Poletti, 24/12, con i numeri:** di base `"original"` e `"slant"`, cioè la rotta dell'originale con la pendenza giusta delle righe. Rimisurato lo stesso giorno con cli-v0.7.1-prova-strumenti.4.1: 756 tagli, satin 90,9%, direzione del disegno intero 3,2°, la più bassa dei sei casi |
 | 24/12 (Signor Poletti) | **Arrivo dei satin.** `end` sta sull'ultima riga quando l'ultimo buco dell'originale è già del filo che va all'oggetto dopo; il `join` resta deciso da quel buco (§2.5) |
+| 24/12 (Signor Poletti) | **Principio.** «Vogliamo un bel .nsd; il DST che ne deriva deve essere bello perché viene da un bel .nsd, non per altro.» Conseguenze (Architetto TIMEMACHINE): B.6, B.7, B.8 e i tagli servono a trovare gli errori di riconoscimento; restano soglie (90%), non obiettivi: mai una scelta nel motore fatta solo per un numero del banco. Se un numero scende con un `.nsd` più vero, si scrive la causa; se è il Designer, si segnala a NOVASTITCH e si accetta. Accanto al banco si riportano a ogni passo le misure del `.nsd` (§4.9) |
 
 ### 0.2 Fonti
 
@@ -482,7 +483,7 @@ Ogni forma dichiara quanto la sua area e la sua direzione rigenerate coincidono 
 
 **`start` ed `end` di un punto steso (regola concordata il 24/12) [D].** Su un capo vero della linea sono quel capo. In mezzo, a pari distanza, `start` prende il primo passaggio ed `end` l'ultimo. Sullo stesso capo sono andata e ritorno. Così da cli-v0.7.1-prova-strumenti.4.1; nella build di prima si prendeva sempre il primo passaggio, e una linea che ripassa sul suo arrivo si cuciva in parte due volte (514, 019 dal record 81003).
 
-Nel satin il capo è quello della copertura e non del sottopunto. Causa: il sottopunto comincia dentro la colonna, e con un inizio interno il Designer spezza la copertura in due (S/E interni **[D]**). Provato: con la prima penetrazione del sottopunto B.6 e B.7 scendevano a 85,1% nel satin e 77,7% nel punto steso; con i capi veri 91,1% e 94,7%.
+Nel satin il capo è quello della copertura e non del sottopunto. Causa: il sottopunto comincia dentro la colonna, e con un inizio interno il Designer spezza la copertura in due (S/E interni **[D]**). Scritto lì direbbe un inizio in mezzo alla colonna che nell'originale non c'è.
 
 Gli oggetti escono **nell'ordine di cucitura** della loro copertura. Per il satin e il riempimento conta il pezzo che resta sopra: l'ultimo dei suoi tratti lunghi, cioè di almeno metà del più lungo (17/12). Un'asta di 612 comincia con un avanzo di sottopunto, o con metà delle righe, prima delle sue grazie: la prima penetrazione la metteva davanti a loro, e il filo si doveva tagliare. La fascia di 604 ha il sottopunto cucito a pezzi strada facendo: l'originale la cuce per ultima, sopra la croce, e usciva per prima (23/12).
 
@@ -1135,6 +1136,10 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 ### 4.9 B — Banco di prova e soglie di successo
 
 Le soglie sono quelle approvate il 25/11 «per cominciare», riviste il 06/12 con D6 e il 15/12 con D8: decidono il tipo, i parametri, l'area e la direzione (B.1, B.3, B.4, B.6, B.7); lo scarto dei punti (B.2), il `manual` (B.5), le varietà e il numero di linee di direzione si riportano. Si rivedono ancora a M4.
+
+**A che cosa servono (24/12, principio del §0.1).** Il banco trova gli errori di riconoscimento; non è un obiettivo. Una scelta che alza un numero e rende il `.nsd` meno vero non si fa. Un numero che scende con un `.nsd` più vero si accetta, con la causa scritta; se la causa è il Designer, si segnala a NOVASTITCH.
+
+**Misure del `.nsd`**, a ogni passo, accanto al banco (`bench/misure_nsd.py`, job `w3-novastitch`; si riportano, nessuna soglia): nodi per oggetto (mediana e massimo per tipo), oggetti per file, quota `manual` (B.5), B.3 e B.4. Prima misura (24/12): satin 8 nodi e al massimo 130, punto steso 6 e 787, riempimento 5 e 44; 8 oggetti per file di mediana e al massimo 94; `manual` 0,05%.
 
 | ID | Misura | Soglia |
 |---|---|---|
