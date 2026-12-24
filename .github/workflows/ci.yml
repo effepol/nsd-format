@@ -110,7 +110,7 @@ jobs:
         run: cargo deny --locked check licenses
 
   # W.3: DST -> .nsd (dst2nsd) -> DST (novastitch convert, NOVAstitch Designer
-  # cli-v0.7.1-prova-strumenti.4, the CLI the Signor Poletti uses; Architetto
+  # cli-v0.7.1-prova-strumenti.4.1, the CLI the Signor Poletti uses; Architetto
   # TIMEMACHINE, 22/12). The binary is public, downloaded without a token and checked
   # against its SHA-256. If it cannot be downloaded the job says so and
   # passes: it does not block the PRs. If the test fails, the job fails.
@@ -120,11 +120,11 @@ jobs:
       run:
         working-directory: engine
     env:
-      NOVASTITCH_URL: https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.7.1-prova-strumenti.4/novastitch
-      NOVASTITCH_SHA256: b02f50c05dc6c5909b201107f97d8f71d1104f02d50de622cfea2f9fbaf8379c
+      NOVASTITCH_URL: https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.7.1-prova-strumenti.4.1/novastitch
+      NOVASTITCH_SHA256: abe63320ceb2426ac7c652ce7fd8fc105985074b6da8a9b9440c9f4d1ae74565
     steps:
       - uses: actions/checkout@v6.0.2
-      - name: Download novastitch (cli-v0.7.1-prova-strumenti.4)
+      - name: Download novastitch (cli-v0.7.1-prova-strumenti.4.1)
         id: download
         run: |
           bin="$RUNNER_TEMP/novastitch"
@@ -134,7 +134,7 @@ jobs:
             "$bin" --help | head -1
             echo "bin=$bin" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning title=W.3 non eseguito::impossibile scaricare novastitch cli-v0.7.1-prova-strumenti.4 o SHA-256 diverso ($NOVASTITCH_URL)"
+            echo "::warning title=W.3 non eseguito::impossibile scaricare novastitch cli-v0.7.1-prova-strumenti.4.1 o SHA-256 diverso ($NOVASTITCH_URL)"
           fi
       - name: Toolchain (engine/rust-toolchain.toml)
         if: steps.download.outputs.bin != ''
@@ -160,6 +160,20 @@ jobs:
           python3 ../tools/misure/vista.py "${{ steps.download.outputs.bin }}" target/release/dst2nsd \
             --immagini "$RUNNER_TEMP/b8" --rapporto "$RUNNER_TEMP/b8/b8.json" | tee "$RUNNER_TEMP/b8.md"
           { echo "## B.8, il disegno intero"; echo; cat "$RUNNER_TEMP/b8.md"; } >> "$GITHUB_STEP_SUMMARY"
+      # Reported, no threshold (CONTRATTO.md §3.9, B.2): how far the holes fall,
+      # object by object, and copies of the .nsd files with their deviation.
+      - name: B.2 (scarto dei buchi, oggetto per oggetto)
+        if: steps.download.outputs.bin != ''
+        run: |
+          set -o pipefail
+          python3 ../bench/bench.py "${{ steps.download.outputs.bin }}" target/release/dst2nsd \
+            --uscita "$RUNNER_TEMP/banco" | tee "$RUNNER_TEMP/b2.md"
+          { echo "## B.2, lo scarto dei buchi"; echo; cat "$RUNNER_TEMP/b2.md"; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7.0.1
+        if: steps.download.outputs.bin != ''
+        with:
+          name: b2-banco
+          path: ${{ runner.temp }}/banco
       - uses: actions/upload-artifact@v7.0.1
         if: steps.download.outputs.bin != ''
         with:
