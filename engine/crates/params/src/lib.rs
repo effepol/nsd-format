@@ -77,6 +77,8 @@ struct Cfg {
     jagged: f64,
     same_road: Option<f64>,
     link_same_road: f64,
+    /// An end farther out of a satin is on the thread that leaves it.
+    end_outside: f64,
     /// Ways that are not one straight stitch become running objects; off
     /// (Signor Poletti, 22/12): only straight hidden joins, otherwise a cut.
     travel: bool,
@@ -159,6 +161,7 @@ impl Cfg {
             same_road: (cfg.extra.get("linkInSight") != Some(&Value::Bool(false)))
                 .then(|| get(&["linkSameRoad"])),
             link_same_road: get(&["linkSameRoad"]),
+            end_outside: get(&["endOutside"]),
             travel: cfg
                 .extra
                 .get("travelObjects")
@@ -396,7 +399,7 @@ pub fn params(
         }
         let shown = [c.link_shown, c.link_margin];
         objects = if c.as_original {
-            order::as_original(objects, &items, shown, c.link_same_road)
+            order::as_original(objects, &items, shown, c.link_same_road, c.end_outside)
         } else {
             order::order(objects, &items, shown, c.same_road, c.travel)
         };
@@ -603,6 +606,10 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
     order::Item {
         needle: needle.map(|n| n.0),
         sewn: needle.and_then(|n| n.1),
+        // The last hole of the last row, where the thread goes on after it.
+        row_end: (shape.rows.zip(needle.and_then(|n| n.1)))
+            .filter(|(r, n)| satin && n.0 < r.1 && r.1 < n.1)
+            .and_then(|(r, n)| penetrations(st, Range(n.0, r.1)).last().copied()),
         straight_on: Vec::new(),
         run: shape.run.clone(),
         satin,

@@ -417,6 +417,10 @@ pub struct Shape {
     /// Where it can begin and end, the order of the original first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ways: Option<Vec<[Point; 2]>>,
+    /// A satin column: from the first to the last record of its rows, without
+    /// the thread that comes to it and leaves it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows: Option<Range>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

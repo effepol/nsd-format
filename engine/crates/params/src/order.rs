@@ -34,6 +34,8 @@ pub struct Item {
     pub needle: Option<[Point; 2]>,
     /// The first and the last record of its cover, for a satin or a fill.
     pub sewn: Option<Range>,
+    /// The end of the last row of a satin, if the thread goes on after it.
+    pub row_end: Option<Point>,
     /// The thread from the cover before to its own, if nothing else was sewn
     /// in between.
     pub straight_on: Vec<Point>,
@@ -584,6 +586,7 @@ pub fn as_original(
     items: &[Item],
     shown: [f64; 2],
     road: f64,
+    outside: f64,
 ) -> Vec<Object> {
     let cloth = Cloth::new(items, shown, None, false);
     for k in 0..out.len() {
@@ -592,6 +595,14 @@ pub fn as_original(
             .filter(|_| out[k].stitch["type"] != "manual")
         {
             (out[k].start, out[k].end) = (Some(a), Some(b));
+            // The last hole is out of the satin: it belongs to the way to the
+            // next one (614, leg of the A). The link is still read from there.
+            let last = items[k].needle.is_some_and(|n| dist(n[1], b) < 1e-6);
+            if let Some(e) = items[k].row_end {
+                if last && crate::sides::out_of(&out[k], b) > outside {
+                    out[k].end = Some(e);
+                }
+            }
         }
         if items[k].satin && out[k].stitch["type"] == "satin" {
             let leans = crate::sides::like_original(&mut out[k], &items[k].cloth);

@@ -3,7 +3,7 @@
 //! rail the slant is the other way. On a narrow column that is many degrees.
 
 use nsd_rec_model::{Node, Object, Point, SubPath};
-use nsd_rec_shape::geom::{dist, median};
+use nsd_rec_shape::geom::{dist, inside, median, point_polyline};
 
 /// Points taken on every piece of rail, and the gain that is worth a change
 /// (degrees).
@@ -49,6 +49,22 @@ pub(crate) fn sampled(path: &SubPath, per_piece: usize) -> Vec<Point> {
         }
     }
     out
+}
+
+/// How far `p` is out of an open satin of two rails; 0 inside, and for any
+/// other satin.
+pub(crate) fn out_of(o: &Object, p: Point) -> f64 {
+    let [a, b] = &o.paths[..] else { return 0.0 };
+    if a.closed || b.closed {
+        return 0.0;
+    }
+    let mut ring = sampled(a, PER_PIECE);
+    ring.extend(sampled(b, PER_PIECE).into_iter().rev());
+    if inside(p, &ring) {
+        return 0.0;
+    }
+    ring.push(ring[0]);
+    point_polyline(p, &ring).0
 }
 
 /// The rungs as the editor takes them, from the rail it begins on.

@@ -269,6 +269,7 @@ impl Build<'_> {
             line: None,
             repeats: None,
             ways: None,
+            rows: None,
             extra: Map::new(),
         }
     }
@@ -500,6 +501,9 @@ impl Build<'_> {
             ];
             let mut s = self.shape(layers, own, ShapeKind::Satin, Geometry::Satin { rails });
             s.ways = Some(self.ways(col, &f));
+            let first = col.passes.iter().map(|p| p.records.0).min();
+            let last = col.passes.iter().map(|p| p.records.1).max();
+            s.rows = first.zip(last).map(|(a, b)| Range(a, b));
             s.line = line(col, &f, cols.len() == 1, &self.fc);
             s.paths = Some(f.paths.to_vec());
             s.tolerance = Some(self.fc.tolerance);

@@ -1802,7 +1802,15 @@ fn a_column_goes_to_its_last_row() {
         let d = off(name, record);
         assert!(d < 0.15, "{name} {record}: {d}");
     }
-    assert!(off("614", 14_400) > 1.0);
+    // It ends on its last row all the same: the hole after it is the way to
+    // the next object, and the link is read from there (Signor Poletti, 24/12).
+    for record in [14_550, 6_600] {
+        let d = off("614", record);
+        // A hole of the original, as near its rail as the curve is.
+        assert!(d < 0.3, "614 {record}: {d}");
+    }
+    let (_, v) = by_name("614", &Config::default());
+    assert_eq!(holding(&v, 6_600)["link"], "join");
 }
 
 /// What NOVAstitch Designer counts on to keep an imported `manual` still in
