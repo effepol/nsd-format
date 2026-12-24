@@ -87,15 +87,22 @@ def titolo_punti(c, testo, y, passo):
 
 # --- dal Markdown ai blocchi -------------------------------------------------
 
-def numero(v):
+# le parole che il generatore mette da sé, e come si scrivono i numeri
+LINGUE = {"it": ("ITALIANO", "pag.", ",", ".", "nessuno"), "en": ("ENGLISH", "page", ".", ",", "none")}
+
+
+def numero(v, lingua):
+    _, _, virgola, migliaia, vuoto = LINGUE[lingua]
+    if isinstance(v, list):
+        return ", ".join(v) or vuoto
     if isinstance(v, int) and abs(v) >= 10000:
-        return f"{v:,}".replace(",", ".")
+        return f"{v:,}".replace(",", migliaia)
     if isinstance(v, float):
         v = f"{v:.10g}"
-    return str(v).replace(".", ",") if re.fullmatch(r"-?\d+\.\d+", str(v)) else str(v)
+    return str(v).replace(".", virgola) if re.fullmatch(r"-?\d+\.\d+", str(v)) else str(v)
 
 
-def riempi(testo, dati, dove):
+def riempi(testo, dati, dove, lingua):
     def valore(m):
         file, campo = m[1].split(".", 1)
         f = dati / f"{file}.json"
@@ -106,7 +113,7 @@ def riempi(testo, dati, dove):
             if k not in d:
                 raise SystemExit(f"{dove}: {campo} non è in {f.name}")
             d = d[k]
-        return numero(d)
+        return numero(d, lingua)
     return re.sub(r"\{\{([\w.-]+)\}\}", valore, testo)
 
 
@@ -299,7 +306,7 @@ def copertina(c, m, logo, versione, indice):
     c.setFillColorRGB(*NERO)
     lung = int((LARGO - 60) / pdfmetrics.stringWidth("M", "MB", 9))
     for titolo, n in indice:
-        coda = f" pag. {n:>2}"
+        coda = f" {LINGUE[m['lingua']][1]} {n:>2}"
         c.drawString(MX + 30, y, titolo + " " + "." * (lung - len(titolo) - 1 - len(coda)) + coda)
         y -= 15
     riga_tratteggiata(c, MX + 30, y + 6, W - MX - 30)
@@ -318,13 +325,13 @@ def pagina(c, m, logo, contenuto, n, totale):
     c.setFont("MB", 9)
     c.drawString(x, H - 36, m["testata"])
     c.setFillColorRGB(*ROSSO)
-    c.drawRightString(W - MX, H - 36, "ITALIANO")
+    c.drawRightString(W - MX, H - 36, LINGUE[m["lingua"]][0])
     riga_tratteggiata(c, MX, H - 52, W - MX)
     riga_tratteggiata(c, MX, 40, W - MX)
     c.setFillColorRGB(*NERO)
     c.setFont("M", 8)
     c.drawString(MX, 28, m["firma"])
-    c.drawRightString(W - MX, 28, f"pag. {n}/{totale}")
+    c.drawRightString(W - MX, 28, f"{LINGUE[m['lingua']][1]} {n}/{totale}")
     for k, y, d in contenuto:
         if k == "t":
             c.setFillColorRGB(*NERO)
@@ -372,7 +379,7 @@ def main():
     logo = Image.open(o.dati.parent / m["logo"]) if m.get("logo") else None
     tutti = []
     for f in m["capitoli"]:
-        tutti += blocchi(riempi((qui / f).read_text(), o.dati, f), f)
+        tutti += blocchi(riempi((qui / f).read_text(), o.dati, f, m["lingua"]), f)
     pagine = impagina(tutti, [o.dati, qui])
     indice = m.get("indice_previsto") or [
         (d, n) for n, p in enumerate(pagine, 2) for k, _, d in p if k == "h"]

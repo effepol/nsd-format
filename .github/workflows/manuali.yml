@@ -1,11 +1,11 @@
-# I due manuali PDF (docs/manuali): figure e numeri si rifanno a ogni
+# I manuali PDF (docs/manuali): figure e numeri si rifanno a ogni
 # costruzione, dal motore di questo commit, dalle versioni vecchie compilate dal
 # loro commit e dal CLI di NOVAstitch Designer (docs/manuali/versioni.json).
 #
 # - PR che toccano i manuali: si costruiscono e si allegano al job;
 # - main: si aggiorna la pagina web (GitHub Pages);
-# - release `engine-v…`: si allega «Time Machine»;
-# - release dello standard, `nsd-v…`: si allega «Il formato NSD».
+# - release `engine-v…`: si allega «Time Machine: from DST to NSD»;
+# - release dello standard, `nsd-v…`: si allega «The NSD format».
 name: manuali
 
 on:
@@ -120,14 +120,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           case "$GITHUB_REF_NAME" in
-            engine-v*) f=manuali/time-machine-manuale.pdf ;;
-            nsd-v*) f=manuali/formato-nsd-manuale.pdf ;;
+            engine-v*) f="manuali/time-machine-*.pdf" ;;
+            nsd-v*) f="manuali/*nsd*.pdf" ;;
             *) echo "nessun manuale per il tag $GITHUB_REF_NAME"; exit 0 ;;
           esac
           # la release la crea engine-release.yml o il Signor Poletti: si aspetta
           for i in $(seq 40); do
             if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-              gh release upload "$GITHUB_REF_NAME" "$f" --clobber
+              gh release upload "$GITHUB_REF_NAME" $f --clobber
               exit 0
             fi
             sleep 30

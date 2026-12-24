@@ -90,7 +90,7 @@ def main():
         else:
             altri.append(f.name)
     esito |= {"formati": len(formati), "formati_uguali": uguali,
-              "formati_diversi": ", ".join(altri) or "nessuno"}
+              "formati_diversi": altri}
     o.uscita.write_text(json.dumps(esito, indent=1, ensure_ascii=False) + "\n")
     print(esito)
 

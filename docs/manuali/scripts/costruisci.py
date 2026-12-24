@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Costruisce tutto: misure, figure, i due PDF e la pagina web, in `_costruito/`.
+"""Costruisce tutto: misure, figure, i PDF e la pagina web, in `_costruito/`.
 
   costruisci.py --cli <novastitch> --motore <dst2nsd di oggi> --versioni <cartella>
                 --banco <uscita di b6_b7_novastitch>
@@ -35,14 +35,18 @@ def git(*arg):
 
 
 def pagina_web(voci):
+    """In inglese, con l'italiano accanto finché c'è."""
+    e = html.escape
     righe = "\n".join(
-        f'<h2>{html.escape(t)}</h2>\n<p>{html.escape(d)}</p>\n<p>{html.escape(v)}</p>\n'
-        f'<p><a href="{f}">Scarica il PDF</a></p>' for t, d, v, f in voci)
+        f"<h2>{e(m['titolo_pdf'])}</h2>\n<p>{e(m['descrizione'])}</p>\n<p>{e(riga)}</p>\n"
+        f'<p><a href="{m["file"]}">Download the PDF</a></p>' if lingua == "en" else
+        f'<p lang="it"><a href="{m["file"]}">In italiano: {e(m["titolo_pdf"])}</a></p>'
+        for lingua, m, riga in voci)
     return f"""<!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NSD e Time Machine: i manuali</title>
+<title>NSD and Time Machine: the manuals</title>
 <style>
 body {{ font: 15px/1.5 "Liberation Mono", "Courier New", monospace; color: #000; background: #fff;
   max-width: 44rem; margin: 3rem auto; padding: 0 1rem; }}
@@ -50,11 +54,11 @@ h1, h2 {{ color: #cc121a; font-size: 1em; text-transform: uppercase; }}
 h2 {{ border-top: 1px dotted #737373; padding-top: 1.2rem; margin-top: 2rem; }}
 a {{ color: #000; }}
 </style>
-<h1>NSD e Time Machine: i manuali</h1>
+<h1>NSD and Time Machine: the manuals</h1>
 {righe}
-<h2>Il repository</h2>
+<h2>The repository</h2>
 <p><a href="https://github.com/effepol/nsd-format">github.com/effepol/nsd-format</a></p>
-<p>Testi CC BY 4.0, codice e schemi MIT.</p>
+<p>Texts CC BY 4.0, code and schemas MIT.</p>
 </html>
 """
 
@@ -91,21 +95,26 @@ def main():
     corri("figure_nsd.py", o.cli, img, img / "605.nsd")
 
     motore = json.loads((img / "605.json").read_text())["motore"]
-    data, breve = git("log", "-1", "--format=%cd", "--date=format:%d/%m/%Y"), oggi[:7]
+    data = git("log", "-1", "--format=%cd", "--date=format:%Y-%m-%d")
+    spec, bozza = re.search(r"Specification ([\d.]+)( \(draft\))?",
+                            (RADICE / "SPEC.md").read_text()).groups()
     web = FUORI / "web"
     shutil.rmtree(web, ignore_errors=True)
     web.mkdir()
     fatti = []
-    n, bozza = re.search(r"Specification ([\d.]+)( \(draft\))?", (RADICE / "SPEC.md").read_text()).groups()
-    standard = f"standard {n}" + (" (bozza)" if bozza else "")
-    for cartella, versione, testo in (
-            ("time-machine", f"motore {motore}", "Il motore che traduce DST, PES e JEF in disegni modificabili."),
-            ("nsd", standard, "Il formato aperto dei disegni da ricamo.")):
-        m = json.loads((MANUALI / cartella / "manuale.json").read_text())
-        riga = f"{versione} - {data} - commit {breve}"
-        corri("genera.py", MANUALI / cartella / "manuale.json", web / m["file"], "--dati", img,
-              "--versione", riga)
-        fatti.append((m["titolo_pdf"], testo, riga, m["file"]))
+    for cartella in ("time-machine", "nsd"):
+        for lingua in ("en", "it"):
+            f = MANUALI / cartella / lingua / "manuale.json"
+            if not f.exists():
+                continue
+            m = json.loads(f.read_text())
+            it = lingua == "it"
+            v = (f"{'motore' if it else 'engine'} {motore}" if cartella == "time-machine"
+                 else f"standard {spec}" + (f" ({'bozza' if it else 'draft'})" if bozza else ""))
+            giorno = "/".join(reversed(data.split("-"))) if it else data
+            riga = f"{v} - {giorno} - commit {oggi[:7]}"
+            corri("genera.py", f, web / m["file"], "--dati", img, "--versione", riga)
+            fatti.append((lingua, m, riga))
     (web / "index.html").write_text(pagina_web(fatti))
 
 

@@ -1,9 +1,13 @@
 # Manuali
 
-Due manuali PDF in italiano, generati da questa cartella:
+Due manuali PDF, generati da questa cartella:
 
-- `time-machine/`: «Time Machine: dal DST all'NSD», il motore di riconoscimento;
-- `nsd/`: «Il formato NSD». Se il manuale e `SPEC.md` non coincidono, vale `SPEC.md`.
+- `time-machine/`: «Time Machine: from DST to NSD», il motore di riconoscimento;
+- `nsd/`: «The NSD format». Se il manuale e `SPEC.md` non coincidono, vale `SPEC.md`.
+
+**Lingua: inglese** (`en/`). L'italiano (`it/`) c'è solo per questa prima revisione (Signor
+Poletti, 24/12): alla prossima si cancellano le due cartelle `it/`, e la costruzione va avanti con
+le sole `en/`.
 
 Il job `manuali` del CI li costruisce: a ogni PR che li tocca, a ogni release (`engine-v…` per
 il primo, `nsd-v…` per il secondo) e a ogni modifica di `main`, per la pagina web.
@@ -37,8 +41,8 @@ python3 docs/manuali/scripts/controlla.py   # il manuale NSD contro gli schemi
 ## Una versione nuova del motore
 
 1. Aggiungere tappa e commit a `versioni.json`: la figura delle versioni ha un riquadro in più.
-2. Aggiungere la riga alla tabella e il paragrafo in `time-machine/04-versioni.md`, la voce alle
-   legende di `05-immagini.md`.
-3. Rileggere `08-limiti.md` contro il §6 del contratto.
+2. Aggiungere la riga alla tabella e il paragrafo in `time-machine/en/04-versions.md`, la voce alle
+   legende di `05-pictures.md`.
+3. Rileggere `08-limits.md` contro il §6 del contratto.
 
 Testi CC BY 4.0, script MIT, come il resto del repository.

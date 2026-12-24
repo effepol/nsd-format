@@ -36,17 +36,17 @@ def raccogli(x):
 
 raccogli(schemi)
 errori, documenti, campi = [], 0, 0
-for f in sorted((RADICE / "docs/manuali/nsd").glob("*.md")):
+for f in sorted((RADICE / "docs/manuali/nsd").glob("*/*.md")):
     testo = f.read_text()
     for b in re.findall(r"^```\w*\n(.*?)\n```$", testo, re.S | re.M):
         if '"version": 1' in b:
             documenti += 1
-            errori += [f"{f.name}: {e.json_path} {e.message}" for e in prova.iter_errors(json.loads(b))]
+            errori += [f"{f.parent.name}/{f.name}: {e.json_path} {e.message}" for e in prova.iter_errors(json.loads(b))]
     for cella in re.findall(r"^\| ([^|]*`[^|]*) \|", testo, re.M):
         for nome in re.findall(r"`([\w.]+)`", cella):
             campi += 1
             if any(p not in noti | riservati for p in nome.split(".")):
-                errori.append(f"{f.name}: `{nome}` non è negli schemi")
+                errori.append(f"{f.parent.name}/{f.name}: `{nome}` non è negli schemi")
 print(f"{documenti} documenti, {campi} campi")
 if errori or not documenti:
     sys.exit("\n".join(errori) or "nessun documento trovato")
