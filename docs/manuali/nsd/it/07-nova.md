@@ -47,36 +47,60 @@ conserva `splitGroups`.
 ## 7.2 Le ottimizzazioni
 
 L'ordine in cui si disegna è di rado il migliore per cucire. In NOVAstitch Designer «Ottimizza»
-cerca un percorso migliore in un disegno già finito: dove comincia e finisce ogni pezzo, in
-che ordine si seguono, e dove il filo può passare sotto ciò che si cuce dopo invece di essere
-tagliato. Lavora sul percorso, non sull'aspetto: le forme restano quelle disegnate.
+cerca la strada del filo in un disegno finito: dove comincia e finisce ogni pezzo, in che
+ordine si seguono, e dove il filo può passare sotto ciò che si cuce dopo invece di essere
+tagliato.
 
-Può lavorare su un gruppo o una scritta, su una selezione, su tutti gli oggetti di un filo, o
-sul disegno intero. Una colonna di satin si può cucire in più visite, se così il filo passa e
-ritorna senza un taglio.
+Lavora sul percorso, non sull'aspetto. Forme, tipi di punto, densità e colori restano come
+sono, e così l'ordine dei colori. Può aggiungere passaggi a punto dritto che restano nascosti
+e, a volte, un satin rado sopra una colonna già cucita. Una colonna di satin si può cucire in
+più visite, se così il filo passa e ritorna senza un taglio.
 
-Decide sempre la persona:
+Confronta il risultato con il disegno di partenza, in quest'ordine. Decide la prima voce
+diversa; se non migliora niente, il disegno resta com'era:
 
-- le partenze e gli arrivi messi a mano si possono tenere, oppure il programma chiede;
-- si può dire che un oggetto viene prima o dopo un altro, o primo o ultimo nel suo colore (`nova.order`);
-- l'ordine dei colori resta, a meno che la persona permetta di cambiarlo;
-- punto steso e punto triplo si possono lasciare fuori.
+(1) filo che passa sopra il già cucito per più di 1 mm;
+(2) filo in vista sopra il riempimento di un altro colore;
+(3) tagli;
+(4) salti senza taglio;
+(5) filo in vista;
+(6) satin rado;
+(7) piccoli tratti ammessi sopra il cucito;
+(8) viaggio a filo tagliato.
 
-Il risultato si scrive nel file come oggetti normali, nel loro nuovo ordine: un altro programma
-cuce il disegno ottimizzato senza sapere niente dell'ottimizzatore. Accanto, per chi vuole
-tornare indietro o rifarlo, `optimizations` conserva:
+Conviene a disegno finito, soprattutto con scritte e molte colonne vicine. Se l'ordine fatto a
+mano è voluto, si bloccano gli oggetti: quelli bloccati non si toccano. Degli altri si
+scelgono di nuovo partenze e arrivi, anche quelli messi a mano. I riempimenti diversi dal
+tatami restano dove sono; punto steso e triplo si possono lasciare fuori.
+
+«De-ottimizza» riporta la sequenza di prima, anche dopo aver salvato e riaperto il file. Le
+modifiche fatte dopo l'ottimizzazione si perdono, gli oggetti aggiunti dopo restano.
+
+## 7.3 Che cosa resta nel file di un'ottimizzazione
+
+Il risultato si scrive come oggetti, nel loro nuovo ordine. Chi li cuce deve capire due campi:
+`visitOf`, la colonna di satin di cui l'oggetto è una visita, e `span`, il tratto di colonna da
+cucire. Ignorandoli si cucirebbe la colonna intera a ogni visita.
+
+Accanto agli oggetti, `optimizations` conserva quello che serve per tornare indietro o rifare:
 
 | `level`, `objectIds` | Che cosa è stato ottimizzato, e gli oggetti che ne sono usciti |
 | `params`, `thresholds` | I valori con cui è stato fatto |
 | `algorithm` | La versione dell'ottimizzatore |
 | `fabric` | Il tessuto per cui è stato fatto. Se cambia, un programma PUÒ proporre di ottimizzare di nuovo |
-| `before` | La sequenza com'era prima, per annullare l'ottimizzazione anche dopo aver salvato |
+| `before` | La sequenza com'era prima |
 
 `optimizer` contiene le impostazioni correnti, che si possono salvare anche come preset
-(capitolo 8). Lo standard descrive i dati, non il metodo: un altro programma può usare un
-ottimizzatore suo.
+(capitolo 8).
 
-## 7.3 Le guide
+Il formato dice più di quello che NOVAstitch Designer fa oggi. Il programma ottimizza il
+disegno intero; il formato prevede anche un gruppo, una selezione o un filo. Ha campi per
+tenere partenze e arrivi messi a mano (`manualSE`), per lasciar cambiare l'ordine dei colori
+(`colorOrder`) e per mettere un oggetto prima o dopo un altro (`nova.order`), che il programma
+non applica ancora. Lo standard descrive i dati, non il metodo: un altro programma può usare
+un ottimizzatore suo.
+
+## 7.4 Le guide
 
 ```
 "guides": [ { "axis": "x", "at": 50 }, { "axis": "y", "at": 32.5 } ]
@@ -85,7 +109,7 @@ ottimizzatore suo.
 `axis: "x"` è una guida verticale a quella x, `axis: "y"` una orizzontale. Non si cuciono e
 non si spostano se cambia il telaio.
 
-## 7.4 In un oggetto
+## 7.5 In un oggetto
 
 | `edited` | I parametri cambiati a mano: un preset non li sovrascrive |
 | `stitchPreset` | Il preset da cui viene il punto, con `id` e `rev` |

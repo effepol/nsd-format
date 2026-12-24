@@ -37,6 +37,7 @@ dritto. In un riempimento i percorsi interni sono buchi.
 | `link` | no | Come si passa all'oggetto seguente |
 | `minJump`, `minStitch` | no | Soglie di questo oggetto al posto di quelle della macchina |
 | `along` | no | Un passaggio che corre nei buchi di un altro punto steso |
+| `visitOf`, `span` | no | L'oggetto cuce un tratto di un'altra colonna di satin (capitolo 7) |
 | `nova` | no | Dati dello standard per l'oggetto (capitolo 7) |
 
 ## 4.3 L'ordine e i collegamenti

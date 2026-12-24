@@ -17,7 +17,7 @@ running stitches. Stitches not recognized: {{605.manual}}%.
 
 Up close, in the same order: R, A and C are satin columns. The lines across them are the
 direction lines. Where two columns meet, the blue is darker. The columns of one letter are
-in a «Divide and direct» group: this file has {{605.gruppi}}.
+in a «Split and direct» group: this file has {{605.gruppi}}.
 
 | Stitches | {{605.punti_prima}} -> {{605.punti_dopo}} |
 | Trims | {{605.tagli_prima}} -> {{605.tagli_dopo}} |
@@ -43,7 +43,7 @@ sews.
 
 ![](612-lettere.png "1:0.016,0.13 2:0.352,0.13 3:0.689,0.13")
 
-Every letter is a «Divide and direct» group: stems and serifs are columns of their own, and
+Every letter is a «Split and direct» group: stems and serifs are columns of their own, and
 the cuts say where they meet. {{612.gruppi}} groups, {{612.satin}} satins, {{612.nodi}}
 nodes.
 

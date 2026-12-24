@@ -37,6 +37,7 @@ side. In a fill, the inner paths are holes.
 | `link` | no | How to get to the next object |
 | `minJump`, `minStitch` | no | This object's thresholds instead of the machine's |
 | `along` | no | A travel that runs in the holes of another running stitch |
+| `visitOf`, `span` | no | The object sews one stretch of another satin column (chapter 7) |
 | `nova` | no | Data of the standard for the object (chapter 7) |
 
 ## 4.3 Order and links

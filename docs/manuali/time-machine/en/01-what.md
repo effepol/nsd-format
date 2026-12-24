@@ -23,7 +23,7 @@ letter, it has to be digitized again.
 | Single line | A running stitch, single or triple, with its stitch length |
 | Stitches under a cover | The kind of underlay, as a parameter of the object |
 | Tight stitches at one end | The style of the lock stitch, as a parameter of the object |
-| Columns of one letter | A «Divide and direct» group |
+| Columns of one letter | A «Split and direct» group |
 | Jumps and colour changes | Trims, links, threads |
 
 What it does not recognize stays a `manual` object: every node is a penetration.
