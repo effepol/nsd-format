@@ -251,6 +251,7 @@ The same holds for `"presets"`:
 | `name` | yes | The name people see; `names`: the same in other languages (BCP 47 tag → name). |
 | `data` | yes | The values, as the type says. |
 | `description`, `author`, `year`, `license`, `origin` | no | `license`, `author`, `year` replace the document's (section 14). `origin`: where the preset first came from, information only. |
+| `family` | no | Only for a `variety`: the family it is listed under ("Varieties" below). |
 
 **Types.** Types of this specification, each with its schema in `schema/nsd.schema.json`:
 
@@ -295,6 +296,8 @@ A design that uses a stitch preset records it in the object's `nova.stitchPreset
 4. Everything else (density, compensation, underlay, seed, bisatin) stays as it is.
 
 A tatami variety has either a `carve` or sequences and ranges; for the lengths one of `maxStitchLength`, `lengthPattern`, `lengthRange`, for the shifts one of `offsetPattern`, `offsetRange`; the same for a satin's. A variety goes only on its own kind: a tatami without gradient or tartan, a satin without foam. Other stitch parameters found in a variety are not applied, and the program says so.
+
+A variety MAY have `family`, next to `name` and outside `data`, so that two equal varieties stay equal whatever their family. Known values: `plain`, `weave`, `lines`, `geometric`, `animal`, `stone`, `plant`, `elements`, `metal`, `edge`, `figure`. It only says where people find it in a list: missing, or a value a reader does not know, means no family, never an error.
 
 "No variety" ("Normal" in a program's list) is not a preset and is never in a file: it is only the emptying of the group, step 1, and takes `nova.varietyPreset` away.
 

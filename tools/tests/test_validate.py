@@ -367,6 +367,33 @@ class ValidatorTest(unittest.TestCase):
 
     # Connection thresholds (decision of 07/12, contract rev 1891 of NOVAstitch
     # Designer): machine.sewThrough 3 mm, machine.trimDistance 10 mm by default.
+    # The family of a variety preset (module q, 23/12).
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_variety_family(self):
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+        base = json.loads((ROOT / "examples" / "presets.nsd").read_text(encoding="utf-8"))
+        at = next(i for i, p in enumerate(base["presets"]) if p["type"] == "variety")
+
+        def check(family):
+            doc = copy.deepcopy(base)
+            doc["presets"][at].pop("family", None)
+            if family is not None:
+                doc["presets"][at]["family"] = family
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for what, family in (("missing", None), ("known", "geometric"), ("unknown to this reader", "sparkle")):
+            with self.subTest(valid=what):
+                code, err = check(family)
+                self.assertEqual(code, 0, err)
+        for what, family in (("a number", 3), ("empty", ""), ("a list", ["plain"])):
+            with self.subTest(refused=what):
+                code, err = check(family)
+                self.assertEqual(code, 1, f"{what} must be refused")
+
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_connection_thresholds(self):
         import json
