@@ -11,12 +11,15 @@ Markdown ammesso, e nient'altro (un elemento sconosciuto è un errore):
   - voce                  elenco
   (1) testo               legenda di un'immagine
   | chiave | valore |     tabella a due colonne, senza riga di intestazione
+  | A | B | C |           tabella con intestazione, se la seconda riga è |---|---|:
+                          le colonne si adattano, l'ultima va a capo
+  ``` ... ```             codice o comandi, com'è, rientrato
   **ATTENZIONE: ...**     avvertenza, in grassetto nero
   ![](immagine.png)       immagine a tutta larghezza; i pallini rossi numerati
                           stanno nel titolo: ![](a.png "1:0.02,0.05 2:0.35,0.05")
   ---                     pagina nuova
 I numeri non si scrivono: {{605.punti_prima}} si legge da <dati>/605.json; se
-manca, il manuale non si costruisce.
+manca, il manuale non si costruisce. Le soglie: {{config.coverage.cell}}.
 
 Lo stile (caratteri, misure, colori) è quello della skill del Signor Poletti e
 non si cambia qui.
@@ -85,8 +88,10 @@ def titolo_punti(c, testo, y, passo):
 # --- dal Markdown ai blocchi -------------------------------------------------
 
 def numero(v):
+    if isinstance(v, int) and abs(v) >= 10000:
+        return f"{v:,}".replace(",", ".")
     if isinstance(v, float):
-        v = f"{v:g}"
+        v = f"{v:.10g}"
     return str(v).replace(".", ",") if re.fullmatch(r"-?\d+\.\d+", str(v)) else str(v)
 
 
@@ -97,16 +102,34 @@ def riempi(testo, dati, dove):
         if not f.exists():
             raise SystemExit(f"{dove}: manca {f}")
         d = json.loads(f.read_text())
-        if campo not in d:
-            raise SystemExit(f"{dove}: {campo} non è in {f.name}")
-        return numero(d[campo])
+        for k in [campo] if campo in d else campo.split("."):
+            if k not in d:
+                raise SystemExit(f"{dove}: {campo} non è in {f.name}")
+            d = d[k]
+        return numero(d)
     return re.sub(r"\{\{([\w.-]+)\}\}", valore, testo)
 
 
 def blocchi(testo, dove):
     testo = re.sub(r"<!--.*?-->", "", testo, flags=re.S)
     fuori = []
+    # codice e tabelle con intestazione si tolgono prima, intere
+    interi = []
+
+    def metti(b):
+        interi.append(b)
+        return f"\n\n@@{len(interi) - 1}@@\n\n"
+
+    testo = re.sub(r"^```\w*\n(.*?)\n```$", lambda m: metti(["codice", m[1].split("\n")]),
+                   testo, flags=re.S | re.M)
+    testo = re.sub(r"^(\|.*\|)\n\|[-| ]+\|\n((?:\|.*\|\n?)+)",
+                   lambda m: metti(["tabella", [[x.strip().replace("`", "") for x in r.strip("| \n").split("|")]
+                                                for r in [m[1], *m[2].strip().split("\n")]]]),
+                   testo, flags=re.M)
     for pezzo in re.split(r"\n\s*\n", testo):
+        if m := re.fullmatch(r"\s*@@(\d+)@@\s*", pezzo):
+            fuori += [interi[int(m[1])], ["vuoto"]]
+            continue
         aperto = None  # il blocco che la riga seguente continua
         for riga in pezzo.strip("\n").split("\n"):
             r = riga.strip().replace("`", "")
@@ -124,7 +147,9 @@ def blocchi(testo, dove):
                 fuori.append(["img", m[1], pallini])
                 aperto = None
             elif m := re.match(r"\|\s*(.*?)\s*\|\s*(.*?)\s*\|$", r):
-                fuori.append(["kv", m[1], m[2]])
+                if not (fuori and fuori[-1][0] == "kv"):
+                    fuori.append(["kv", []])
+                fuori[-1][1].append([m[1], m[2]])
                 aperto = None
             elif m := re.match(r"\*\*(.+)\*\*$", r):
                 fuori.append(["warn", m[1]])
@@ -165,10 +190,27 @@ def righe(blocco, cartelle):
             raise SystemExit(f"manca l'immagine {blocco[1]}")
         with Image.open(f) as im:
             return [("img", im.height * LARGO / im.width + 2, (f, blocco[2]))]
-    if t == "kv":
-        r = textwrap.wrap(blocco[2], COLS - 20) or [""]
-        return [("t", LH, ((blocco[1].ljust(20) if i == 0 else " " * 20) + x, "M"))
-                for i, x in enumerate(r)]
+    if t == "codice":
+        lunghe = [r for r in blocco[1] if len(r) > COLS - 2]
+        if lunghe:
+            raise SystemExit(f"codice più largo della pagina ({COLS - 2}): {lunghe[0]}")
+        return [("t", LH, ("  " + r, "M")) for r in blocco[1]]
+    if t in ("tabella", "kv"):  # kv: due colonne, senza intestazione
+        celle = blocco[1]
+        largo = [min(38, max(len(r[i]) for r in celle)) + 2 for i in range(len(celle[0]) - 1)]
+        if t == "kv":
+            largo = [max(20, largo[0])]
+        largo.append(COLS - sum(largo))
+        if largo[-1] < 14:
+            raise SystemExit(f"tabella troppo larga: {celle[0]}")
+        fuori = []
+        for k, r in enumerate(celle):
+            a_capo = [textwrap.wrap(x, w - (i < len(largo) - 1) * 2, break_on_hyphens=False) or [""]
+                      for i, (x, w) in enumerate(zip(r, largo))]
+            for i in range(max(map(len, a_capo))):
+                x = "".join((v[i] if i < len(v) else "").ljust(w) for v, w in zip(a_capo, largo))
+                fuori.append(("t", LH, (x.rstrip(), "MB" if t == "tabella" and k == 0 else "M")))
+        return fuori
     stile = {"width": COLS, "break_long_words": False, "break_on_hyphens": False}
     if t == "li":
         r = textwrap.wrap(blocco[1], initial_indent="- ", subsequent_indent="  ", **stile)
@@ -180,25 +222,50 @@ def righe(blocco, cartelle):
     return [("t", LH, (x, "MB" if t == "warn" else "M")) for x in r]
 
 
-def impagina(tutti, cartelle):
-    pagine, y = [[]], H - MT - 14
-    comandi = [x for b in tutti for x in righe(b, cartelle)]
-    for i, (k, h, d) in enumerate(comandi):
-        if k == "gap":
-            y -= h if pagine[-1] else 0
+def gruppi(tutti, cartelle):
+    """Ciò che sta insieme sulla stessa pagina: un titolo con ciò che lo segue,
+    una frase che finisce con i due punti con il suo elenco o codice, una figura
+    con la sua legenda, una tabella, un paragrafo."""
+    fuori, incolla, figura = [], False, False
+    for b in tutti:
+        t = b[0]
+        r = righe(b, cartelle)
+        if t in ("vuoto", "pagina"):
+            if incolla or figura and t == "vuoto":
+                fuori[-1] += r
+            else:
+                fuori.append(r)
             continue
-        serve = h
-        if k in ("h", "h2"):  # un titolo resta con ciò che lo segue
-            seguito = [x for x in comandi[i + 1:i + 5]]
-            serve += next((x[1] for x in seguito if x[0] == "img"), 3 * LH)
-        if k == "pagina" or y - serve < MB + 10:
-            if pagine[-1]:
-                pagine.append([])
-            y = H - MT - 14
-            if k == "pagina":
+        if fuori and (incolla or figura and t == "num"):
+            fuori[-1] += r
+        else:
+            fuori.append(r)
+        figura = t == "img" or figura and t == "num"
+        incolla = t in ("h", "h2") or t == "p" and b[1].endswith(":")
+    return fuori
+
+
+def impagina(tutti, cartelle):
+    alto = H - MT - 14
+    pagine, y = [[]], alto
+    for g in gruppi(tutti, cartelle):
+        serve = sum(h for k, h, _ in g if k != "gap") + sum(h for k, h, _ in g[:-1] if k == "gap")
+        intero = serve < alto - MB - 10
+        if intero and y - serve < MB + 10 and pagine[-1]:
+            pagine.append([])
+            y = alto
+        for k, h, d in g:
+            if k == "gap":
+                y -= h if pagine[-1] else 0
                 continue
-        pagine[-1].append((k, y, d))
-        y -= h
+            if k == "pagina" or y - h < MB + 10:
+                if pagine[-1]:
+                    pagine.append([])
+                y = alto
+                if k == "pagina":
+                    continue
+            pagine[-1].append((k, y, d))
+            y -= h
     return [p for p in pagine if p]
 
 

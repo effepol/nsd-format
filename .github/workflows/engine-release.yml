@@ -27,6 +27,8 @@ permissions:
 
 jobs:
   package:
+    # le release dello standard (nsd-v…) non riguardano il motore
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'engine-v')
     runs-on: ubuntu-latest
     permissions:
       contents: write

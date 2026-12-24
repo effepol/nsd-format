@@ -5,5 +5,16 @@
   "testata": "Time Machine: dal DST all'NSD",
   "firma": "effepol - github.com/effepol/nsd-format",
   "logo": "logo.png",
-  "capitoli": ["05-immagini.md"]
+  "capitoli": [
+    "01-cose.md",
+    "02-tradurre.md",
+    "03-catena.md",
+    "04-versioni.md",
+    "05-immagini.md",
+    "06-misura.md",
+    "07-implementare.md",
+    "08-limiti.md",
+    "09-licenze.md"
+  ],
+  "file": "time-machine-manuale.pdf"
 }

@@ -4,5 +4,19 @@
   "titolo_pdf": "Il formato NSD",
   "testata": "Il formato NSD",
   "firma": "effepol - github.com/effepol/nsd-format",
-  "capitoli": []
+  "capitoli": [
+    "01-cose.md",
+    "02-file.md",
+    "03-documento.md",
+    "04-oggetti.md",
+    "05-punti.md",
+    "06-fili.md",
+    "07-nova.md",
+    "08-preset.md",
+    "09-estensioni.md",
+    "10-leggere-scrivere.md",
+    "11-esempi.md",
+    "12-governance.md"
+  ],
+  "file": "formato-nsd-manuale.pdf"
 }

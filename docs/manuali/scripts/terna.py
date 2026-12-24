@@ -49,6 +49,20 @@ def curva(nodi, chiuso, n=24):
     return fuori
 
 
+def rgb(h):
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def fili_cuciti(d):
+    """I colori nell'ordine del DST: un blocco a ogni cambio di filo."""
+    colore = {f["id"]: rgb(f["color"]) for f in d["threads"]}
+    ordine = []
+    for o in d["objects"]:
+        if not ordine or ordine[-1] != o["thread"]:
+            ordine.append(o["thread"])
+    return [colore[i] for i in ordine]
+
+
 def linea(c, punti, chiudi=False):
     c.move_to(*punti[0])
     for p in punti[1:]:
@@ -106,6 +120,7 @@ def oggetti(c, d, tratto):
         elif tipo == "satin":  # linea di mezzo con la sua larghezza
             v, ch = vie[0]
             c.save()
+            c.set_line_join(C.LINE_JOIN_MITER)
             c.set_line_cap(C.LINE_CAP_BUTT)  # la colonna finisce dove finisce la linea
             c.push_group()
             linea(c, v, ch)
@@ -138,7 +153,8 @@ def oggetti(c, d, tratto):
             c.set_source_rgba(*col, 0.75)
             c.set_line_width(tratto * 0.5)
             passo = 1.2  # solo per far vedere la direzione
-            for i in range(-int(raggio / passo) - 1, int(raggio / passo) + 2):
+            righe = int(raggio / passo) + 1 if s.get("method", "tatami") == "tatami" else -1
+            for i in range(-righe, righe + 1):
                 px, py = mx - dy * i * passo, my + dx * i * passo
                 linea(c, [(px - dx * raggio, py - dy * raggio), (px + dx * raggio, py + dy * raggio)])
                 c.stroke()
@@ -156,32 +172,41 @@ def oggetti(c, d, tratto):
                 c.stroke()
 
 
-def figura(uscita, riquadro, disegni):
-    x0, y0, x1, y1 = riquadro
-    scala = LARGO / (x1 - x0)
-    alto = round((y1 - y0) * scala)
-    n = len(disegni)
-    sf = C.ImageSurface(C.FORMAT_RGB24, n * LARGO + (n - 1) * SPAZIO, alto)
+def figura(uscita, riquadri, disegni, colonne=None):
+    """I riquadri in fila, o a capo ogni `colonne`; `riquadri` è uno per tutti o
+    uno per disegno, tutti con le stesse proporzioni."""
+    n = colonne or len(disegni)
+    file = -(-len(disegni) // n)
+    if not isinstance(riquadri, list):
+        riquadri = [riquadri] * len(disegni)
+    x0, y0, x1, y1 = riquadri[0]
+    alto = round((y1 - y0) * LARGO / (x1 - x0))
+    tutto = file * alto + (file - 1) * SPAZIO
+    sf = C.ImageSurface(C.FORMAT_RGB24, n * LARGO + (n - 1) * SPAZIO, tutto)
     c = C.Context(sf)
     c.set_source_rgb(1, 1, 1)
     c.paint()
     c.set_line_join(C.LINE_JOIN_ROUND)
     for i, disegna in enumerate(disegni):
-        ox = i * (LARGO + SPAZIO)
+        ox, oy = i % n * (LARGO + SPAZIO), i // n * (alto + SPAZIO)
+        x0, y0, x1, _ = riquadri[i]
+        scala = LARGO / (x1 - x0)
         c.save()
-        c.rectangle(ox, 0, LARGO, alto)
+        c.rectangle(ox, oy, LARGO, alto)
         c.clip()
-        c.translate(ox - x0 * scala, -y0 * scala)
+        c.translate(ox - x0 * scala, oy - y0 * scala)
         c.scale(scala, scala)
         c.set_line_cap(C.LINE_CAP_ROUND)
         disegna(c, 3.2 / scala)
         c.restore()
-        if i:
-            c.set_source_rgb(0, 0, 0)
-            c.set_line_width(2)
-            c.move_to(ox - SPAZIO / 2, 0)
-            c.line_to(ox - SPAZIO / 2, alto)
-            c.stroke()
+    c.set_source_rgb(0, 0, 0)
+    c.set_line_width(2)
+    for i in range(1, n):
+        linea(c, [(i * (LARGO + SPAZIO) - SPAZIO / 2, y) for y in (0, tutto)])
+        c.stroke()
+    for i in range(1, file):
+        linea(c, [(x, i * (alto + SPAZIO) - SPAZIO / 2) for x in (0, sf.get_width())])
+        c.stroke()
     sf.write_to_png(str(uscita))
 
 
@@ -209,15 +234,7 @@ def main():
     for m in (a, b):  # dal piano del DST a quello del .nsd
         m[:, [0, 2]] += ox
         m[:, [1, 3]] += oy
-    colore = {f["id"]: f["color"] for f in d["threads"]}
-    # il nuovo DST ha un blocco per ogni cambio di filo tra oggetti cuciti
-    def rgb(h):
-        return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
-    ordine = []
-    for o in d["objects"]:
-        if not ordine or ordine[-1] != o["thread"]:
-            ordine.append(o["thread"])
-    fili_a, fili_b = [rgb(f["color"]) for f in d["threads"]], [rgb(colore[i]) for i in ordine]
+    fili_a, fili_b = [rgb(f["color"]) for f in d["threads"]], fili_cuciti(d)
 
     x = [*a[:, 0], *a[:, 2]]
     y = [*a[:, 1], *a[:, 3]]
