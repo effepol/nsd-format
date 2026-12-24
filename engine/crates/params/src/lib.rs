@@ -164,7 +164,7 @@ impl Cfg {
                         .unwrap_or(false)
                 }),
             as_original: word("route") != "fewerTrims",
-            slant_ends: word("ends") == "slant",
+            slant_ends: !matches!(word("ends"), "needle" | "middle"),
             needle_ends: word("ends") != "middle",
             corner_rebuilt: get(&["cornerRebuilt"]),
             split_beside: get(&["splitBeside"]),

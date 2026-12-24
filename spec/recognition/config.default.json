@@ -178,7 +178,7 @@
     "linkInSight": true,
     "travelObjects": false,
     "route": "original",
-    "ends": "needle",
+    "ends": "slant",
     "linkSameRoad": 0.4,
     "lengthStep": 0.01,
     "maxStitch": { "above": 12.1, "step": 0.1, "cap": 17.2 }
