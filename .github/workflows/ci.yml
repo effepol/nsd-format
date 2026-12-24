@@ -110,7 +110,7 @@ jobs:
         run: cargo deny --locked check licenses
 
   # W.3: DST -> .nsd (dst2nsd) -> DST (novastitch convert, NOVAstitch Designer
-  # cli-v0.7.0-ottimizza.2, the CLI the Signor Poletti uses; Architetto
+  # cli-v0.7.1-prova-strumenti.4, the CLI the Signor Poletti uses; Architetto
   # TIMEMACHINE, 22/12). The binary is public, downloaded without a token and checked
   # against its SHA-256. If it cannot be downloaded the job says so and
   # passes: it does not block the PRs. If the test fails, the job fails.
@@ -120,11 +120,11 @@ jobs:
       run:
         working-directory: engine
     env:
-      NOVASTITCH_URL: https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.7.0-ottimizza.2/novastitch
-      NOVASTITCH_SHA256: 47abfd0ffd09d7869f6e1126b93d66edd93f439bc323c799d0d29912dc64a40c
+      NOVASTITCH_URL: https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.7.1-prova-strumenti.4/novastitch
+      NOVASTITCH_SHA256: b02f50c05dc6c5909b201107f97d8f71d1104f02d50de622cfea2f9fbaf8379c
     steps:
       - uses: actions/checkout@v6.0.2
-      - name: Download novastitch (cli-v0.7.0-ottimizza.2)
+      - name: Download novastitch (cli-v0.7.1-prova-strumenti.4)
         id: download
         run: |
           bin="$RUNNER_TEMP/novastitch"
@@ -134,7 +134,7 @@ jobs:
             "$bin" --help | head -1
             echo "bin=$bin" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning title=W.3 non eseguito::impossibile scaricare novastitch cli-v0.7.0-ottimizza.2 o SHA-256 diverso ($NOVASTITCH_URL)"
+            echo "::warning title=W.3 non eseguito::impossibile scaricare novastitch cli-v0.7.1-prova-strumenti.4 o SHA-256 diverso ($NOVASTITCH_URL)"
           fi
       - name: Toolchain (engine/rust-toolchain.toml)
         if: steps.download.outputs.bin != ''

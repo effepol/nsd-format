@@ -84,13 +84,14 @@ fn reversed(path: &mut SubPath) {
 }
 
 /// Begins the satin from the rail that gives its rows (`rows`, in the order
-/// of sewing) the slant of the original.
-pub fn like_original(o: &mut Object, rows: &[(Point, Point)]) {
+/// of sewing) the slant of the original. Whether the rail matters: from the
+/// other one the rows would lean by more than `GAIN` otherwise.
+pub fn like_original(o: &mut Object, rows: &[(Point, Point)]) -> bool {
     let (Some(rungs), Some(start)) = (rungs(o, PER_PIECE), o.start) else {
-        return;
+        return false;
     };
     let Some(spacing) = o.stitch.get("spacing").and_then(|v| v.as_f64()) else {
-        return;
+        return false;
     };
     let n = rungs.len();
     let mid: Vec<Point> = rungs.iter().map(|r| middle(*r)).collect();
@@ -129,15 +130,39 @@ pub fn like_original(o: &mut Object, rows: &[(Point, Point)]) {
         median(&d)
     };
     let (Some(now), Some(other)) = (off(0), off(1)) else {
-        return;
+        return false;
     };
     if other + GAIN > now {
-        return;
+        return now + GAIN <= other;
     }
     match &mut o.paths[..] {
         [a, b] => std::mem::swap(a, b),
         [line] => reversed(line),
         _ => {}
+    }
+    true
+}
+
+/// `params.ends` `"slant"`: the needle begins at the cap where the original
+/// did, but on the first rail, the one that gives the slant. The editor
+/// begins from the rail `start` is on, whatever their order (cli-v0.7.1).
+pub fn start_on_the_first_rail(o: &mut Object) {
+    let (Some(start), [a, b]) = (o.start, &o.paths[..]) else {
+        return;
+    };
+    if a.closed {
+        return;
+    }
+    let cap = |p: &SubPath| {
+        let (x, y) = (p.nodes[0].p, p.nodes[p.nodes.len() - 1].p);
+        if dist(start, x) <= dist(start, y) {
+            x
+        } else {
+            y
+        }
+    };
+    if dist(start, cap(a)) > dist(start, cap(b)) {
+        o.start = Some(cap(a));
     }
 }
 

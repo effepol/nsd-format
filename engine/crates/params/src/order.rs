@@ -37,6 +37,8 @@ pub struct Item {
     /// The thread from the cover before to its own, if nothing else was sewn
     /// in between.
     pub straight_on: Vec<Point>,
+    /// It begins on the rail that gives the slant (`params.ends` `"slant"`).
+    pub slant: bool,
     /// It comes back to where it begins.
     pub ring: bool,
 }
@@ -592,7 +594,10 @@ pub fn as_original(
             (out[k].start, out[k].end) = (Some(a), Some(b));
         }
         if items[k].satin && out[k].stitch["type"] == "satin" {
-            crate::sides::like_original(&mut out[k], &items[k].cloth);
+            let leans = crate::sides::like_original(&mut out[k], &items[k].cloth);
+            if leans && items[k].slant {
+                crate::sides::start_on_the_first_rail(&mut out[k]);
+            }
         }
         if k == 0 || items[k].run != items[k - 1].run {
             continue;
@@ -688,7 +693,10 @@ pub fn order(
             (o.start, o.end) = (Some(a), Some(b));
         }
         if items[k].satin && o.stitch["type"] == "satin" {
-            crate::sides::like_original(&mut o, &items[k].cloth);
+            let leans = crate::sides::like_original(&mut o, &items[k].cloth);
+            if leans && items[k].slant {
+                crate::sides::start_on_the_first_rail(&mut o);
+            }
         }
         let linked = k > 0 && items[k].run == items[k - 1].run;
         if let (true, Some(a), Some(b)) = (linked, k.checked_sub(1).and_then(ends), ends(k)) {

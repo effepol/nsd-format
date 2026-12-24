@@ -314,6 +314,12 @@ fn b6_b7_every_object_sewn_again() {
         let st = read_dst(&f.bytes(), &f.file_name(), &cfg).unwrap();
         let out = dir.join(format!("{}.nsd", f.name));
         let o = Command::new(env!("CARGO_BIN_EXE_dst2nsd"))
+            // Another configuration, to measure it (`NSD_CONFIG`).
+            .args(
+                std::env::var("NSD_CONFIG")
+                    .iter()
+                    .flat_map(|c| ["--config", c]),
+            )
             .args([f.path.as_os_str(), "-o".as_ref(), out.as_os_str()])
             .output()
             .unwrap();

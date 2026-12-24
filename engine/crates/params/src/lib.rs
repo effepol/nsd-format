@@ -85,6 +85,8 @@ struct Cfg {
     /// Ends where the needle was (`params.ends` `"needle"`), not in the
     /// middle of the caps.
     needle_ends: bool,
+    /// The same, on the rail that gives the slant (`"slant"`).
+    slant_ends: bool,
     /// A corner this far from every stitch was rebuilt, mm.
     corner_rebuilt: f64,
     /// A split row cut this far from even pieces is a variety, mm.
@@ -162,6 +164,7 @@ impl Cfg {
                         .unwrap_or(false)
                 }),
             as_original: word("route") != "fewerTrims",
+            slant_ends: word("ends") == "slant",
             needle_ends: word("ends") != "middle",
             corner_rebuilt: get(&["cornerRebuilt"]),
             split_beside: get(&["splitBeside"]),
@@ -379,7 +382,10 @@ pub fn params(
             }
         }
         if c.needle_ends {
-            items.iter_mut().for_each(order::Item::at_the_needle);
+            for i in &mut items {
+                i.at_the_needle();
+                i.slant = c.slant_ends;
+            }
         }
         let shown = [c.link_shown, c.link_margin];
         objects = if c.as_original {
@@ -588,6 +594,7 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
         straight_on: Vec::new(),
         run: shape.run.clone(),
         satin,
+        slant: false,
         ring: ways.iter().any(|w| w[0] == w[1]),
         ways,
         cloth,
