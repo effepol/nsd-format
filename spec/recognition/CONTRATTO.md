@@ -930,7 +930,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
 |---|---|---|
 | Lettura | < 0,2 s | — |
 | Segmentazione + classificazione | < 1 s | — |
-| Intero DST → NSD | < 6 s, nel job del CI | < 8 s |
+| Intero DST → NSD | < 6 s, nel job del CI | < 12 s, nel job del CI |
 
 Per stare nei tempi ogni passo deve essere O(n log n) e la ricerca dei vicini passa da una griglia spaziale. Il CI misura i tempi su un file sintetico da 100.000 punti e sul DST reale più grande della raccolta. Per la lettura la soglia nel CI è doppia, perché quella macchina può essere più lenta di un portatile. Per la catena intera il limite è di 6 s e vale nel job del CI, per tutti e due i file; in locale il tempo si stampa soltanto (Signor Poletti, 16/12; prima 3 s). Memoria del WebAssembly dopo 019: 172 MB (K.12, misurata nel job `wasm-a1`; il test ne ammette 1024).
 
@@ -1127,8 +1127,8 @@ Dalla bozza 7 S.3–S.5 si leggono sulle regioni: S.3, la fermatura è servizio 
 | X.3 | `--from out/classified.json` | Stessi byte dell'esecuzione intera |
 | X.4 | File illeggibile; `-o` uguale all'ingresso; uscita esistente senza `--force` | Codice 2; codice 1; codice 1, niente scritto |
 | A.1 | Stessi file della CLI | Stesso `.nsd` byte per byte |
-| A.2 | 100.000 punti in Chromium senza interfaccia, in un Web Worker | < 8 s |
-| A.3 | Pacchetto WebAssembly | ≤ 1,5 MB compresso con gzip |
+| A.2 | 100.000 punti (019) in Chromium senza interfaccia, in un Web Worker: `engine/crates/wasm/web/chromium.mjs`, la più lenta di tre volte | < 12 s (Signor Poletti, 16/12); stesso `.nsd` del nativo |
+| A.3 | Pacchetto WebAssembly: modulo e colla JavaScript | ≤ 1,5 MB compresso con gzip |
 
 ### 4.9 B — Banco di prova e soglie di successo
 
