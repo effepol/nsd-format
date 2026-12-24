@@ -5,6 +5,7 @@
       "description": "NOVAstitch (module 0, contract rev 2185–2186): where a passage runs under a line. `from` (A)\nand `to` (B) are points in mm, each taken to the line's nearest hole; the passage sews the\nline's holes from A to B, one by one. On an open line the way is from A to B (backwards when\nB comes before A); on a closed line `backward` chooses: false along the line's sewing\ndirection, true against it. A triple (bean) line's holes once each; a line with repeats: its\nfirst pass. The link is ignored, and the object sews its own path as a running stitch, when\nthe line is no longer in the design or is not a running stitch, when it is a zigzag, stem,\nmotif or ripple, when A or B lies more than 0.5 mm (provisional) from it, when A and B are on\ndifferent sub-paths of it, or when the object itself is not a plain running stitch.",
       "properties": {
         "backward": {
+          "default": false,
           "description": "Only for a closed line: against its sewing direction. Missing: false.",
           "type": "boolean"
         },
@@ -159,6 +160,7 @@
       "description": "A clone's link to its original (see [`Object::clone`]).",
       "properties": {
         "angle": {
+          "default": null,
           "description": "The clone's own fill angle (Ink/Stitch clone `angle`).",
           "format": "double",
           "type": [
@@ -288,6 +290,7 @@
           "type": "array"
         },
         "group": {
+          "default": null,
           "description": "The two layers of a colour blend share a group.",
           "type": [
             "string",
@@ -390,6 +393,7 @@
           "type": "number"
         },
         "origin": {
+          "default": null,
           "description": "The point that becomes 0,0 in machine files (Ink/Stitch \"origin\"\ncommand); none: the centre of the design.",
           "items": {
             "format": "double",
@@ -403,6 +407,7 @@
           ]
         },
         "stopPosition": {
+          "default": null,
           "description": "Where the frame moves before every stop (Ink/Stitch \"stop position\",\na.k.a. frame out), so the operator can reach the fabric; none: it stays.",
           "items": {
             "format": "double",
@@ -686,6 +691,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "Flow fill: the direction field the rows follow."
         },
         "flowAcross": {
@@ -709,6 +715,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "Multi-colour gradient: this fill is one colour layer of it."
         },
         "gradientDensity": {
@@ -725,6 +732,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "Guided fill: the guide line the rows follow (design coordinates)."
         },
         "guidedStrategy": {
@@ -733,6 +741,7 @@
           "description": "Guided fill: copies of the guide, or rows parallel to it."
         },
         "lengthPattern": {
+          "default": [],
           "description": "NOVAstitch (module n, varieties), tatami rows: stitch lengths used in\nturn along a row (mm; empty: the max stitch length).",
           "items": {
             "format": "double",
@@ -741,6 +750,7 @@
           "type": "array"
         },
         "lengthRange": {
+          "default": null,
           "description": "Random stitch lengths between the two (mm), with `seed`; wins over\nthe length sequence.",
           "items": {
             "format": "double",
@@ -780,6 +790,7 @@
           "type": "number"
         },
         "meanderTile": {
+          "default": null,
           "description": "Meander fill: an Ink/Stitch tile (`tiles/<id>`) instead of the lattice;\n`meander_scale` 2.5 mm ≙ the tile at 100 %.",
           "type": [
             "string",
@@ -802,6 +813,7 @@
           "default": "tatami"
         },
         "offsetPattern": {
+          "default": [],
           "description": "Row `k` starts `offsetPattern[k mod n]` of the length sequence on\n(shares, 0..1; empty: the staggers).",
           "items": {
             "format": "double",
@@ -810,6 +822,7 @@
           "type": "array"
         },
         "offsetRange": {
+          "default": null,
           "description": "Random row shifts between the two (shares), with `seed`; wins over\nthe shift sequence.",
           "items": {
             "format": "double",
@@ -842,6 +855,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "Density gradient along a vector (a gradient fill and, as two\nlayers with opposite ramps, colour blending). Tatami, flow and curved."
         },
         "randomLength": {
@@ -895,6 +909,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "Tartan: this fill is one colour layer of it."
         },
         "tatamiRoute": {
@@ -919,6 +934,7 @@
           "type": "number"
         },
         "underlayAngles": {
+          "default": [],
           "description": "Underlay passes at these angles (relative to the fill angle); when\nset, they replace the underlay angle and the cross-hatch. Ink/Stitch\n`fill_underlay_angle` with several values.",
           "items": {
             "format": "double",
@@ -1202,6 +1218,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "Nodes of a mesh gradient."
         },
         "mix": {
@@ -1210,6 +1227,7 @@
           "description": "Blend the colours by density, or dither them cell by cell."
         },
         "points": {
+          "default": [],
           "description": "Colour points of a freeform gradient.",
           "items": {
             "$ref": "#/$defs/FreePoint"
@@ -1300,6 +1318,7 @@
     "Hoop": {
       "properties": {
         "cornerRadius": {
+          "default": 0.0,
           "description": "NOVAstitch (module 0, contract SPEC §15): radius of the four rounded corners of the sewable area (mm),\nonly with shape \"rect\"; with \"oval\" it is ignored. At most half the shorter side: a reader uses that\nwhen it finds more. 0: square corners, not written.",
           "format": "double",
           "minimum": 0.0,
@@ -1313,7 +1332,8 @@
           "type": "string"
         },
         "shape": {
-          "$ref": "#/$defs/HoopShape"
+          "$ref": "#/$defs/HoopShape",
+          "default": "rect"
         },
         "width": {
           "format": "double",
@@ -1346,6 +1366,7 @@
       "description": "NOVAstitch (module j): layered 3D. From a satin column the program makes\ngrowing inner layers by itself: a core (two underlay layers and a contour),\nwider layers, and the final layer that wraps them all (the column itself).\nThe edges are staggered: no needle point of a layer within 0.3 mm of one of\nthe layer before. The inner layers are sewn with the thread the operator\nchooses (`base_thread`); a special thread (metallic) only on the final layer.\nOnly in .nsd files (Filum does not read it).",
       "properties": {
         "baseThread": {
+          "default": null,
           "description": "Thread id of the inner layers (none: the object's thread).",
           "type": [
             "string",
@@ -1353,6 +1374,7 @@
           ]
         },
         "bisatin": {
+          "default": false,
           "description": "Bisatin: the column split along its middle into two columns half as\nwide, the first sewn from start to end, the second back (not with foam).",
           "type": "boolean"
         },
@@ -1403,6 +1425,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "NOVAstitch (module 0, contract rev 2180–2183): the style chosen for the satin's corners.\nMissing: a file from before the field (the style is recognised from its lines). The\nengine does not read it: the corners are sewn from their lines."
         },
         "foam": {
@@ -1414,9 +1437,11 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "NOVAstitch (module j): satin over 3D foam (absent: a normal satin)."
         },
         "guides": {
+          "default": [],
           "description": "Direction guides: lines across the column that set the stitch angle\nthere (Ink/Stitch rungs); between two guides the angle turns evenly.\nKept apart from the paths so editing the outline keeps them.",
           "items": {
             "items": {
@@ -1516,6 +1541,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "The second rail's own values where Ink/Stitch gives two (\"0.2 0.5\")."
         },
         "shortStitchDistance": {
@@ -1549,6 +1575,7 @@
           "type": "number"
         },
         "splitLengthPattern": {
+          "default": [],
           "description": "NOVAstitch (module n, varieties), split satin: long stitches split in\nthese lengths, in turn (mm; empty: the max stitch length).",
           "items": {
             "format": "double",
@@ -1557,6 +1584,7 @@
           "type": "array"
         },
         "splitLengthRange": {
+          "default": null,
           "description": "Random split lengths between the two (mm), with `randomSeed`; wins\nover the length sequence.",
           "items": {
             "format": "double",
@@ -1576,6 +1604,7 @@
           "type": "number"
         },
         "splitOffsetPattern": {
+          "default": [],
           "description": "Stitch `k`'s split points start `splitOffsetPattern[k mod n]` of the\nlength sequence on (shares, 0..1; empty: the split staggers).",
           "items": {
             "format": "double",
@@ -1584,6 +1613,7 @@
           "type": "array"
         },
         "splitOffsetRange": {
+          "default": null,
           "description": "Random split shifts between the two (shares), with `randomSeed`; wins\nover the shift sequence.",
           "items": {
             "format": "double",
@@ -1674,9 +1704,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null
         },
         "endLength": {
+          "default": null,
           "format": "double",
           "type": [
             "number",
@@ -1684,6 +1716,7 @@
           ]
         },
         "endScale": {
+          "default": null,
           "format": "double",
           "type": [
             "number",
@@ -1698,9 +1731,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "default": null
         },
         "startLength": {
+          "default": null,
           "description": "Length of the back-and-forth lock (mm), Ink/Stitch `lock_start_scale_mm` / `lock_end_scale_mm`.",
           "format": "double",
           "type": [
@@ -1709,6 +1744,7 @@
           ]
         },
         "startScale": {
+          "default": null,
           "description": "Size of the shape locks (%), Ink/Stitch `lock_start_scale_percent` / `lock_end_scale_percent`.",
           "format": "double",
           "type": [
@@ -1754,6 +1790,7 @@
           "type": "number"
         },
         "cutOver": {
+          "default": null,
           "description": "`Cutter::Jumps`: the machine's jump trimming length (mm).",
           "format": "double",
           "type": [
@@ -1770,14 +1807,17 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "The thread cutter: which trims the machine really cuts (the UI's\npreview and hand-trim count, `ui/src/lib/cuts.ts`; the plan and the\nfiles are the same either way)."
         },
         "jumpLockOver": {
+          "default": 0.0,
           "description": "NOVAstitch (contract rev 1907): such a jump up to this long (mm) has no lock stitches;\nlonger, it is locked before and after. 0: every one locked. Not written when 0.",
           "format": "double",
           "type": "number"
         },
         "jumpUpTo": {
+          "default": 0.0,
           "description": "NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects,\nthat would be trimmed, is a jump without a trim up to this long (mm). 0: off (the plan\nas before), not written in a design. Its value comes from module r's calculation.",
           "format": "double",
           "type": "number"
@@ -1816,6 +1856,7 @@
           "type": "number"
         },
         "profile": {
+          "default": null,
           "description": "The machine / settings preset these came from (UI id; informational).",
           "type": [
             "string",
@@ -1858,6 +1899,7 @@
       "description": "Manual stitch: every node is a needle penetration.",
       "properties": {
         "beanPattern": {
+          "default": [],
           "description": "Bean repeats per stitch (passes; several values are used in turn).",
           "items": {
             "format": "uint32",
@@ -1961,9 +2003,11 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "NOVAstitch (module 0, contract rev 2180–2183): the style of the corner at this node, when\nit differs from the satin's (or the group's) `cornerStyle`; \"free\": the corner's lines are\nthe user's own. The node is the one nearest to the corner's inner vertex: on the satin, or\non the source of a «Split and direct» group (splitGroups[].source). Missing: the satin's (or\ngroup's) style. The engine does not read it."
         },
         "i": {
+          "default": null,
           "items": {
             "format": "double",
             "type": "number"
@@ -1976,6 +2020,7 @@
           ]
         },
         "o": {
+          "default": null,
           "items": {
             "format": "double",
             "type": "number"
@@ -2024,6 +2069,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "NOVAstitch (module 0, contract rev 2185–2186): a passage that runs under a\nline of straight stitch, from A to B along it (a running object). Its needle points are the\nline's own holes, taken from the line as it is sewn. Absent: a running stitch on the\nobject's own path, as before."
         },
         "clone": {
@@ -2035,9 +2081,11 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "A linked clone (an SVG `<use>`): it follows another object through\nits own transform; the editor keeps its shape in step."
         },
         "colorSortIndex": {
+          "default": null,
           "description": "Ink/Stitch `color_sort_index` (lettering fonts): the place of this\nobject's colour when a lettering is sewn colour by colour.",
           "format": "uint32",
           "minimum": 0,
@@ -2047,6 +2095,7 @@
           ]
         },
         "end": {
+          "default": null,
           "description": "Where stitching should end (Ink/Stitch \"ending point\" / \"fill end\" command).",
           "items": {
             "format": "double",
@@ -2076,6 +2125,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "NOVAstitch: how the needle goes on to the next object, set by hand;\nabsent: chosen by the rules of the connections nobody chose\n(`sewThrough`, `trimDistance`, `jumpUpTo`)."
         },
         "lock": {
@@ -2087,6 +2137,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "This object's own lock stitches (Ink/Stitch per-element `lock_start`,\n`lock_end`, `lock_*_scale_*`); what's left out comes from the machine."
         },
         "locked": {
@@ -2094,6 +2145,7 @@
           "type": "boolean"
         },
         "minJump": {
+          "default": null,
           "description": "Gaps to the next object up to this long are sewn through without\nlocks and a trim (mm; none: the machine's trim distance).\nInk/Stitch `min_jump_stitch_length_mm`.",
           "format": "double",
           "type": [
@@ -2102,6 +2154,7 @@
           ]
         },
         "minStitch": {
+          "default": null,
           "description": "Drop stitches shorter than this in this object (mm; none: the\nmachine setting). Ink/Stitch `min_stitch_length_mm`.",
           "format": "double",
           "type": [
@@ -2120,6 +2173,7 @@
           "type": "array"
         },
         "patterns": {
+          "default": [],
           "description": "Stitch patterns drawn over the object (Ink/Stitch pattern markers).",
           "items": {
             "$ref": "#/$defs/StitchPattern"
@@ -2135,9 +2189,11 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "NOVAstitch (module 0, contract rev 1908–1911): a satin sewn in several visits, each one\nan object in the sewing order: this visit sews the stretch of the column from `from` to\n`to`. Absent: the whole column, as before."
         },
         "start": {
+          "default": null,
           "description": "Where stitching should begin (Ink/Stitch \"starting point\" / \"fill start\" command).",
           "items": {
             "format": "double",
@@ -2240,6 +2296,7 @@
           "type": "boolean"
         },
         "visitOf": {
+          "default": null,
           "description": "NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of (with\n`span`), so that the visits of one column are known as one.",
           "type": [
             "string",
@@ -2337,6 +2394,7 @@
       "description": "Ripple stitch (Ink/Stitch `ripple_stitch.py`): closed shapes become a\nspiral of shrinking copies of the outline (circular ripples), open lines\nare stitched back and forth as parallel copies (linear ripples).",
       "properties": {
         "anchor": {
+          "default": null,
           "description": "Satin guide: the line of the outline fitted between the rails\n(default: from its first to its last point).",
           "items": {
             "items": {
@@ -2385,6 +2443,7 @@
           "type": "number"
         },
         "guide": {
+          "default": [],
           "description": "The guide the copies follow: one line, or a satin (two rails and\nrungs) the copies are fitted between.",
           "items": {
             "$ref": "#/$defs/SubPath"
@@ -2482,6 +2541,7 @@
           "type": "integer"
         },
         "target": {
+          "default": null,
           "description": "Centre of the ripples (closed) or the direction to ripple towards (open). Default: the shape's centre.",
           "items": {
             "format": "double",
@@ -2510,6 +2570,7 @@
     "RunningParams": {
       "properties": {
         "beanPattern": {
+          "default": [],
           "description": "Bean repeats per stitch in turn (passes, like `bean_repeats`);\noverrides `bean_repeats` when set.",
           "items": {
             "format": "uint32",
@@ -2539,6 +2600,7 @@
           "type": "number"
         },
         "lengthPattern": {
+          "default": [],
           "description": "Several stitch lengths used in turn (Ink/Stitch \"2 1\"); overrides\n`length` when set.",
           "items": {
             "format": "double",
@@ -2555,6 +2617,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "Motif run: a small pattern repeated along the line."
         },
         "randomLength": {
@@ -2585,6 +2648,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "Ripple stitch (Ink/Stitch): the line is repeated as ripples."
         },
         "stem": {
@@ -2596,6 +2660,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "Stem stitch: slanted stitches that overlap by half — a rope."
         },
         "tolerance": {
@@ -2613,6 +2678,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "Zig-zag line (Ink/Stitch `stroke_method=zigzag_stitch`)."
         }
       },
@@ -2630,6 +2696,7 @@
     "SatinParams": {
       "properties": {
         "bisatin": {
+          "default": false,
           "description": "Bisatin: the column split along its middle into two columns half as\nwide, the first sewn from start to end, the second back (not with foam).",
           "type": "boolean"
         },
@@ -2680,6 +2747,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "NOVAstitch (module 0, contract rev 2180–2183): the style chosen for the satin's corners.\nMissing: a file from before the field (the style is recognised from its lines). The\nengine does not read it: the corners are sewn from their lines."
         },
         "foam": {
@@ -2691,9 +2759,11 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "NOVAstitch (module j): satin over 3D foam (absent: a normal satin)."
         },
         "guides": {
+          "default": [],
           "description": "Direction guides: lines across the column that set the stitch angle\nthere (Ink/Stitch rungs); between two guides the angle turns evenly.\nKept apart from the paths so editing the outline keeps them.",
           "items": {
             "items": {
@@ -2785,6 +2855,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "description": "The second rail's own values where Ink/Stitch gives two (\"0.2 0.5\")."
         },
         "shortStitchDistance": {
@@ -2812,6 +2883,7 @@
           "type": "number"
         },
         "splitLengthPattern": {
+          "default": [],
           "description": "NOVAstitch (module n, varieties), split satin: long stitches split in\nthese lengths, in turn (mm; empty: the max stitch length).",
           "items": {
             "format": "double",
@@ -2820,6 +2892,7 @@
           "type": "array"
         },
         "splitLengthRange": {
+          "default": null,
           "description": "Random split lengths between the two (mm), with `randomSeed`; wins\nover the length sequence.",
           "items": {
             "format": "double",
@@ -2839,6 +2912,7 @@
           "type": "number"
         },
         "splitOffsetPattern": {
+          "default": [],
           "description": "Stitch `k`'s split points start `splitOffsetPattern[k mod n]` of the\nlength sequence on (shares, 0..1; empty: the split staggers).",
           "items": {
             "format": "double",
@@ -2847,6 +2921,7 @@
           "type": "array"
         },
         "splitOffsetRange": {
+          "default": null,
           "description": "Random split shifts between the two (shares), with `randomSeed`; wins\nover the shift sequence.",
           "items": {
             "format": "double",
@@ -2924,6 +2999,7 @@
       "description": "A satin's settings for its second rail where Ink/Stitch gives two values\n(\"0.2 0.5\": first rail, second rail); `None`: the same as the first.",
       "properties": {
         "contourInset": {
+          "default": null,
           "format": "double",
           "type": [
             "number",
@@ -2931,6 +3007,7 @@
           ]
         },
         "contourInsetPct": {
+          "default": null,
           "format": "double",
           "type": [
             "number",
@@ -2938,6 +3015,7 @@
           ]
         },
         "pullComp": {
+          "default": null,
           "format": "double",
           "type": [
             "number",
@@ -2945,6 +3023,7 @@
           ]
         },
         "pullCompPct": {
+          "default": null,
           "format": "double",
           "type": [
             "number",
@@ -2952,6 +3031,7 @@
           ]
         },
         "randomNarrower": {
+          "default": null,
           "format": "double",
           "type": [
             "number",
@@ -2959,6 +3039,7 @@
           ]
         },
         "randomWider": {
+          "default": null,
           "format": "double",
           "type": [
             "number",
@@ -2966,6 +3047,7 @@
           ]
         },
         "zigzagInsetPct": {
+          "default": null,
           "format": "double",
           "type": [
             "number",
@@ -2973,6 +3055,7 @@
           ]
         },
         "zigzagUnderlayInset": {
+          "default": null,
           "format": "double",
           "type": [
             "number",
@@ -2995,6 +3078,7 @@
           "type": "array"
         },
         "sparse": {
+          "default": false,
           "description": "NOVAstitch (module 0, contract rev 2085/2093): a passage over the column,\nalready sewn, from `from` to `to`: instead of straight stitch, a sparse zigzag across it,\nrail to rail, as wide as the column and in the direction of its stitches (its rows), 0.9 mm\nbetween the points of one rail, whatever the column's spacing and the fabric. No underlay\n(`underlay` is not read), no pull compensation, a plain zigzag (also on E-stitch or random\ncolumns), long stitches split as the column's, no ties; every stitch a travel. A column\nnarrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.",
           "type": "boolean"
         },
@@ -3156,6 +3240,7 @@
           "type": "boolean"
         },
         "interval": {
+          "default": [],
           "description": "Which crossings get a point, in turn (1 = every one, \"2 1\" …).",
           "items": {
             "format": "uint32",
@@ -3329,6 +3414,7 @@
           "type": "string"
         },
         "weight": {
+          "default": null,
           "description": "Weight number (No. 40 …) when it differs from the design's thread\nweight: sizes the thread in the density model.",
           "format": "uint32",
           "minimum": 0,
@@ -3495,6 +3581,7 @@
       }
     },
     "threadLocks": {
+      "default": [],
       "description": "Threads that keep their spool when fitting.",
       "items": {
         "type": "string"
@@ -3505,6 +3592,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/ThreadSource"
       },
+      "default": {},
       "description": "The colours threads had before they were fitted to a chart or to the\nuser's spools (thread id → original): fitting and merging stay reversible.",
       "type": "object"
     },
