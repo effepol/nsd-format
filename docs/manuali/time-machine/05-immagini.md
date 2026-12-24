@@ -1,7 +1,5 @@
 # 5. LE IMMAGINI: PRIMA, NSD, DOPO
 
-Ogni figura si legge da sinistra a destra. I riquadri sono generati dai file.
-
 (1) DST prima: i punti del file originale.
 (2) NSD: gli oggetti riconosciuti da Time Machine. Blu = satin, verde = riempimento,
 nero = punto steso, ocra = punti non riconosciuti (`manual`).
@@ -11,8 +9,7 @@ nero = punto steso, ocra = punti non riconosciuti (`manual`).
 
 ![](605.png "1:0.018,0.055 2:0.355,0.055 3:0.691,0.055")
 
-Il DST contiene {{605.punti_prima}} punti e nessuna forma. L'`.nsd` contiene
-{{605.oggetti}} oggetti, disegnati con {{605.nodi}} nodi: {{605.satin}} satin,
+Dai {{605.punti_prima}} punti del DST Time Machine ricava {{605.oggetti}} oggetti, disegnati con {{605.nodi}} nodi: {{605.satin}} satin,
 {{605.fill}} riempimenti, {{605.running}} a punto steso. Punti non
 riconosciuti: {{605.manual}}%.
 
@@ -33,8 +30,6 @@ della stessa lettera stanno in un gruppo «Dividi e dirigi»: nel file sono
 I tagli aumentano per scelta. Time Machine non scrive oggetti che servono solo a
 spostare il filo: l'`.nsd` resta pulito, e togliere i tagli di troppo è compito del
 programma che cuce.
-
-**ATTENZIONE: i colori dei fili sono quelli scritti nell'.nsd. Un DST può non contenerli.**
 
 ## 5.2 Lo stesso scudetto, quattro versioni
 
