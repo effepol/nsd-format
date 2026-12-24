@@ -13,6 +13,9 @@ env:
   JSONSCHEMA_VERSION: "4.26.0"
   REFERENCING_VERSION: "0.37.0"
   CARGO_DENY_VERSION: "0.22.3"
+  NUMPY_VERSION: "2.5.3"
+  OPENCV_VERSION: "5.0.0.93"
+  PYEMBROIDERY_VERSION: "1.5.1"
 
 jobs:
   schemas:
@@ -146,6 +149,21 @@ jobs:
         env:
           NOVASTITCH: ${{ steps.download.outputs.bin }}
         run: cargo test --locked -p nsd-rec-cli --test b6_b7_novastitch -- --nocapture
+      # Reported, no threshold (CONTRATTO.md §4.9, B.8).
+      - name: B.8 (il disegno intero contro l'originale)
+        if: steps.download.outputs.bin != ''
+        run: |
+          python3 -m pip install --user --break-system-packages \
+            "numpy==${NUMPY_VERSION}" "opencv-python-headless==${OPENCV_VERSION}" "pyembroidery==${PYEMBROIDERY_VERSION}"
+          cargo build --locked --release -p nsd-rec-cli --bin dst2nsd
+          python3 ../tools/misure/vista.py "${{ steps.download.outputs.bin }}" target/release/dst2nsd \
+            --immagini "$RUNNER_TEMP/b8" --rapporto "$RUNNER_TEMP/b8/b8.json" | tee "$RUNNER_TEMP/b8.md"
+          { echo "## B.8, il disegno intero"; echo; cat "$RUNNER_TEMP/b8.md"; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7.0.1
+        if: steps.download.outputs.bin != ''
+        with:
+          name: b8-immagini
+          path: ${{ runner.temp }}/b8
 
   # M3: the DST files of the truth files (engine/tests/verita/*.nsd) are made
   # again with novastitch cli-v0.5.0 (SHA-256 checked) and must equal the
