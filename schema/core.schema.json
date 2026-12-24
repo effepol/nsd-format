@@ -1299,6 +1299,12 @@
     },
     "Hoop": {
       "properties": {
+        "cornerRadius": {
+          "description": "NOVAstitch (module 0, contract SPEC §15): radius of the four rounded corners of the sewable area (mm),\nonly with shape \"rect\"; with \"oval\" it is ignored. At most half the shorter side: a reader uses that\nwhen it finds more. 0: square corners, not written.",
+          "format": "double",
+          "minimum": 0.0,
+          "type": "number"
+        },
         "height": {
           "format": "double",
           "type": "number"

@@ -392,10 +392,9 @@
       ]
     },
     "HoopExtra": {
-      "description": "Optional fields added to the core Hoop, in a design and in a hoop preset; name, width, height and shape are the core's and are not defined again here. Temporary in nsd.schema.json until the engine has the fields (schema/README.md). width × height are the sewable area, as the hoop sits on the machine.",
+      "description": "Optional fields added to the core Hoop, in a design and in a hoop preset; name, width, height, shape and cornerRadius are the core's and are not defined again here. Temporary in nsd.schema.json until the engine has the field (schema/README.md). width × height are the sewable area, as the hoop sits on the machine.",
       "type": "object",
       "properties": {
-        "cornerRadius": { "description": "Radius of the four rounded corners of the sewable area (mm), only with shape \"rect\" (or none); with \"oval\" it is ignored. At most half the shorter side: a reader uses that when it finds more. Missing: 0, square corners.", "type": "number", "minimum": 0, "default": 0 },
         "outer": { "description": "Outer size of the hoop (mm), as it sits on the machine. Information only: the sewable area is width × height.", "type": "object", "required": ["width", "height"], "properties": { "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 } } }
       }
     },
