@@ -1,0 +1,22 @@
+{
+  "lingua": "en",
+  "titolo": "Time Machine",
+  "sottotitolo": "FROM DST TO NSD",
+  "titolo_pdf": "Time Machine: from DST to NSD",
+  "testata": "Time Machine: from DST to NSD",
+  "descrizione": "The engine that translates DST, PES and JEF files into editable designs.",
+  "firma": "effepol - github.com/effepol/nsd-format",
+  "file": "time-machine-manual.pdf",
+  "logo": "logo.png",
+  "capitoli": [
+    "01-what.md",
+    "02-translate.md",
+    "03-chain.md",
+    "04-versions.md",
+    "05-pictures.md",
+    "06-measuring.md",
+    "07-implementing.md",
+    "08-limits.md",
+    "09-licences.md"
+  ]
+}

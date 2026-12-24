@@ -1,0 +1,136 @@
+# I manuali PDF (docs/manuali): figure e numeri si rifanno a ogni
+# costruzione, dal motore di questo commit, dalle versioni vecchie compilate dal
+# loro commit e dal CLI di NOVAstitch Designer (docs/manuali/versioni.json).
+#
+# - PR che toccano i manuali: si costruiscono e si allegano al job;
+# - main: si aggiorna la pagina web (GitHub Pages);
+# - release `engine-v…`: si allega «Time Machine: from DST to NSD»;
+# - release dello standard, `nsd-v…`: si allega «The NSD format».
+name: manuali
+
+on:
+  pull_request:
+    paths:
+      - "docs/manuali/**"
+      - "schema/**"
+      - ".github/workflows/manuali.yml"
+  push:
+    branches: [main]
+    tags: ["engine-v*", "nsd-v*"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# una release pubblicata dalla pagina di GitHub fa partire sia il tag sia
+# l'evento: i due giri si mettono in fila, e il secondo riscrive lo stesso file
+concurrency:
+  group: manuali-${{ github.ref }}
+
+jobs:
+  costruisci:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      pagine: ${{ steps.pagine.outputs.attive }}
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          fetch-depth: 0
+      - name: Caratteri e librerie
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-liberation fonts-freefont-ttf libcairo2
+          python3 -m pip install --user --break-system-packages -r docs/manuali/requisiti.txt
+      - name: Il manuale NSD contro gli schemi
+        run: python3 docs/manuali/scripts/controlla.py
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/versioni/dst2nsd-*
+            ~/versioni/*.commit
+            ~/versioni/novastitch
+          key: manuali-${{ hashFiles('docs/manuali/versioni.json') }}
+      - name: Versioni vecchie del motore e CLI
+        run: docs/manuali/scripts/prepara.sh ~/versioni
+      - name: Motore di oggi e banco B.6/B.7
+        working-directory: engine
+        run: |
+          set -o pipefail
+          rustup toolchain install
+          cargo build --locked --release -p nsd-rec-cli --bin dst2nsd
+          NOVASTITCH="$HOME/versioni/novastitch" cargo test --locked --release -p nsd-rec-cli \
+            --test b6_b7_novastitch -- --nocapture 2>&1 | tee "$RUNNER_TEMP/banco.txt"
+      - name: Manuali e pagina web
+        run: |
+          python3 docs/manuali/scripts/costruisci.py --cli ~/versioni/novastitch \
+            --motore engine/target/release/dst2nsd --versioni ~/versioni --banco "$RUNNER_TEMP/banco.txt"
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: manuali
+          path: docs/manuali/_costruito/web
+      - name: GitHub Pages è attivo?
+        id: pagine
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then
+            echo "attive=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Pagina web non pubblicata::GitHub Pages non è attivo (Settings, Pages, Source: GitHub Actions)"
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pagine.outputs.attive == 'si'
+        with:
+          path: docs/manuali/_costruito/web
+
+  pagina:
+    needs: costruisci
+    if: needs.costruisci.outputs.pagine == 'si'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblica.outputs.page_url }}
+    steps:
+      - id: pubblica
+        uses: actions/deploy-pages@v4
+
+  release:
+    needs: costruisci
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: manuali
+          path: manuali
+      - name: Allega alla release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+            engine-v*) f="manuali/time-machine-*.pdf" ;;
+            nsd-v*) f="manuali/*nsd*.pdf" ;;
+            *) echo "nessun manuale per il tag $GITHUB_REF_NAME"; exit 0 ;;
+          esac
+          # la release la crea engine-release.yml o il Signor Poletti: si aspetta
+          for i in $(seq 40); do
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+              gh release upload "$GITHUB_REF_NAME" $f --clobber
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::la release $GITHUB_REF_NAME non c'è: crearla e rilanciare questo job"
+          exit 1

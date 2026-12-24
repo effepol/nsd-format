@@ -1,0 +1,13 @@
+{
+  "cli": {
+    "versione": "cli-v0.7.0-ottimizza.2",
+    "url": "https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.7.0-ottimizza.2/novastitch",
+    "sha256": "47abfd0ffd09d7869f6e1126b93d66edd93f439bc323c799d0d29912dc64a40c"
+  },
+  "motore": [
+    { "tappa": "M2", "commit": "22e71419761bb5ddd08ffca85b836b0e2ba4f4bf" },
+    { "tappa": "M3", "commit": "ff11efa2e419da4c4892b0e9d79158460b44d558" },
+    { "tappa": "M3B", "commit": "4343382e8cda1a3df2f1c01ec7b2a283a30206f7" },
+    { "tappa": "M4", "commit": "cafe88ba66dcc62e4a9e8b11badb8ee78a38e0d0" }
+  ]
+}
