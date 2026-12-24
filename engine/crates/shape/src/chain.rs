@@ -41,7 +41,7 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
         found.sort_by_key(sewn);
         out.extend(found);
     }
-    scraps(st, &mut out, cfg.read.trim_jumps as usize);
+    scraps(st, &mut out);
     for (k, s) in out.iter_mut().enumerate() {
         s.id = format!("s{}", k + 1);
     }
@@ -63,11 +63,14 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
 /// and 604): it goes to the object sewn before it, or after it, of the same
 /// thread, as service (`extra.scraps`, reported as `service.dropped`). A run
 /// of scraps only is long stitches cut into jumps (023-025), and stays.
-fn scraps(st: &Stitches, out: &mut Vec<Shape>, trim: usize) {
+/// A wiggle comes back to the needle within this, mm.
+const WIGGLE: f64 = 0.2;
+
+fn scraps(st: &Stitches, out: &mut Vec<Shape>) {
     let tiny = |s: &Shape| {
         let records = s.records.as_deref().unwrap_or_default();
         let n: usize = records.iter().map(|r| points(st, *r).len()).sum();
-        s.kind == ShapeKind::Manual && n <= SCRAP && cut_around(st, records, trim)
+        s.kind == ShapeKind::Manual && n <= SCRAP && cut_around(st, records)
     };
     let thread = |s: &Shape| s.run.split('.').next().unwrap_or_default().to_owned();
     let mut k = 0;
@@ -127,7 +130,7 @@ fn scraps(st: &Stitches, out: &mut Vec<Shape>, trim: usize) {
 /// A trim is `trim` jumps (`read.trimJumps`) that come back to the needle (the
 /// wiggle of 010, 015, 018): straight jumps are a long stitch cut into pieces,
 /// and lay thread (023-025, 604).
-fn cut_around(st: &Stitches, records: &[Range], trim: usize) -> bool {
+fn cut_around(st: &Stitches, records: &[Range]) -> bool {
     let (Some(first), Some(last)) = (
         records.iter().map(|r| r.0).min(),
         records.iter().map(|r| r.1).max(),
@@ -135,31 +138,30 @@ fn cut_around(st: &Stitches, records: &[Range], trim: usize) -> bool {
         return false;
     };
     let r = &st.records;
-    // From the penetration at `at` on, the jumps that follow.
-    let wiggle = |at: usize| {
-        let jumps = r[at + 1..]
-            .iter()
-            .take_while(|x| x.command == Command::Jump);
-        let jumps: Vec<_> = jumps.take(trim).collect();
-        let back = jumps.last().is_some_and(|x| {
-            let d = (x.x - r[at].x).hypot(x.y - r[at].y);
-            d <= WIGGLE
-        });
-        jumps.len() == trim && back
+    // A cut right after the penetration at `at`, as the reader found it
+    // (`stitches.trims`: three jumps in a DST, one in a PES; M6). A cut of
+    // several jumps must come back to the needle with them (the wiggle of a
+    // trim): a long stitch split into jumps is also a trim for the reader,
+    // and its points are thread (023, 024).
+    let cut = |at: usize| {
+        st.trims.iter().any(|t| {
+            t.0 == at + 1
+                && (t.0 == t.1
+                    || r[t.0..=t.1]
+                        .iter()
+                        .any(|x| (x.x - r[at].x).hypot(x.y - r[at].y) <= WIGGLE))
+        })
     };
     let before = (0..first).rev().find(|&k| r[k].command != Command::Jump);
     let before = match before {
         None => true,
-        Some(k) if r[k].command.is_penetration() => wiggle(k),
+        Some(k) if r[k].command.is_penetration() => cut(k),
         Some(_) => true,
     };
     let after = r[last + 1..].iter().find(|x| x.command != Command::Jump);
-    let after = after.is_none_or(|x| !x.command.is_penetration()) || wiggle(last);
+    let after = after.is_none_or(|x| !x.command.is_penetration()) || cut(last);
     before && after
 }
-
-/// A wiggle comes back to the needle within this, mm.
-const WIGGLE: f64 = 0.2;
 
 /// The most penetrations of a scrap.
 const SCRAP: usize = 2;
@@ -174,10 +176,11 @@ fn first(s: &Shape) -> usize {
 /// Its place in the order of sewing. A satin begins with scraps of underlay,
 /// or with half of it before its serifs and half after (612): the last of its
 /// long stretches, at least half as long as the longest, is the one that stays
-/// on top.
+/// on top. So a fill whose underlay is sewn in scraps on the way to other
+/// objects (604: the bar sewn over the cross came before it).
 fn sewn(s: &Shape) -> usize {
     let records = s.records.as_deref().unwrap_or_default();
-    if s.kind != ShapeKind::Satin {
+    if !matches!(s.kind, ShapeKind::Satin | ShapeKind::Fill) {
         return first(s);
     }
     let long = |r: &&Range| r.1 - r.0 + 1;
@@ -433,6 +436,7 @@ impl Build<'_> {
             outline,
             holes: holes.into_iter().flatten().filter_map(ring).collect(),
             area: 0.0,
+            sparse: false,
             density: 0.0,
             field: Vec::new(),
             extra: Map::new(),

@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "name": "riempimento-spirale",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                95,
+                75
+              ],
+              "i": [
+                95,
+                63.9543
+              ],
+              "o": [
+                95,
+                86.0457
+              ]
+            },
+            {
+              "p": [
+                75,
+                95
+              ],
+              "i": [
+                86.0457,
+                95
+              ],
+              "o": [
+                63.9543,
+                95
+              ]
+            },
+            {
+              "p": [
+                55,
+                75
+              ],
+              "i": [
+                55,
+                86.0457
+              ],
+              "o": [
+                55,
+                63.9543
+              ]
+            },
+            {
+              "p": [
+                75,
+                55
+              ],
+              "i": [
+                63.9543,
+                55
+              ],
+              "o": [
+                86.0457,
+                55
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "angle": 45,
+        "rowSpacing": 1.0,
+        "maxStitchLength": 3,
+        "staggers": 4,
+        "method": "spiral",
+        "pullComp": 0,
+        "underlay": false,
+        "underlayEdge": false,
+        "underlayCross": false,
+        "underlayAuto": false
+      },
+      "ties": "both",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

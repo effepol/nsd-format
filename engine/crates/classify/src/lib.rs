@@ -45,11 +45,6 @@ fn pens_of(st: &Stitches, r: Range) -> Vec<(usize, Point)> {
         .collect()
 }
 
-/// `x` rounded to 6 decimals (the precision of every file).
-fn round(x: f64) -> f64 {
-    (x * 1e6).round() / 1e6
-}
-
 fn tie_info(at: TieAt, m: &ties::TieMatch, mid_run: bool) -> TieInfo {
     let mut extra = Map::new();
     if let Some((code, detail)) = &m.approximation {
@@ -61,8 +56,6 @@ fn tie_info(at: TieAt, m: &ties::TieMatch, mid_run: bool) -> TieInfo {
     TieInfo {
         at,
         style: m.style.to_owned(),
-        scale: m.scale.map(round),
-        length: m.length.map(round),
         mid_run: mid_run.then_some(true),
         extra,
     }
@@ -96,6 +89,15 @@ fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> (Option<ties::TieMatch>, Option
     // The first rungs of a satin are not a tie: a «tie» whose crossings are
     // all as wide as the satin that follows it is that satin.
     let rungs = |tie: &[Point], next: &[Point]| -> bool {
+        // Passes never come back into the same holes; a tie does (the last
+        // rows of a tatami, tiny in a corner, look like a satin).
+        let same_hole = |i: usize| {
+            let again = |j: usize| geom::dist(tie[i], tie[j]) < 0.05;
+            (i + 2..tie.len()).any(again)
+        };
+        if (0..tie.len()).filter(|&i| same_hole(i)).count() >= 2 {
+            return false;
+        }
         let Some(s) = analyze::satin(&analyze::moving(next), c) else {
             return false;
         };
@@ -104,11 +106,37 @@ fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> (Option<ties::TieMatch>, Option
         }
         let m = analyze::moving(tie);
         let w = s.width;
+        // The stitch at the very end may be shorter: the step into the
+        // middle that closes the column (605 o55: three passes of 3.4–3.5 mm
+        // and a last stitch of 1.8 mm were taken for a bowtie).
+        let m = if m.len() >= 4 && geom::dist(m[0], m[1]) < 0.65 * w {
+            &m[1..]
+        } else {
+            &m[..]
+        };
         m.len() >= 2
             && m.windows(2).all(|x| {
                 let d = geom::dist(x[0], x[1]);
                 d >= 0.65 * w && d <= 1.35 * w
             })
+    };
+    // Nor are the last stitches of a bean stitch, back and forth like all the
+    // others and as long: a tie is made of smaller ones (513, 514: 2.5 mm in a
+    // line of 2.5 mm, taken for a zigzag at 182 %).
+    let same = |tie: &[Point], next: &[Point]| -> bool {
+        let lengths = |v: &[Point]| -> Vec<f64> {
+            let m = analyze::moving(v);
+            m.windows(2).map(|x| geom::dist(x[0], x[1])).collect()
+        };
+        let (own, line) = (lengths(tie), lengths(next));
+        let Some(l) = geom::median(&line).filter(|_| line.len() >= 2 * own.len()) else {
+            return false;
+        };
+        let back = next
+            .windows(3)
+            .filter(|w| geom::turn(w[0], w[1], w[2]) > 150.0);
+        let bean = 2 * back.count() >= next.len().saturating_sub(2);
+        bean && own.len() >= 2 && own.iter().all(|x| (0.8 * l..=1.25 * l).contains(x))
     };
     // What follows a tie, without the other end of the run (its own tie).
     let next = |v: &[Point], k: usize| -> Vec<Point> {
@@ -121,18 +149,92 @@ fn end_ties(pens: &[(usize, Point)], c: &Cfg) -> (Option<ties::TieMatch>, Option
     };
     if let Some(m) = &start {
         let k = m.count;
-        if rungs(&pts[..k], &next(&pts, k)) {
+        if rungs(&pts[..k], &next(&pts, k)) || same(&pts[..k], &next(&pts, k)) {
             start = None;
         }
     }
     if let Some(m) = &end {
         let k = m.count;
-        if rungs(&rev[..k], &next(&rev, k)) {
+        if rungs(&rev[..k], &next(&rev, k)) || same(&rev[..k], &next(&rev, k)) {
             end = None;
         }
     }
+    // The wide ties of a bean stitch, sewn on the line itself.
+    if start.is_none() {
+        start = over_the_line(&pts);
+    }
+    if end.is_none() {
+        end = over_the_line(&rev);
+    }
+    if used(&start) + used(&end) + 1 > n {
+        (start, end) = (None, None);
+    }
     (start, end)
 }
+
+/// Records from the end of a line where a tie sewn over it may begin.
+const NEAR_END: usize = 12;
+
+/// The tie of a bean stitch that goes back over its own line, two or more
+/// stitches one after the other, and comes again (V, Z and W of the squares 5–7
+/// of 514). In the bean stitch itself every way back is of one stitch. `pts`
+/// from the end where the tie would be. Which figure it was in the original
+/// program no file says: it is a back and forth along the line.
+fn over_the_line(pts: &[Point]) -> Option<ties::TieMatch> {
+    let p = analyze::moving(pts);
+    let near = |a: Point, b: Point| geom::dist(a, b) <= 0.15;
+    let turns = |k: usize| geom::turn(p[k - 1], p[k], p[k + 1]) > 150.0;
+    if p.len() < 3 * NEAR_END {
+        return None;
+    }
+    // Stitch k, from p[k] to p[k + 1], lies on one sewn before it.
+    let again = |k: usize| {
+        (0..k).any(|j| {
+            (near(p[j], p[k]) && near(p[j + 1], p[k + 1]))
+                || (near(p[j], p[k + 1]) && near(p[j + 1], p[k]))
+        })
+    };
+    let mut last = None;
+    let mut reach = NEAR_END;
+    let mut k = 1;
+    while k + 1 < p.len() - 1 && k <= reach {
+        if again(k) && again(k + 1) && !turns(k + 1) {
+            last = Some(k + 2);
+            reach = k + NEAR_END;
+        }
+        k += 1;
+    }
+    // The line after it is a bean stitch: two stitches in three go over one
+    // sewn before. In a satin after its centre walk none does.
+    let from = last?;
+    let body = from..(from + 3 * NEAR_END).min(p.len() - 1);
+    let over = body.clone().filter(|&k| again(k)).count();
+    if body.len() < 2 * NEAR_END || 2 * over < body.len() {
+        return None;
+    }
+    // Up to where the line goes on, in the points as they are.
+    let stop = p[from];
+    let count = 1
+        + (0..pts.len())
+            .filter(|&i| near(pts[i], stop))
+            .find(|&i| i >= from)?;
+    Some(ties::TieMatch {
+        style: "backForth",
+        count,
+        scale: None,
+        length: None,
+        confidence: 0.7,
+        approximation: Some((
+            OVER_THE_LINE,
+            "Fermatura larga, cucita avanti e indietro sulla linea: tradotta come avanti e \
+             indietro"
+                .to_owned(),
+        )),
+    })
+}
+
+/// The code of such a tie.
+const OVER_THE_LINE: &str = "tie.overTheLine";
 
 /// How many times a path runs the length of the column: 1 + the number of
 /// times its position along the column turns back (by more than a tenth of

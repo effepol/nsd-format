@@ -199,6 +199,9 @@ struct Draft {
     /// Painted cells, gaps between stitches filled.
     mask: Vec<u16>,
     cells: usize,
+    /// Thinner than `coverage.minDensity`: a cover only if nothing sewn
+    /// later in the run lies over it.
+    sparse: bool,
 }
 
 fn run_regions(st: &Stitches, raw: &RawRun, id: String, cfg: &CoverageConfig) -> RegionRun {
@@ -411,6 +414,73 @@ fn find(run: &Run, cfg: &CoverageConfig) -> Vec<Draft> {
     out.sort_by_key(|d| d.stitches[0]);
     let mut out = hide(out, cfg);
     follow(run, &mut out, width, half, cfg);
+    united(run, out, width, half, cfg)
+}
+
+/// A sparse column goes on as far as its zigzag does: the slits between its
+/// rows cut it nowhere. Sparse regions sewn one straight after the other, with
+/// stitches of like direction that turn back, are one (the satin ring of 020,
+/// from record 26539, was ten).
+fn united(
+    run: &Run,
+    drafts: Vec<Draft>,
+    width: f64,
+    half: i32,
+    cfg: &CoverageConfig,
+) -> Vec<Draft> {
+    let mut owner: Vec<Option<usize>> = vec![None; run.len()];
+    for (k, d) in drafts.iter().enumerate().filter(|(_, d)| d.sparse) {
+        d.stitches.iter().for_each(|&i| owner[i] = Some(k));
+    }
+    let mut same = Groups((0..drafts.len()).collect());
+    for i in 1..run.len() {
+        let on = run.back[i - 1] && between(run.angle[i - 1], run.angle[i]) <= cfg.direction_break;
+        if let (true, Some(a), Some(b)) = (on, owner[i - 1], owner[i]) {
+            same.join(a, b);
+        }
+    }
+    let mut parts: BTreeMap<usize, Vec<Draft>> = BTreeMap::new();
+    for (k, d) in drafts.into_iter().enumerate() {
+        parts.entry(same.find(k)).or_default().push(d);
+    }
+    let mut out: Vec<Draft> = Vec::new();
+    for mut part in parts.into_values() {
+        if part.len() == 1 {
+            out.append(&mut part);
+            continue;
+        }
+        let mut stitches: Vec<usize> = part.into_iter().flat_map(|d| d.stitches).collect();
+        stitches.sort_unstable();
+        let margin = 2 * half + width.ceil() as i32;
+        let window = Window::around(run, &stitches, margin);
+        let painted = window.mask(run, &stitches, width);
+        let mask = largest(&window.frame, close(&window.frame, &painted, half));
+        let cells = mask.iter().filter(|c| **c != 0).count();
+        out.push(Draft {
+            stitches,
+            window,
+            mask,
+            cells,
+            sparse: true,
+        });
+    }
+    // A piece of a zigzag that goes on at both its ends is not a satin of its
+    // own: the whole is told in step 3 (004), or it is a corner of the
+    // covers beside it (011).
+    out.retain(|d| {
+        let (first, last) = (d.stitches[0], d.stitches[d.stitches.len() - 1]);
+        let goes_on = |i: usize, j: usize| {
+            run.back[i.min(j)]
+                && between(run.angle[i], run.angle[j]) <= cfg.direction_break
+                && 2.0 * run.length[j] > run.length[i]
+        };
+        !(d.sparse
+            && first > 0
+            && goes_on(first, first - 1)
+            && last + 1 < run.len()
+            && goes_on(last, last + 1))
+    });
+    out.sort_by_key(|d| d.stitches[0]);
     out
 }
 
@@ -779,6 +849,30 @@ fn split(
             part_of.insert(i, l as usize);
         }
     }
+    // In a sparse column a pass split in a straight line goes whole: its piece
+    // at the edge has its middle outside the core (018).
+    let thread: f64 = group.iter().map(|&i| run.length[i]).sum::<f64>() * cfg.cell;
+    let painted = whole.iter().filter(|c| **c != 0).count() as f64 * cfg.cell * cfg.cell;
+    let zigzag =
+        turning(run, group, cfg.sparse_straight) as f64 >= cfg.sparse_zigzag * group.len() as f64;
+    let sparse = thread < cfg.min_density * painted && zigzag;
+    if sparse {
+        let n = run.strands.len();
+        let on = |i: usize| {
+            !run.back[i] && between(run.angle[i], run.angle[i + 1]) < cfg.sparse_straight
+        };
+        // Along the sewing one way and the other.
+        for i in 1..n {
+            if let Some(&l) = part_of.get(&(i - 1)).filter(|_| on(i - 1)) {
+                part_of.entry(i).or_insert(l);
+            }
+        }
+        for i in (1..n).rev() {
+            if let Some(&l) = part_of.get(&i).filter(|_| on(i - 1)) {
+                part_of.entry(i - 1).or_insert(l);
+            }
+        }
+    }
     // The two halves of a column may leave a slit between them.
     let mut same = Groups((0..=n as usize).collect());
     for (a, b) in joined {
@@ -806,14 +900,118 @@ fn split(
         let cells = mask.iter().filter(|c| **c != 0).count();
         let thread: f64 = stitches.iter().map(|&i| run.length[i]).sum::<f64>() * cfg.cell;
         let area = cells as f64 * cell2;
-        if area >= cfg.min_area && thread / area >= cfg.min_density {
+        let density = thread / area;
+        // Thinner than a cover, it is one only as the zigzag of a satin with
+        // no underlay (018); a sparse spiral or contour fill is not yet (M4).
+        let zigzag = turning(run, &stitches, cfg.sparse_straight) as f64
+            >= cfg.sparse_zigzag * stitches.len() as f64;
+        let thick = density >= cfg.min_density && !sparse;
+        // Rows of a sparse fill have their penetrations in a pattern; a
+        // sparse fill is not yet a cover (M4, step 5).
+        let satin = || {
+            regular(run, &stitches, cfg.sparse_lattice / cfg.cell) < cfg.sparse_regular
+                && uneven(run, &stitches) < cfg.sparse_uneven
+        };
+        let thin = || area >= cfg.sparse_area && density >= cfg.sparse_density && zigzag && satin();
+        if area >= cfg.min_area && (thick || thin()) {
             out.push(Draft {
                 stitches,
                 window,
                 mask,
                 cells,
+                sparse: !thick,
             });
         }
+    }
+}
+
+/// How much a pass differs in length from the next, as a share of a pass:
+/// the passes of a satin are even, those of a hand-drawn tuft are not (010).
+fn uneven(run: &Run, stitches: &[usize]) -> f64 {
+    let mut rows: Vec<f64> = Vec::new();
+    for (k, &i) in stitches.iter().enumerate() {
+        match rows.last_mut() {
+            Some(r) if k > 0 && stitches[k - 1] + 1 == i && !run.back[i - 1] => *r += run.length[i],
+            _ => rows.push(run.length[i]),
+        }
+    }
+    let steps: Vec<f64> = rows.windows(2).map(|w| (w[1] - w[0]).abs()).collect();
+    median(&steps) / median(&rows).max(1.0)
+}
+
+/// Stitches of passes that turn back at their end. A pass is one stitch or
+/// several in a straight line (a long stitch split by the program that made
+/// the file, 018).
+fn turning(run: &Run, stitches: &[usize], straight: f64) -> usize {
+    let n = run.strands.len();
+    let along = |i: usize| {
+        let d = (run.angle[i] - run.angle[i + 1]).abs();
+        i + 1 < n && d.min(180.0 - d) < straight && !run.back[i]
+    };
+    let end = |mut i: usize| {
+        while i + 1 < n && along(i) {
+            i += 1;
+        }
+        i
+    };
+    stitches.iter().filter(|&&i| run.back[end(i)]).count()
+}
+
+/// A row: its direction and the penetrations inside it.
+type Row = ((f64, f64), Vec<(f64, f64)>);
+
+/// The best share, over a repeat of 1 to 6 rows, of the penetrations inside
+/// a row in line with one of the row that many rows later (within `near`
+/// cells along the row). 1 when no row has penetrations inside.
+fn regular(run: &Run, stitches: &[usize], near: f64) -> f64 {
+    let mut rows: Vec<Vec<usize>> = Vec::new();
+    for (k, &i) in stitches.iter().enumerate() {
+        let joined = k > 0 && stitches[k - 1] + 1 == i && !run.back[i - 1];
+        match rows.last_mut() {
+            Some(r) if joined => r.push(i),
+            _ => rows.push(vec![i]),
+        }
+    }
+    let rows: Vec<Row> = rows
+        .iter()
+        .filter(|r| r.len() > 1)
+        .map(|r| {
+            let (a, b) = (run.strands[r[0]].a, run.strands[r[r.len() - 1]].b);
+            let (dx, dy) = ((b.0 - a.0) as f64, (b.1 - a.1) as f64);
+            let len = libm::hypot(dx, dy).max(1.0);
+            let inside = r[..r.len() - 1].iter().map(|&i| {
+                let p = run.strands[i].b;
+                (p.0 as f64, p.1 as f64)
+            });
+            ((dx / len, dy / len), inside.collect())
+        })
+        .collect();
+    let mut best: f64 = 0.0;
+    let mut counted = false;
+    for k in 1..=6 {
+        let (mut all, mut lined) = (0usize, 0usize);
+        for j in k..rows.len() {
+            let ((u, a), (_, b)) = (&rows[j - k], &rows[j]);
+            for p in a {
+                let dist = |q: &(f64, f64)| libm::hypot(q.0 - p.0, q.1 - p.1);
+                let Some(q) = b.iter().min_by(|x, y| dist(x).total_cmp(&dist(y))) else {
+                    continue;
+                };
+                all += 1;
+                if ((q.0 - p.0) * u.0 + (q.1 - p.1) * u.1).abs() < near {
+                    lined += 1;
+                }
+            }
+        }
+        if all >= 20 {
+            counted = true;
+            best = best.max(lined as f64 / all as f64);
+        }
+    }
+    if counted {
+        best
+    } else {
+        0.0
     }
 }
 
@@ -839,9 +1037,12 @@ fn hide(drafts: Vec<Draft>, cfg: &CoverageConfig) -> Vec<Draft> {
         .iter()
         .map(|a| {
             drafts.iter().any(|b| {
-                middle(b) > middle(a)
-                    && b.cells > a.cells
-                    && common(a, b) as f64 >= cfg.hidden_share * a.cells as f64
+                let after = middle(b) > middle(a);
+                let under = common(a, b) as f64;
+                // A sparse satin without underlay is on top; a sparse
+                // underlay has its cover over it (018).
+                (a.sparse && after && under >= cfg.sparse_under * a.cells as f64)
+                    || (after && b.cells > a.cells && under >= cfg.hidden_share * a.cells as f64)
             })
         })
         .collect();
@@ -887,6 +1088,7 @@ fn write_region(
         outline,
         holes,
         area,
+        sparse: d.sparse,
         density: thread / area,
         field: field(run, d, cfg),
         extra: Map::new(),

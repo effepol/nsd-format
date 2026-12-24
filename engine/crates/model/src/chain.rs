@@ -201,6 +201,9 @@ pub struct Region {
     pub area: f64,
     /// mm of the region's own thread per mm².
     pub density: f64,
+    /// Thinner than a cover: only as a satin with no underlay it is one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sparse: bool,
     /// Samples `[x, y, direction]`, direction 0–180 counter-clockwise on
     /// screen.
     pub field: Vec<[f64; 3]>,
@@ -253,11 +256,9 @@ pub enum TieAt {
 pub struct TieInfo {
     pub at: TieAt,
     /// A lock style of the reference engine, e.g. `halfStitch`.
+    /// Only the style: how large it is, the reference engine decides
+    /// (Signor Poletti, 23/12).
     pub style: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub scale: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub length: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mid_run: Option<bool>,
     #[serde(flatten)]
@@ -509,10 +510,6 @@ pub struct Machine {
     pub ties: bool,
     pub lock_start: String,
     pub lock_end: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lock_length: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lock_scale: Option<f64>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

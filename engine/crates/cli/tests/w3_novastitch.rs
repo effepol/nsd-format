@@ -4,7 +4,9 @@
 //! first (`options.origin`). From M3 the objects are translated, not copied:
 //! the penetrations are regenerated, so their identity is only reported
 //! (the equivalence is measured by the test bench, M5); it is required only
-//! for `esempio`, whose objects the reference engine sews back exactly.
+//! for `esempio`, whose objects the reference engine sews back exactly once
+//! it is told how the ties and the underlay were sewn (the file keeps their
+//! kind).
 //!
 //! M3.6: on 004 and 702 the second DST keeps stitches longer than 12.1 mm
 //! (`machine.maxStitch`): nothing is split at 12.1.
@@ -40,27 +42,23 @@ fn novastitch() -> Option<PathBuf> {
     std::env::var_os("NOVASTITCH").map(PathBuf::from)
 }
 
-/// Stitches split by a maximum length: two consecutive stitches going the
-/// same way (within 1°) that together are longer than 12.1 mm.
+/// Stitches split by a maximum length: two stitches one after the other, with
+/// no jump between, going the same way (within 1°) that together are longer
+/// than 12.1 mm.
 fn splits(st: &Stitches) -> usize {
-    let pts: Vec<[f64; 2]> = st
-        .records
-        .iter()
-        .filter(|r| r.command == nsd_rec_model::Command::Stitch)
-        .map(|r| [r.x, r.y])
-        .collect();
-    pts.windows(3)
+    (st.records.windows(3))
         .filter(|w| {
+            let stitch = |i: usize| w[i].command == nsd_rec_model::Command::Stitch;
             let (u, v) = (
-                [w[1][0] - w[0][0], w[1][1] - w[0][1]],
-                [w[2][0] - w[1][0], w[2][1] - w[1][1]],
+                [w[1].x - w[0].x, w[1].y - w[0].y],
+                [w[2].x - w[1].x, w[2].y - w[1].y],
             );
             let (lu, lv) = (
                 (u[0] * u[0] + u[1] * u[1]).sqrt(),
                 (v[0] * v[0] + v[1] * v[1]).sqrt(),
             );
             let cos = (u[0] * v[0] + u[1] * v[1]) / (lu * lv).max(1e-12);
-            lu > 0.0 && lv > 0.0 && cos > 0.99985 && lu + lv > 12.1
+            stitch(0) && stitch(1) && stitch(2) && cos > 0.99985 && lu > 0.0 && lu + lv > 12.1
         })
         .count()
 }
@@ -174,6 +172,23 @@ fn round_trip(bin: &Path, f: &DstFile, dir: &Path) -> (Stitches, Stitches) {
         .output()
         .unwrap();
     assert!(o.status.success(), "dst2nsd {}", f.name);
+    if f.name == "esempio" {
+        // How long a tie is the file does not say (Signor Poletti, 23/12):
+        // the ties of the original, 0.5 mm, are given here, so that
+        // everything else must come back exactly.
+        let mut v: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&nsd).unwrap()).unwrap();
+        assert!(v["machine"].get("lockLength").is_none());
+        v["machine"]["lockLength"] = 0.5.into();
+        // The same for the centre walk of its satin: stitches of 2.5 mm.
+        for o in v["objects"].as_array_mut().unwrap() {
+            if o["stitch"]["centerWalk"] == true {
+                assert!(o["stitch"].get("underlayStitchLength").is_none());
+                o["stitch"]["underlayStitchLength"] = 2.5.into();
+            }
+        }
+        std::fs::write(&nsd, v.to_string()).unwrap();
+    }
     let o = Command::new(bin)
         .arg("convert")
         .arg(&nsd)
@@ -271,9 +286,11 @@ fn w3_round_trip_through_novastitch() {
             let (l1, l2) = (longest(&first), longest(&second));
             let (s1, s2) = (splits(&first), splits(&second));
             println!("    M3.6: punto più lungo {l1:.2} → {l2:.2} mm; punti spezzati {s1} → {s2}");
-            // By share of the stitches: a fill is sewn again with its own
-            // rows (M3B), so two long stitches in line are not a split one.
-            if s2 * first.records.len() > s1 * second.records.len() {
+            // Within a tenth: a fill is sewn again with its own rows (M3B), so
+            // two long stitches in line are not always a split one. Not by
+            // share of all the stitches: the underlay is the Designer's own
+            // (Signor Poletti, 23/12), and with it their number.
+            if 10 * s2 > 11 * s1 {
                 failed.push(name);
             }
         }

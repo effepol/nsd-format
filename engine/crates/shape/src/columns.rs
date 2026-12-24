@@ -612,6 +612,19 @@ fn opposite(a: (Point, f64), b: (Point, f64), c: &ColumnsConfig) -> bool {
     between(a.1, b.1) <= c.parallel && x * y < 0.0 && x.abs().min(y.abs()) >= 0.7
 }
 
+/// A tip sewn apart: a few rows, together shorter than they are wide, that go
+/// on past the end of the other column (`into`: the way into that one). It has
+/// no direction of its own to compare, only its rows (leaf of 601, from record
+/// 8530: 6 passes 3.1 mm wide, 1 mm long, on the rows of the leaf within 1°).
+fn tip_of(c: &Column, last: bool, into: Point) -> bool {
+    let n = c.passes.len();
+    let widths: Vec<f64> = c.passes.iter().map(Pass::width).collect();
+    let (near, far) = if last { (n - 1, 0) } else { (0, n - 1) };
+    let (near, far) = (c.passes[near].middle(), c.passes[far].middle());
+    let on = (far[0] - near[0]) * into[0] + (far[1] - near[1]) * into[1] <= 0.0;
+    n < 2 * WINDOW && c.length() < median(&widths).unwrap_or(0.0) && on
+}
+
 /// Another column goes through where the two pieces meet: the X is sewn in
 /// three, so that its crossing is not twice as thick.
 fn crossed(columns: &[Column], i: usize, j: usize, p: &Pass, q: &Pass, c: &ColumnsConfig) -> bool {
@@ -652,7 +665,10 @@ fn join(mut columns: Vec<Column>, direction_break: f64, c: &ColumnsConfig) -> Ve
                     let apart = libm::atan2(cross, dot).abs().to_degrees();
                     let least = if gap <= 0.5 { c.onwards_met } else { c.onwards };
                     let on = (apart >= least && between(a, b) <= direction_break)
-                        || (gap <= c.one_row && opposite((u, a), (v, b), c));
+                        || (gap <= c.one_row && opposite((u, a), (v, b), c))
+                        || (gap <= 0.5
+                            && between(a, b) <= c.parallel
+                            && (tip_of(&columns[i], x, v) || tip_of(&columns[j], y, u)));
                     let closer = on && best.is_none_or(|k| gap < k.0);
                     if closer && !crossed(&columns, i, j, &p, &q, c) {
                         best = Some((gap, i, j, x, y));

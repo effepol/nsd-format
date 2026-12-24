@@ -94,9 +94,22 @@ fn p2_satin_spacing() {
     assert!((num(&ob.objects[0], "spacing") - 0.5).abs() <= 0.02);
 }
 
-/// P.4 (satin): contour (`contourInset` 0.4) and zig-zag
-/// (`zigzagUnderlaySpacing` 3.0) → 0.4 ± 0.1; 3.0 ± 0.2. Every switch
-/// written.
+/// The keys that say how an underlay is sewn: never written (Signor Poletti,
+/// 23/12).
+const SEWN: [&str; 9] = [
+    "centerWalkRepeats",
+    "centerWalkPosition",
+    "contourInset",
+    "contourUnderlayRepeats",
+    "secondRail",
+    "zigzagUnderlaySpacing",
+    "zigzagUnderlayInset",
+    "underlayStitchLength",
+    "underlayZigzagSpacing",
+];
+
+/// P.4 (satin): contour and zig-zag, centre walk: the switches, every one
+/// written, and nothing of how they are sewn.
 #[test]
 fn p4_satin_underlay() {
     let ob = truth("satin-contorno-zigzag");
@@ -105,16 +118,18 @@ fn p4_satin_underlay() {
     assert_eq!(o.stitch["zigzagUnderlay"], true);
     assert_eq!(o.stitch["centerWalk"], false);
     assert_eq!(o.stitch["underlayAuto"], false);
-    assert!((num(o, "contourInset") - 0.4).abs() <= 0.1);
-    assert!((num(o, "zigzagUnderlaySpacing") - 3.0).abs() <= 0.2);
-    assert!((num(o, "zigzagUnderlayInset") - 0.6).abs() <= 0.1);
-    assert_eq!(o.stitch["contourUnderlayRepeats"], 1);
+    for k in SEWN {
+        assert!(o.stitch.get(k).is_none(), "{k}");
+    }
+    // The loss is said once, for the whole file.
+    let said = |w: &&nsd_rec_model::Warning| w.code == "service.sizeNotKept";
+    assert_eq!(ob.warnings.iter().filter(said).count(), 1);
 
     let o = &truth("satin-centrale").objects[0];
     assert_eq!(o.stitch["centerWalk"], true);
-    assert_eq!(o.stitch["centerWalkRepeats"], 2);
-    assert!((num(o, "centerWalkPosition") - 0.5).abs() <= 0.05);
-    assert!((num(o, "underlayStitchLength") - 2.5).abs() <= 0.05);
+    for k in SEWN {
+        assert!(o.stitch.get(k).is_none(), "{k}");
+    }
 
     let o = &truth("satin-colonna").objects[0];
     for k in [
@@ -147,7 +162,8 @@ fn p6_machine_locks() {
         let l = ob.objects[i].lock.as_ref().unwrap();
         assert_eq!(l["start"], "triangle");
         assert_eq!(l["end"], "triangle");
-        assert!((l["startScale"].as_f64().unwrap() - 100.0).abs() <= 10.0);
+        // The style only (Signor Poletti, 23/12).
+        assert_eq!(l.as_object().unwrap().len(), 2, "{l}");
     }
     for o in &ob.objects {
         assert_eq!(o.ties, "both");
@@ -250,11 +266,12 @@ fn every_file() {
             .chain(std::iter::once("type".to_owned()))
             .collect()
     };
-    let (running, satin, fill, manual) = (
+    let (running, satin, fill, manual, applique) = (
         keys("RunningParams"),
         keys("SatinParams"),
         keys("FillParams"),
         keys("ManualParams"),
+        keys("AppliqueParams"),
     );
     for f in check::dst_files() {
         let st = read_dst(&f.bytes(), &f.file_name(), &ReadConfig::default()).unwrap();
@@ -264,6 +281,7 @@ fn every_file() {
                 "running" => &running,
                 "satin" => &satin,
                 "fill" => &fill,
+                "applique" => &applique,
                 _ => &manual,
             };
             for k in o.stitch.keys() {

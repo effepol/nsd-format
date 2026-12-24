@@ -38,6 +38,11 @@ const GOOD: usize = 90;
 const CELL: f64 = 0.1;
 const THREAD: f64 = 0.2;
 const GAP: f64 = 0.5;
+/// A sparse object (Architetto TIMEMACHINE, 22/12): when the rows of the
+/// ORIGINAL are farther apart than this, mm, the gap closed is their spacing,
+/// on both sides, at most `WIDEST`. Below it stays `2·GAP`.
+const SPARSE: f64 = 1.0;
+const WIDEST: f64 = 3.0;
 
 /// Shorter stitches say nothing about the direction; thread in a square that
 /// is enough to have one, mm.
@@ -49,8 +54,8 @@ fn length((a, b): &Stitch) -> f64 {
 }
 
 /// What is covered: the thread, and the gaps between its rows.
-fn covered(sewn: &[Stitch], low: Point, w: usize, h: usize) -> Vec<bool> {
-    let reach = THREAD + GAP;
+fn covered(sewn: &[Stitch], low: Point, w: usize, h: usize, gap: f64) -> Vec<bool> {
+    let reach = THREAD + gap;
     let mut wide = vec![false; w * h];
     let cell = |v: f64, d: usize| ((v - low[d]) / CELL).max(0.0) as usize;
     for (a, b) in sewn {
@@ -80,7 +85,7 @@ fn covered(sewn: &[Stitch], low: Point, w: usize, h: usize) -> Vec<bool> {
     }
     // Back by the gap, from the cells at the edge.
     let mut out = wide.clone();
-    let r = (GAP / CELL) as isize;
+    let r = (gap / CELL) as isize;
     for j in 1..h - 1 {
         for i in 1..w - 1 {
             let k = j * w + i;
@@ -122,13 +127,86 @@ fn directions(sewn: &[Stitch]) -> BTreeMap<(i64, i64), Point> {
     out
 }
 
+/// The spacing of the rows of an original: from the middle of every stitch
+/// across it to the nearest other thread (not the stitch before or after,
+/// which meet it at the ends), the median, mm. Up to `WIDEST` + 1 mm.
+fn spacing(sewn: &[Stitch]) -> f64 {
+    const BIN: f64 = 4.0;
+    let key = |p: Point| ((p[0] / BIN).floor() as i64, (p[1] / BIN).floor() as i64);
+    let mut grid: BTreeMap<(i64, i64), Vec<usize>> = BTreeMap::new();
+    for (k, (a, b)) in sewn.iter().enumerate() {
+        let (ka, kb) = (key(*a), key(*b));
+        for x in ka.0.min(kb.0)..=ka.0.max(kb.0) {
+            for y in ka.1.min(kb.1)..=ka.1.max(kb.1) {
+                grid.entry((x, y)).or_default().push(k);
+            }
+        }
+    }
+    let mut gaps: Vec<f64> = Vec::new();
+    for (i, st) in sewn.iter().enumerate() {
+        let l = length(st);
+        if l < 0.5 {
+            continue;
+        }
+        let (a, b) = st;
+        let m = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+        let n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+        let (cx, cy) = key(m);
+        let mut best = f64::INFINITY;
+        for x in cx - 1..=cx + 1 {
+            for y in cy - 1..=cy + 1 {
+                for &j in grid.get(&(x, y)).into_iter().flatten() {
+                    if j + 1 >= i && j <= i + 1 {
+                        continue;
+                    }
+                    let (p, q) = sewn[j];
+                    // The line m + t·n against the segment p–q.
+                    let e = [q[0] - p[0], q[1] - p[1]];
+                    let den = n[0] * e[1] - n[1] * e[0];
+                    if den.abs() < 1e-9 {
+                        continue;
+                    }
+                    let w = [p[0] - m[0], p[1] - m[1]];
+                    let t = (w[0] * e[1] - w[1] * e[0]) / den;
+                    let u = (w[0] * n[1] - w[1] * n[0]) / den;
+                    if (0.0..=1.0).contains(&u) && t.abs() > 1e-6 {
+                        best = best.min(t.abs());
+                    }
+                }
+            }
+        }
+        if best.is_finite() {
+            gaps.push(best);
+        }
+    }
+    if gaps.is_empty() {
+        return 0.0;
+    }
+    gaps.sort_by(f64::total_cmp);
+    gaps[gaps.len() / 2]
+}
+
+/// The gap closed for an original whose rows are `spacing` apart.
+fn closing(spacing: f64) -> f64 {
+    if spacing > SPARSE {
+        spacing.min(WIDEST) / 2.0
+    } else {
+        GAP
+    }
+}
+
 /// B.6 and B.7 of one object, and the area of the original, mm².
 fn compare(one: &[Stitch], two: &[Stitch]) -> (f64, f64, f64) {
+    compare_with(one, two, GAP)
+}
+
+/// The same, closing gaps of `2·gap` on both sides.
+fn compare_with(one: &[Stitch], two: &[Stitch], gap: f64) -> (f64, f64, f64) {
     let points = || one.iter().chain(two).flat_map(|(a, b)| [*a, *b]);
     let low = [0, 1].map(|d| points().map(|p| p[d]).fold(f64::INFINITY, f64::min) - 1.0);
     let high = [0, 1].map(|d| points().map(|p| p[d]).fold(f64::NEG_INFINITY, f64::max) + 1.0);
     let [w, h] = [0, 1].map(|d| ((high[d] - low[d]) / CELL) as usize + 2);
-    let (a, b) = (covered(one, low, w, h), covered(two, low, w, h));
+    let (a, b) = (covered(one, low, w, h, gap), covered(two, low, w, h, gap));
     let count = |v: &[bool]| v.iter().filter(|c| **c).count();
     let both = a.iter().zip(&b).filter(|(x, y)| **x && **y).count();
     let size = count(&a) as f64 * CELL * CELL;
@@ -189,32 +267,6 @@ fn own(st: &Stitches, o: &Value) -> Vec<Stitch> {
 fn bare(design: &Value, o: &Value) -> Value {
     let mut v = design.clone();
     let mut o = o.clone();
-    let point = |p: &Value| [p[0].as_f64().unwrap(), p[1].as_f64().unwrap()];
-    // A walk along the middle that comes back once changes the end the rows
-    // begin from: without it they begin from the other one.
-    let s = &o["stitch"];
-    let odd = s["centerWalkRepeats"].as_u64().is_some_and(|n| n % 2 == 1);
-    let rails: Vec<Value> = o["paths"].as_array().unwrap().clone();
-    if s["type"] == "satin" && odd && o["start"].is_array() && rails[0]["closed"] == false {
-        let cap = |last: bool| {
-            let mut sum = [0.0, 0.0];
-            for r in &rails {
-                let n = r["nodes"].as_array().unwrap();
-                let p = point(&n[if last { n.len() - 1 } else { 0 }]["p"]);
-                sum = [sum[0] + p[0], sum[1] + p[1]];
-            }
-            sum.map(|v| v / rails.len() as f64)
-        };
-        let start = point(&o["start"]);
-        let (a, b) = (cap(false), cap(true));
-        let (near, far) = if length(&(a, start)) <= length(&(b, start)) {
-            (a, b)
-        } else {
-            (b, a)
-        };
-        o["start"] = json!(far);
-        o["end"] = json!(near);
-    }
     let kind = o["stitch"]["type"].as_str().unwrap().to_owned();
     let stitch = o["stitch"].as_object_mut().unwrap();
     match kind.as_str() {
@@ -295,8 +347,30 @@ fn b6_b7_every_object_sewn_again() {
                 .filter(|&i| is_stitch(&again, i) && is_stitch(&again, i - 1))
                 .map(|i| stitch(&again, i))
                 .collect();
-            let (area, off, size) = compare(&one, &two);
-            let (a, d) = (area >= limits.area_match, off <= limits.direction_error);
+            let (raw, off, size) = compare(&one, &two);
+            // A sparse original: the area that counts is the closed one.
+            // Rows only: a running line has no rows to close.
+            let rows = kind == "fill" || kind == "satin";
+            let gap = if rows { closing(spacing(&one)) } else { GAP };
+            let closed = if gap > GAP {
+                compare_with(&one, &two, gap).0
+            } else {
+                raw
+            };
+            let area = closed;
+            let (a, mut d) = (area >= limits.area_match, off <= limits.direction_error);
+            // An appliqué: the area only (Architetto, 22/12). Its cover in the
+            // Designer goes straight across, fans at the corners, and
+            // AppliqueParams cannot say otherwise; the direction is reported.
+            if kind == "applique" {
+                d = true;
+                println!(
+                    "  {} {} applique: {:.0}%, direzione {off:.0}° (riportata, non conta)",
+                    f.name,
+                    o["id"].as_str().unwrap(),
+                    100.0 * area
+                );
+            }
             let t = types.entry(kind.to_owned()).or_default();
             t[0] += 1;
             t[1] += usize::from(a);
@@ -312,8 +386,17 @@ fn b6_b7_every_object_sewn_again() {
                     (true, false) => ("direzione", ""),
                     _ => ("area", " e direzione"),
                 };
+                let sparse = if gap > GAP {
+                    format!(
+                        " (rado: grezza {:.0}%, chiusa a {:.1} mm)",
+                        100.0 * raw,
+                        2.0 * gap
+                    )
+                } else {
+                    String::new()
+                };
                 println!(
-                    "  {} {id} {kind}: {:.0}%, {off:.0}° ({what}{by}), {size:.1} mm²",
+                    "  {} {id} {kind}: {:.0}%, {off:.0}° ({what}{by}), {size:.1} mm²{sparse}",
                     f.name,
                     100.0 * area
                 );
@@ -361,4 +444,25 @@ fn the_measure() {
     assert!((area - 0.667).abs() < 0.03, "{area}");
     let (_, off, _) = compare(&one, &rows(0.0, 20.0, 12.0));
     assert!((off - 12.0).abs() < 0.5, "{off}");
+    // Rows 2 mm apart: the spacing is measured, and closing it the same
+    // rows shifted by half a row are all in common.
+    // Back and forth, a short step along the edge between two rows.
+    let sparse = |shift: f64| -> Vec<Stitch> {
+        let mut out = Vec::new();
+        for i in 0..10 {
+            let y = shift + 2.0 * i as f64;
+            let (a, b) = if i % 2 == 0 { (0.0, 8.0) } else { (8.0, 0.0) };
+            out.push(([a, y], [b, y]));
+            out.push(([b, y], [b, y + 2.0]));
+        }
+        out
+    };
+    let s = spacing(&sparse(0.0));
+    assert!((s - 2.0).abs() < 0.01, "{s}");
+    let (raw, _, _) = compare(&sparse(0.0), &sparse(1.0));
+    let (closed, _, _) = compare_with(&sparse(0.0), &sparse(1.0), closing(s));
+    // Only the half row the shift puts outside is not in common.
+    assert!(raw < 0.5 && closed > 0.8, "{raw} {closed}");
+    assert_eq!(closing(0.4), GAP);
+    assert_eq!(closing(5.0), WIDEST / 2.0);
 }

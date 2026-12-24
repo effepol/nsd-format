@@ -936,9 +936,12 @@ pub fn square_bands(
                 .collect();
             let keeps =
                 |m: f64| m > cfg.square_angle || m > cfg.lean_angle && spread <= cfg.lean_spread;
-            if crate::geom::median(&lean).is_some_and(keeps) {
+            let lean = crate::geom::median(&lean);
+            if lean.is_some_and(keeps) {
                 continue;
             }
+            // Square all along in the original, not turning little by little.
+            let upright = lean.is_some_and(|m| m <= cfg.lean_spread);
             let on_a = |tt: f64| add(a[ia], mul(da, tt));
             let foot_b = |p: Point| add(b[ib], mul(db, dot(sub(p, b[ib]), db)));
             let end = |tt: f64| {
@@ -949,10 +952,12 @@ pub fn square_bands(
             let mut ends = [end(t0), end(t1)];
             // A band reaching an end of the column keeps its cut. Not the seam
             // of a ring aslant, in a corner: it would turn the whole side
-            // (701). The square rung goes beside it.
+            // (701). Nor a cut aslant after a stem sewn square: the original
+            // fans only at its end, and with no other rung the whole stem
+            // would turn (601 o17). The square rung goes beside it.
             let cut = |k: usize| {
                 let lean = orientation_diff(rung_angle(a[k], b[k]), square);
-                !ring || lean <= cfg.angle_tolerance
+                !ring && !upright || lean <= cfg.angle_tolerance
             };
             if ia == 0 && ib == 0 && cut(0) {
                 ends[0] = rungs[0];

@@ -9,7 +9,7 @@
   },
   "engine": {
     "name": "dst2nsd",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "config": {
     "fillRowSpacing": [
@@ -30,15 +30,20 @@
       "above": 12.1,
       "cap": 17.2,
       "step": 0.1
-    },
-    "percentStep": 1
+    }
   },
-  "warnings": [],
+  "warnings": [
+    {
+      "code": "service.sizeNotKept",
+      "message": "Grandezze di fermature e sottopunti non conservate: il file ne dice il tipo, il programma li rifà con le sue regole (oggetti con fermature 2, con sottopunto 1)",
+      "ties": 2,
+      "underlays": 1
+    }
+  ],
   "machine": {
     "ties": true,
     "lockStart": "backForth",
-    "lockEnd": "backForth",
-    "lockLength": 0.5
+    "lockEnd": "backForth"
   },
   "objects": [
     {
@@ -155,8 +160,6 @@
       ],
       "stitch": {
         "centerWalk": true,
-        "centerWalkPosition": 0.5,
-        "centerWalkRepeats": 2,
         "contourUnderlay": false,
         "pullComp": 0,
         "pullCompPct": 0,
@@ -165,7 +168,6 @@
         "spacing": 0.4,
         "type": "satin",
         "underlayAuto": false,
-        "underlayStitchLength": 2.5,
         "zigzagUnderlay": false
       },
       "start": [

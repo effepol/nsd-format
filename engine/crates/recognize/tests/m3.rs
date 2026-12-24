@@ -113,18 +113,37 @@ fn m3_1_round_trip() {
                     let corner = name.starts_with("satin-angolo-");
                     let close = corner || (want - got).abs() <= 0.05 * want;
                     assert!(close, "{name}: P.2 {got}");
-                    if sa["contourUnderlay"] == true {
-                        assert!((f(sa, "contourInset") - f(sb, "contourInset")).abs() <= 0.1);
+                    // Of the underlay the switches, not how it is sewn.
+                    for k in ["contourUnderlay", "zigzagUnderlay", "centerWalk"] {
+                        assert_eq!(sa[k] == true, sb[k] == true, "{name}: {k}");
                     }
-                    if sa["zigzagUnderlay"] == true {
-                        assert!(
-                            (f(sa, "zigzagUnderlaySpacing") - f(sb, "zigzagUnderlaySpacing")).abs()
-                                <= 0.2
-                        );
+                }
+                "fill" => {
+                    // P.3 and P.5; a missing switch is the default.
+                    let number = |k: &str, by: f64| {
+                        let (want, got) = (f(sa, k), f(sb, k));
+                        assert!((want - got).abs() <= by, "{name}: {k} {got} per {want}");
+                    };
+                    assert_eq!(sa["method"], sb["method"], "{name}: metodo");
+                    number("rowSpacing", 0.011);
+                    // Rings are sewn in equal parts, a little under the
+                    // longest stitch asked.
+                    let tatami = sa["method"] == "tatami";
+                    number("maxStitchLength", if tatami { 0.1 } else { 0.201 });
+                    if tatami {
+                        number("angle", 1.0);
+                        assert_eq!(sa["staggers"], sb["staggers"], "{name}: staggers");
                     }
-                    if sa["centerWalk"] == true {
-                        assert_eq!(sa["centerWalkRepeats"], sb["centerWalkRepeats"], "{name}");
+                    for k in ["underlay", "underlayEdge", "underlayAuto"] {
+                        assert_eq!(sa[k], sb[k], "{name}: {k}");
                     }
+                    assert_eq!(
+                        sa["underlayCross"] == true,
+                        sb["underlayCross"] == true,
+                        "{name}: underlayCross"
+                    );
+                    let rings = |o: &Value| o["paths"].as_array().unwrap().len();
+                    assert_eq!(rings(a), rings(b), "{name}: buchi");
                 }
                 _ => {}
             }
@@ -142,11 +161,6 @@ fn m3_1_round_trip() {
             }
             assert_eq!(a.get("link"), b.get("link"), "{name} {}: link", a["id"]);
         }
-        // Lock sizes of the figures (C.3 on the machine).
-        let scale = original["machine"]["lockScale"].as_f64().unwrap_or(100.0);
-        if let Some(s) = got["machine"]["lockScale"].as_f64() {
-            assert!((s - scale).abs() <= 0.1 * scale, "{name}: lockScale {s}");
-        }
     }
 }
 
@@ -158,7 +172,9 @@ fn nsd_type(tipo: &str) -> &'static str {
     match tipo {
         "satin" | "satin spezzato" => "satin",
         "punto steso" | "punto triplo" => "running",
-        "tatami" => "fill",
+        "tatami" | "spirale" | "contorno" | "circolare" => "fill",
+        "appliqué" => "applique",
+        "schiuma" => "satin",
         _ => "?",
     }
 }
@@ -605,5 +621,43 @@ fn m3_7_alphabets() {
         assert_eq!(a.manual, 0, "{}: manual", t.name);
         assert_eq!(a.missing, 0, "{}: colonne senza satin", t.name);
         assert_eq!(a.underlay, 0, "{}: sottopunto diverso", t.name);
+    }
+}
+
+/// M4, step 7: the appliqué of 701 is one `applique` (placement, the stop,
+/// tack-down on the line, satin cover 3 mm outside by 0,8 mm); the foam of
+/// 702 is dense satin with the `foam` block, its first cap gone into it.
+#[test]
+fn m4_7_applique_and_foam() {
+    let (got, want, manual) = group5("701-applique");
+    assert_eq!(manual, 0);
+    let types: Vec<&str> = got.iter().map(|x| x.0.as_str()).collect();
+    assert_eq!(types, ["applique"], "verità {want:?}");
+    let file = check::dst_files()
+        .into_iter()
+        .find(|f| f.name == "701-applique")
+        .unwrap();
+    let v = nsd(&file.bytes(), &file.file_name());
+    let s = &v["objects"][0]["stitch"];
+    assert_eq!(s["tackdown"], "run", "{s}");
+    assert_eq!(s["stops"], true);
+    assert!((s["coverWidth"].as_f64().unwrap() - 3.0).abs() < 0.1, "{s}");
+    assert!(
+        (s["coverOffset"].as_f64().unwrap() - 0.8).abs() < 0.1,
+        "{s}"
+    );
+
+    let (got, _, manual) = group5("702-schiuma");
+    assert_eq!(manual, 0);
+    assert!(got.iter().all(|x| x.0 == "satin"), "{got:?}");
+    let file = check::dst_files()
+        .into_iter()
+        .find(|f| f.name == "702-schiuma")
+        .unwrap();
+    let v = nsd(&file.bytes(), &file.file_name());
+    let objects = v["objects"].as_array().unwrap();
+    assert_eq!(objects.len(), 2, "il primo cappuccio sta nel satin");
+    for o in objects {
+        assert_eq!(o["stitch"]["foam"]["caps"], true, "{}", o["stitch"]);
     }
 }

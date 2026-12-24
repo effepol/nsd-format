@@ -112,16 +112,58 @@ pub struct Covers {
 /// Classifies regions and service.
 pub fn covers(st: &Stitches, rg: &Regions, cfg: &Config) -> Covers {
     let design = Design::new(st);
+    // A sparse region is a cover only as a satin with no underlay (018); a
+    // sparse fill is not yet one (M4, step 5): its records go back to service.
+    let mut rg = rg.clone();
+    for b in &mut rg.blocks {
+        let thread = b.thread;
+        for run in &mut b.runs {
+            let sparse: Vec<usize> = (0..run.regions.len())
+                .filter(|&i| {
+                    let r = &run.regions[i];
+                    r.sparse
+                        && Area::of(&design, run, r, 0, thread, cfg)
+                            .0
+                            .iter()
+                            .any(|a| a.cover.kind == Kind::Fill)
+                })
+                .collect();
+            for &i in sparse.iter().rev() {
+                let r = run.regions.remove(i);
+                run.service.extend(r.records);
+            }
+            if !sparse.is_empty() {
+                run.service.sort_by_key(|r| r.0);
+                let mut merged: Vec<Range> = Vec::new();
+                for r in run.service.drain(..) {
+                    match merged.last_mut() {
+                        Some(l) if r.0 <= l.1 + 1 => l.1 = l.1.max(r.1),
+                        _ => merged.push(r),
+                    }
+                }
+                run.service = merged;
+            }
+        }
+    }
+    let rg = &rg;
     let mut runs: Vec<(&RegionRun, u32)> = Vec::new();
     for b in &rg.blocks {
         runs.extend(b.runs.iter().map(|r| (r, b.thread)));
     }
     let mut areas: Vec<Area> = Vec::new();
+    // What a divided region gives back is service, with the rest of its run.
+    let mut given: Vec<RegionRun> = Vec::with_capacity(runs.len());
     for (k, (run, thread)) in runs.iter().enumerate() {
+        let mut run = (*run).clone();
         for region in &run.regions {
-            areas.extend(Area::of(&design, run, region, k, *thread, cfg));
+            let (own, back) = Area::of(&design, &run, region, k, *thread, cfg);
+            areas.extend(own);
+            run.service.extend(back);
         }
+        run.service.sort_by_key(|r| r.0);
+        given.push(run);
     }
+    let runs: Vec<(&RegionRun, u32)> = (given.iter().zip(&runs)).map(|(g, r)| (g, r.1)).collect();
 
     let sc = &cfg.service;
     let mut places: BTreeMap<usize, Place> = BTreeMap::new();
@@ -226,6 +268,17 @@ impl Design {
         Some(((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0))
     }
 
+    /// The two stitches run opposite ways, within 30°.
+    fn opposed(&self, i: usize, j: usize) -> bool {
+        match (self.stitch(i), self.stitch(j)) {
+            (Some((a, b)), Some((c, d))) => {
+                let dot = (b.0 - a.0) * (d.0 - c.0) + (b.1 - a.1) * (d.1 - c.1);
+                dot < -0.866 * distance(a, b) * distance(c, d)
+            }
+            _ => false,
+        }
+    }
+
     /// Stitch `j` turns back on stitch `i`.
     fn back(&self, i: usize, j: usize) -> bool {
         match (self.stitch(i), self.stitch(j)) {
@@ -286,12 +339,24 @@ struct Piece {
     border: bool,
 }
 
+/// The step from a row to the next along the edge, at most (mm).
+const ROW_STEP: f64 = 1.0;
+
 fn passes(d: &Design, first: usize, last: usize) -> Vec<Pass> {
     let ids: Vec<usize> = (first..=last).filter(|&i| d.length(i) > 0.0).collect();
     let mut out: Vec<Pass> = Vec::new();
+    // At the end of a level row the reference engine takes one short step along
+    // the edge and comes back: the turn is there.
+    let steps = |k: usize| {
+        k > 0
+            && k + 1 < ids.len()
+            && d.length(ids[k]) <= ROW_STEP
+            && !d.back(ids[k], ids[k + 1])
+            && d.opposed(ids[k - 1], ids[k + 1])
+    };
     for (k, &i) in ids.iter().enumerate() {
         let (a, b) = d.stitch(i).expect("a stitch with a length");
-        if k > 0 && !d.back(ids[k - 1], i) {
+        if k > 0 && !d.back(ids[k - 1], i) && !steps(k) {
             let p = out.last_mut().expect("a pass is open");
             p.last = i;
             p.to = b;
@@ -333,6 +398,8 @@ impl Piece {
             && high >= cfg.cover.uneven_ratio * low
             && high >= 1.6 * mid;
         let turns = spread(&long) > cfg.cover.fill_angle_spread;
+        // Passes all as wide, as in the bar of a letter.
+        let steady = quantile(&lengths, 0.9) <= cfg.cover.lattice_width * quantile(&lengths, 0.1);
         let kind = match (split, turns) {
             (false, _) => Kind::Satin,
             (true, true) if uneven => Kind::Fill,
@@ -342,6 +409,14 @@ impl Piece {
                 if pass <= cfg.cover.max_satin_width
                     && quantile(&lengths, 0.95) < cfg.cover.row_ratio * pass
                     && aligned(d, &long, cfg.cover.aligned_rows) =>
+            {
+                Kind::SplitSatin
+            }
+            // The penetrations of a fill fall in regular rows, repeated
+            // every few rows. Scattered, in passes all as wide, they split a
+            // satin (018); the fronds of 601, uneven, are fills all the same.
+            (true, false)
+                if steady && regular(d, &long, cfg.cover.lattice) < cfg.cover.lattice_share =>
             {
                 Kind::SplitSatin
             }
@@ -432,6 +507,52 @@ fn aligned(d: &Design, ways: &[&Pass], beside: f64) -> bool {
     off.len() >= 10 && quantile(&off, 0.8) <= beside
 }
 
+/// A row: its direction and the penetrations inside it.
+type Row = ((f64, f64), Vec<(f64, f64)>);
+
+/// The best share, over a repeat of 1 to 6 rows, of the penetrations inside
+/// a row with one of the row that many rows later within `near` mm along the
+/// row: a fill repeats its pattern (501: 0,95), a split satin may not (018:
+/// 0,34 at most).
+fn regular(d: &Design, ways: &[&Pass], near: f64) -> f64 {
+    let rows: Vec<Row> = ways
+        .iter()
+        .filter(|p| p.last > p.first)
+        .map(|p| {
+            let len = distance(p.from, p.to).max(CELL);
+            let along = ((p.to.0 - p.from.0) / len, (p.to.1 - p.from.1) / len);
+            let inside = (p.first..p.last).filter_map(|i| d.stitch(i).map(|s| s.1));
+            (along, inside.collect())
+        })
+        .collect();
+    let mut best: f64 = 0.0;
+    for k in 1..=6 {
+        let (mut all, mut lined) = (0usize, 0usize);
+        for j in k..rows.len() {
+            let ((u, a), (_, b)) = (&rows[j - k], &rows[j]);
+            for p in a {
+                let Some(q) = b
+                    .iter()
+                    .min_by(|x, y| distance(*p, **x).total_cmp(&distance(*p, **y)))
+                else {
+                    continue;
+                };
+                all += 1;
+                if ((q.0 - p.0) * u.0 + (q.1 - p.1) * u.1).abs() < near {
+                    lined += 1;
+                }
+            }
+        }
+        if all >= 20 {
+            best = best.max(lined as f64 / all as f64);
+        }
+    }
+    if best == 0.0 {
+        return 1.0;
+    }
+    best
+}
+
 /// Deviation from the mean direction that holds 90% of the thread, degrees.
 fn spread(ways: &[&Pass]) -> f64 {
     let angle = |p: &Pass| libm::atan2(p.to.1 - p.from.1, p.to.0 - p.from.0);
@@ -460,6 +581,54 @@ fn spread(ways: &[&Pass]) -> f64 {
     0.0
 }
 
+/// Two covers in one region, a satin and a fill: a piece of one that lies
+/// under rows of the other sewn later is the underlay of that one, by the rule
+/// of the regions (`coverage.hiddenShare`), and goes back to the service (the
+/// stitches under the large frond of 601, from record 8070, taken for its
+/// small leaf). Returns the records given back and the pieces that stay.
+fn under_the_other(
+    d: &Design,
+    pieces: Vec<Piece>,
+    region: &Region,
+    share: f64,
+) -> (Vec<Range>, Vec<Piece>) {
+    let edge = |v: f64| libm::round(v / CELL + 0.5) as i32;
+    let corners: Vec<(i32, i32)> = (region.outline.iter())
+        .map(|p| (edge(p[0]), edge(p[1])))
+        .collect();
+    let frame = Frame::around(&corners, 2);
+    let strand = |i: usize| {
+        let ((a, b), (ox, oy)) = (d.stitch(i)?, frame.origin);
+        Some(Strand {
+            a: (cell(a.0) - ox, cell(a.1) - oy),
+            b: (cell(b.0) - ox, cell(b.1) - oy),
+        })
+    };
+    // The last record sewn on every cell, for each of the two.
+    let mut last = [vec![0u32; frame.cells()], vec![0u32; frame.cells()]];
+    for p in &pieces {
+        let of = &mut last[usize::from(p.kind == Kind::Fill)];
+        for i in p.records.0 + 1..=p.records.1 {
+            if let Some(s) = strand(i) {
+                paint(&frame, &s, 5.0, |c| of[c] = of[c].max(i as u32));
+            }
+        }
+    }
+    let hidden = |p: &Piece| {
+        let other = &last[usize::from(p.kind != Kind::Fill)];
+        let (mut under, mut all) = (0usize, 0usize);
+        for s in (p.records.0..=p.records.1).filter_map(strand) {
+            paint(&frame, &s, 1.0, |c| {
+                all += 1;
+                under += usize::from(other[c] as usize > p.records.1);
+            });
+        }
+        all > 0 && under as f64 >= share * all as f64
+    };
+    let (gone, stay): (Vec<Piece>, Vec<Piece>) = pieces.into_iter().partition(hidden);
+    (gone.into_iter().map(|p| p.records).collect(), stay)
+}
+
 /// A cover with its cells.
 struct Area {
     cover: Cover,
@@ -472,6 +641,8 @@ struct Area {
     field: BTreeMap<(i32, i32), f64>,
     step: i32,
     area: f64,
+    /// The threads below show through it.
+    sparse: bool,
 }
 
 impl Area {
@@ -482,7 +653,7 @@ impl Area {
         k: usize,
         thread: u32,
         cfg: &Config,
-    ) -> Vec<Area> {
+    ) -> (Vec<Area>, Vec<Range>) {
         let mut ranges: Vec<Range> = Vec::new();
         for r in &region.records {
             match ranges.last_mut() {
@@ -535,16 +706,19 @@ impl Area {
         let columns = uneven && satin.map(|p| p.stitches).max().unwrap_or(0) >= 2 * SMALL_PIECE;
         let two = fill >= cfg.cover.letter_share * all
             && (all - fill >= cfg.cover.letter_share * all || columns || around > 0.0);
+        let mut back: Vec<Range> = Vec::new();
         let groups: Vec<Vec<Piece>> = if two {
+            let (hidden, pieces) = under_the_other(d, pieces, region, cfg.coverage.hidden_share);
+            back = hidden;
             let (a, b): (Vec<Piece>, Vec<Piece>) =
                 pieces.into_iter().partition(|p| p.kind != Kind::Fill);
             let mut g = vec![a, b];
+            g.retain(|g| !g.is_empty());
             g.sort_by_key(|g| g[0].records.0);
             g
         } else {
             vec![pieces]
         };
-        let n = groups.len();
         let mut out: Vec<Area> = groups
             .into_iter()
             .enumerate()
@@ -561,7 +735,7 @@ impl Area {
                     .rev()
                     .max_by_key(|(_, n)| **n)
                     .map_or(Kind::Satin, |(k, _)| *k);
-                let records = if n == 1 {
+                let records = if !two {
                     region.records.clone()
                 } else {
                     let own = |r: &Range| -> Vec<Range> {
@@ -573,7 +747,7 @@ impl Area {
                     region.records.iter().flat_map(own).collect()
                 };
                 let cover = Cover {
-                    id: if n == 1 {
+                    id: if !two {
                         region.id.clone()
                     } else {
                         format!("{}.p{}", region.id, j + 1)
@@ -590,10 +764,19 @@ impl Area {
                 Area::new(cover, k, pieces, region, cfg)
             })
             .collect();
-        if n > 1 {
+        if two {
             out.iter_mut().for_each(|a| a.keep_own(d));
         }
-        out
+        // Only the records the region had.
+        let back = (region.records.iter())
+            .flat_map(|r| {
+                (back.iter())
+                    .map(|b| Range(r.0.max(b.0), r.1.min(b.1)))
+                    .filter(|r| r.0 <= r.1)
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        (out, back)
     }
 
     fn new(cover: Cover, run: usize, pieces: Vec<Piece>, region: &Region, cfg: &Config) -> Area {
@@ -639,6 +822,7 @@ impl Area {
             field,
             step,
             area: region.area,
+            sparse: region.sparse,
         }
     }
 
@@ -767,7 +951,8 @@ enum Place {
     Tie,
     /// Under covers of its run sewn later; kind by its position.
     Under(Vec<usize>, Option<Underlay>),
-    /// Under a cover of another run or thread sewn later.
+    /// Under a cover of another run or thread sewn later: not a sparse one,
+    /// the thread below shows through it (the spiral of 020 under its ring).
     Hidden,
     Open,
 }
@@ -798,7 +983,7 @@ fn place_run(
             .collect();
         let place = if !under.is_empty() {
             Place::Under(under, None)
-        } else if areas.iter().any(|a| a.run > k && a.holds(m)) {
+        } else if areas.iter().any(|a| a.run > k && !a.sparse && a.holds(m)) {
             Place::Hidden
         } else {
             Place::Open

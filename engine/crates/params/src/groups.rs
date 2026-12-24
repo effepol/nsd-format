@@ -3,7 +3,7 @@
 //! cuts between them and the corners where they lie one over the other. The
 //! columns stay as they are; the group is for changing the letter.
 
-use nsd_rec_model::{GroupsConfig, LayerClass, Object, Point, SplitGroup, SubPath};
+use nsd_rec_model::{GroupsConfig, LayerClass, Object, Point, Range, SplitGroup, SubPath};
 use nsd_rec_shape::geom::{dist, median, point_polyline, point_segment};
 use nsd_rec_shape::outline::smooth_between;
 use serde_json::{Map, Value};
@@ -1020,7 +1020,7 @@ fn made(
         piece_ids: ids.iter().map(|&i| objects[i].id.clone()).collect(),
         link_ids: Vec::new(),
         overlap: (overlap * 100.0).round() / 100.0,
-        underlay: if under_first(objects, ids) {
+        underlay: if under_first(objects, ids, cfg.under_first) {
             "first"
         } else {
             "perPart"
@@ -1031,15 +1031,24 @@ fn made(
 }
 
 /// The original sews the underlay of every column, then the covers.
-fn under_first(objects: &[Object], ids: &[usize]) -> bool {
-    let (mut under, mut last, mut cover) = (0, 0, usize::MAX);
+///
+/// The underlay belongs to the letter, all of it together, like a tie (Signor
+/// Poletti, 23/12): a splinter of one or two stitches left between two covers
+/// decides nothing. 612 and 614 sew at least 97 % of it first in every letter,
+/// 613 at most 64 %; between 88 and 97 % there is no group.
+fn under_first(objects: &[Object], ids: &[usize], share: f64) -> bool {
+    let mut cover = usize::MAX;
+    let mut under: Vec<Range> = Vec::new();
+    let mut columns = 0;
     for &i in ids {
         let r = &objects[i].recognition;
         let absorbed = || r.absorbed.iter().flatten();
-        let own = absorbed().filter(|a| a.class == LayerClass::Underlay);
-        let end = own.map(|a| a.records.1).max();
-        under += usize::from(end.is_some());
-        last = last.max(end.unwrap_or(0));
+        let switches = ["centerWalk", "contourUnderlay", "zigzagUnderlay"];
+        if (switches.iter()).any(|k| objects[i].stitch.get(*k) == Some(&true.into())) {
+            let own = absorbed().filter(|a| a.class == LayerClass::Underlay);
+            under.extend(own.map(|a| a.records));
+            columns += 1;
+        }
         // The longest stretch that is nothing else is the cover.
         let mut best = (0, usize::MAX);
         for s in &r.records {
@@ -1057,7 +1066,10 @@ fn under_first(objects: &[Object], ids: &[usize]) -> bool {
         }
         cover = cover.min(best.1);
     }
-    under > 1 && last < cover
+    let sewn = |r: &Range| r.1 - r.0 + 1;
+    let all: usize = under.iter().map(sewn).sum();
+    let before: usize = under.iter().filter(|r| r.1 < cover).map(sewn).sum();
+    columns > 1 && all > 0 && before as f64 >= share * all as f64
 }
 
 /// Groups the satin columns of every run that make one shape, and names the

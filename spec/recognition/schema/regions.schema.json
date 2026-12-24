@@ -54,6 +54,7 @@
         "holes": { "type": "array", "items": { "$ref": "#/$defs/ring" } },
         "area": { "description": "mm², holes excluded.", "type": "number", "exclusiveMinimum": 0 },
         "density": { "description": "mm of the region's own thread per mm² of its area.", "type": "number", "exclusiveMinimum": 0 },
+        "sparse": { "description": "Thinner than a cover (coverage.minDensity): a cover only as a satin with no underlay, with nothing sewn over it. Absent when false.", "type": "boolean" },
         "field": {
           "description": "Direction of the stitches sampled every `coverage.fieldStep`: [x, y, direction], direction 0–180 in degrees, counter-clockwise on screen.",
           "type": "array",

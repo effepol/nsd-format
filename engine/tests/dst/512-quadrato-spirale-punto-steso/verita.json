@@ -4,8 +4,9 @@
     {
       "n": 1,
       "colore": 1,
-      "tipo": "punto steso",
-      "forma": "quadrato 50 mm riempito a spirale"
+      "tipo": "circolare",
+      "forma": "quadrato 50 mm riempito a spirale",
+      "note": "Punto steso che riempie il quadrato girando in tondo: riempimento circolare (decisione del Signor Poletti, 22/12, M4)"
     }
   ]
 }

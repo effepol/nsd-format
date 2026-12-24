@@ -278,7 +278,8 @@ fn m2_1_example() {
     // 2.5 mm: the reference engine would make a half stitch of 1.5 mm, so
     // they are a back and forth of 0.5 mm (see the PR).
     assert_eq!(v["machine"]["lockStart"], "backForth");
-    assert_eq!(v["machine"]["lockLength"], 0.5);
+    // Its length is not written: the reference engine has its own.
+    assert!(v["machine"].get("lockLength").is_none());
     assert_eq!(v["nova"]["app"]["name"], "dst2nsd");
     // The running line starts at the start point, at the origin.
     assert_eq!(

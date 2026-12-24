@@ -124,6 +124,7 @@ fn assert_w8(v: &Value, name: &str) {
             "running" => params("RunningParams"),
             "satin" => params("SatinParams"),
             "fill" => params("FillParams"),
+            "applique" => params("AppliqueParams"),
             _ => params("ManualParams"),
         };
         check_level(&o["stitch"], &allowed, "stitch");
@@ -475,6 +476,159 @@ fn by_name(name: &str, cfg: &Config) -> (Recognition, Value) {
     run_mode(f.iter().find(|f| f.name.starts_with(name)).unwrap(), cfg)
 }
 
+/// A stem sewn square that fans only at its end (601, record 2350): the
+/// square rung goes beside the cut aslant, or the whole stem would turn.
+#[test]
+fn a_fan_at_the_end_stays_at_the_end() {
+    let (_, v) = by_name("601", &Config::default());
+    let holds = |o: &&Value| {
+        let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+        r.iter()
+            .any(|x| (x[0].as_u64().unwrap()..=x[1].as_u64().unwrap()).contains(&2350))
+    };
+    let stem = v["objects"].as_array().unwrap().iter().find(holds).unwrap();
+    let nodes = |k: usize| stem["paths"][k]["nodes"].as_array().unwrap();
+    assert_eq!((nodes(0).len(), nodes(1).len()), (3, 3));
+    let at = |k: usize, i: usize| {
+        let p = &nodes(k)[i]["p"];
+        [p[0].as_f64().unwrap(), p[1].as_f64().unwrap()]
+    };
+    let angle = |i: usize| {
+        let (p, q) = (at(0, i), at(1, i));
+        (q[1] - p[1]).atan2(q[0] - p[0]).to_degrees()
+    };
+    // From the first rung to the second the stitches turn little, then a lot.
+    let turn = |i: usize, j: usize| {
+        let d = (angle(i) - angle(j)).rem_euclid(180.0);
+        d.min(180.0 - d)
+    };
+    assert!(turn(0, 1) < 10.0, "{}", turn(0, 1));
+    assert!(turn(1, 2) > 25.0, "{}", turn(1, 2));
+}
+
+/// The yellow cross of 604. The bar (records 14059-16665) is sewn last, over
+/// the cross, though scraps of its underlay come first; the two bands leaning
+/// 60° are as dense as the others (measured across the stitches, not along the
+/// edge); no thread goes straight over the flag to the top of the cross.
+#[test]
+fn the_cross_of_604() {
+    let (_, v) = by_name("604", &Config::default());
+    let all: Vec<&Value> = v["objects"].as_array().unwrap().iter().collect();
+    let at = |record: u64| -> usize {
+        let on = |o: &&Value| {
+            let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+            r.iter()
+                .any(|x| (x[0].as_u64().unwrap()..=x[1].as_u64().unwrap()).contains(&record))
+        };
+        all.iter().position(on).unwrap()
+    };
+    let bar = at(15000);
+    for record in [11000, 11600, 12000, 12500, 13000, 13800] {
+        assert!(at(record) < bar, "record {record}");
+    }
+    for record in [11600, 12000] {
+        let spacing = all[at(record)]["stitch"]["spacing"].as_f64().unwrap();
+        assert!((spacing - 0.4).abs() <= 0.05, "record {record}: {spacing}");
+    }
+    assert_ne!(all[at(12500)]["link"], "join");
+}
+
+/// No column comes out packed where the original is sparse: the V of the M of
+/// 018, whose stitches run along its rails (4.3 mm apart, not 0.2).
+#[test]
+fn nothing_packed_in_018() {
+    let (_, v) = by_name("018", &Config::default());
+    for o in v["objects"].as_array().unwrap() {
+        if o["stitch"]["type"] == "satin" {
+            let spacing = o["stitch"]["spacing"].as_f64().unwrap();
+            assert!(spacing >= 0.35, "{}: {spacing}", o["id"]);
+        }
+    }
+}
+
+/// The editor passes over an `end` right at the cap a satin came in from, or
+/// off its column: it comes out at the other cap and the join goes across
+/// (601, the blue spoke and the top leaf). There a cut, or an end further in.
+#[test]
+fn no_end_at_the_cap_it_came_from_601() {
+    let (_, v) = by_name("601", &Config::default());
+    for record in [2200, 6400] {
+        let on = |o: &&Value| {
+            let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+            r.iter()
+                .any(|x| (x[0].as_u64().unwrap()..=x[1].as_u64().unwrap()).contains(&record))
+        };
+        let o = v["objects"].as_array().unwrap().iter().find(on).unwrap();
+        if o["link"] != "join" {
+            continue;
+        }
+        let (a, b) = (point(&o["start"]), point(&o["end"]));
+        let far = (a[0] - b[0]).hypot(a[1] - b[1]);
+        assert!(far >= 1.0, "record {record}: {far:.2}");
+        let nodes = o["paths"].as_array().unwrap().iter();
+        let nodes = nodes.flat_map(|p| p["nodes"].as_array().unwrap());
+        let near = nodes.map(|n| {
+            let p = point(&n["p"]);
+            (p[0] - b[0]).hypot(p[1] - b[1])
+        });
+        let near = near.fold(f64::INFINITY, f64::min);
+        assert!(near <= 6.0, "record {record}: {near:.2}");
+    }
+}
+
+/// Sparse satins with no underlay (Signor Poletti, 23/12). A zigzag thinner
+/// than a cover is underlay only when something is sewn over it; with nothing
+/// over it, it is the satin itself. In 018 the letters S, H, M and O are all
+/// satins, also those whose long passes are split: what is left as a fill or a
+/// running stitch are scraps at the corners. The ring of 020 and 022 is one
+/// satin (it was ten, or running stitch). The fronds of 601, with passes of
+/// uneven width, are fills as before, and the tufts of 010 are no new satins.
+#[test]
+fn sparse_satins() {
+    let (_, v) = by_name("018", &Config::default());
+    let size = |o: &Value| -> u64 {
+        let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+        let ends = |x: &Value| (x[0].as_u64().unwrap(), x[1].as_u64().unwrap());
+        r.iter().map(ends).map(|(a, b)| b - a + 1).sum()
+    };
+    let of = |v: &Value, kind: &str| -> Vec<u64> {
+        let all = v["objects"].as_array().unwrap().iter();
+        all.filter(|o| o["stitch"]["type"] == kind)
+            .map(size)
+            .collect()
+    };
+    let (satin, all): (u64, u64) = (
+        of(&v, "satin").iter().sum(),
+        v["objects"].as_array().unwrap().iter().map(size).sum(),
+    );
+    assert!(satin as f64 > 0.93 * all as f64, "{satin} of {all}");
+    assert!(of(&v, "running").iter().all(|n| *n < 60));
+
+    for (name, from, to) in [("020", 26537, 27280), ("022", 1283, 2026)] {
+        let (_, v) = by_name(name, &Config::default());
+        let whole = serde_json::json!([[from, to]]);
+        let ring = (v["objects"].as_array().unwrap().iter())
+            .find(|o| o[RECOGNITION_KEY]["records"] == whole)
+            .unwrap_or_else(|| panic!("{name}: the ring is not one object"));
+        assert_eq!(ring["stitch"]["type"], "satin", "{name}");
+        assert_eq!(ring["stitch"]["zigzagUnderlay"], false, "{name}");
+    }
+
+    // The spiral of 020 under the ring keeps its outer laps: through a sparse
+    // satin the thread below is seen, it is no hidden travel.
+    let (_, v) = by_name("020", &Config::default());
+    let spiral = (v["objects"].as_array().unwrap().iter())
+        .find(|o| o["stitch"]["method"] == "spiral")
+        .unwrap();
+    let links = |a: &Value| a["class"] == "link";
+    let absorbed = spiral[RECOGNITION_KEY]["absorbed"].as_array().unwrap();
+    assert!(!absorbed.iter().any(links), "{absorbed:?}");
+
+    let count = |name: &str, kind: &str| of(&by_name(name, &Config::default()).1, kind).len();
+    assert_eq!(count("601", "fill"), 8);
+    assert_eq!(count("010", "satin"), 40);
+}
+
 /// Scraps (Architetto TIMEMACHINE, 22/12): a manual of one or two records is
 /// no object. A penetration with a trim on both sides lays no thread (the
 /// return home at the end of 010, 011, 012, 024; the lone penetrations of 015
@@ -516,12 +670,190 @@ fn no_scraps_as_objects() {
     assert!(dropped, "{report}");
 }
 
+/// A tie is a property of the object, like an underlay: the file says which
+/// one, never how large (Signor Poletti, 23/12). The loss is said once for the
+/// whole file. No file of the collection has a scale or a length of a tie.
+///
+/// The last passes of a satin are not a tie even when the very last stitch is
+/// half a pass, the step into the middle that closes the column (605, from
+/// record 8079: 3.4, 3.5, 3.5 and 1.8 mm; it was a bowtie at 307 %).
+#[test]
+fn ties_say_only_their_style() {
+    let sizes = [
+        "startScale",
+        "endScale",
+        "startLength",
+        "endLength",
+        "lockScale",
+        "lockLength",
+    ];
+    for f in check::dst_files() {
+        let (_, v) = run_mode(&f, &Config::default());
+        let none = |m: &Value, at: &str| {
+            for k in sizes {
+                assert!(m.get(k).is_none(), "{} {at}: {k}", f.name);
+            }
+        };
+        none(&v["machine"], "machine");
+        let mut service = false;
+        for o in v["objects"].as_array().unwrap() {
+            let id = o["id"].as_str().unwrap();
+            none(&o["lock"], id);
+            let report = o[RECOGNITION_KEY]["approximations"].as_array().unwrap();
+            for a in report {
+                let code = a["code"].as_str().unwrap();
+                assert!(!code.ends_with("sizeNotKept"), "{} {id}: {code}", f.name);
+            }
+            let absorbed = o[RECOGNITION_KEY]["absorbed"].as_array();
+            service |= absorbed.is_some_and(|a| a.iter().any(|x| x["class"] != "link"));
+        }
+        // Said once for the whole file, and only where there is something.
+        let all = v["nova"]["ext"][RECOGNITION_KEY]["warnings"].as_array();
+        let said = all.map_or(0, |w| {
+            let one = |x: &&Value| x["code"] == "service.sizeNotKept";
+            w.iter().filter(one).count()
+        });
+        assert_eq!(said, usize::from(service), "{}", f.name);
+    }
+    // A bean stitch ends with stitches like all its others: no tie either.
+    for (name, last) in [("513", 67), ("514", 60), ("009", 359)] {
+        let (_, v) = by_name(name, &Config::default());
+        let objects = v["objects"].as_array().unwrap();
+        let o = (objects.iter())
+            .find(|o| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                r.iter().any(|x| x[1] == last)
+            })
+            .unwrap();
+        assert_eq!(o["ties"], "none", "{name}");
+    }
+    // The object that ends a satin with half a pass: no tie there.
+    for (name, last) in [("605", 8082), ("506", 214), ("003", 1393), ("007", 596)] {
+        for f in check::dst_files()
+            .iter()
+            .filter(|f| f.name.starts_with(name))
+        {
+            let (_, v) = run_mode(f, &Config::default());
+            let holds = |o: &&Value| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                r.iter().any(|x| x[1] == last)
+            };
+            for o in v["objects"].as_array().unwrap().iter().filter(holds) {
+                let t = o["ties"].as_str().unwrap();
+                assert!(
+                    ["none", "start"].contains(&t),
+                    "{} {}: {t}",
+                    f.name,
+                    o["id"]
+                );
+                assert!(o["lock"].get("end").is_none(), "{} {}", f.name, o["id"]);
+            }
+        }
+    }
+}
+
+/// The underlay of the large frond of 601 is the frond's, not the small leaf's
+/// next to it, sewn in the same go: from record 8070 some of it was taken for
+/// the leaf. The file as DST gave a false satin, as PES and JEF, with the
+/// points rounded otherwise, the whole leaf as `manual`. Now the three agree.
+#[test]
+fn frond_and_leaf_601() {
+    let folder = check::repo_root().join("engine/tests");
+    let types = |path: &str| -> Vec<(String, usize)> {
+        let bytes = std::fs::read(folder.join(path)).unwrap();
+        let r = recognize(&bytes, path.rsplit('/').next().unwrap(), &Config::default()).unwrap();
+        let v: Value = serde_json::from_slice(&r.nsd.unwrap()).unwrap();
+        let all = v["objects"].as_array().unwrap();
+        let of = |t: &str| (all.iter()).filter(|o| o["stitch"]["type"] == t).count();
+        ["satin", "fill", "manual"]
+            .map(|t| (t.to_owned(), of(t)))
+            .into()
+    };
+    let dst = types("dst/601-stemma-repubblica/disegno.dst");
+    assert_eq!(dst[2].1, 0, "{dst:?}");
+    for f in ["pes", "jef"] {
+        let other = types(&format!("formati/novastitch/601-stemma-repubblica.{f}"));
+        assert_eq!(other, dst, "{f}");
+    }
+    // The tip of the leaf, sewn before the rest (from record 8530), is of the
+    // leaf: one satin. The same for a tip of a column of 020.
+    for (name, a, b) in [("601", 8535, 8600), ("020", 14800, 14000)] {
+        let (_, v) = by_name(name, &Config::default());
+        let at = |record: u64| {
+            let holds = |o: &&Value| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                (r.iter()).any(|x| (x[0].as_u64()..=x[1].as_u64()).contains(&Some(record)))
+            };
+            let all = v["objects"].as_array().unwrap();
+            let o = all.iter().find(holds).unwrap();
+            (o["id"].clone(), o["stitch"]["type"].clone())
+        };
+        assert_eq!(at(a), at(b), "{name}");
+        assert_eq!(at(a).1, "satin", "{name}");
+    }
+}
+
+/// The seven squares of 514, the same bean stitch with seven ties
+/// (`verita.json`): none, small ones (squares 2–4), and wide ones sewn back
+/// over the line itself (5–7, up to 26 stitches).
+#[test]
+fn ties_of_the_seven_squares() {
+    let (_, v) = by_name("514", &Config::default());
+    let ties: Vec<&str> = (v["objects"].as_array().unwrap().iter())
+        .map(|o| o["ties"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        ties,
+        ["none", "both", "both", "both", "both", "both", "both"]
+    );
+}
+
+/// An underlay belongs to the shape it is under, like a tie: the file says
+/// that it is there and its kind, the Designer sews it by its own rules
+/// (Signor Poletti, 23/12). Nowhere in the collection a measure of it.
+///
+/// It is one thing for the whole letter: in 611, 612 and 614 every group has
+/// the underlay of all its columns first, in 613 none, whatever splinter of
+/// one or two stitches is left between the covers (612, last letter, records
+/// 17703–17704).
+#[test]
+fn underlay_says_only_its_kind() {
+    let sewn = [
+        "centerWalkRepeats",
+        "centerWalkPosition",
+        "contourInset",
+        "contourUnderlayRepeats",
+        "secondRail",
+        "zigzagUnderlaySpacing",
+        "zigzagUnderlayInset",
+        "underlayStitchLength",
+        "underlayAngle",
+        "underlayAngles",
+        "underlaySpacing",
+        "underlayInset",
+    ];
+    for f in check::dst_files() {
+        let (_, v) = run_mode(&f, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            for k in sewn {
+                assert!(o["stitch"].get(k).is_none(), "{} {}: {k}", f.name, o["id"]);
+            }
+        }
+        let want = match &f.name[..3] {
+            "611" | "612" | "614" => "first",
+            "613" => "perPart",
+            _ => continue,
+        };
+        for g in split_groups(&v) {
+            assert_eq!(g["underlay"], want, "{} {}", f.name, g["id"]);
+        }
+    }
+}
+
 /// The small letters of 605 (test of the Signor Poletti, 22/12). The B of
 /// BABBINI in the oval, 4 mm high, is two pieces that touch: they are one
 /// group, with a cut, all three of them; before, the lower bowl (2.3 mm) had no
-/// side near the end of the other piece and the group was not made. The C of
-/// RACING walks along its middle once: it comes in where the original does, at
-/// its lower end, next to the I. The crossbar of the A is a line.
+/// side near the end of the other piece and the group was not made. The crossbar of the A is a line.
 #[test]
 fn small_letters_605() {
     let (_, v) = by_name("605", &Config::default());
@@ -554,10 +886,9 @@ fn small_letters_605() {
         "running",
         "traversa della A"
     );
-    let c = holding(1450);
-    assert_eq!(c["stitch"]["centerWalkRepeats"], 1);
-    let start = point(&c["start"]);
-    assert!(off(start, [75.95, 58.8]) <= 0.5, "{start:?}");
+    // The C of RACING has a centre walk; how many passes, and so the end the
+    // cover begins from, the Designer decides (Signor Poletti, 23/12).
+    assert_eq!(holding(1450)["stitch"]["centerWalk"], true);
 }
 
 /// The drawing in running stitch of 605 (Signor Poletti, 16/12): what is
@@ -708,7 +1039,8 @@ fn group_a_508() {
     assert_eq!((nodes(0), nodes(1)), (8, 3));
     let count = |k: &str| g[k].as_array().unwrap().len();
     assert_eq!((count("cuts"), count("laps"), count("pieceIds")), (2, 1, 3));
-    assert_eq!(g["stitch"]["spacing"], 0.45);
+    // Across the stitches: along the leaning leg it is 0.45.
+    assert_eq!(g["stitch"]["spacing"], 0.4);
     assert_eq!(
         (&g["overlap"], &g["underlay"]),
         (&json!(0.3), &json!("first"))
@@ -1014,48 +1346,21 @@ fn spacing_on_a_bend() {
     }
 }
 
-/// The satins whose style of corner is not clear say so, the others have it.
+/// Every satin says the style of its corners. In one column the stitches turn
+/// around them little by little, so it is `normal`: 23 satins whose edges turn
+/// far from each other had none, and they are curves (Signor Poletti, 17/12 and
+/// 22/12; at most 17° from a pass to the next, where 35° cut a column).
 #[test]
 fn corner_styles_are_written() {
-    for name in ["508", "602", "605", "612"] {
+    for name in ["001", "508", "601", "602", "605", "612"] {
         let (_, v) = by_name(name, &Config::default());
         for o in v["objects"].as_array().unwrap() {
-            let satin = o["stitch"]["type"] == "satin";
-            let unknown = report(o, "corner.styleUnknown").is_some();
-            let style = o["stitch"].get("cornerStyle").is_some();
-            assert_eq!(satin, style != unknown, "{name} {}", o["id"]);
-            assert!(!(style && unknown));
-        }
-    }
-}
-
-/// A normal corner is not taken for an unclear one: there the inner edge turns
-/// before the outer one, and the rungs of its fan end on the inner vertex a
-/// step of the DST apart (B of 509, D P R of 611, star and zigzag of 601).
-#[test]
-fn normal_corners_are_clear() {
-    for (file, ids) in [
-        ("003", &["o11", "o13", "o16", "o34"][..]),
-        ("509", &["o4"]),
-        ("601", &["o2", "o3", "o11", "o15", "o19"]),
-        ("604", &["o17"]),
-        ("611", &["o6", "o30", "o33"]),
-        ("612", &["o11"]),
-        ("614", &["o7", "o17", "o26"]),
-    ] {
-        let (_, v) = by_name(file, &Config::default());
-        for o in v["objects"].as_array().unwrap() {
-            if ids.iter().any(|i| o["id"] == *i) {
-                assert_eq!(o["stitch"]["cornerStyle"], "normal", "{file} {}", o["id"]);
+            if o["stitch"]["type"] == "satin" {
+                assert_eq!(o["stitch"]["cornerStyle"], "normal", "{name} {}", o["id"]);
             }
+            assert!(report(o, "corner.styleUnknown").is_none());
         }
     }
-    // Edges that turn far from each other, on a curve: not known.
-    let (_, v) = by_name("602", &Config::default());
-    let objects = v["objects"].as_array().unwrap();
-    let ring = objects.iter().find(|o| o["id"] == "o6").unwrap();
-    let a = report(ring, "corner.styleUnknown").unwrap();
-    assert!(a["apart"].as_f64() > a["normal"].as_f64());
 }
 
 /// The two rails of a column never cross: a stitch along the edge in the
@@ -1222,4 +1527,203 @@ fn k10_way_and_detail() {
     let long = line["paths"][0]["nodes"].as_array().unwrap();
     let (a, b) = (point(&long[0]["p"]), point(&long[long.len() - 1]["p"]));
     assert!((off(a, b) - 68.0).abs() <= 0.5, "{a:?} {b:?}");
+}
+
+/// Circles and rings are circles (Signor Poletti, 22/12): four nodes on the
+/// quadrants, the hole too, at the radius of the original (503: 40 mm,
+/// 505: 40 and 15 mm).
+#[test]
+fn circles_are_circles() {
+    let all = check::dst_files();
+    for (name, radii) in [
+        ("503-cerchio-tatami", vec![20.0]),
+        ("505-anello-tatami", vec![20.0, 7.5]),
+    ] {
+        let f = all.iter().find(|f| f.name == name).unwrap();
+        let (_, v) = run_mode(f, &Config::default());
+        let fills: Vec<&Value> = (v["objects"].as_array().unwrap().iter())
+            .filter(|o| o["stitch"]["type"] == "fill")
+            .collect();
+        assert_eq!(fills.len(), 1, "{name}");
+        let paths = fills[0]["paths"].as_array().unwrap();
+        assert_eq!(paths.len(), radii.len(), "{name}");
+        for (p, r) in paths.iter().zip(radii) {
+            let nodes = p["nodes"].as_array().unwrap();
+            assert_eq!(nodes.len(), 4, "{name}");
+            let at = |k: usize, i: usize| nodes[k]["p"][i].as_f64().unwrap();
+            let c = [(at(0, 0) + at(2, 0)) / 2.0, (at(0, 1) + at(2, 1)) / 2.0];
+            for (k, node) in nodes.iter().enumerate() {
+                let d = ((at(k, 0) - c[0]).powi(2) + (at(k, 1) - c[1]).powi(2)).sqrt();
+                assert!((d - r).abs() <= 0.3, "{name}: raggio {d}");
+                assert!(node.get("o").is_some() && node.get("i").is_some());
+            }
+            // On the quadrants: two nodes on a level, two on a vertical.
+            assert!((at(0, 1) - at(2, 1)).abs() < 1e-6 && (at(1, 0) - at(3, 0)).abs() < 1e-6);
+        }
+    }
+}
+
+/// M4, step 1: the tatami of 501–505 from its rows: rows 0,2 mm apart
+/// (0,21 on the squares), stitches of 4 mm, the pattern back every 4 rows,
+/// the NSD angle (45° clockwise in the original program = 135°).
+#[test]
+fn tatami_from_its_rows() {
+    let all = check::dst_files();
+    for (name, angle) in [
+        ("501-quadrato-tatami", 135.0),
+        ("502-quadrato-tatami-perpendicolare", 135.0),
+        ("503-cerchio-tatami", 0.0),
+        ("504-stella-tatami", 0.0),
+        ("505-anello-tatami", 0.0),
+    ] {
+        let f = all.iter().find(|f| f.name == name).unwrap();
+        let (_, v) = run_mode(f, &Config::default());
+        let fills: Vec<&Value> = (v["objects"].as_array().unwrap().iter())
+            .filter(|o| o["stitch"]["type"] == "fill")
+            .collect();
+        assert_eq!(fills.len(), 1, "{name}");
+        let s = &fills[0]["stitch"];
+        let num = |k: &str| s[k].as_f64().unwrap();
+        assert_eq!(num("angle"), angle, "{name}");
+        assert!((num("rowSpacing") - 0.2).abs() <= 0.011, "{name}: {s}");
+        assert_eq!(num("maxStitchLength"), 4.0, "{name}");
+        assert_eq!(s["staggers"], 4, "{name}");
+    }
+}
+
+/// M4, step 3: the travels of the original between the sections of a fill.
+/// Inside the shape: `underpath: true` with their stitch length (501, the
+/// way from the corner to the middle; 505, around the hole). Along the
+/// outline only: `false` (601 o18). Without travels nothing is written.
+#[test]
+fn underpath_from_the_travels() {
+    let all = check::dst_files();
+    let fill = |name: &str, holding: usize| -> Value {
+        let f = all.iter().find(|f| f.name == name).unwrap();
+        let (_, v) = run_mode(f, &Config::default());
+        let o = (v["objects"].as_array().unwrap().iter())
+            .find(|o| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                o["stitch"]["type"] == "fill"
+                    && r.iter().any(|r| {
+                        r[0].as_u64().unwrap() as usize <= holding
+                            && holding <= r[1].as_u64().unwrap() as usize
+                    })
+            })
+            .unwrap();
+        o["stitch"].clone()
+    };
+    for (name, at) in [("501-quadrato-tatami", 700), ("505-anello-tatami", 900)] {
+        let s = fill(name, at);
+        assert_eq!(s["underpath"], true, "{name}");
+        let t = s["travelLength"].as_f64().unwrap();
+        assert!((2.5..=3.0).contains(&t), "{name}: {t}");
+    }
+    let s = fill("515-satin-tatami", 300);
+    assert!(s.get("underpath").is_none());
+}
+
+/// M4, step 4: the underlay of a fill against what the original program was told
+/// (`verita.json` of 501–505): none; perpendicular; edge and
+/// perpendicular; crossed; edge only. The kind, not how it is sewn.
+#[test]
+fn fill_underlay_as_digitised() {
+    let all = check::dst_files();
+    let stitch = |name: &str| -> Value {
+        let f = all.iter().find(|f| f.name == name).unwrap();
+        let (_, v) = run_mode(f, &Config::default());
+        let o = (v["objects"].as_array().unwrap().iter())
+            .find(|o| o["stitch"]["type"] == "fill")
+            .unwrap();
+        o["stitch"].clone()
+    };
+    let s = stitch("501-quadrato-tatami");
+    assert_eq!(
+        (s["underlay"].clone(), s["underlayEdge"].clone()),
+        (json!(false), json!(false))
+    );
+    for (name, edge, cross) in [
+        ("502-quadrato-tatami-perpendicolare", false, false),
+        ("503-cerchio-tatami", true, false),
+        ("504-stella-tatami", false, true),
+    ] {
+        let s = stitch(name);
+        assert_eq!(s["underlay"], true, "{name}");
+        assert_eq!(s["underlayEdge"], edge, "{name}");
+        assert_eq!(s["underlayCross"], cross, "{name}");
+    }
+    let s = stitch("505-anello-tatami");
+    assert_eq!(
+        (s["underlay"].clone(), s["underlayEdge"].clone()),
+        (json!(true), json!(true))
+    );
+}
+
+/// M4, step 5 (Signor Poletti, 22/12: fills, 512 too): a running thread
+/// that fills its shape going round is a fill. Circles round a point that
+/// the outline cuts: `circular` (512, 019 o63); rings that follow the
+/// outline joined by steps: `contour` (004); one thread winding in: `spiral`
+/// (020). Round something else (020 o14, a face) it stays running.
+#[test]
+fn ring_fills() {
+    let all = check::dst_files();
+    let method_at = |name: &str, holding: usize| -> Value {
+        let f = all.iter().find(|f| f.name == name).unwrap();
+        let (_, v) = run_mode(f, &Config::default());
+        let o = (v["objects"].as_array().unwrap().iter())
+            .find(|o| {
+                let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+                r.iter().any(|r| {
+                    r[0].as_u64().unwrap() as usize <= holding
+                        && holding <= r[1].as_u64().unwrap() as usize
+                })
+            })
+            .unwrap();
+        o["stitch"].clone()
+    };
+    for (name, at, method, spacing) in [
+        ("512-quadrato-spirale-punto-steso", 500, "circular", 1.0),
+        ("019-test100k", 95000, "circular", 1.0),
+        ("020-63", 25500, "spiral", 3.0),
+    ] {
+        let s = method_at(name, at);
+        assert_eq!(s["type"], "fill", "{name}");
+        assert_eq!(s["method"], method, "{name}");
+        assert_eq!(s["rowSpacing"].as_f64(), Some(spacing), "{name}");
+    }
+    let s = method_at("020-63", 26000);
+    assert_eq!(s["type"], "running");
+}
+
+/// C.12 (M4, step 6): a run with a satin, then 100 points scattered at
+/// random in 10 × 10 mm, then a running line. After the ladder only those
+/// points are `manual`; the satin and the line stay recognized.
+#[test]
+fn c12_scattered_points() {
+    use nsd_rec_testkit::synth::Seq;
+    let mut s = Seq::new();
+    s.satin_x(0, 0, 300, 40, 4)
+        .run_to(400, 20, 25)
+        .scatter(400, 0, 100, 100, 7)
+        .run_to(550, 50, 25)
+        .run_to(800, 50, 25);
+    let bytes = nsd_rec_testkit::build(&s.desc()).unwrap();
+    let r = recognize(&bytes, "c12.dst", &Config::default()).unwrap();
+    let v: Value = serde_json::from_slice(&r.nsd.unwrap()).unwrap();
+    let kinds: Vec<(String, Value)> = (v["objects"].as_array().unwrap().iter())
+        .map(|o| {
+            (
+                o["stitch"]["type"].as_str().unwrap().to_owned(),
+                o[RECOGNITION_KEY]["records"].clone(),
+            )
+        })
+        .collect();
+    println!("{kinds:?}");
+    assert!(kinds.iter().any(|k| k.0 == "satin"), "{kinds:?}");
+    let manual: Vec<&(String, Value)> = kinds.iter().filter(|k| k.0 == "manual").collect();
+    assert_eq!(manual.len(), 1, "{kinds:?}");
+    assert!(
+        kinds.iter().filter(|k| k.0 == "running").count() >= 1,
+        "{kinds:?}"
+    );
 }

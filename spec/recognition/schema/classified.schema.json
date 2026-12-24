@@ -28,8 +28,6 @@
             "properties": {
               "at": { "enum": ["start", "end"] },
               "style": { "$ref": "urn:nsd:recognition:common#/$defs/lockStyle" },
-              "scale": { "description": "Shape locks: size in % of the reference shape.", "type": "number", "exclusiveMinimum": 0 },
-              "length": { "description": "halfStitch / backForth: length in mm.", "type": "number", "exclusiveMinimum": 0 },
               "midRun": { "description": "The tie sits inside a run, not before a trim (NSD `forceLock`).", "type": "boolean" }
             }
           },
