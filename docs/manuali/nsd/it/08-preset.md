@@ -95,8 +95,13 @@ Una varietà cambia solo dove scende l'ago: stessa sagoma, stessa densità, un'a
 | Satin | `splitLengthPattern`, `splitOffsetPattern`, `splitLengthRange`, `splitOffsetRange` |
 
 Applicare una varietà sostituisce tutto il gruppo di campi, anche quelli modificati a mano,
-perché la scelta si fa in quel momento. Densità, compensazione e sottopunto restano com'erano.
-Quelle a caso dipendono da un seme, quindi lo stesso file si cuce sempre uguale.
+perché la scelta si fa in quel momento. Una varietà può impostare anche `maxStitchLength` e, con
+un motivo inciso, `carveSize`; se non lo fa, l'oggetto tiene i suoi. Densità, compensazione e
+sottopunto restano com'erano. Quelle a caso dipendono da un seme, quindi lo stesso file si cuce
+sempre uguale.
+
+I campi che cambia si aggiungono a `nova.edited` dell'oggetto, così un preset di tessuto li
+lascia stare, e `nova.varietyPreset` registra quale varietà era.
 
 `family` dice solo sotto quale voce mostrarla: `plain`, `weave`, `lines`, `geometric`,
 `animal`, `stone`, `plant`, `elements`, `metal`, `edge`, `figure`. Un valore sconosciuto vale
@@ -158,8 +163,10 @@ Un preset è una cartella: una linea di un produttore, con tutti i suoi colori i
 ```
 
 `color` è come appare a schermo; `lab` è il colore misurato sulla bobina. Scegliere un colore
-copia nel filo del disegno colore, nome, codice e marca. Il disegno non resta legato alla
-cartella: se la cartella cambia, il disegno no.
+copia nel filo del disegno `color`, `name` e `code`. Il `brand` del filo diventa il nome del
+preset, qui `"Example Rayon"`: non il `brand` della cartella, e mai uno dei suoi `names`, così
+il filo dice la stessa cosa in ogni lingua. Il `weight` non si tocca. Il disegno non resta
+legato alla cartella: se la cartella cambia, il disegno no.
 
 ## 8.8 optimizer, l'ottimizzatore
 
