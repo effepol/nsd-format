@@ -73,7 +73,8 @@ Designer, alignment rule below):
   running and triple stitch too» (contract rev 1981, 2064, 2078):
   `optimizeRuns`, a boolean, preset true, in `nova.optimizer` and in each
   optimization's values. Not required there: an optimization saved before has
-  no such value and was made without running and triple stitch.
+  no such value and was made without running and triple stitch. Since
+  contract rev 2164, 2165, lines with curves enter the route too.
   `nova.schemaVersion` stays 1.
 - 11/12/2026 (pending, with module 0 of NOVAstitch Designer): the underlay
   of a column sewn in several visits is sewn once, all of it, by the first
@@ -164,7 +165,7 @@ Designer, alignment rule below):
   optimization was made for (contract rev 2222, 2225), in `nsd.schema.json`,
   `Optimization.fabric`: `{ "fabric", "preset" }`, a copy of `fabric` (the
   core `Fabric`) and of `nova.fabricPreset` (`{ "id", "rev" }` or `null`)
-  written when the result of Optimize is applied. A program may warn that the
+  written when the result of «Optimise» is applied. A program may warn that the
   optimization should be made again after a change of fabric. Optional:
   missing, an optimization from before the field, no warning and no error;
   «De-optimise» removes it with the optimization. Information only.
