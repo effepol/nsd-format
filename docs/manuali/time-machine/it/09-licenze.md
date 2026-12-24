@@ -5,9 +5,7 @@
 | File di prova | MIT, salvo dove `info.json` o un file NOTICE dicono altro |
 | NOVAstitch Designer | GPL-3.0; nel repository non c'è il suo codice |
 
-| Repository | `github.com/effepol/nsd-format` |
-| Domande e difetti | Le issue del repository |
+| Domande e difetti | Le issue di `github.com/effepol/nsd-format` |
 | Il formato | Il manuale «Il formato NSD» e `SPEC.md` |
 
-Questo manuale si genera dai file del repository: figure e misure vengono dal commit
-scritto in copertina.
+Figure e misure sono generate dal commit scritto in copertina.

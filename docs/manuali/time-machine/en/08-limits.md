@@ -6,7 +6,6 @@
 - Sequins have no place in the format yet: they are noted in the extension.
 - An intended stop and a colour change are the same command in DST. The engine always writes a colour change.
 - The fabric is not in the file: the `.nsd` says cotton and 40 weight thread, which leave the density unchanged.
-- There are more trims than in the original, by choice (chapter 2).
 
 ## 8.2 Known defects
 

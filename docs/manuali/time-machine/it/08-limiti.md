@@ -6,7 +6,6 @@
 - Le paillettes non hanno ancora un posto nel formato: restano annotate nell'estensione.
 - Uno stop voluto e un cambio colore nel DST sono lo stesso comando. Il motore scrive sempre un cambio colore.
 - Il tessuto non è nel file: l'`.nsd` dice cotone e filo 40, che non cambiano la densità.
-- I tagli sono più dell'originale, per scelta (capitolo 2).
 
 ## 8.2 Difetti noti
 
