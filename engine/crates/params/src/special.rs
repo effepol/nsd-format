@@ -25,7 +25,7 @@ fn num(o: &Object, k: &str) -> Option<f64> {
 }
 
 /// The needle points of an object that are its own (not what it absorbed).
-fn own_points(st: &Stitches, o: &Object) -> Vec<Point> {
+pub(crate) fn own_points(st: &Stitches, o: &Object) -> Vec<Point> {
     let taken: Vec<Range> = (o.recognition.absorbed.iter().flatten())
         .map(|a| a.records)
         .collect();

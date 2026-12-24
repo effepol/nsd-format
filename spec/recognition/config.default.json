@@ -156,6 +156,8 @@
     "fillStitchLength": [1.0, 7.0],
     "fillLattice": 0.15,
     "fillRepeat": 0.4,
+    "varietyNear": 0.15,
+    "varietyShare": 0.9,
     "fillEdge": 0.6,
     "fillUnderlayEdge": 1.5,
     "fillUnderlayEdgeShare": 0.7,

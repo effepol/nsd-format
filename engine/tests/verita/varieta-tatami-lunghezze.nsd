@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "name": "varieta-tatami-lunghezze",
+  "threads": [
+    {
+      "id": "t1",
+      "name": "Colore 1",
+      "color": "#1f3a93",
+      "weight": 40
+    }
+  ],
+  "fabric": "cotton",
+  "hoop": {
+    "name": "Telaio 15 × 15 cm",
+    "width": 150,
+    "height": 150,
+    "shape": "rect"
+  },
+  "machine": {
+    "ties": true,
+    "lockStart": "halfStitch",
+    "lockEnd": "halfStitch"
+  },
+  "options": {
+    "origin": [
+      75,
+      75
+    ],
+    "threadWeight": 40
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "name": "",
+      "thread": "t1",
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                60,
+                60
+              ]
+            },
+            {
+              "p": [
+                90,
+                60
+              ]
+            },
+            {
+              "p": [
+                90,
+                90
+              ]
+            },
+            {
+              "p": [
+                60,
+                90
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "angle": 45,
+        "rowSpacing": 0.25,
+        "maxStitchLength": 4,
+        "method": "tatami",
+        "pullComp": 0,
+        "underlay": false,
+        "underlayEdge": false,
+        "underlayCross": false,
+        "underlayAuto": false,
+        "lengthPattern": [
+          4,
+          2
+        ],
+        "offsetPattern": [
+          0,
+          0.3
+        ]
+      },
+      "ties": "both",
+      "trimAfter": true
+    }
+  ],
+  "nova": {
+    "schemaVersion": 1
+  }
+}

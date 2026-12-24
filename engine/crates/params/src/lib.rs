@@ -27,6 +27,7 @@ pub mod order;
 pub mod report;
 pub mod sides;
 mod special;
+mod variety;
 
 use std::collections::BTreeMap;
 
@@ -95,6 +96,10 @@ struct Cfg {
     /// a fill repeats its pattern when this share of them is in line.
     fill_lattice: f64,
     fill_repeat: f64,
+    /// A penetration is on the lattice of a variety this near (mm), and the
+    /// variety is there when this share of rows and stitches is on it.
+    variety_near: f64,
+    variety_share: f64,
     /// A travel this close to the outline runs along it, mm.
     fill_edge: f64,
     /// Underlay stitches this close to the outline, along it, are its edge
@@ -170,6 +175,8 @@ impl Cfg {
             split_beside: get(&["splitBeside"]),
             fill_lattice: get(&["fillLattice"]),
             fill_repeat: get(&["fillRepeat"]),
+            variety_near: get(&["varietyNear"]),
+            variety_share: get(&["varietyShare"]),
             fill_edge: get(&["fillEdge"]),
             under_edge: get(&["fillUnderlayEdge"]),
             under_edge_share: get(&["fillUnderlayEdgeShare"]),
@@ -396,6 +403,7 @@ pub fn params(
     }
 
     // Appliqué and foam (M4, step 7), then the ids again in order.
+    variety::varieties(st, &mut objects, &c);
     special::applique(st, &mut objects, &c);
     special::foam(&mut objects, &c);
     for (n, o) in objects.iter_mut().enumerate() {
@@ -452,10 +460,14 @@ fn needle(
             let longest = own.iter().map(|r| r.1 - r.0).max()?;
             let mut long: Vec<Range> = own.to_vec();
             long.retain(|r| 2 * (r.1 - r.0) >= longest);
-            (
-                long.iter().map(|r| r.0).min()?,
-                long.iter().map(|r| r.1).max()?,
-            )
+            let first = long.iter().map(|r| r.0).min()?;
+            let last = long.iter().map(|r| r.1).max()?;
+            // After a tie the first hole of the cover is the last of the tie:
+            // the next one is across the column, or halfway in a split satin.
+            let tied = (shape.absorbed.iter())
+                .filter_map(|id| layers.get(id.as_str()))
+                .any(|l| l.class == LayerClass::Tie && l.records.1 + 1 == first);
+            (if tied { first - 1 } else { first }, last)
         }
         _ => {
             let with = (shape.absorbed.iter())
@@ -748,11 +760,21 @@ fn object(
             equivalent = recognized.clone();
             nova = Some(json!({"edited": ["stitch.pullComp"]}));
             approximations.push(Approximation::new(
-                "fill.rings",
-                &format!(
-                    "Filo che riempie la sagoma girando in tondo, tradotto nel riempimento \
-                     «{method}»: sagoma, passo tra gli anelli e verso; i punti li rifà il Designer"
-                ),
+                if method == "tatami" {
+                    FILL_PLAIN
+                } else {
+                    "fill.rings"
+                },
+                &if method == "tatami" {
+                    "File rade, tutte nella stessa direzione: tatami con il passo misurato"
+                        .to_owned()
+                } else {
+                    format!(
+                        "Filo che riempie la sagoma girando in tondo, tradotto nel riempimento \
+                         «{method}»: sagoma, passo tra gli anelli e verso; i punti li rifà il \
+                         Designer"
+                    )
+                },
             ));
             paths = vec![outline];
         }
@@ -1907,6 +1929,9 @@ fn ring_fill(path: &[Point], c: &Cfg) -> Option<(SubPath, Map<String, Value>, &'
         Some(c) => c.path,
         None => nsd_rec_shape::outline::smooth_line(&hull, true, 0.35, 30.0),
     };
+    if let Some(s) = sparse_tatami(&p, c) {
+        return Some((outline, s, "tatami"));
+    }
     let ring = hull;
     let mut lens: Vec<f64> = p.windows(2).map(|w| geom::dist(w[0], w[1])).collect();
     lens.sort_by(f64::total_cmp);
@@ -1940,6 +1965,47 @@ fn ring_fill(path: &[Point], c: &Cfg) -> Option<(SubPath, Map<String, Value>, &'
     s.insert("underlayEdge".into(), false.into());
     s.insert("underlayAuto".into(), false.into());
     Some((outline, s, method))
+}
+
+/// Rows all one way, there and back, too far apart for a cover (over 0.29 mm,
+/// `coverage.minDensity`): a tatami, not rings (M5: at 0.3 mm and more every
+/// tatami of the editor came out a spiral).
+fn sparse_tatami(p: &[Point], c: &Cfg) -> Option<Map<String, Value>> {
+    let stitches: Vec<(f64, f64)> = (p.windows(2))
+        .map(|w| (geom::dist(w[0], w[1]), geom::orientation(w[0], w[1])))
+        .collect();
+    let all: f64 = stitches.iter().map(|x| x.0).sum();
+    // The common direction, as an axis.
+    let (sin, cos) = (stitches.iter()).fold((0.0, 0.0), |(s, k), (l, a)| {
+        let t = 2.0 * a.to_radians();
+        (s + l * libm::sin(t), k + l * libm::cos(t))
+    });
+    let angle = (libm::atan2(sin, cos).to_degrees() / 2.0).rem_euclid(180.0);
+    let along: f64 = (stitches.iter())
+        .filter(|(_, a)| geom::orientation_diff(*a, angle) <= c.direction_error)
+        .map(|x| x.0)
+        .sum();
+    if along < 0.8 * all {
+        return None;
+    }
+    let measured = row_measures(&tatami_rows(p), c.fill_lattice);
+    let (spacing, length) = (measured.spacing?, measured.stitch?);
+    let mut s = Map::new();
+    s.insert("type".into(), "fill".into());
+    s.insert("method".into(), "tatami".into());
+    s.insert("angle".into(), (step(angle, 1.0) % 180.0).into());
+    s.insert("rowSpacing".into(), step(spacing, 0.01).into());
+    s.insert("maxStitchLength".into(), step(length, 0.1).into());
+    if let Some((k, share)) = measured.repeat {
+        if share >= c.fill_repeat {
+            s.insert("staggers".into(), k.into());
+        }
+    }
+    s.insert("pullComp".into(), 0.into());
+    s.insert("underlay".into(), false.into());
+    s.insert("underlayEdge".into(), false.into());
+    s.insert("underlayAuto".into(), false.into());
+    Some(s)
 }
 
 /// The convex hull of points (monotone chain), counter-clockwise.

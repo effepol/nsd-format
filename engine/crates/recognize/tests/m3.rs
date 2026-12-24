@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use nsd_rec_model::Config;
 use nsd_rec_testkit::check::{self, RECOGNITION_KEY};
 use nsd_recognize::recognize;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 fn nsd(bytes: &[u8], name: &str) -> Value {
     let r = recognize(bytes, name, &Config::default()).unwrap();
@@ -129,7 +129,10 @@ fn m3_1_round_trip() {
                     // Rings are sewn in equal parts, a little under the
                     // longest stitch asked.
                     let tatami = sa["method"] == "tatami";
-                    number("maxStitchLength", if tatami { 0.1 } else { 0.201 });
+                    // By chance: the longest it was (`varieties_as_drawn`).
+                    if sa.get("lengthRange").is_none() {
+                        number("maxStitchLength", if tatami { 0.1 } else { 0.201 });
+                    }
                     if tatami {
                         number("angle", 1.0);
                         assert_eq!(sa["staggers"], sb["staggers"], "{name}: staggers");
@@ -660,4 +663,107 @@ fn m4_7_applique_and_foam() {
     for o in objects {
         assert_eq!(o["stitch"]["foam"]["caps"], true, "{}", o["stitch"]);
     }
+}
+
+/// The varieties (M5, step 2, D9): what repeats is a pattern, what has no order
+/// a range with its note, the plain ones none (every other truth file and the
+/// collection: `varieties_of_the_collection`).
+#[test]
+fn varieties_as_drawn() {
+    let near = |a: &Value, b: &Value, by: f64| -> bool {
+        match (a.as_array(), b.as_array()) {
+            (Some(a), Some(b)) => {
+                a.len() == b.len()
+                    && (a.iter().zip(b))
+                        .all(|(x, y)| (x.as_f64().unwrap() - y.as_f64().unwrap()).abs() <= by)
+            }
+            _ => false,
+        }
+    };
+    let mut seen = 0;
+    for t in check::truth_files() {
+        if !t.name.starts_with("varieta-") {
+            continue;
+        }
+        seen += 1;
+        let (want, got) = (t.design(), nsd(&t.dst_bytes(), &t.file_name()));
+        let (o, p) = (&want["objects"][0], &got["objects"][0]);
+        let (a, b) = (&o["stitch"], &p["stitch"]);
+        let name = &t.name;
+        for (key, by) in [
+            ("lengthPattern", 0.1),
+            ("splitLengthPattern", 0.1),
+            ("lengthRange", 0.3),
+            ("splitLengthRange", 0.3),
+            ("offsetRange", 0.05),
+        ] {
+            if a.get(key).is_some_and(Value::is_array) {
+                assert!(near(&a[key], &b[key], by), "{name} {key}: {}", b[key]);
+            } else {
+                assert!(b.get(key).is_none(), "{name} {key}: {}", b[key]);
+            }
+        }
+        let chance = ["lengthRange", "splitLengthRange", "offsetRange"]
+            .iter()
+            .any(|k| b.get(k).is_some());
+        let notes = p[RECOGNITION_KEY]["approximations"].as_array().unwrap();
+        let said = notes
+            .iter()
+            .any(|n| n["code"] == "fill.irregularPattern" || n["code"] == "satin.irregularSplit");
+        assert_eq!(chance, said, "{name}: avviso");
+        match name.as_str() {
+            // From which row it counts is not in the file.
+            "varieta-tatami-lunghezze" => {
+                let of = &b["offsetPattern"];
+                let two = near(of, &json!([0, 0.3]), 0.03) || near(of, &json!([0, 0.7]), 0.03);
+                assert!(two, "{name}: {of}");
+            }
+            "varieta-tatami-sfalsato" => {
+                let of: Vec<f64> = serde_json::from_value(b["offsetPattern"].clone()).unwrap();
+                assert_eq!(of.len(), 4, "{name}");
+                let step = |k: usize| (of[(k + 1) % 4] - of[k] + 1.5).rem_euclid(1.0) - 0.5;
+                assert!(
+                    (0..4).all(|k| (step(k).abs() - 0.25).abs() < 0.04),
+                    "{of:?}"
+                );
+                assert_eq!((0..4).filter(|k| step(*k) > 0.0).count(), 2, "{of:?}");
+            }
+            // At 0.4 mm a tatami came out a spiral.
+            "varieta-tatami-rado" => {
+                assert_eq!(
+                    (&b["method"], &b["staggers"]),
+                    (&json!("tatami"), &json!(4))
+                );
+                assert!((b["rowSpacing"].as_f64().unwrap() - 0.4).abs() <= 0.02);
+            }
+            "varieta-satin-sfalsato" => assert_eq!(b["splitStaggers"], 3),
+            _ => {}
+        }
+    }
+    assert_eq!(seen, 8);
+}
+
+/// In the collection no plain tatami gets a variety; a split without order is
+/// said only in the letters of 018 and in one satin of 019.
+#[test]
+fn varieties_of_the_collection() {
+    let mut by_chance: Vec<String> = Vec::new();
+    for f in check::dst_files() {
+        let v = nsd(&f.bytes(), &f.file_name());
+        for o in v["objects"].as_array().unwrap() {
+            let s = o["stitch"].as_object().unwrap();
+            for k in s.keys() {
+                assert!(
+                    !k.contains("Pattern") && k != "lengthRange" && k != "offsetRange",
+                    "{} {} {k}",
+                    f.name,
+                    o["id"]
+                );
+            }
+            if s.contains_key("splitLengthRange") {
+                by_chance.push(f.name[..3].to_owned());
+            }
+        }
+    }
+    assert_eq!(by_chance, ["018", "018", "018", "018", "019"]);
 }

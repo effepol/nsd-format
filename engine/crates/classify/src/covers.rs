@@ -416,7 +416,11 @@ impl Piece {
             // every few rows. Scattered, in passes all as wide, they split a
             // satin (018); the fronds of 601, uneven, are fills all the same.
             (true, false)
-                if steady && regular(d, &long, cfg.cover.lattice) < cfg.cover.lattice_share =>
+                if steady
+                    // Wider than a satin may be it is a fill whose stitches
+                    // fall by chance (M5, a tatami of random lengths).
+                    && pass <= cfg.cover.max_satin_width
+                    && regular(d, &long, cfg.cover.lattice) < cfg.cover.lattice_share =>
             {
                 Kind::SplitSatin
             }
