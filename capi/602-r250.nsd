@@ -1,0 +1,924 @@
+{
+ "version": 1,
+ "name": "602-r250",
+ "threads": [
+  {
+   "id": "t1",
+   "name": "Colore 1",
+   "color": "#1f3a93",
+   "weight": 40
+  }
+ ],
+ "fabric": "cotton",
+ "hoop": {
+  "name": "Telaio 15 × 15 cm",
+  "width": 150,
+  "height": 150,
+  "shape": "rect"
+ },
+ "machine": {
+  "ties": true,
+  "lockStart": "halfStitch",
+  "lockEnd": "halfStitch"
+ },
+ "options": {
+  "origin": [
+   75,
+   75
+  ],
+  "threadWeight": 40
+ },
+ "groupNames": {
+  "b3.r1": "Colore 3 · tratto 1",
+  "g1": "Forma divisa 1"
+ },
+ "objects": [
+  {
+   "id": "o2",
+   "thread": "t1",
+   "group": "g1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        82.2,
+        67.5
+       ]
+      },
+      {
+       "p": [
+        85.4,
+        64.5
+       ]
+      },
+      {
+       "p": [
+        85.9,
+        62.4
+       ],
+       "o": [
+        85.55887,
+        60.234783
+       ]
+      },
+      {
+       "p": [
+        81.1,
+        58.45
+       ],
+       "i": [
+        83.866657,
+        57.810199
+       ],
+       "o": [
+        79.121383,
+        58.907563
+       ]
+      },
+      {
+       "p": [
+        76.4,
+        61.3
+       ],
+       "i": [
+        78.079177,
+        60.053457
+       ]
+      },
+      {
+       "p": [
+        76.4,
+        61.3
+       ]
+      },
+      {
+       "p": [
+        95.6,
+        81.6
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        85.9,
+        72
+       ]
+      },
+      {
+       "p": [
+        90.65,
+        67.85
+       ]
+      },
+      {
+       "p": [
+        92.7,
+        64.75
+       ],
+       "o": [
+        98.216393,
+        56.985308
+       ]
+      },
+      {
+       "p": [
+        80.2,
+        49.85
+       ],
+       "i": [
+        88.993351,
+        47.202092
+       ],
+       "o": [
+        75.182223,
+        51.360984
+       ]
+      },
+      {
+       "p": [
+        65.3,
+        62.6
+       ],
+       "i": [
+        69.254106,
+        58.982573
+       ]
+      },
+      {
+       "p": [
+        69.836371,
+        67.44523
+       ]
+      },
+      {
+       "p": [
+        88.8,
+        87.7
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "centerWalk": true,
+    "contourUnderlay": true,
+    "cornerStyle": "normal",
+    "maxStitchLength": 5.7,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "spacing": 0.41,
+    "splitStaggers": 0,
+    "type": "satin",
+    "underlayAuto": false,
+    "zigzagUnderlay": false
+   },
+   "start": [
+    85.5,
+    71.4
+   ],
+   "end": [
+    88.8,
+    87.7
+   ],
+   "ties": "start",
+   "nova": {
+    "edited": [
+     "stitch.pullComp",
+     "stitch.pullCompPct"
+    ]
+   },
+   "io.github.effepol.recognition": {
+    "confidence": 0.9,
+    "recognized": "satin.split",
+    "equivalent": "satin+centerWalk+contourUnderlay",
+    "records": [
+     [
+      250,
+      278
+     ],
+     [
+      281,
+      281
+     ],
+     [
+      283,
+      336
+     ],
+     [
+      338,
+      395
+     ],
+     [
+      398,
+      1342
+     ]
+    ],
+    "absorbed": [
+     {
+      "class": "underlay",
+      "records": [
+       250,
+       278
+      ],
+      "as": "stitch.centerWalk",
+      "confidence": 0.9
+     },
+     {
+      "class": "underlay",
+      "records": [
+       281,
+       281
+      ],
+      "as": "stitch.contourUnderlay",
+      "confidence": 0.9
+     },
+     {
+      "class": "underlay",
+      "records": [
+       283,
+       321
+      ],
+      "as": "stitch.contourUnderlay",
+      "confidence": 0.9
+     },
+     {
+      "class": "underlay",
+      "records": [
+       322,
+       323
+      ],
+      "as": "stitch.centerWalk",
+      "confidence": 0.9
+     },
+     {
+      "class": "underlay",
+      "records": [
+       324,
+       336
+      ],
+      "as": "stitch.contourUnderlay",
+      "confidence": 0.9
+     },
+     {
+      "class": "underlay",
+      "records": [
+       338,
+       395
+      ],
+      "as": "stitch.centerWalk",
+      "confidence": 0.9
+     }
+    ],
+    "approximations": [
+     {
+      "code": "variety.generic",
+      "detail": "Varietà del satin spezzato non riconosciuta: righe divise in parti uguali, l'originale se ne scosta fino a 2.1 mm"
+     },
+     {
+      "code": "compensation.inShape",
+      "detail": "Binari ricavati dalle penetrazioni: la compensazione d'origine è dentro la forma, pullComp = 0"
+     },
+     {
+      "code": "underlay.multiCover",
+      "detail": "Un sottopunto corre sotto 2 forme: è acceso in ognuna"
+     },
+     {
+      "code": "shape.simplified",
+      "detail": "Forma semplificata: scarto massimo 0.261 mm (tolleranza 0.1 mm)"
+     }
+    ]
+   }
+  }
+ ],
+ "nova": {
+  "schemaVersion": 1,
+  "app": {
+   "name": "dst2nsd",
+   "version": "0.5.0"
+  },
+  "ext": {
+   "io.github.effepol.recognition": {
+    "version": 1,
+    "engine": {
+     "name": "dst2nsd",
+     "version": "0.5.0"
+    },
+    "mode": "recognized",
+    "source": {
+     "name": "disegno.dst",
+     "format": "dst",
+     "sha256": "43ff58537e6be981066125e560fb62f91697b60c44e4ea190ee9d110b5f1827e",
+     "bytes": 16296
+    },
+    "config": {
+     "check": {
+      "areaMatch": 0.9,
+      "directionError": 10
+     },
+     "classify": {
+      "accept": 0.6,
+      "fitTolerance": 0.2,
+      "running": {
+       "lengthCv": 0.35,
+       "maxReversal": 0.1,
+       "maxTurn": 45
+      },
+      "satin": {
+       "maxSpacing": 1,
+       "maxWidth": 15,
+       "minReversal": 0.8,
+       "regularWindow": 5
+      },
+      "tie": {
+       "lengthTolerance": 0.08,
+       "maxAmplitude": 1.5,
+       "maxStitches": 9,
+       "profileTolerance": 0.15,
+       "returnTolerance": 0.3,
+       "shapeMatch": 0.35
+      }
+     },
+     "columns": {
+      "exit": 0.6,
+      "oneRow": 1,
+      "onwards": 155,
+      "onwardsMet": 140,
+      "parallel": 10,
+      "small": 1.5,
+      "touch": 1.5,
+      "under": 0.5
+     },
+     "cover": {
+      "alignedRows": 0.6,
+      "borderRows": 20,
+      "fillAngleSpread": 10,
+      "lattice": 0.15,
+      "latticeShare": 0.5,
+      "latticeWidth": 1.4,
+      "letterShare": 0.25,
+      "maxSatinWidth": 15,
+      "ordered": 0.35,
+      "rowRatio": 2,
+      "splitShare": 0.5,
+      "unevenRatio": 3.5,
+      "unevenRows": 100,
+      "wide": 8
+     },
+     "coverage": {
+      "cell": 0.1,
+      "directionBreak": 35,
+      "directionTolerance": 30,
+      "fieldStep": 1,
+      "hiddenShare": 0.9,
+      "minArea": 1,
+      "minDensity": 3.4,
+      "minShare": 0.6,
+      "minStitches": 6,
+      "minWidth": 1,
+      "sparseArea": 10,
+      "sparseDensity": 2,
+      "sparseLattice": 0.15,
+      "sparseRatio": 2,
+      "sparseRegular": 0.35,
+      "sparseStep": 1,
+      "sparseStraight": 8,
+      "sparseUnder": 0.4,
+      "sparseUneven": 0.12,
+      "sparseZigzag": 0.8,
+      "threadWidth": 0.4
+     },
+     "groups": {
+      "hole": 0.5,
+      "lapShare": 0.25,
+      "overlap": 0.3,
+      "reach": 0.35,
+      "snap": 0.45,
+      "tolerance": 0.05,
+      "touch": 0.3,
+      "underFirst": 0.95
+     },
+     "mode": "recognized",
+     "outline": {
+      "bend": 30,
+      "corner": 60,
+      "fillTolerance": 0.35,
+      "reach": 0.35,
+      "side": 3,
+      "sideInCurve": 8,
+      "tip": 110,
+      "tolerance": 0.2
+     },
+     "params": {
+      "appliqueBand": 0.6,
+      "appliqueMin": 20,
+      "appliqueReach": 12,
+      "appliqueShare": 0.9,
+      "cornerRebuilt": 0.2,
+      "ends": "slant",
+      "fillEdge": 0.6,
+      "fillLattice": 0.15,
+      "fillRepeat": 0.4,
+      "fillRowSpacing": [
+       0.2,
+       2
+      ],
+      "fillStitchLength": [
+       1,
+       7
+      ],
+      "fillUnderlayCross": 0.4,
+      "fillUnderlayEdge": 1.5,
+      "fillUnderlayEdgeShare": 0.7,
+      "fills": "tatami",
+      "foamCap": 2.5,
+      "foamDensity": 1.45,
+      "foamSpacing": 0.35,
+      "lengthStep": 0.01,
+      "linkInSight": true,
+      "linkMargin": 0.4,
+      "linkSameRoad": 0.4,
+      "linkShown": 2,
+      "maxStitch": {
+       "above": 12.1,
+       "cap": 17.2,
+       "step": 0.1
+      },
+      "ringCrossings": 8,
+      "ringRegular": 0.7,
+      "route": "original",
+      "satinJagged": 0.9,
+      "satinSparse": 0.55,
+      "splitBeside": 0.6,
+      "travelObjects": false,
+      "varietyNear": 0.15,
+      "varietyShare": 0.9
+     },
+     "read": {
+      "trimJumps": 3
+     },
+     "segment": {
+      "changePoint": {
+       "angleChange": 20,
+       "lengthRatio": 1.6,
+       "reversalStep": 0.5,
+       "spacingRatio": 1.6,
+       "window": 8
+      },
+      "minLayerStitches": 3,
+      "reversalAngle": 150,
+      "tie": {
+       "maxStitches": 8,
+       "radius": 2
+      }
+     },
+     "service": {
+      "bulgeDepth": 1,
+      "centerBand": 0.15,
+      "centerShare": 0.75,
+      "contourInset": 1.6,
+      "doubtShare": 0.4,
+      "fillDensity": 0.5,
+      "kindShare": 0.6,
+      "linkDetour": 1.5,
+      "linkMaxLength": 15,
+      "tieMaxStitches": 8,
+      "tieRadius": 1.5,
+      "zigzagAcross": 0.3
+     },
+     "shape": {
+      "bezierMaxDeviation": 0.3,
+      "bezierTolerance": 0.1,
+      "cornerAngle": 30,
+      "fanTurn": 25,
+      "idleTurn": 8,
+      "joinDistance": 1.5,
+      "leanAngle": 5,
+      "leanSpread": 8,
+      "lineAngleTolerance": 15,
+      "lineLength": 6,
+      "lineMaxTurn": 150,
+      "lineSquare": 8,
+      "lineWidth": 0.3,
+      "lineWidthShare": 0.15,
+      "lostDistance": 0.6,
+      "lostShare": 0.1,
+      "minPasses": 6,
+      "minPassesAlone": 3,
+      "sharpAngle": 60,
+      "simplifyTolerance": 0.1,
+      "squareAngle": 25,
+      "startOnTheWay": 1.5
+     },
+     "strokes": {
+      "again": 0.25,
+      "change": 8,
+      "least": 40,
+      "meet": 0.6,
+      "mostPasses": 4.5,
+      "mostStrokes": 24,
+      "passAngle": 30,
+      "passDistance": 1,
+      "ringShare": 0.4,
+      "scrap": 1,
+      "short": 2,
+      "starTurn": 100,
+      "starTurns": 6,
+      "starWidth": 0.75,
+      "straight": 30,
+      "tieSized": 1.5,
+      "touch": 0.25,
+      "touchShare": 0.2,
+      "wayLength": 15,
+      "wayRound": 1.5
+     },
+     "teeth": {
+      "back": 0.2,
+      "corner": 30,
+      "lean": 1.1,
+      "least": 8,
+      "minSpacing": 1,
+      "minWidth": 1,
+      "share": 0.9,
+      "straight": 0.12,
+      "tolerance": 0.1,
+      "uneven": 0.35,
+      "width": 0.3,
+      "widthShare": 0.15
+     },
+     "version": 1,
+     "write": {
+      "groupName": "Colore {thread} · tratto {run}",
+      "groupRuns": true,
+      "hoopSizes": [
+       50,
+       100,
+       150,
+       200,
+       250,
+       300,
+       350,
+       400,
+       450,
+       500
+      ],
+      "hoopStepAfter": 50,
+      "margin": 10,
+      "palette": [
+       "#1f3a93",
+       "#cc1219",
+       "#2e8b57",
+       "#f2b705",
+       "#6a1b9a",
+       "#e67e22",
+       "#00838f",
+       "#5d4037",
+       "#c2185b",
+       "#7cb342",
+       "#455a64",
+       "#f06292",
+       "#3949ab",
+       "#8d6e63",
+       "#26a69a",
+       "#212121"
+      ],
+      "placeholderLabels": [
+       "Untitled"
+      ],
+      "snapOffset": 0.1,
+      "splitName": "Forma divisa {n}",
+      "threadName": "Colore {n}",
+      "useHeaderColors": true
+     }
+    },
+    "hoop": {
+     "content": {
+      "width": 94.4,
+      "height": 54.4
+     },
+     "margin": 10,
+     "size": 150
+    },
+    "transform": {
+     "unit": 0.1,
+     "flipY": true,
+     "offset": [
+      75,
+      75
+     ]
+    },
+    "summary": {
+     "records": 5261,
+     "stitches": 5234,
+     "objects": 7,
+     "manualObjects": 0,
+     "manualStitches": 0,
+     "meanConfidence": 0.9
+    },
+    "warnings": [
+     {
+      "code": "service.sizeNotKept",
+      "message": "Grandezze di fermature e sottopunti non conservate: il file ne dice il tipo, il programma li rifà con le sue regole (oggetti con fermature 0, con sottopunto 7)",
+      "ties": 0,
+      "underlays": 7
+     }
+    ]
+   }
+  },
+  "splitGroups": [
+   {
+    "cuts": [
+     [
+      [
+       86.3181,
+       71.7863
+      ],
+      [
+       92.55,
+       64.9768
+      ]
+     ],
+     [
+      [
+       82.2339,
+       67.4682
+      ],
+      [
+       86.3181,
+       71.7863
+      ]
+     ]
+    ],
+    "end": [
+     88.8,
+     87.7
+    ],
+    "id": "g1",
+    "laps": [],
+    "linkIds": [],
+    "overlap": 0.73,
+    "pieceIds": [
+     "o1",
+     "o2"
+    ],
+    "rungs": [
+     [
+      [
+       109.1,
+       69
+      ],
+      [
+       101.6,
+       75.7
+      ]
+     ],
+     [
+      [
+       92.7,
+       64.75
+      ],
+      [
+       85.9,
+       62.4
+      ]
+     ],
+     [
+      [
+       80.2102,
+       49.8794
+      ],
+      [
+       81.098,
+       58.4404
+      ]
+     ],
+     [
+      [
+       65.3,
+       62.6
+      ],
+      [
+       76.4,
+       61.3
+      ]
+     ],
+     [
+      [
+       69.8364,
+       67.4452
+      ],
+      [
+       76.4,
+       61.3
+      ]
+     ],
+     [
+      [
+       88.8,
+       87.7
+      ],
+      [
+       95.6,
+       81.6
+      ]
+     ]
+    ],
+    "source": {
+     "id": "g1.source",
+     "paths": [
+      {
+       "closed": true,
+       "nodes": [
+        {
+         "p": [
+          86.3181,
+          71.7863
+         ]
+        },
+        {
+         "p": [
+          95.6,
+          81.6
+         ]
+        },
+        {
+         "p": [
+          88.8,
+          87.7
+         ]
+        },
+        {
+         "p": [
+          69.8364,
+          67.4452
+         ]
+        },
+        {
+         "o": [
+          68.3569,
+          59.6481
+         ],
+         "p": [
+          65.3,
+          62.6
+         ]
+        },
+        {
+         "i": [
+          71.13,
+          56.4044
+         ],
+         "o": [
+          77.0137,
+          51.2265
+         ],
+         "p": [
+          74.3231,
+          53.5944
+         ]
+        },
+        {
+         "i": [
+          79.7736,
+          49.3165
+         ],
+         "o": [
+          87.1643,
+          49.5055
+         ],
+         "p": [
+          83.488,
+          49.4115
+         ]
+        },
+        {
+         "i": [
+          90.7276,
+          51.5504
+         ],
+         "o": [
+          94.9768,
+          57.9882
+         ],
+         "p": [
+          92.7469,
+          54.6098
+         ]
+        },
+        {
+         "i": [
+          94.8773,
+          61.4471
+         ],
+         "p": [
+          92.7,
+          64.75
+         ]
+        },
+        {
+         "p": [
+          92.55,
+          64.9768
+         ]
+        },
+        {
+         "p": [
+          109.1,
+          69
+         ]
+        },
+        {
+         "p": [
+          101.6,
+          75.7
+         ]
+        }
+       ]
+      },
+      {
+       "closed": true,
+       "nodes": [
+        {
+         "i": [
+          77.891,
+          60.1534
+         ],
+         "p": [
+          76.4,
+          61.3
+         ]
+        },
+        {
+         "p": [
+          82.2339,
+          67.4682
+         ]
+        },
+        {
+         "p": [
+          85.4,
+          64.5
+         ]
+        },
+        {
+         "o": [
+          85.4999,
+          60.183
+         ],
+         "p": [
+          85.9,
+          62.4
+         ]
+        },
+        {
+         "i": [
+          84.0511,
+          58.1692
+         ],
+         "o": [
+          79.5797,
+          58.5276
+         ],
+         "p": [
+          81.6061,
+          58.3651
+         ]
+        }
+       ]
+      }
+     ],
+     "stitch": {
+      "type": "satin"
+     },
+     "thread": "t1"
+    },
+    "start": [
+     103,
+     74.4
+    ],
+    "stitch": {
+     "centerWalk": true,
+     "contourUnderlay": true,
+     "cornerStyle": "normal",
+     "maxStitchLength": 5.7,
+     "pullComp": 0,
+     "pullCompPct": 0,
+     "pushComp": 0,
+     "shortStitchInset": 0,
+     "spacing": 0.41,
+     "splitStaggers": 0,
+     "underlayAuto": false,
+     "zigzagUnderlay": false
+    },
+    "underlay": "perPart"
+   }
+  ]
+ }
+}
