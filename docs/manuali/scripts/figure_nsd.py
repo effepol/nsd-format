@@ -8,6 +8,7 @@ scritto dal motore: serve per il gruppo «Dividi e dirigi».
 """
 import copy
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -74,6 +75,54 @@ def intorno(d, margine=2, rapporto=None):
     return x0, y0, x1, y1
 
 
+VARIETA = [
+    ("fill", {}),
+    ("fill", {"offsetPattern": [0, 0.5]}),
+    ("fill", {"lengthPattern": [4, 2]}),
+    ("fill", {"lengthRange": [2, 4], "offsetRange": [0, 1]}),
+    ("satin", {}),
+    ("satin", {"splitOffsetPattern": [0, 0.25, 0.5, 0.75]}),
+]
+
+
+def aghi(t):
+    """Il filo sottile e le penetrazioni: è lì che si vede una varietà."""
+    def disegna(c, _):
+        c.set_source_rgb(0.62, 0.70, 0.82)
+        c.set_line_width(0.10)
+        for x0, y0, x1, y1, _k in t:
+            linea(c, [(x0, y0), (x1, y1)])
+            c.stroke()
+        c.set_source_rgb(*BLU)
+        for x, y in t[:, 2:4]:
+            c.arc(x, y, 0.15, 0, 7)
+            c.fill()
+    return disegna
+
+
+def telaio(c, t, w):
+    """L'area che si cuce, piena, e l'esterno tratteggiato se il file lo dice."""
+    def rettangolo(larghezza, altezza, r):
+        x, y = larghezza / 2, altezza / 2
+        for cx, cy, a in ((x - r, r - y, -90), (x - r, y - r, 0), (r - x, y - r, 90), (r - x, r - y, 180)):
+            c.arc(cx, cy, r, math.radians(a), math.radians(a + 90))
+        c.close_path()
+
+    if "outer" in t:
+        rettangolo(t["outer"]["width"], t["outer"]["height"], t.get("cornerRadius", 0))
+        c.set_source_rgb(0.45, 0.45, 0.45)
+        c.set_line_width(w)
+        c.set_dash([3, 3])
+        c.stroke()
+        c.set_dash([])
+    rettangolo(t["width"], t["height"], t.get("cornerRadius", 0))
+    c.set_source_rgba(*BLU, 0.18)
+    c.fill_preserve()
+    c.set_source_rgb(*BLU)
+    c.set_line_width(w * 1.5)
+    c.stroke()
+
+
 def main():
     cli, cartella, motore = sys.argv[1:]
     cartella = Path(cartella)
@@ -133,6 +182,27 @@ def main():
                                      "rowSpacing": 0.25 if m == "tatami" else 0.8}
         disegni.append(cucito(x))
     terna.figura(cartella / "nsd-metodi.png", (38.5, 36.5, 61.5, 63.5), disegni, 4)
+
+    # le varietà: la stessa sagoma e la stessa densità, cambia dove cade l'ago
+    disegni = []
+    for tipo, varieta in VARIETA:
+        x = copy.deepcopy(base)
+        x["objects"] = x["objects"][:1]
+        if tipo == "fill":
+            forma = [{"closed": True, "nodes": [{"p": p} for p in
+                                                ([42, 44], [58, 44], [58, 56], [42, 56])]}]
+            punto = {"type": "fill", "underlay": False, "rowSpacing": 0.4, "maxStitchLength": 4}
+        else:
+            forma = [{"closed": False, "nodes": [{"p": [a, y]} for a in (42, 58)]} for y in (44, 56)]
+            punto = {"type": "satin", "spacing": 0.8, "centerWalk": False, "maxStitchLength": 4}
+        x["objects"][0] |= {"paths": forma, "stitch": punto | varieta}
+        disegni.append(aghi(cuci(cli, x)))
+    terna.figura(cartella / "nsd-varieta.png", (41, 43, 59, 57), disegni, 3)
+
+    # i tre telai di presets.nsd, in proporzione
+    telai = [p["data"] for p in leggi(ESEMPI / "presets.nsd")["presets"] if p["type"] == "hoop"]
+    terna.figura(cartella / "nsd-telai.png", (-130, -100, 130, 100),
+                 [lambda c, w, t=t: telaio(c, t, w) for t in telai])
 
     # gli esempi
     for nome, margine, rapporto in (("minimal", 3, 1.35), ("Stemma", 3, None)):

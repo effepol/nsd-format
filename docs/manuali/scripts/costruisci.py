@@ -21,8 +21,8 @@ MANUALI = QUI.parent
 RADICE = MANUALI.parents[1]
 FUORI = MANUALI / "_costruito"
 # i ritagli sono in mm nel piano del `.nsd`
-TERNE = {"605": ["lettere=48.6,52.25,78.6,63.4"], "612": ["lettere=28,174.5,98.5,204.5"], "501": []}
-VERSIONI = {"605": [], "612": ["--ritaglio", "251,174.5,325,204.5"], "501": []}
+TERNE = {"605": ["lettere=48.6,52.25,78.6,63.4"], "612": ["lettere=28,174.5,98.5,204.5"], "501": ["alto=9,9,41,27"]}
+VERSIONI = {"605": [], "612": ["--ritaglio", "251,174.5,325,204.5"], "501": ["alto=9,9,41,27"]}
 
 
 def corri(script, *arg):

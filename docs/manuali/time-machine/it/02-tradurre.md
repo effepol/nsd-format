@@ -20,9 +20,19 @@ Fermature e sottopunti sono parte della sagoma a cui appartengono. Il motore scr
 fermatura c'è e quale tipo di sottopunto. Grandezza, orientamento, passo e rientro li
 decide il programma che cuce, con le sue regole e per il tessuto scelto.
 
+Il confine passa tra ciò che si legge e ciò che si stima. Il motore scrive ciò che legge esatto
+dal file macchina: partenza e arrivo di ogni oggetto (`start`, `end`), unione dritta dove
+l'originale la fa (`join`), tagli. Non scrive ciò che dovrebbe stimare, come le grandezze di
+fermature e sottopunti: le sceglie il programma che cuce.
+
 - Nel file non ci sono scale, lunghezze o rientri di fermature e sottopunti.
 - Non ci sono oggetti di passaggio. Un collegamento è un `join` (un punto dritto e nascosto) o un taglio.
 - La compensazione è 0, perché è già dentro la forma ricavata dai punti. I parametri sono segnati come modificati a mano, così un preset di tessuto non la conta due volte.
+
+Su partenze e arrivi la 0.4.0 non ci arriva ancora del tutto: sceglie il verso con meno tagli,
+quindi circa 130 satin su 598 sono girati, e mette i capi del satin al centro della testata. La
+tappa seguente, M5, sta misurando la scelta tra la strada dell'originale e quella con meno
+tagli (`params.route`), con l'originale come obiettivo.
 
 Il prezzo è qualche taglio in più rispetto all'originale: {{raccolta.tagli_prima}} ->
 {{raccolta.tagli}} su {{raccolta.b8_file}} file. È stata una scelta: un `.nsd` pulito si

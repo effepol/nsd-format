@@ -91,6 +91,7 @@ Il resto è servizio, e si chiede in quest'ordine:
 - La densità di un satin si misura di traverso ai punti. Causa: lungo il binario una fascia a 60° usciva con metà filo.
 - Il passo di un riempimento si misura tra una riga e l'altra, non dalla densità. Causa: la densità conta anche il sottopunto.
 - Conta l'ultimo pezzo cucito di un oggetto, quello che resta sopra. Causa: un avanzo di sottopunto cucito prima metteva una fascia sotto la croce invece che sopra.
+- Partenza e arrivo di ogni oggetto vengono dall'originale, e così le unioni dritte e i tagli. Nella 0.4.0 il verso può ancora girare per risparmiare tagli (capitolo 2).
 - Le colonne che si toccano entro {{config.groups.touch}} mm, dello stesso filo e senza taglio in mezzo, fanno un gruppo «Dividi e dirigi».
 - Se l'originale cuce prima tutti i sottopunti di una lettera (almeno {{config.groups.underFirst}} dei loro punti), il gruppo lo dice con `underlay: "first"`.
 - Di una varietà si scrivono i parametri solo se è riconosciuta con sicurezza. Altrimenti è «normale», e la sceglie l'utente.

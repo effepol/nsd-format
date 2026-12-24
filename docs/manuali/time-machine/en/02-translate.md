@@ -20,9 +20,20 @@ Lock stitches and underlay belong to the shape they serve. The engine writes whi
 stitch is there and which kind of underlay. Size, orientation, spacing and inset are up to
 the program that sews, by its own rules and for the chosen fabric.
 
+The line runs between what is read and what is estimated. The engine writes what it reads
+exactly from the machine file: start and end of every object (`start`, `end`), a straight
+join where the original makes one (`join`), trims. It does not write what it would have to
+estimate, such as the size of lock stitches and underlay: the program that sews chooses it.
+
 - The file holds no scales, lengths or insets for lock stitches and underlay.
 - There are no travel objects. A link is a `join` (one straight, hidden stitch) or a trim.
 - Compensation is 0, because it is already in the shape measured from the stitches. Its parameters are marked as edited by hand, so a fabric preset does not add it a second time.
+
+Version 0.4.0 is not fully there yet for starts and ends: it still picks the direction that
+gives fewer trims, so about 130 satins out of 598 run the other way round, and it puts the
+ends of a satin at the middle of its end line. The next stage, M5, is measuring a choice
+between the original route and the one with fewer trims (`params.route`), with the original as
+the goal.
 
 The price is some more trims than the original: {{raccolta.tagli_prima}} ->
 {{raccolta.tagli}} over {{raccolta.b8_file}} files. This is a choice: a clean `.nsd` can be

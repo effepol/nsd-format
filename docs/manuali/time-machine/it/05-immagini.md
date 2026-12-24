@@ -61,7 +61,7 @@ tagli dicono dove si incontrano. {{612.gruppi}} gruppi, {{612.satin}} satin, {{6
 
 ## 5.4 Quadrato tatami (file 501), motore {{501.motore}}
 
-![](501.png "1:0.018,0.055 2:0.355,0.055 3:0.691,0.055")
+![](501-alto.png "1:0.018,0.09 2:0.355,0.09 3:0.691,0.09")
 
 | Punti | {{501.punti_prima}} -> {{501.punti_dopo}} |
 | Tagli | {{501.tagli_prima}} -> {{501.tagli_dopo}} |

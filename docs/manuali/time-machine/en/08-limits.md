@@ -17,7 +17,9 @@
 | Letters M and H with sparse passes (018) | The rails of the middle V leave the thread by 2-3 mm |
 | Crossed tatami in a 12 mm rectangle | The underlay rows parallel to the cover get mixed up with it |
 | `circular` in an elongated shape comes out as `contour` | Sewn, the two are almost equal; the same holds for `contour` and `spiral` in a convex shape |
-| A spiral with one slightly hollow side (019) | Its shape is the convex hull, which fills the hollow |
+| The outline of a spiral bulges by 5.1 mm (019) | The curve is checked against the shape only at its nodes, not in between: 173 mm of extra thread |
+| 40 mm of thread in sight after a line (019) | The `join` starts from the wrong end: two mistakes in how it is chosen |
+| 601 changes when its points shift unevenly by 0.1 mm, as conversions by other programs do | Some objects sit right on a threshold; which one is still to be found |
 | A foam cap sewn attached to its column | It is not an object of its own, and the rule looks for one |
 | A handle longer than its segment (605, crossbar of the A) | The rail goes past its last node and comes back: it shows as a small spike |
 

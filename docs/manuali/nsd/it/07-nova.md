@@ -37,6 +37,7 @@ la si può ridividere.
 | `overlap` | Quanto i pezzi si sovrappongono ai tagli, in mm |
 | `stitch` | I parametri del satin, per tutti i pezzi |
 | `pieceIds`, `linkIds` | Gli oggetti che sono pezzi, e quelli che sono passaggi |
+| `contourUnderlayIds` | I sottopunti a contorno dell'intero gruppo, in ordine di cucitura. Per ora gli stessi `id` stanno anche in `linkIds` |
 | `start`, `end` | Dove comincia e finisce il gruppo |
 | `underlay` | `perPart`: ogni pezzo con il suo sottopunto. `first`: prima tutti i sottopunti |
 
@@ -45,9 +46,35 @@ conserva `splitGroups`.
 
 ## 7.2 Le ottimizzazioni
 
-`optimizations` dice quali oggetti ha riordinato l'ottimizzatore, con quali valori e per
-quale tessuto. Se il tessuto cambia, un programma PUÒ proporre di ottimizzare di nuovo. È
-solo un'informazione: il ricamo non cambia.
+L'ordine in cui si disegna è di rado il migliore per cucire. In NOVAstitch Designer «Ottimizza»
+cerca un percorso migliore in un disegno già finito: dove comincia e finisce ogni pezzo, in
+che ordine si seguono, e dove il filo può passare sotto ciò che si cuce dopo invece di essere
+tagliato. Lavora sul percorso, non sull'aspetto: le forme restano quelle disegnate.
+
+Può lavorare su un gruppo o una scritta, su una selezione, su tutti gli oggetti di un filo, o
+sul disegno intero. Una colonna di satin si può cucire in più visite, se così il filo passa e
+ritorna senza un taglio.
+
+Decide sempre la persona:
+
+- le partenze e gli arrivi messi a mano si possono tenere, oppure il programma chiede;
+- si può dire che un oggetto viene prima o dopo un altro, o primo o ultimo nel suo colore (`nova.order`);
+- l'ordine dei colori resta, a meno che la persona permetta di cambiarlo;
+- punto steso e punto triplo si possono lasciare fuori.
+
+Il risultato si scrive nel file come oggetti normali, nel loro nuovo ordine: un altro programma
+cuce il disegno ottimizzato senza sapere niente dell'ottimizzatore. Accanto, per chi vuole
+tornare indietro o rifarlo, `optimizations` conserva:
+
+| `level`, `objectIds` | Che cosa è stato ottimizzato, e gli oggetti che ne sono usciti |
+| `params`, `thresholds` | I valori con cui è stato fatto |
+| `algorithm` | La versione dell'ottimizzatore |
+| `fabric` | Il tessuto per cui è stato fatto. Se cambia, un programma PUÒ proporre di ottimizzare di nuovo |
+| `before` | La sequenza com'era prima, per annullare l'ottimizzazione anche dopo aver salvato |
+
+`optimizer` contiene le impostazioni correnti, che si possono salvare anche come preset
+(capitolo 8). Lo standard descrive i dati, non il metodo: un altro programma può usare un
+ottimizzatore suo.
 
 ## 7.3 Le guide
 

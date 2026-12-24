@@ -37,6 +37,7 @@ can be divided again. In NOVAstitch Designer the command is called «Dividi e di
 | `overlap` | How much the pieces overlap at the cuts, in mm |
 | `stitch` | The satin parameters, for all the pieces |
 | `pieceIds`, `linkIds` | The objects that are pieces, and those that are travels |
+| `contourUnderlayIds` | The contour underlay of the whole group, in sewing order. For now the same ids are in `linkIds` too |
 | `start`, `end` | Where the group starts and ends |
 | `underlay` | `perPart`: each piece with its own underlay. `first`: all the underlay first |
 
@@ -45,9 +46,35 @@ keeps `splitGroups`.
 
 ## 7.2 Optimizations
 
-`optimizations` says which objects the optimizer put in order, with which values and for which
-fabric. If the fabric changes, a program MAY offer to optimize again. It is information only:
-the embroidery does not change.
+Drawing order is rarely the best sewing order. In NOVAstitch Designer, «Optimize» looks for a
+better path through a design that is already finished: where each piece starts and ends, in
+which order the pieces follow, and where the thread can travel under what is sewn later,
+instead of being trimmed. It works on the path, not on the look: the shapes stay the ones
+that were drawn.
+
+It can work on a group or a lettering, on a selection, on all the objects of one thread, or
+on the whole design. A satin column can be sewn in several visits, if that lets the thread
+pass and come back without a trim.
+
+The person keeps control:
+
+- starts and ends set by hand can be kept, or the program asks;
+- an object can be told to come before or after another, or first or last in its colour (`nova.order`);
+- the order of the colours stays, unless the person allows it to change;
+- running and triple stitch can be left out.
+
+The result is written in the file as ordinary objects, in their new order: another program
+sews the optimized design without knowing anything about the optimizer. Beside it, for those
+who want to go back or do it again, `optimizations` keeps:
+
+| `level`, `objectIds` | What was optimized, and the objects that came out of it |
+| `params`, `thresholds` | The values it was made with |
+| `algorithm` | The version of the optimizer |
+| `fabric` | The fabric it was made for. If it changes, a program MAY offer to optimize again |
+| `before` | The sequence as the person had set it, to undo the optimization even after saving |
+
+`optimizer` holds the current settings, which can also be saved as a preset (chapter 8). The
+standard describes the data, not the method: another program can use an optimizer of its own.
 
 ## 7.3 Guides
 

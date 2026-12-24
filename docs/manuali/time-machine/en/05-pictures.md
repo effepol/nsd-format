@@ -61,7 +61,7 @@ nodes.
 
 ## 5.4 Tatami square (file 501), engine {{501.motore}}
 
-![](501.png "1:0.018,0.055 2:0.355,0.055 3:0.691,0.055")
+![](501-alto.png "1:0.018,0.09 2:0.355,0.09 3:0.691,0.09")
 
 | Stitches | {{501.punti_prima}} -> {{501.punti_dopo}} |
 | Trims | {{501.tagli_prima}} -> {{501.tagli_dopo}} |

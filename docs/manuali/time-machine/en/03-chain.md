@@ -91,6 +91,7 @@ The rest is service, and the questions are asked in this order:
 - Satin density is measured across the stitches. Why: measured along the rail, a band at 60° came out with half the thread.
 - The row spacing of a fill is measured from one row to the next, not from the density. Why: density counts the underlay too.
 - What counts is the last piece of an object to be sewn, the one that stays on top. Why: a scrap of underlay sewn early put a band under the cross instead of over it.
+- Start and end of every object come from the original, and so do straight joins and trims. In 0.4.0 the direction can still be turned to save trims (chapter 2).
 - Columns that touch within {{config.groups.touch}} mm, of the same thread and with no trim between them, make a «Divide and direct» group.
 - If the original sews all the underlay of a letter first (at least {{config.groups.underFirst}} of its stitches), the group says so with `underlay: "first"`.
 - The parameters of a variety are written only when it is recognized with confidence. Otherwise it is «normal», and the user chooses.
