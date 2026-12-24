@@ -153,6 +153,7 @@ jobs:
       - name: B.8 (il disegno intero contro l'originale)
         if: steps.download.outputs.bin != ''
         run: |
+          set -o pipefail
           python3 -m pip install --user --break-system-packages \
             "numpy==${NUMPY_VERSION}" "opencv-python-headless==${OPENCV_VERSION}" "pyembroidery==${PYEMBROIDERY_VERSION}"
           cargo build --locked --release -p nsd-rec-cli --bin dst2nsd
