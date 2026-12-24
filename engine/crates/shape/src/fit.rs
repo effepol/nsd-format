@@ -442,6 +442,10 @@ fn cubic(pts: &[Point], t0: Point, t3: Point) -> (Point, Point, f64, f64) {
             l0 = total / 3.0;
             l1 = total / 3.0;
         }
+        // A handle longer than the chord goes past the node and the curve
+        // comes back (605 o14): what does not fit then takes another rung.
+        l0 = l0.min(total);
+        l1 = l1.min(total);
         handles = (add(p0, mul(t0, l0)), add(p3, mul(t3, l1)));
         // Newton step on the parameters.
         let (p1, p2) = handles;

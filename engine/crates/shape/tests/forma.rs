@@ -323,3 +323,70 @@ fn f12_real_ring_is_closed() {
         .count();
     assert!(ring >= 1, "nessun anello");
 }
+
+/// Points of the curve of a sub-path.
+fn sampled(p: &nsd_rec_model::SubPath) -> Vec<[f64; 2]> {
+    let n = p.nodes.len();
+    let mut out = Vec::new();
+    for k in 0..if p.closed { n } else { n - 1 } {
+        let (a, b) = (&p.nodes[k], &p.nodes[(k + 1) % n]);
+        let c = [a.p, a.o.unwrap_or(a.p), b.i.unwrap_or(b.p), b.p];
+        for t in 0..64 {
+            let (u, v) = (t as f64 / 64.0, 1.0 - t as f64 / 64.0);
+            let w = [v * v * v, 3.0 * v * v * u, 3.0 * v * u * u, u * u * u];
+            out.push([0, 1].map(|d| (0..4).map(|i| w[i] * c[i][d]).sum()));
+        }
+    }
+    out
+}
+
+/// F.5: a circle of 20 mm in running stitch, as a machine file has it (0.1 mm
+/// grid): at most 8 nodes, never more than 0.1 mm from the circle.
+#[test]
+fn f5_circle_in_few_nodes() {
+    use nsd_rec_shape::{line::LineConfig, running_curves};
+    let cfg = LineConfig {
+        tolerance: 0.1,
+        corner: 30.0,
+        sharp: 60.0,
+    };
+    for (stitches, turned) in [(25, 0.0), (32, 0.7), (25, 2.1), (42, 1.3)] {
+        let path: Vec<[f64; 2]> = (0..=stitches)
+            .map(|k| {
+                let a = turned + 2.0 * std::f64::consts::PI * k as f64 / stitches as f64;
+                [10.0 * a.cos(), 10.0 * a.sin()].map(|v: f64| (v * 10.0).round() / 10.0)
+            })
+            .collect();
+        let p = running_curves(&path, true, path.len(), &cfg).unwrap();
+        assert!(p.closed && p.nodes.len() <= 8, "{} nodi", p.nodes.len());
+        let off = (sampled(&p).iter())
+            .map(|q| (q[0].hypot(q[1]) - 10.0).abs())
+            .fold(0.0, f64::max);
+        assert!(off <= 0.1, "{stitches} punti: {off}");
+    }
+}
+
+/// A square stays a square, its corners without handles, and a line sewn
+/// there and back over itself never becomes one straight piece.
+#[test]
+fn corners_stay() {
+    use nsd_rec_shape::{geom::resample, line};
+    let cfg = line::LineConfig {
+        tolerance: 0.1,
+        corner: 30.0,
+        sharp: 60.0,
+    };
+    let square = [
+        [0.0, 0.0],
+        [20.0, 0.0],
+        [20.0, 20.0],
+        [0.0, 20.0],
+        [0.0, 0.0],
+    ];
+    let p = line::smooth(&resample(&square, 2.5), true, &cfg);
+    assert_eq!(p.nodes.len(), 4);
+    assert!(p.nodes.iter().all(|n| n.i.is_none() && n.o.is_none()));
+    let back = [[0.0, 0.0], [10.0, 0.0], [5.0, 0.0]];
+    let p = line::smooth(&resample(&back, 2.5), false, &cfg);
+    assert_eq!(p.nodes.len(), 3);
+}

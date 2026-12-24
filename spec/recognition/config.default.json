@@ -81,6 +81,7 @@
     "leanSpread": 8,
     "lineSquare": 8,
     "cornerAngle": 30,
+    "sharpAngle": 60,
     "joinDistance": 1.5,
     "fanTurn": 25,
     "idleTurn": 8,

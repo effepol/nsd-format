@@ -431,7 +431,15 @@ Un percorso solo, invece di due binari. Sotto i 2 mm il Designer non spezza i pu
   6. la prima e l'ultima passata di un pezzo, che cominciano o finiscono in un buco del sottopunto, sono della colonna se la attraversano come le vicine (grazie di K, P, Y di 612); una colonna che parte una riga più dentro, va al bordo e torna, comincia dal bordo (B).
 - **Riempimento:** la sagoma è il contorno della regione, con i buchi (D8). Le sezioni di uno stesso riempimento cucite nello stesso tratto, o in tratti diversi dello stesso filo che si toccano, si uniscono. (Fino alla bozza 6: unione delle strisce delle righe con `i_overlay`; resta come controllo.)
 - **Manual:** le penetrazioni così come sono.
-- **Bézier (M5) per il punto steso e il riempimento:** ogni polilinea si approssima con curve cubiche entro `shape.bezierTolerance` (0,1 mm), con il minimo numero di nodi (`kurbo`). Le polilinee restano in `geometry`, le curve vanno in `paths`. Il satin le ha già da M3 (sopra), con un adattamento proprio perché i due binari devono avere gli stessi pioli.
+- **Bézier (M5) per il punto steso** (`shape::line`). La linea diventa curve con il minimo dei nodi, e nessun buco dell'originale ne dista più di `shape.bezierTolerance` (0,1 mm, qui scarto **massimo**).
+  1. *Spigoli:* restano nodi senza maniglie. È uno spigolo una svolta da `shape.sharpAngle` (60°), o da `shape.cornerAngle` (30°) se i punti accanto non continuano a girare dalla stessa parte: una curva stretta sì.
+  2. *Pezzi:* da ogni nodo il più lungo che regge, dritto se basta, altrimenti cubica con la tangente comune ai due pezzi.
+  3. Se le curve non tolgono nodi, l'oggetto tiene la sua spezzata. La spezzata resta in `geometry`, le curve vanno in `paths`.
+
+  Misura sulla raccolta: 8211 nodi → 6381; 80 oggetti su 216 calano, nessuno cresce. Il grosso di quelli che restano sono spigoli veri (703, 603, 004). Spirale di 020 e 022: 518 → 127. Prove F.5 `f5_circle_in_few_nodes`, `corners_stay`.
+- **Bézier per il riempimento:** i contorni sono già curve (sopra, «Contorno pulito»), entro 0,35 mm perché il bordo va a gradini con la fine delle righe.
+- **Maniglie** (Architetto TIMEMACHINE, 24/12): nessuna maniglia è più lunga della corda del suo tratto, in nessuna forma. Oltre, passa il nodo opposto e la curva torna indietro (605 o14, una puntina). Se la curva non ci sta, si aggiunge un nodo. Nella 0.4.0 erano 27 tratti, quasi tutti dove il binario sta quasi fermo; ora nessuno. Prova `no_handle_past_the_node`.
+- **Lo scarto si guarda anche tra un punto e l'altro** (`geom::strays`). Causa: 019 o63, 27 vertici, la curva sporgeva di 5,1 mm in mezzo a due vertici lontani 32 mm. Tra due buchi si ammette solo la freccia dell'arco, ricavata dalla svolta più piccola ai suoi capi. In 019 il filo in vista in più passa da 313 a 2 mm. Prova `outline_between_its_points_019`.
 
 Ogni forma dichiara quanto la sua area e la sua direzione rigenerate coincidono con la regione (§4.9). Lo scarto dalle penetrazioni (`deviation`) si riporta, non decide (D6).
 
@@ -729,7 +737,8 @@ Valori approvati dal Signor Poletti il 15/12 per cominciare; si tarano in opera 
 | `cover.fillAngleSpread` | 10° | Variazione massima della direzione in un riempimento a direzione costante |
 | `shape.directionBreak` | 35° | Salto di direzione che separa due colonne o due coperture dello stesso filo |
 | `shape.rungTurn` | 15° | Rotazione della direzione oltre la quale si aggiunge una linea di direzione |
-| `shape.simplifyTolerance` | 0,2 mm | Semplificazione del contorno e delle linee (prima 0,1 mm sulle penetrazioni) |
+| `shape.simplifyTolerance` | 0,1 mm | Semplificazione della spezzata del punto steso. (Fino a M5 qui era scritto 0,2: la configurazione dice 0,1. Il contorno ha `outline.tolerance`) |
+| `shape.sharpAngle` | 60° | Punto steso: da qui una svolta è sempre uno spigolo (M5) |
 | `shape.cornerAngle` | 30° | Angolo vivo (come il Designer, MIN_TURN **[D]**); già usato in M3 |
 | `service.tieRadius` | 1,5 mm | Distanza della fermatura dall'inizio o dalla fine |
 | `service.tieMaxStitches` | 8 | Punti al massimo di una fermatura |
@@ -1136,7 +1145,7 @@ Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di 
 | Determinismo rotto tra nativo e WebAssembly | Funzioni matematiche o ordinamenti diversi | `libm`, ordine totale, test G.1 su ogni PR |
 | Tempi fuori soglia | Ricerche dei vicini quadratiche su 100.000 punti | Griglia spaziale; test G.2 su ogni PR che tocca segment, classify o shape |
 | Troppi `manual` | Ricami fuori dagli schemi (punti a caso, motivi) | La scala del §3.4; indicatore B.5 per ogni tappa |
-| 019, visto da B.8 (24/12) | **o47: chiuso in M5.** Il Designer non chiudeva la linea: il motore la faceva partire dal capo lontano, e il tratto in vista era il `join` di 40 mm fin lì. Due errori in `order.rs`: una strada nascosta ma non dritta escludeva quella dell'originale; si controllava che fosse dritto il filo dell'originale e non il `join` scritto. **o63:** l'inviluppo convesso va bene; sbagliava la curva, controllata solo sui vertici, che in mezzo sporgeva di 5,1 mm | Prova `there_and_back_from_the_near_end`; curva: passo 1 di M5 |
+| 019, visto da B.8 (24/12) | **o47: chiuso in M5.** Il Designer non chiudeva la linea: il motore la faceva partire dal capo lontano, e il tratto in vista era il `join` di 40 mm fin lì. Due errori in `order.rs`: una strada nascosta ma non dritta escludeva quella dell'originale; si controllava che fosse dritto il filo dell'originale e non il `join` scritto. **o63:** l'inviluppo convesso va bene; sbagliava la curva, controllata solo sui vertici, che in mezzo sporgeva di 5,1 mm | Prova `there_and_back_from_the_near_end`; curva: chiusa, prova `outline_between_its_points_019` |
 | Satin di B.6/B.7 al minimo | Il satin era a 682 buoni su 757, il minimo esatto del 90%, con cli-v0.5.0 e cli-v0.7.0-ottimizza.2; senza oggetti di passaggio (c737d3f) è a 684 su cli-v0.7.0: due oggetti di margine (Architetto TIMEMACHINE, 22/12) | In M4 ogni regola nuova si misura subito su B.6/B.7, con l'elenco degli oggetti fuori soglia |
 | Ricami dei clienti in un repository pubblico | La raccolta di prova è pubblica | D4: il Signor Poletti fornisce solo file pubblicabili; `info.json` di ogni file dichiara autore e licenza, e un test rifiuta un file senza licenza |
 | Rapporto delle perdite troppo grande | Molti oggetti con molte note | Codici brevi; `alternatives` solo sotto `accept`; misura della dimensione nei test |

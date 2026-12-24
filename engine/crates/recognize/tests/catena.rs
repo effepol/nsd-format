@@ -1798,3 +1798,61 @@ fn every_object_says_its_records() {
         }
     }
 }
+
+/// No handle is longer than the chord of its piece (M5, 24/12: past the other
+/// node the curve comes back, 605 o14, 601 o28), in the whole collection.
+#[test]
+fn no_handle_past_the_node() {
+    let mut curves = 0;
+    for f in check::dst_files() {
+        let (_, v) = run_mode(&f, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            for p in o["paths"].as_array().unwrap() {
+                let n = p["nodes"].as_array().unwrap();
+                let closed = p["closed"] == true;
+                for k in 0..if closed { n.len() } else { n.len() - 1 } {
+                    let (a, b) = (&n[k], &n[(k + 1) % n.len()]);
+                    let far = |p: &Value, q: &Value| {
+                        let (p, q) = (point(p), point(q));
+                        (p[0] - q[0]).hypot(p[1] - q[1])
+                    };
+                    let chord = far(&a["p"], &b["p"]);
+                    for (node, handle) in [(a, "o"), (b, "i")] {
+                        if node[handle].is_array() {
+                            curves += 1;
+                            let h = far(&node["p"], &node[handle]);
+                            assert!(h <= chord + 1e-3, "{} {}: {h} > {chord}", f.name, o["id"]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(curves > 4000, "{curves}");
+}
+
+/// The outline of the circular fill of 019 (record 95000) keeps to the hull of
+/// its thread between its points too: it stood 5.1 mm out.
+#[test]
+fn outline_between_its_points_019() {
+    let (_, v) = by_name("019", &Config::default());
+    let o = holding(&v, 95000);
+    let n = o["paths"][0]["nodes"].as_array().unwrap();
+    // The side from (99.4, 360.4) to (208.1, 273.9) is straight.
+    let (a, b) = ([99.4, 360.4], [208.1, 273.9]);
+    let l = f64::hypot(b[0] - a[0], b[1] - a[1]);
+    let out = |p: [f64; 2]| ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l;
+    for k in 0..n.len() {
+        let (x, y) = (&n[k], &n[(k + 1) % n.len()]);
+        let at = |v: &Value, h: &str| point(if v[h].is_array() { &v[h] } else { &v["p"] });
+        let c = [point(&x["p"]), at(x, "o"), at(y, "i"), point(&y["p"])];
+        for t in 0..=64 {
+            let (u, w) = (t as f64 / 64.0, 1.0 - t as f64 / 64.0);
+            let f = [w * w * w, 3.0 * w * w * u, 3.0 * w * u * u, u * u * u];
+            let p = [0, 1].map(|d| (0..4).map(|i| f[i] * c[i][d]).sum::<f64>());
+            if p[0] > a[0] && p[0] < b[0] && p[1] < 400.0 {
+                assert!(out(p) > -0.6, "{p:?} fuori di {}", -out(p));
+            }
+        }
+    }
+}

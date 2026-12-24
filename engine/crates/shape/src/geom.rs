@@ -385,6 +385,44 @@ pub fn inside(p: Point, ring: &[Point]) -> bool {
     c
 }
 
+/// How far `curve` strays from the points it was drawn through, looked at
+/// between them too (019 o63: 5.1 mm out between two points 32 mm apart). The
+/// needle leaves a chord where the line drawn was an arc: its rise is allowed,
+/// from the smaller turn at the ends of the chord. A chord beside a corner or
+/// a straight stretch has none.
+pub fn strays(curve: &[Point], pts: &[Point]) -> f64 {
+    let n = pts.len();
+    if n < 2 {
+        return 0.0;
+    }
+    let bend = |i: usize| {
+        if i == 0 || i + 1 >= n {
+            f64::INFINITY
+        } else {
+            turn(pts[i - 1], pts[i], pts[i + 1]).to_radians()
+        }
+    };
+    let rise: Vec<f64> = (0..n - 1)
+        .map(|i| {
+            let least = bend(i).min(bend(i + 1));
+            // One chord alone says nothing: it is taken as straight.
+            if least.is_finite() {
+                dist(pts[i], pts[i + 1]) * least.min(1.0) / 8.0
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let mut worst: f64 = 0.0;
+    for q in curve {
+        let near = (0..n - 1)
+            .map(|i| point_segment(*q, pts[i], pts[i + 1]).0 - rise[i])
+            .fold(f64::INFINITY, f64::min);
+        worst = worst.max(near);
+    }
+    worst
+}
+
 /// Penetrations regenerated along `nodes` the way a running stitch is sewn:
 /// every segment divided into the fewest equal stitches not longer than
 /// `length` (a small slack for rounding).

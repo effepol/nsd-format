@@ -19,7 +19,10 @@ use crate::geom::{
 use crate::outline::region_outlines;
 use crate::strokes::{parts, Part};
 use crate::teeth::teeth;
-use crate::{fit, fit_config, points, running_path, running_polyline, runs, simplify_tolerance};
+use crate::{
+    fit, fit_config, line_config, points, running_curves, running_path, running_polyline, runs,
+    simplify_tolerance,
+};
 
 /// The shapes of the layers `cl`, in sewing order.
 pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
@@ -30,6 +33,7 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
         strokes: cfg.strokes,
         teeth: cfg.teeth,
         tol: simplify_tolerance(&cfg.shape),
+        drawn: line_config(&cfg.shape),
         fc: fit_config(&cfg.shape),
         direction_break: cfg.coverage.direction_break,
     };
@@ -200,6 +204,7 @@ struct Build<'a> {
     strokes: StrokesConfig,
     teeth: TeethConfig,
     tol: f64,
+    drawn: crate::line::LineConfig,
     fc: fit::FitConfig,
     direction_break: f64,
 }
@@ -281,6 +286,7 @@ impl Build<'_> {
             return self.manual(&[layer]);
         }
         let (nodes, closed) = running_polyline(&path, self.tol);
+        let curved = running_curves(&path, closed, nodes.len(), &self.drawn);
         let mut line = nodes.clone();
         if closed {
             line.push(nodes[0]);
@@ -308,6 +314,7 @@ impl Build<'_> {
             closed,
         };
         let mut s = self.shape(&[layer], vec![layer.records], ShapeKind::Running, geometry);
+        s.paths = curved.map(|p| vec![p]);
         s.tolerance = Some(self.tol);
         s.deviation = Some(deviation(mean, max));
         s.ways = Some(ways);
@@ -392,7 +399,9 @@ impl Build<'_> {
                 Part::Dot(x, y) => (pts[x..=y].to_vec(), false, 1, None),
                 Part::Line(x, y) => {
                     let (nodes, closed) = running_polyline(&pts[x..=y], self.tol);
-                    (nodes, closed, 1, None)
+                    let n = nodes.len();
+                    let curved = running_curves(&pts[x..=y], closed, n, &self.drawn);
+                    (nodes, closed, 1, curved.map(|p| vec![p]))
                 }
                 Part::Route { path, repeats, .. } => {
                     let nodes = path.nodes.iter().map(|n| n.p).collect();

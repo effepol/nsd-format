@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use nsd_rec_model::{Node, OutlineConfig, Point, Region, Stitches, SubPath};
 use serde_json::Map;
 
-use crate::geom::{dist, douglas_peucker, length, point_polyline, point_segment};
+use crate::geom::{dist, douglas_peucker, length, point_polyline, point_segment, strays};
 
 /// A closed outline.
 #[derive(Debug, Clone, PartialEq)]
@@ -440,10 +440,12 @@ fn bezier(c: &[Point; 4], u: f64) -> Point {
 }
 
 /// The cubic with the given tangents that runs closest to the points, and its
-/// greatest distance from them.
-fn cubic(s: &[Point], t0: Point, t3: Point) -> (f64, [Point; 4]) {
+/// greatest distance from them, at the points and between them; and whether it
+/// strays between them more than at them. No handle is longer than the chord.
+fn cubic(s: &[Point], t0: Point, t3: Point) -> (f64, [Point; 4], bool) {
     let (p0, p3) = (s[0], s[s.len() - 1]);
     let total = length(s);
+    let chord = dist(p0, p3);
     let mut sum = 0.0;
     let mut u: Vec<f64> = vec![0.0];
     for e in s.windows(2) {
@@ -451,7 +453,7 @@ fn cubic(s: &[Point], t0: Point, t3: Point) -> (f64, [Point; 4]) {
         u.push(sum / total);
     }
     let dot = |a: Point, b: Point| a[0] * b[0] + a[1] * b[1];
-    let mut best: Option<(f64, [Point; 4])> = None;
+    let mut best: Option<(f64, [Point; 4], bool)> = None;
     for _ in 0..6 {
         let (mut a11, mut a12, mut a22, mut x1, mut x2) = (0.0, 0.0, 0.0, 0.0, 0.0);
         for (p, &u) in s.iter().zip(&u) {
@@ -476,6 +478,7 @@ fn cubic(s: &[Point], t0: Point, t3: Point) -> (f64, [Point; 4]) {
                 h = g;
             }
         }
+        let h = h.map(|v| v.min(chord));
         let c = [
             p0,
             [p0[0] + h[0] * t0[0], p0[1] + h[0] * t0[1]],
@@ -483,12 +486,13 @@ fn cubic(s: &[Point], t0: Point, t3: Point) -> (f64, [Point; 4]) {
             p3,
         ];
         let line: Vec<Point> = (0..=64).map(|k| bezier(&c, f64::from(k) / 64.0)).collect();
-        let off = s
-            .iter()
+        let at = (s.iter())
             .map(|p| point_polyline(*p, &line).0)
             .fold(0.0, f64::max);
+        let between = strays(&line, s);
+        let off = at.max(between);
         if best.is_none_or(|b| off < b.0) {
-            best = Some((off, c));
+            best = Some((off, c, between > at));
         }
         // Again, every point at the place of the curve nearest to it.
         let last = s.len() - 1;
@@ -528,12 +532,27 @@ fn curves(s: &[Point], t0: Point, t3: Point, tol: f64, depth: u32, out: &mut Vec
         let turn = angle(t0, back(t3)).abs();
         let h = dist(a, b) * (0.33 + 0.06 * (turn / 90.0).min(1.0));
         let handle = |p: Point, t: Point| [p[0] + h * t[0], p[1] + h * t[1]];
-        out.push((a, Some((handle(a, t0), handle(b, t3))), b));
+        let c = [a, handle(a, t0), handle(b, t3), b];
+        let line: Vec<Point> = (0..=64).map(|k| bezier(&c, f64::from(k) / 64.0)).collect();
+        if strays(&line, s) <= tol {
+            out.push((a, Some((c[1], c[2])), b));
+        } else {
+            // Few points far apart: the line they make.
+            out.extend(s.windows(2).map(|w| (w[0], None, w[1])));
+        }
         return;
     }
-    let (off, c) = cubic(s, t0, t3);
-    if off <= tol || depth > 6 || s.len() < 6 {
+    let (off, c, out_between) = cubic(s, t0, t3);
+    if off <= tol {
         out.push((a, Some((c[1], c[2])), b));
+        return;
+    }
+    if depth > 6 || s.len() < 6 {
+        if !out_between {
+            out.push((a, Some((c[1], c[2])), b));
+            return;
+        }
+        out.extend(s.windows(2).map(|w| (w[0], None, w[1])));
         return;
     }
     let half = length(s) / 2.0;

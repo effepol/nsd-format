@@ -11,6 +11,7 @@ pub mod chain;
 pub mod columns;
 pub mod fit;
 pub mod geom;
+pub mod line;
 pub mod outline;
 pub mod strokes;
 pub mod teeth;
@@ -24,6 +25,16 @@ pub fn simplify_tolerance(cfg: &ShapeConfig) -> f64 {
         .get("simplifyTolerance")
         .and_then(Value::as_f64)
         .unwrap_or(0.1)
+}
+
+/// The thresholds of a running line as curves.
+pub fn line_config(cfg: &ShapeConfig) -> line::LineConfig {
+    let get = |k: &str, v: f64| cfg.extra.get(k).and_then(Value::as_f64).unwrap_or(v);
+    line::LineConfig {
+        tolerance: get("bezierTolerance", 0.1),
+        corner: get("cornerAngle", 30.0),
+        sharp: get("sharpAngle", 60.0),
+    }
 }
 
 /// The thresholds of the satin rails (`shape.*`, defaults of
@@ -164,4 +175,24 @@ pub fn running_polyline(path: &[Point], tol: f64) -> (Vec<Point>, bool) {
         nodes.pop();
     }
     (nodes, closed)
+}
+
+/// The same path as curves, if that takes fewer nodes than its polyline.
+pub fn running_curves(
+    path: &[Point],
+    closed: bool,
+    nodes: usize,
+    cfg: &line::LineConfig,
+) -> Option<nsd_rec_model::SubPath> {
+    let mut path = moving(path);
+    if closed {
+        // Within the tolerance the two ends are one point: the first.
+        let last = path.len() - 1;
+        path[last] = path[0];
+    }
+    if path.len() < 3 {
+        return None;
+    }
+    let drawn = line::smooth(&path, closed, cfg);
+    (drawn.nodes.len() < nodes).then_some(drawn)
 }
