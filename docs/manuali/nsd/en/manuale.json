@@ -1,0 +1,25 @@
+{
+  "lingua": "en",
+  "titolo": "NSD",
+  "sottotitolo": "THE FORMAT",
+  "titolo_pdf": "The NSD format",
+  "testata": "The NSD format",
+  "descrizione": "The open format for embroidery designs.",
+  "firma": "effepol - github.com/effepol/nsd-format",
+  "file": "nsd-format-manual.pdf",
+  "capitoli": [
+    "01-what.md",
+    "02-file.md",
+    "03-document.md",
+    "04-objects.md",
+    "05-stitches.md",
+    "06-threads.md",
+    "07-nova.md",
+    "08-presets.md",
+    "09-extensions.md",
+    "10-read-write.md",
+    "11-examples.md",
+    "12-ahead.md",
+    "13-governance.md"
+  ]
+}

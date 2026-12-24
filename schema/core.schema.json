@@ -193,7 +193,7 @@
       "type": "object"
     },
     "CornerStyle": {
-      "description": "NOVAstitch (module 0, contract rev 2180–2183): the style of a satin's corners («Angoli del\nsatin»): \"normal\" no cut, one direction line from the inner vertex to the outer one;\n\"mitred\" one cut from the outer vertex to the inner one; \"capped\" one cut across the\ncorner through the inner vertex; \"overlap\" no cut, each arm goes on to the outer tip.",
+      "description": "NOVAstitch (module 0, contract rev 2180–2183): the style of a satin's corners\n(«Corners»): \"normal\" no cut, one direction line from the inner vertex to the outer one;\n\"mitred\" one cut from the outer vertex to the inner one; \"capped\" one cut across the\ncorner through the inner vertex; \"overlap\" no cut, each arm goes on to the outer tip.",
       "enum": [
         "normal",
         "mitred",
@@ -1430,7 +1430,7 @@
         },
         "layers": {
           "default": 2,
-          "description": "Inner layers: 2 to 4 (Signor Poletti, 24/11; 5 or more is refused).",
+          "description": "Inner layers: 2 to 4 (decided 24/11; 5 or more is refused).",
           "format": "uint32",
           "maximum": 4,
           "minimum": 2,
@@ -1955,7 +1955,7 @@
               "type": "null"
             }
           ],
-          "description": "NOVAstitch (module 0, contract rev 2180–2183): the style of the corner at this node, when\nit differs from the satin's (or the group's) `cornerStyle`; \"free\": the corner's lines are\nthe user's own. The node is the one nearest to the corner's inner vertex: on the satin, or\non the source of a «Dividi e dirigi» group (splitGroups[].source). Missing: the satin's (or\ngroup's) style. The engine does not read it."
+          "description": "NOVAstitch (module 0, contract rev 2180–2183): the style of the corner at this node, when\nit differs from the satin's (or the group's) `cornerStyle`; \"free\": the corner's lines are\nthe user's own. The node is the one nearest to the corner's inner vertex: on the satin, or\non the source of a «Split and direct» group (splitGroups[].source). Missing: the satin's (or\ngroup's) style. The engine does not read it."
         },
         "i": {
           "items": {
@@ -2018,7 +2018,7 @@
               "type": "null"
             }
           ],
-          "description": "NOVAstitch (module 0, contract rev 2185–2186, Signor Poletti): a passage that runs under a\nline of straight stitch, from A to B along it (a running object). Its needle points are the\nline's own holes, taken from the line as it is sewn. Absent: a running stitch on the\nobject's own path, as before."
+          "description": "NOVAstitch (module 0, contract rev 2185–2186): a passage that runs under a\nline of straight stitch, from A to B along it (a running object). Its needle points are the\nline's own holes, taken from the line as it is sewn. Absent: a running stitch on the\nobject's own path, as before."
         },
         "clone": {
           "anyOf": [
@@ -2070,7 +2070,7 @@
               "type": "null"
             }
           ],
-          "description": "How the needle goes on to the next object, set by hand (NOVAstitch,\ncontract «b, parte 2»); absent: as Filum decides (the trim distance)."
+          "description": "NOVAstitch: how the needle goes on to the next object, set by hand;\nabsent: chosen by the rules of the connections nobody chose\n(`sewThrough`, `trimDistance`, `jumpUpTo`)."
         },
         "lock": {
           "anyOf": [
@@ -2989,7 +2989,7 @@
           "type": "array"
         },
         "sparse": {
-          "description": "NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over the column,\nalready sewn, from `from` to `to`: instead of straight stitch, a sparse zigzag across it,\nrail to rail, as wide as the column and in the direction of its stitches (its rows), 0.9 mm\nbetween the points of one rail, whatever the column's spacing and the fabric. No underlay\n(`underlay` is not read), no pull compensation, a plain zigzag (also on E-stitch or random\ncolumns), long stitches split as the column's, no ties; every stitch a travel. A column\nnarrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.",
+          "description": "NOVAstitch (module 0, contract rev 2085/2093): a passage over the column,\nalready sewn, from `from` to `to`: instead of straight stitch, a sparse zigzag across it,\nrail to rail, as wide as the column and in the direction of its stitches (its rows), 0.9 mm\nbetween the points of one rail, whatever the column's spacing and the fabric. No underlay\n(`underlay` is not read), no pull compensation, a plain zigzag (also on E-stitch or random\ncolumns), long stitches split as the column's, no ties; every stitch a travel. A column\nnarrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.",
           "type": "boolean"
         },
         "to": {
