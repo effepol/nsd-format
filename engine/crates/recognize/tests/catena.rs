@@ -441,14 +441,16 @@ fn k4_lines() {
 }
 
 /// Ways under what comes later as running objects: off by default (Signor
-/// Poletti, 22/12), the tests of those ways turn them on.
+/// Poletti, 22/12), the tests of those ways turn them on. They belong to the
+/// road with the fewest cuts (`params.route`).
 fn travel_on() -> Config {
-    Config::from_json(r#"{"params": {"travelObjects": true}}"#).unwrap()
+    let text = r#"{"params": {"travelObjects": true, "route": "fewerTrims", "ends": "middle"}}"#;
+    Config::from_json(text).unwrap()
 }
 
 /// No travel objects (Signor Poletti, 22/12: «togliere; più tagli fa niente»):
 /// a join is one straight stitch, hidden, otherwise a cut. RACING C–I of 605 is
-/// a cut.
+/// a cut on the road with the fewest cuts.
 #[test]
 fn no_travel_objects() {
     for name in ["605", "612"] {
@@ -462,7 +464,7 @@ fn no_travel_objects() {
             assert!(o["trimAfter"] != true, "{name} {}", o["id"]);
         }
     }
-    let (_, v) = by_name("605", &Config::default());
+    let (_, v) = by_name("605", &road("fewerTrims", "middle"));
     let objects = v["objects"].as_array().unwrap();
     let c = objects.iter().position(|o| {
         let r = &o[RECOGNITION_KEY]["records"];
@@ -968,7 +970,8 @@ fn travels_in_sight() {
         }
         out
     };
-    let off = Config::from_json(r#"{"params": {"linkInSight": false}}"#).unwrap();
+    let off =
+        Config::from_json(r#"{"params": {"linkInSight": false, "route": "fewerTrims"}}"#).unwrap();
     assert!(shown(&by_name("605", &off).1).is_empty());
     let (r, v) = by_name("605", &travel_on());
     let found = shown(&v);
@@ -1726,4 +1729,72 @@ fn c12_scattered_points() {
         kinds.iter().filter(|k| k.0 == "running").count() >= 1,
         "{kinds:?}"
     );
+}
+
+/// The object sewn from the record `k`.
+fn holding(v: &Value, k: u64) -> &Value {
+    let holds = |o: &&Value| {
+        let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+        r.iter()
+            .any(|x| (x[0].as_u64().unwrap()..=x[1].as_u64().unwrap()).contains(&k))
+    };
+    v["objects"].as_array().unwrap().iter().find(holds).unwrap()
+}
+
+/// A configuration with the road and the ends given.
+fn road(route: &str, ends: &str) -> Config {
+    let text = json!({"params": {"route": route, "ends": ends}}).to_string();
+    Config::from_json(&text).unwrap()
+}
+
+/// 019 o47 (M5, 24/12): a line there and back begins where the thread comes
+/// in, not at its far end, 40 mm across the design. In both roads.
+#[test]
+fn there_and_back_from_the_near_end() {
+    for route in ["original", "fewerTrims"] {
+        let (_, v) = by_name("019", &road(route, "middle"));
+        let o = holding(&v, 10820);
+        assert_eq!(o["start"], json!([362, 495]), "{route}");
+        assert_eq!(o["end"], json!([362, 495]), "{route}");
+    }
+}
+
+/// `params.ends`: a satin begins and ends at the first and the last hole of
+/// its cover, on the rail (605, records 1997 and 1072).
+#[test]
+fn a_satin_begins_on_its_rail() {
+    let (r, v) = by_name("605", &Config::default());
+    let at = |k: usize| {
+        let x = &r.stitches.records[k];
+        let t = &v["nova"]["ext"][RECOGNITION_KEY]["transform"]["offset"];
+        [x.x + t[0].as_f64().unwrap(), x.y + t[1].as_f64().unwrap()]
+    };
+    let o = holding(&v, 1150);
+    let end: [f64; 2] = serde_json::from_value(o["end"].clone()).unwrap();
+    let want = at(1203);
+    assert!(
+        (end[0] - want[0]).hypot(end[1] - want[1]) < 1e-6,
+        "{end:?} {want:?}"
+    );
+}
+
+/// What NOVAstitch Designer counts on to keep an imported `manual` still in
+/// its optimizer (CONTRATTO.md §2.7): the document says its format, every
+/// object the records it comes from.
+#[test]
+fn every_object_says_its_records() {
+    for f in check::dst_files() {
+        let (_, v) = run_mode(&f, &Config::default());
+        let source = &v["nova"]["ext"][RECOGNITION_KEY]["source"];
+        assert_eq!(source["format"], "dst", "{}", f.name);
+        assert!(source["name"].is_string() && source["sha256"].is_string());
+        for o in v["objects"].as_array().unwrap() {
+            let records = o[RECOGNITION_KEY]["records"].as_array();
+            let records = records.unwrap_or_else(|| panic!("{} {}", f.name, o["id"]));
+            assert!(!records.is_empty(), "{} {}", f.name, o["id"]);
+            for r in records {
+                assert!(r[0].as_u64().unwrap() <= r[1].as_u64().unwrap());
+            }
+        }
+    }
 }

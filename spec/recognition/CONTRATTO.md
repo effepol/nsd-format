@@ -53,6 +53,7 @@ Questo documento è il contratto per gli Operai TIMEMACHINE che scriveranno il m
 | 23/12 (Signor Poletti) | **Il sottopunto, come la fermatura:** è parte della sagoma a cui appartiene. Il motore dice se c'è e di che tipo; rifarlo con le sue regole è compito del Designer. Satin: solo gli interruttori `centerWalk`, `contourUnderlay`, `zigzagUnderlay`; riempimento: `underlay`, `underlayEdge`, `underlayCross`. Nessuna misura (passate, posizione, rientro, passo, lunghezza, angolo): `service.sizeNotKept`, dichiarata una volta per tutto il file (§2.6, §2.7). Nei gruppi il sottopunto della lettera si guarda tutto insieme: un frammento di uno o due punti non decide niente (`groups.underFirst`, §2.4) |
 | 23/12 (Signor Poletti) | **Il satin rado.** Uno zigzag più rado di una copertura è sottopunto solo se poi ci si cuce sopra; se resta in vista è lui la copertura, un satin senza sottopunto (lettere di 018, anello di 020 e 022). Un satin può anche avere passate spezzate in punti senza un disegno regolare: conta che siano larghe uguali (§2.2, §2.3) |
 | 23/12 (Signor Poletti) | **Revisione delle soglie di M4.** Cinque portate al centro del tratto in cui la raccolta non cambia: `cover.unevenRatio` 3,5, `cover.latticeShare` 0,5, `cover.latticeWidth` 1,4, `coverage.sparseDensity` 2,0, `coverage.sparseUnder` 0,4. Le altre restano. Cinque casi vicini ai confini visti e giusti (601 due foglie, 012, 015, 010); per le foglie di 601 e per 015 vanno bene sia satin sia tatami (§2.9) |
+| 24/12 (Signor Poletti, testo concordato con NOVASTITCH) | **Che cosa scrive il motore (obiettivo).** «Il motore scrive ciò che legge esatto dal DST: partenza e arrivo di ogni oggetto (`start`, `end`), unione dritta tra due oggetti dove l'originale la fa (`link` `"join"`), tagli. Non scrive ciò che stima: grandezze, passi, angoli, numero di passate di fermature e sottopunti. Per quelli valgono i valori normali del Designer (tessuto e preset). All'apertura il Designer non sposta niente: capi, unioni e ordine li ricalcola solo Ottimizza, se l'utente la lancia, e solo per gli oggetti che Ottimizza può spostare.» **Misura in corso** (`params.route`, `params.ends`, §2.5): la 0.4.0 sceglieva i capi con meno tagli; ne uscivano girati circa 130 satin aperti su 598, 46 `join` oltre 3 mm fuori dalla strada dell'originale, 647 tagli ricuciti contro 435. Il valore di base è `"original"`, da confermare dal Signor Poletti con i numeri |
 
 ### 0.2 Fonti
 
@@ -452,6 +453,17 @@ Ogni forma dichiara quanto la sua area e la sua direzione rigenerate coincidono 
 
 ### 2.5 Parametri (passo 5) e ordine
 
+**Capi, unioni e tagli (24/12, obiettivo concordato, §0.1; misura in corso).** Due scelte in configurazione, che si misurano insieme:
+
+- `params.route`:
+  - `"original"` (di base): verso di ogni oggetto, unioni e tagli come nell'originale. `join` solo dove l'originale andava dritto da un oggetto all'altro, entro `params.linkSameRoad`; da o verso un satin entro mezza passata (almeno 1 mm), perché l'originale può uscire da un angolo e il punto scritto stare sull'altro. Rasafilo dove l'originale taglia, o dove il suo passaggio era nascosto e non è un `join`. Un passaggio in vista che non è un punto dritto non si scrive: né `link` né taglio, decide il Designer. Nessuna uscita a metà colonna e nessun oggetto di passaggio: `params.travelObjects` e `params.linkInSight` non contano;
+  - `"fewerTrims"`: la rotta della 0.4.0, versi e unioni che chiedono meno tagli (§2.4).
+- `params.ends`:
+  - `"needle"` (di base): i capi veri. Satin: il primo e l'ultimo buco della copertura, sul binario da cui parte e su cui finisce. Punto steso: i capi della sua linea. Riempimento: la prima e l'ultima penetrazione, con sottopunto e fermature. I collegamenti non sono l'oggetto e non contano;
+  - `"middle"`: il centro del capo della colonna, come nella 0.4.0.
+
+Nel satin il capo è quello della copertura e non del sottopunto. Causa: il sottopunto comincia dentro la colonna, e con un inizio interno il Designer spezza la copertura in due (S/E interni **[D]**). Provato: con la prima penetrazione del sottopunto B.6 e B.7 scendevano a 85,1% nel satin e 77,7% nel punto steso; con i capi veri 91,1% e 94,7%.
+
 Gli oggetti escono **nell'ordine di cucitura** della loro copertura. Per il satin e il riempimento conta il pezzo che resta sopra: l'ultimo dei suoi tratti lunghi, cioè di almeno metà del più lungo (17/12). Un'asta di 612 comincia con un avanzo di sottopunto, o con metà delle righe, prima delle sue grazie: la prima penetrazione la metteva davanti a loro, e il filo si doveva tagliare. La fascia di 604 ha il sottopunto cucito a pezzi strada facendo: l'originale la cuce per ultima, sopra la croce, e usciva per prima (23/12).
 
 **Varietà (D9).** Nel file non si scrive il nome della varietà ma i suoi parametri **[D]** (risposta di NOVASTITCH, 13/12): tatami `lengthPattern`, `offsetPattern`, `lengthRange`, `offsetRange`, `seed`; satin i corrispondenti `split…`, `randomSeed`, `bisatin`. Il motore scrive solo i parametri che riconosce con sicurezza. Se non riconosce niente non ne scrive nessuno: è la varietà «normale», e il resto lo sistema l'utente. Il punto steso non ha varietà nel Designer: si scrive la lunghezza misurata, arrotondata a 0,1 mm, e il triplo o il bean solo se sono chiari.
@@ -573,7 +585,13 @@ Ogni oggetto porta, nella sua chiave `io.github.effepol.recognition`:
 - `absorbed`: fermature, sottopunti e collegamenti diventati parametri, ognuno con i suoi record, il campo NSD e la confidenza;
 - `approximations`: codice stabile e testo con i valori misurati;
 - `alternatives`: altre traduzioni possibili, con il loro `stitch` completo;
-- `deviation`: scarto dei punti rigenerati, dal banco di prova (M5).
+- `deviation`: scarto dei punti rigenerati (M5). La scrive **solo il banco**, in `bench/report.json` e nelle copie dei `.nsd` che produce; il `.nsd` del motore non ce l'ha. Causa: nasce dal ricucito del Designer, che il motore e il WebAssembly non hanno, e A.1 vuole gli stessi byte.
+
+**Garanzie per il Designer (24/12).** Il motore scrive sempre:
+- nel documento, `nova.ext["io.github.effepol.recognition"].source` con `format` (`"dst"`, `"pes"` o `"jef"`), `name` e `sha256`;
+- in ogni oggetto, la chiave `io.github.effepol.recognition` con `records`: un elenco non vuoto di intervalli [primo, ultimo] di record del file d'origine.
+
+Regola del Designer che ci conta: un oggetto resta fermo in Ottimizza se `stitch.type` è `"manual"` e ha `records` non vuoto. Prova: `every_object_says_its_records`.
 
 Il documento porta un riepilogo: record, penetrazioni, oggetti, oggetti e penetrazioni in `manual`, confidenza media.
 
@@ -656,6 +674,8 @@ Valori approvati dal Signor Poletti il 15/12 per cominciare; si tarano in opera 
 | `params.linkShown` | 2,0 mm | Filo di un passaggio che può restare fuori dal coperto. Il coperto si conta da 0,4 mm dentro il bordo delle colonne: i due bordi che un passaggio attraversa uscendo e rientrando ne prendono quasi 1 mm ciascuno |
 | `params.linkInSight` | `true` | Un passaggio può restare in vista dove l'originale lo lasciava in vista (§2.4) |
 | `params.travelObjects` | `false` | Un passaggio che non è un punto dritto solo (sotto ciò che si cuce dopo, o in vista sulla strada dell'originale) diventa un oggetto a punto steso. Spento (Signor Poletti, 22/12: «togliere; più tagli fa niente, è il Designer che li toglie»; l'`.nsd` il più pulito possibile): un `join` è un punto dritto solo e nascosto, oppure parte dalla fine di un satin sulla strada dell'originale (l'angolo da cui esce è scelta dell'editor, che la strada la fa da sé: `comandi`); altrimenti si taglia. Raccolta: 217 oggetti di passaggio in meno, tagli da 436 a 584 (originali 396; 612 da 23 a 41); B.6 satin 90,4%, punto steso 96,0%. Acceso dà i 23 tagli di 612 |
+| `params.route` | `"original"` | Capi, unioni e tagli come nell'originale, oppure `"fewerTrims"` (§2.5). Misura in corso |
+| `params.ends` | `"needle"` | Capi veri, oppure `"middle"`, al centro del capo della colonna (§2.5). Misura in corso |
 | `params.linkSameRoad` | 0,4 mm | Distanza massima di un passaggio in vista dal filo dell'originale |
 | `strokes.passDistance`, `strokes.passAngle` | 1,0 mm, 30° | Due giri della stessa linea |
 | `strokes.starTurn`, `strokes.starTurns`, `strokes.starWidth` | 100°, 6, 0,75 | Una stella: svolte, quante, raggio in punti medi |
@@ -854,7 +874,7 @@ Il workspace Rust è in `engine/`, con un crate per modulo; il banco di prova è
   3. il lettore del motore legge entrambi i DST;
   4. per ogni oggetto si confrontano le penetrazioni dei suoi `records` con quelle rigenerate nella stessa zona: distanza di Chamfer simmetrica, media e massimo;
   5. i tipi si confrontano con la verità, accoppiando gli oggetti per sovrapposizione delle aree (IoU ≥ 0,5).
-- **Uscite:** `bench/report.json` e `bench/report.md`; gli scarti si scrivono in `deviation` di ogni oggetto.
+- **Uscite:** `bench/report.json` e `bench/report.md`; gli scarti vanno in `deviation` del rapporto e delle **copie** dei `.nsd` che il banco produce, mai nel `.nsd` del motore (§2.7).
 - **Confini:** il codice del Designer non entra nel repository, entra solo il suo binario scaricato dal rilascio fissato. Il banco gira in un job CI separato e il suo esito non blocca le PR del motore (blocca la chiusura di M5).
 
 ### 3.10 Determinismo e prestazioni
@@ -1116,7 +1136,7 @@ Gli Operai TIMEMACHINE ricevono un brief per tappa (A5), dopo l'approvazione di 
 | Determinismo rotto tra nativo e WebAssembly | Funzioni matematiche o ordinamenti diversi | `libm`, ordine totale, test G.1 su ogni PR |
 | Tempi fuori soglia | Ricerche dei vicini quadratiche su 100.000 punti | Griglia spaziale; test G.2 su ogni PR che tocca segment, classify o shape |
 | Troppi `manual` | Ricami fuori dagli schemi (punti a caso, motivi) | La scala del §3.4; indicatore B.5 per ogni tappa |
-| 019, visto da B.8 (24/12) | La spirale o63 prende per sagoma l'inviluppo convesso, che riempie un lato appena incavato; la linea o47 ha `start` ed `end` sullo stesso punto e il Designer la chiude con un tratto in vista | Dopo la 0.4.0 |
+| 019, visto da B.8 (24/12) | **o47: chiuso in M5.** Il Designer non chiudeva la linea: il motore la faceva partire dal capo lontano, e il tratto in vista era il `join` di 40 mm fin lì. Due errori in `order.rs`: una strada nascosta ma non dritta escludeva quella dell'originale; si controllava che fosse dritto il filo dell'originale e non il `join` scritto. **o63:** l'inviluppo convesso va bene; sbagliava la curva, controllata solo sui vertici, che in mezzo sporgeva di 5,1 mm | Prova `there_and_back_from_the_near_end`; curva: passo 1 di M5 |
 | Satin di B.6/B.7 al minimo | Il satin era a 682 buoni su 757, il minimo esatto del 90%, con cli-v0.5.0 e cli-v0.7.0-ottimizza.2; senza oggetti di passaggio (c737d3f) è a 684 su cli-v0.7.0: due oggetti di margine (Architetto TIMEMACHINE, 22/12) | In M4 ogni regola nuova si misura subito su B.6/B.7, con l'elenco degli oggetti fuori soglia |
 | Ricami dei clienti in un repository pubblico | La raccolta di prova è pubblica | D4: il Signor Poletti fornisce solo file pubblicabili; `info.json` di ogni file dichiara autore e licenza, e un test rifiuta un file senza licenza |
 | Rapporto delle perdite troppo grande | Molti oggetti con molte note | Codici brevi; `alternatives` solo sotto `accept`; misura della dimensione nei test |

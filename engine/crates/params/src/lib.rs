@@ -75,9 +75,16 @@ struct Cfg {
     sparse: f64,
     jagged: f64,
     same_road: Option<f64>,
+    link_same_road: f64,
     /// Ways that are not one straight stitch become running objects; off
     /// (Signor Poletti, 22/12): only straight hidden joins, otherwise a cut.
     travel: bool,
+    /// Ends, joins and cuts as in the original (`params.route` `"original"`)
+    /// instead of the fewest cuts.
+    as_original: bool,
+    /// Ends where the needle was (`params.ends` `"needle"`), not in the
+    /// middle of the caps.
+    needle_ends: bool,
     /// A corner this far from every stitch was rebuilt, mm.
     corner_rebuilt: f64,
     /// A split row cut this far from even pieces is a variety, mm.
@@ -133,6 +140,7 @@ impl Cfg {
             own.or_else(|| serde_json::from_value(defaults["params"][k].clone()).ok())
                 .expect("two numbers")
         };
+        let word = |k: &str| cfg.extra.get(k).and_then(Value::as_str).unwrap_or("");
         Cfg {
             fill_rows: pair("fillRowSpacing"),
             fill_stitch: pair("fillStitchLength"),
@@ -143,6 +151,7 @@ impl Cfg {
             jagged: get(&["satinJagged"]),
             same_road: (cfg.extra.get("linkInSight") != Some(&Value::Bool(false)))
                 .then(|| get(&["linkSameRoad"])),
+            link_same_road: get(&["linkSameRoad"]),
             travel: cfg
                 .extra
                 .get("travelObjects")
@@ -152,6 +161,8 @@ impl Cfg {
                         .as_bool()
                         .unwrap_or(false)
                 }),
+            as_original: word("route") != "fewerTrims",
+            needle_ends: word("ends") != "middle",
             corner_rebuilt: get(&["cornerRebuilt"]),
             split_beside: get(&["splitBeside"]),
             fill_lattice: get(&["fillLattice"]),
@@ -358,13 +369,24 @@ pub fn params(
         i.exit = exit(st, s, sh.shapes.get(k + 1));
     }
     if items.len() == objects.len() {
-        objects = order::order(
-            objects,
-            &items,
-            [c.link_shown, c.link_margin],
-            c.same_road,
-            c.travel,
-        );
+        // From cover to cover, where nothing was sewn in between: also when
+        // the underlay of the second came before the first.
+        for k in 1..items.len() {
+            if let (Some(Range(_, z)), Some(Range(y, _))) = (items[k - 1].sewn, items[k].sewn) {
+                if z < y && !sewn[z + 1..y].contains(&true) {
+                    items[k].straight_on = nsd_rec_shape::moving(&penetrations(st, Range(z, y)));
+                }
+            }
+        }
+        if c.needle_ends {
+            items.iter_mut().for_each(order::Item::at_the_needle);
+        }
+        let shown = [c.link_shown, c.link_margin];
+        objects = if c.as_original {
+            order::as_original(objects, &items, shown, c.link_same_road)
+        } else {
+            order::order(objects, &items, shown, c.same_road, c.travel)
+        };
     }
 
     // Appliqué and foam (M4, step 7), then the ids again in order.
@@ -404,6 +426,45 @@ fn own_records(shape: &Shape, cover: &[&ClassifiedLayer]) -> Vec<Range> {
         Some(r) => r.clone(),
         None => cover.iter().map(|l| l.records).collect(),
     }
+}
+
+/// Where the needle of the original begins and ends the shape: a satin at the
+/// first and the last hole of its cover, on the rail it was (its underlay
+/// begins inside the column, and there the editor would split the cover); a
+/// line at its own ends; a fill at its first and last penetration, underlay
+/// and ties with it. The links are not the object.
+fn needle(
+    st: &Stitches,
+    layers: &BTreeMap<&str, &ClassifiedLayer>,
+    shape: &Shape,
+    own: &[Range],
+) -> Option<([Point; 2], Option<Range>)> {
+    let (first, last) = match shape.kind {
+        ShapeKind::Running => return Some((*shape.ways.as_deref()?.first()?, None)),
+        ShapeKind::Satin => {
+            // Not on a scrap sewn before or after.
+            let longest = own.iter().map(|r| r.1 - r.0).max()?;
+            let mut long: Vec<Range> = own.to_vec();
+            long.retain(|r| 2 * (r.1 - r.0) >= longest);
+            (
+                long.iter().map(|r| r.0).min()?,
+                long.iter().map(|r| r.1).max()?,
+            )
+        }
+        _ => {
+            let with = (shape.absorbed.iter())
+                .filter_map(|id| layers.get(id.as_str()))
+                .filter(|l| l.class != LayerClass::Link)
+                .map(|l| l.records);
+            let all: Vec<Range> = own.iter().copied().chain(with).collect();
+            (
+                all.iter().map(|r| r.0).min()?,
+                all.iter().map(|r| r.1).max()?,
+            )
+        }
+    };
+    let p = penetrations(st, Range(first, last));
+    Some(([*p.first()?, *p.last()?], Some(Range(first, last))))
 }
 
 /// The penetrations from the last one of shape `a` to the first one of shape
@@ -520,9 +581,14 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
             }
         }
     }
+    let needle = needle(st, layers, shape, &own_records(shape, &cover));
     order::Item {
+        needle: needle.map(|n| n.0),
+        sewn: needle.and_then(|n| n.1),
+        straight_on: Vec::new(),
         run: shape.run.clone(),
         satin,
+        ring: ways.iter().any(|w| w[0] == w[1]),
         ways,
         cloth,
         rows,
