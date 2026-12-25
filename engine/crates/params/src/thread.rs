@@ -124,12 +124,6 @@ pub(crate) fn check(st: &Stitches, c: &Cfg, o: &Object, own: &[Range]) -> Verdic
     };
     let real = sewn(st, o, own);
     let ratio = (asked / real.max(1e-6)).max(real / asked.max(1e-6));
-    if std::env::var_os("DBGT").is_some() {
-        eprintln!(
-            "DBGT {} {} {asked:.1} {real:.1} {ratio:.2}",
-            own[0].0, o.stitch["type"]
-        );
-    }
     // A few stitches more or less say nothing.
     if ratio <= c.thread_doubt || (asked - real).abs() <= c.thread_slack {
         return Verdict::Good(ratio.min(c.thread_doubt));

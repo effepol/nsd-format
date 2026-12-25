@@ -619,6 +619,9 @@ fn directions_ok(a: &[Point], b: &[Point], s: usize, e: usize, cfg: &FitConfig) 
 /// Indices of the sharp corners of a rail: where its Douglas–Peucker
 /// polyline turns by `corner_angle` or more between two pieces at least
 /// 0.5 mm long.
+///
+/// Not the vertex between two chords of an arc: on a radius of 1.5 mm the
+/// chords of a 0.1 mm simplification turn by 40° and there is no corner (M5).
 fn corner_points(pts: &[Point], tol: f64, corner_angle: f64) -> Vec<usize> {
     if pts.len() < 3 {
         return Vec::new();
@@ -627,10 +630,55 @@ fn corner_points(pts: &[Point], tol: f64, corner_angle: f64) -> Vec<usize> {
     keep.windows(3)
         .filter(|w| {
             let (p, q, r) = (pts[w[0]], pts[w[1]], pts[w[2]]);
-            dist(p, q) >= 0.5 && dist(q, r) >= 0.5 && crate::geom::turn(p, q, r) >= corner_angle
+            dist(p, q) >= 0.5
+                && dist(q, r) >= 0.5
+                && crate::geom::turn(p, q, r) >= corner_angle
+                && !chords_of_an_arc(&pts[w[0]..=w[1]], &pts[w[1]..=w[2]])
         })
         .map(|w| w[1])
         .collect()
+}
+
+/// Two chords of one arc, not two sides that meet in a corner: their points
+/// stand out of them as much as those of the arc that turns so in that way
+/// (half of it at least); those of a side lie on it.
+fn chords_of_an_arc(before: &[Point], after: &[Point]) -> bool {
+    let ends = |l: &[Point]| Some((*l.first()?, *l.last()?));
+    let (Some((a, b)), Some((c, d))) = (ends(before), ends(after)) else {
+        return false;
+    };
+    let (Some(u), Some(v)) = (unit(sub(b, a)), unit(sub(d, c))) else {
+        return false;
+    };
+    // Chords of the same arc are about as long; next to a side ten times as
+    // long it is the flare of a serif (612).
+    let (l, m) = (dist(a, b), dist(c, d));
+    if l.min(m) < 0.4 * l.max(m) {
+        return false;
+    }
+    let turn = libm::acos(dot(u, v).clamp(-1.0, 1.0));
+    let side = if u[0] * v[1] - u[1] * v[0] > 0.0 {
+        1.0
+    } else {
+        -1.0
+    };
+    let radius = (0.5 * dist(a, b) + dist(b, c) + 0.5 * dist(c, d)) / turn.max(1e-9);
+    let (mut out, mut want) = (0.0, 0.0);
+    for (line, from, way) in [(before, a, u), (after, c, v)] {
+        let n = line.len();
+        if n < 3 {
+            continue;
+        }
+        let long = dist(from, line[n - 1]);
+        for p in &line[1..n - 1] {
+            let w = sub(*p, from);
+            let along = dot(w, way);
+            // How far the arc is from its chord there.
+            want += along * (long - along) / (2.0 * radius);
+            out -= side * (way[0] * w[1] - way[1] * w[0]);
+        }
+    }
+    want > 0.0 && out >= 0.5 * want
 }
 
 /// The rail moves on both sides of corner `c` inside the piece s..=e: the
@@ -777,7 +825,14 @@ fn straight_sides(pts: &[Point], tol: f64, min_len: f64) -> Vec<(usize, usize)> 
     let len = |k: usize| dist(pts[keep[k]], pts[keep[k + 1]]);
     let bend = |k: usize| crate::geom::turn(pts[keep[k - 1]], pts[keep[k]], pts[keep[k + 1]]);
     let chord = |k: usize, next: usize, node: usize| {
-        (3.0..30.0).contains(&bend(node)) && len(next) >= 0.5 * len(k)
+        let b = bend(node);
+        let arc = || {
+            chords_of_an_arc(
+                &pts[keep[node - 1]..=keep[node]],
+                &pts[keep[node]..=keep[node + 1]],
+            )
+        };
+        b >= 3.0 && (b < 30.0 || arc()) && len(next) >= 0.5 * len(k)
     };
     let last = keep.len() - 2;
     (0..=last)
@@ -863,6 +918,7 @@ pub fn sharp_corners(
         if i2 < j1 {
             continue;
         }
+        let arc = chords_of_an_arc(&pts[i1..=j1], &pts[i2..=j2]);
         let (Some(d1), Some(d2)) = (unit(sub(pts[j1], pts[i1])), unit(sub(pts[j2], pts[i2])))
         else {
             continue;
@@ -883,6 +939,10 @@ pub fn sharp_corners(
         }
         let near = |k: f64| move |p: &Point| dist(*p, x) <= k * tol;
         if !pts[j1..=i2].iter().any(near(3.0)) && !needles.iter().any(near(1.5)) {
+            continue;
+        }
+        // On an arc the needle never goes out to where the chords cross.
+        if arc && !needles.iter().any(near(0.7)) {
             continue;
         }
         for p in &mut pts[j1..=i2] {
@@ -1153,9 +1213,30 @@ fn tangents(pts: &[Point], keep: &[usize], corner: f64) -> Vec<(Option<Point>, O
             let reach = 1.5_f64.min(chords(seg)[seg.len() - 1] / 4.0);
             start_tangent(seg, reach)
         });
+        // The two chords of an arc turn more than the arc does at the node.
+        let arc = k > 0 && k + 1 < keep.len() && {
+            let mut before = beside(pts, i, keep[k - 1]);
+            before.reverse();
+            chords_of_an_arc(&before, &beside(pts, i, keep[k + 1]))
+        };
+        let corner = if arc { 180.0 } else { corner };
         out[k] = shared(before.flatten(), after.flatten(), corner);
     }
     out
+}
+
+/// The points of the piece from node `i` to node `j` as far as a corner is
+/// looked for, from the node on.
+fn beside(pts: &[Point], i: usize, j: usize) -> Vec<Point> {
+    const REACH: f64 = 2.0;
+    let line: Vec<Point> = if j > i {
+        pts[i..=j].to_vec()
+    } else {
+        pts[j..=i].iter().rev().copied().collect()
+    };
+    let along = chords(&line);
+    let end = along.iter().position(|a| *a >= REACH);
+    line[..=end.unwrap_or(line.len() - 1)].to_vec()
 }
 
 /// The tangents arriving at and leaving a node: one shared tangent where
@@ -1173,6 +1254,42 @@ fn shared(tin: Option<Point>, tout: Option<Point>, corner: f64) -> (Option<Point
         }
         other => other,
     }
+}
+
+/// A piece that a line gives back within the tolerance, between two nodes where
+/// the rail goes on smooth, leaves a corner that the original does not have
+/// (the last stretch of an arc): a curve with the tangents of the nodes, if it
+/// is as near.
+fn rounded(
+    seg: &[Point],
+    from: (Option<Point>, Option<Point>),
+    to: (Option<Point>, Option<Point>),
+    cfg: &FitConfig,
+) -> Option<(Piece, f64, f64)> {
+    /// Less than this is no corner to see, degrees.
+    const SEEN: f64 = 5.0;
+    let chord = unit(sub(*seg.last()?, *seg.first()?))?;
+    let smooth = |t: (Option<Point>, Option<Point>)| t.0.filter(|_| t.0 == t.1);
+    let off = |t: Point| libm::acos(dot(t, chord).clamp(-1.0, 1.0)).to_degrees();
+    let (a, b) = (smooth(from), smooth(to));
+    let most = (a.iter().chain(&b)).map(|t| off(*t)).fold(0.0, f64::max);
+    if !(SEEN..60.0).contains(&most) {
+        return None;
+    }
+    // At an end the arc goes on turning as much as at the other node.
+    let mirror = |t: Point| sub(mul(chord, 2.0 * dot(t, chord)), t);
+    let (t0, t3) = match (a, b) {
+        (Some(a), Some(b)) => (a, b),
+        (Some(a), None) => (a, to.0.filter(|t| off(*t) > SEEN).unwrap_or(mirror(a))),
+        (None, Some(b)) => (from.1.filter(|t| off(*t) > SEEN).unwrap_or(mirror(b)), b),
+        (None, None) => return None,
+    };
+    let (p1, p2, m, x) = cubic(seg, t0, mul(t3, -1.0));
+    // A side stays a side (the stems of 612 between two serifs).
+    let line = line_error(seg);
+    let side = seg.len() > 3 && (m > line.0 || x > line.1);
+    let near = m <= cfg.tolerance && x <= cfg.max_deviation;
+    (near && !side).then_some((Piece::Cubic(p1, p2), m, x))
 }
 
 /// One rail through the kept rungs (step 3).
@@ -1201,7 +1318,12 @@ fn rail(
         let fitted = piece(seg, cfg.tolerances(), t0, t3)
             .or_else(|| piece(seg, cfg.tolerances(), None, None))
             .or_else(|| best_piece(seg));
-        let (pc, m, x) = fitted.unwrap_or((Piece::Line, 0.0, 0.0));
+        let (mut pc, mut m, mut x) = fitted.unwrap_or((Piece::Line, 0.0, 0.0));
+        if matches!(pc, Piece::Line) {
+            if let Some(round) = rounded(seg, tan[k], tan[k + 1], cfg) {
+                (pc, m, x) = round;
+            }
+        }
         if let Piece::Cubic(p1, p2) = pc {
             nodes[k].o = Some(p1);
             nodes[k + 1].i = Some(p2);
