@@ -292,6 +292,12 @@ Designer, alignment rule below):
   `object`, optional, next to `piece`, still required. Example
   `examples/font.nsd` (CC0, from module q). Nothing changes for a design:
   `core.schema.json` unchanged, `nova.schemaVersion` stays 1.
+- 25/12/2026 (with module q of NOVAstitch Designer, commit `d3e1c4c5`):
+  `objects[].nova.letterPiece` (`LetterPiece`), optional: on a piece of a
+  lettering's letter sewn by its recipe, its place in the letter and the
+  font's start, end, link and trim (SPEC §8, §16). `nsd.schema.json` as in the
+  Designer, SHA-256 `59a90c68…3823`; `core.schema.json` unchanged,
+  `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields
