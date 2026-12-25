@@ -16,7 +16,7 @@ The letters come from the font AGS Γαραμου (Garamond), SIL Open Font Lice
 Counted on the two `.dst` files with NOVAstitch CLI 0.7.1-prova-strumenti.4.1 (`info`) and by reading the jumps:
 
 - trims: 14 before, 1 after (the last one, at the end of the design);
-- travel with the thread cut: 92.6 mm before (the 14 trimmed moves; the first move to the first stitch and two short jumps without trim not counted), 0 after.
+- travel with the thread cut: 92.6 mm before (the 13 trimmed moves between parts, the 14th trim being the one at the end; the first move to the first stitch and two short jumps without trim not counted), 0 after.
 
 Both agree with the table above. Thread in sight grows from 11.5 to 16.5 mm: the price of the hidden passages, to be said in the caption.
 

@@ -17,6 +17,7 @@ Markdown ammesso, e nient'altro (un elemento sconosciuto è un errore):
   **ATTENZIONE: ...**     avvertenza, in grassetto nero
   ![](immagine.png)       immagine a tutta larghezza; i pallini rossi numerati
                           stanno nel titolo: ![](a.png "1:0.02,0.05 2:0.35,0.05")
+                          una figura alta si stringe: ![](a.png "larga:0.7")
   ---                     pagina nuova
 I numeri non si scrivono: {{605.punti_prima}} si legge da <dati>/605.json; se
 manca, il manuale non si costruisce. Le soglie: {{config.coverage.cell}}.
@@ -151,7 +152,8 @@ def blocchi(testo, dove):
             elif m := re.match(r'!\[[^\]]*\]\((\S+?)(?: "([^"]*)")?\)$', r):
                 pallini = [(int(n), float(x), float(y))
                            for n, x, y in re.findall(r"(\d+):([\d.]+),([\d.]+)", m[2] or "")]
-                fuori.append(["img", m[1], pallini])
+                larga = re.search(r"larga:([\d.]+)", m[2] or "")
+                fuori.append(["img", m[1], pallini, float(larga[1]) if larga else 1.0])
                 aperto = None
             elif m := re.match(r"\|\s*(.*?)\s*\|\s*(.*?)\s*\|$", r):
                 if not (fuori and fuori[-1][0] == "kv"):
@@ -196,7 +198,8 @@ def righe(blocco, cartelle):
         if f is None:
             raise SystemExit(f"manca l'immagine {blocco[1]}")
         with Image.open(f) as im:
-            return [("img", im.height * LARGO / im.width + 2, (f, blocco[2]))]
+            w = LARGO * blocco[3]
+            return [("img", im.height * w / im.width + 2, (f, blocco[2], w))]
     if t == "codice":
         lunghe = [r for r in blocco[1] if len(r) > COLS - 2]
         if lunghe:
@@ -233,7 +236,7 @@ def gruppi(tutti, cartelle):
     """Ciò che sta insieme sulla stessa pagina: un titolo con ciò che lo segue,
     una frase che finisce con i due punti con il suo elenco o codice, una figura
     con la sua legenda, una tabella, un paragrafo."""
-    fuori, incolla, figura = [], False, False
+    fuori, incolla, figura, stretta = [], False, False, False
     for b in tutti:
         t = b[0]
         r = righe(b, cartelle)
@@ -243,11 +246,13 @@ def gruppi(tutti, cartelle):
             else:
                 fuori.append(r)
             continue
-        if fuori and (incolla or figura and t == "num"):
+        didascalia = stretta and t == "p"  # sotto una figura stretta, la sua didascalia
+        stretta = t == "img" and b[3] < 1 or didascalia
+        if fuori and (incolla or didascalia or figura and t == "num"):
             fuori[-1] += r
         else:
             fuori.append(r)
-        figura = t == "img" or figura and t == "num"
+        figura = t == "img" or didascalia or figura and t == "num"
         incolla = t in ("h", "h2") or t == "p" and b[1].endswith(":")
     return fuori
 
@@ -347,15 +352,19 @@ def pagina(c, m, logo, contenuto, n, totale):
                 c.setFont("M", FS)
                 c.drawString(MX + wt, y - FS, "." * max(int((LARGO - wt) / CW), 0))
         elif k == "img":
-            f, pallini = d
+            f, pallini, w = d
+            x0 = MX + (LARGO - w) / 2
             with Image.open(f) as im:
-                h = im.height * LARGO / im.width
-            c.drawImage(ImageReader(str(f)), MX, y - h, LARGO, h)
+                h = im.height * w / im.width
+                # 300 punti per pollice bastano: di più pesa soltanto
+                largo = min(im.width, round(w / 72 * 300))
+                im = im.convert("RGB").resize((largo, round(largo * h / w)), Image.LANCZOS)
+            c.drawImage(ImageReader(im), x0, y - h, w, h)
             c.setStrokeColorRGB(*NERO)
             c.setLineWidth(0.6)
-            c.rect(MX, y - h, LARGO, h, stroke=1, fill=0)
+            c.rect(x0, y - h, w, h, stroke=1, fill=0)
             for num, fx, fy in pallini:
-                px, py = MX + fx * LARGO, y - fy * h
+                px, py = x0 + fx * w, y - fy * h
                 c.setFillColorRGB(*ROSSO)
                 c.setStrokeColorRGB(1, 1, 1)
                 c.setLineWidth(0.8)
