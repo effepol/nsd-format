@@ -76,6 +76,14 @@ than tatami stay where they are; running and triple stitch can be left out.
 «De-optimise» brings back the sequence from before, even after saving and opening the file
 again. Changes made after optimizing are lost, objects added later stay.
 
+![](../figure/auto-trasporti/auto-trasporti-before-after.png "larga:0.55")
+
+«Optimise design»: from 14 trims to 1 (the last), from 92.5 mm of travel with the thread cut
+to 0; thread in sight grows from 11.5 to 16.5 mm, the price of the hidden passages.
+
+Font AGS Garamond, OFL 1.1. The two designs, `.nsd` and `.dst`, are in
+`docs/manuali/nsd/figure/auto-trasporti/`.
+
 ## 7.3 What the file keeps of an optimization
 
 The result is written as objects in their new order. A program that sews them has to

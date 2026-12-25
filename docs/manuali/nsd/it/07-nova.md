@@ -76,6 +76,14 @@ tatami restano dove sono; punto steso e triplo si possono lasciare fuori.
 «De-ottimizza» riporta la sequenza di prima, anche dopo aver salvato e riaperto il file. Le
 modifiche fatte dopo l'ottimizzazione si perdono, gli oggetti aggiunti dopo restano.
 
+![](../figure/auto-trasporti/auto-trasporti-prima-dopo.png "larga:0.6")
+
+«Ottimizza disegno»: da 14 rasafili a 1 (l'ultimo), da 92,5 mm di spostamenti a filo tagliato
+a 0; il filo in vista passa da 11,5 a 16,5 mm, il prezzo dei passaggi nascosti.
+
+Font AGS Garamond, OFL 1.1. I due disegni, `.nsd` e `.dst`, sono in
+`docs/manuali/nsd/figure/auto-trasporti/`.
+
 ## 7.3 Che cosa resta nel file di un'ottimizzazione
 
 Il risultato si scrive come oggetti, nel loro nuovo ordine. Chi li cuce deve capire due campi:
