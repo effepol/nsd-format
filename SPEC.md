@@ -54,7 +54,7 @@ A future version will add an optional, machine-editable stitch plan (section 12)
 | `machine` | may | Machine settings the engine uses: stitch limits, trim distance, ties and lock styles, speed (`spm`), cutter. |
 | `options` | may | Design-wide engine options (knockdown, basting…). |
 | `name`, `references`, `groupNames`, `groupParents`, `threadLocks`, `threadSources` | may | Title, reference pictures, layer groups, thread bookkeeping. |
-| `content` | may | What the file holds: `"design"` (missing: design) or `"presets"` (section 15). |
+| `content` | may | What the file holds: `"design"` (missing: design), `"presets"` (section 15) or `"font"` (section 16). |
 | `license`, `author`, `year` | may | Licence and copyright notice of the file (section 14). |
 | `presets` | with `content: "presets"` | The presets (section 15). In a design, optional: copies of the presets it uses. |
  
@@ -194,7 +194,6 @@ The following names are reserved; writers MUST NOT use them for other purposes:
 - `history` (document level): traceability log — who or what did what, when, on which machine, real consumption and times.
 - `zones`, `outline`, `fastening` (in a hoop, section 15): areas drawn over the hoop (safe, centre, sides at risk of distortion: cap frames), a sewable area that is neither a rectangle nor an ellipse, how the fabric is held (screw, magnetic, clamp).
 - `weight`, `material`, `length`, `price` (in a thread chart and in its threads, section 15): the thread number, what it is made of, the spool's metres, what it costs.
-- `"font"` as a value of `content` (section 15): an embroidery font in one NSD file.
 
 Until these are specified, programs that need them use namespaced extensions (section 9).
  
@@ -321,3 +320,92 @@ The values written in the design are the truth: `hoop`, `stitch`, `nova.optimize
 - To start something the design does not decide (a new design's hoop, a new object's variety, the optimizer's settings when the design has none): the preset the person chose as default, else the base preset. The default is a setting of the program, never in a file.
 
 **Fabric presets and `nova.fabricPreset`.** Applying a fabric preset to a design sets `fabric` to the preset's `base`, puts its parameters into the objects (except those in an object's `nova.edited`), and records `nova.fabricPreset: { "id", "rev" }` with the preset's `id` and `rev`. The design keeps all the values, so it sews the same without the preset. A program that has a preset with that `id` and a higher `rev` may offer to apply the new values; with no such preset, it keeps `nova.fabricPreset` as it is. The `id` of a preset exported from a program is the one the program writes in `nova.fabricPreset`, so the two always match.
+
+## 16. Font files
+
+An NSD file can hold an **embroidery font**: letters already digitized, which a program puts into a design as a lettering. `content` is `"font"`; the extension stays `.nsd`.
+
+```json
+{
+  "version": 1, "content": "font", "name": "Font: Example Blocks", "threads": [], "objects": [],
+  "author": "…", "year": 2026, "license": { "spdx": "CC0-1.0" },
+  "font": {
+    "id": "3b0c8a1e-5f0d-4c59-8a57-6f2d1c9e4b70", "rev": 1, "name": "Example Blocks",
+    "capHeight": 30, "threads": [{ "id": "k1", "name": "Black", "color": "#000000" }],
+    "glyphs": [{ "name": "I", "advance": 11, "objects": [ … ], "route": { … } }]
+  },
+  "nova": { "schemaVersion": 1, "app": { "name": "…", "version": "…" } }
+}
+```
+
+What section 15 says of `"presets"` holds for `"font"`: `threads` and `objects` of the document stay empty; a program that does not use fonts MUST NOT open the file as a design, says that it holds a font and leaves it untouched; `content` is checked before anything else. A writer SHOULD give the document a `name` that says it holds a font (`"Font: …"`), for programs made before section 15. `license`, `author` and `year` are the document's (section 14). The document's `presets` hold copies of the person's varieties the letters refer to (`nova.varietyPreset`), and only those.
+
+**The font** (`font`):
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id`, `rev` | yes | As a preset's (section 15): stable identifier, revision that grows at every change. |
+| `name` | yes | The name people see; `names`: the same in other languages (BCP 47 tag → name). |
+| `description`, `keywords` | no | Text, and words to find the font. |
+| `original`, `copyright` | no | The font it was drawn from: `{ "name", "url" }`, and its copyright lines (text). A file never holds the original's outlines. |
+| `capHeight` | yes | Height of the capitals at 100 %, in mm: the recommended size. Every length of the font is at this size. |
+| `minScale`, `maxScale` | no | How much smaller and larger it may be sewn (1 = 100 %, also when missing). Outside, a program warns. |
+| `lineHeight` | no | Distance between the baselines of two lines, mm. |
+| `space` | no | Advance of a space, mm. |
+| `direction` | no | `"ltr"` (the default) or `"rtl"`. |
+| `letterCase` | no | `"upper"` or `"lower"`: the font has only that case, and a text is converted to it. Missing: as typed. |
+| `defaultGlyph` | no | Name of the letter used for a character the font does not have. Missing: such characters are left out. |
+| `reversible` | no | A line of text may be sewn from its end to its start, to shorten the jumps. Default true. It uses `reverseGlyphs` when the font has them, else the same letters. |
+| `guides` | no | Heights in mm above the baseline: `xHeight`, `ascender`, `descender`, `overshootTop`, `overshootBottom` (below). For editing, not for sewing. |
+| `link` | no | From one letter to the next: `"trim"`, `"jump"` or `"join"`, as `text.nova.link`. Missing: the program decides. |
+| `threads` | no | The threads of the letters, as a design's (section 6.3). |
+| `kerning` | no | Pairs `{ "left", "right", "value" }`: glyph names and mm; a value above zero brings the two letters closer. |
+| `glyphs` | yes | The letters, at least one. `reverseGlyphs`: letters for a line sewn the other way (`reversible`). |
+| `ext` | no | Other programs' data, under namespaced keys (section 9), e.g. `"org.inkstitch"` for the fields of an Ink/Stitch font folder that have no name here. |
+
+**Coordinates.** A letter is drawn in its own plane: mm, x to the right, y downwards as in a design (section 4), the baseline at y = 0 and the letter starting at x = 0. Capitals reach y = −`capHeight`. The **height** of a guide is −y: positive above the baseline, negative below (a `descender` of −4.9 is 4.9 mm under it). `overshootTop` and `overshootBottom` are the heights reached by round letters (O, G). A `capHeight` found in `guides` is ignored: the font's own is the one.
+
+**A letter** (`glyphs[]`):
+
+| Field | Required | Meaning |
+|---|---|---|
+| `name` | yes | The character (`"A"`, `"ff"`), with a suffix for its position in a word (`.init`, `.medi`, `.fina`, `.isol`) and for variants (`.alt1`). Unique within `glyphs`. |
+| `advance` | yes | How far the next letter starts, mm. |
+| `objects` | yes | The **clean letter**: objects of this specification (section 6.2), with their whole `stitch`, without the runs that join one piece to the next. Ids unique within the letter. |
+| `start`, `end` | no | Where the letter starts and ends, set by hand: a letter point (below). |
+| `link` | no | As the font's, for this letter only. |
+| `route` | no | The recipe: in which order and which way the pieces are sewn (below). |
+
+**A letter point** is `{ "object", "t" }`: the id of one of the letter's objects and a position `t` along it, from 0 to 1, as a fraction of the length of a line that depends on the object:
+
+- a two-rail satin: the **middle line**. The points of the two rails at the same fraction of their own length are paired and the middle of each pair taken; `t` is measured along the length of that line. Its direction is the first rail's; if the second rail runs the other way (turned round, its ends are nearer to the first rail's), it is turned round first. Rungs, `swapRails` and `reverse` do not count.
+- a satin drawn as one line: that line, from its first node.
+- a fill or a running stitch: the first path, from its first node; on a closed path the closing segment counts too.
+
+Lengths are measured on the true curves (section 6.1), not on the polygon of the nodes. Because a letter point names the object and not a place, it follows the letter at every size.
+
+**The recipe** (`route`), optional:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `for` | yes | `"sha256:"` and the SHA-256, in lowercase hexadecimal, of the letter it was made for (below). |
+| `by` | no | Who made it: `{ "app", "algorithm" }`. Information only. |
+| `steps` | yes | One per piece, in sewing order. Every object of the letter appears in exactly one step. |
+
+A step: `object` (the piece), `start` and `end` (points `[x, y]` of the letter, with the meaning of an object's `start` and `end`: they also give the direction), `via` (the running-stitch line sewn before the piece, from the end of the previous one: points of the letter, mm), `link` (`"jump"` or `"trim"`, before the piece, when the two do not touch, as the dot of an i). `span` in a step is reserved, with the meaning of an object's `span`.
+
+A reader applies a recipe by putting `start` and `end` on the objects, adding the `via` runs and the jumps and trims: the result is an ordinary design. The recipe is **valid** only if all of these hold, otherwise it is **ignored as a whole**, never in part, and the program sews the clean letter by its own rule:
+
+1. `for` is the fingerprint of the letter as it is in the file: the SHA-256 of the JSON object `{ "objects", "start", "end" }` of that letter (without `route`; a missing `start` or `end` is left out, never written as null), serialized as RFC 8785 (JSON Canonicalization Scheme), with the numbers as they are written in the file;
+2. every step names an object of the letter, and every object has its step;
+3. no step holds `span`, unless the reader applies it. Other unknown fields of a step follow section 9.
+
+A program that changes a letter (an object, its `start` or `end`) and does not compute recipes leaves `route` as it is: the fingerprint no longer matches, and the recipe stops counting by itself. A program that computes recipes makes them again when it saves.
+
+**Which start and end win.** In a design: the one set in the lettering (`text.nova.manual`), then the letter's `start` and `end` in the font, then the recipe's first `start` and last `end`. If the lettering moves a start or an end, the recipe of that letter does not count for that letter, and the program computes the path. Optimising a lettering ignores the recipes; whether it keeps the starts and ends set by hand is the program's choice.
+
+**At another size.** Outlines, `advance`, `kerning`, `lineHeight`, `space`, the guides, the points of the recipe and the width of a satin drawn as one line grow with the letter. Density, compensation, stitch lengths, underlay distances, the lengths of a variety and the thresholds of trims and jumps stay in mm. A recipe stays valid at any size: its points are scaled with the letter.
+
+**A lettering in a design** keeps, in each object's `text`, the font (`text.font`: for a font file, its `id`), the letter (`text.glyph`) and the letter number. In `text.nova.manual`, a start or end set by hand is a `LetterPoint`: `piece`, the number of the piece in the letter as the font lists it, counting from 0, and `t`, required; and `object`, optional, the id of that object in a font file. A writer writes `object` when the font is a font file, and `piece` always. A reader uses `object` if the installed font has an object with that id, else `piece`, else the font's own start or end.
+
+**The file of the person who draws the font** is a font file too: the same `content`, with the outlines it was drawn from under the program's namespaced key. A program removes its own working data when it saves a font to share.

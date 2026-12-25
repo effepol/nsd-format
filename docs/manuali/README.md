@@ -17,6 +17,7 @@ il primo, `nsd-v…` per il secondo) e a ogni modifica di `main`, per la pagina 
 | Testo | un file Markdown per capitolo; gli elementi ammessi sono in `scripts/genera.py` |
 | Numeri | mai a mano: `{{605.tagli_dopo}}` si legge dalle misure fatte durante la costruzione |
 | Immagini | `scripts/terna.py`, `versioni.py`, `catena.py`, `figure_nsd.py`, `logo.py` |
+| Figura di «Ottimizza» | `nsd/figure/auto-trasporti/`: arriva da NOVAstitch Designer con i suoi disegni, non si rigenera. Le lettere sono di un font OFL 1.1, con la licenza accanto |
 | Misure | `scripts/misure.py`: ogni versione sulla raccolta di questo commit |
 | Versioni del motore e CLI | `versioni.json`: commit e SHA-256 fissati |
 
