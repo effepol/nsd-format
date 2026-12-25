@@ -79,6 +79,12 @@ struct Cfg {
     link_same_road: f64,
     /// An end farther out of a satin is on the thread that leaves it.
     end_outside: f64,
+    /// The same for the thread that comes to it.
+    start_outside: f64,
+    /// A cut where the way of the original was hidden and is no join.
+    trim_hidden: bool,
+    /// How sharp the first pass of a satin must be (`sides::first_pass`).
+    first_pass: [f64; 2],
     /// Ways that are not one straight stitch become running objects; off
     /// (Signor Poletti, 22/12): only straight hidden joins, otherwise a cut.
     travel: bool,
@@ -162,6 +168,10 @@ impl Cfg {
                 .then(|| get(&["linkSameRoad"])),
             link_same_road: get(&["linkSameRoad"]),
             end_outside: get(&["endOutside"]),
+            first_pass: [get(&["firstPassNear"]), get(&["firstPassOpen"])],
+            start_outside: get(&["startOutside"]),
+            trim_hidden: (cfg.extra.get("trimHidden")).or(defaults["params"].get("trimHidden"))
+                == Some(&Value::Bool(true)),
             travel: cfg
                 .extra
                 .get("travelObjects")
@@ -172,7 +182,7 @@ impl Cfg {
                         .unwrap_or(false)
                 }),
             as_original: word("route") != "fewerTrims",
-            slant_ends: !matches!(word("ends"), "needle" | "middle"),
+            slant_ends: word("ends") == "slant",
             needle_ends: word("ends") != "middle",
             corner_rebuilt: get(&["cornerRebuilt"]),
             split_beside: get(&["splitBeside"]),
@@ -397,9 +407,23 @@ pub fn params(
                 i.slant = c.slant_ends;
             }
         }
+        for (o, i) in objects.iter_mut().zip(&items) {
+            let start = i.needle.filter(|_| i.satin && o.stitch["type"] == "satin");
+            let first = start.and_then(|[a, _]| sides::first_pass(o, &i.cloth, a, c.first_pass));
+            if let Some(first) = first {
+                o.recognition.extra.insert("firstPass".into(), first.into());
+            }
+        }
         let shown = [c.link_shown, c.link_margin];
         objects = if c.as_original {
-            order::as_original(objects, &items, shown, c.link_same_road, c.end_outside)
+            order::as_original(
+                objects,
+                &items,
+                shown,
+                c.link_same_road,
+                [c.start_outside, c.end_outside],
+                c.trim_hidden,
+            )
         } else {
             order::order(objects, &items, shown, c.same_road, c.travel)
         };
@@ -409,6 +433,9 @@ pub fn params(
     variety::varieties(st, &mut objects, &c);
     special::applique(st, &mut objects, &c);
     special::foam(&mut objects, &c);
+    for o in objects.iter_mut().filter(|o| o.stitch["type"] != "satin") {
+        o.recognition.extra.remove("firstPass");
+    }
     for (n, o) in objects.iter_mut().enumerate() {
         o.id = format!("o{}", n + 1);
     }
@@ -560,6 +587,9 @@ fn thread_between(
     }
 }
 
+/// How wide the first row of a satin may be against the ones after it.
+const ROW: [f64; 2] = [0.75, 1.35];
+
 /// What `order` needs of a shape: its ends, the cloth it covers.
 fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape) -> order::Item {
     let cover: Vec<&ClassifiedLayer> = (shape.cover.iter())
@@ -606,6 +636,22 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
     order::Item {
         needle: needle.map(|n| n.0),
         sewn: needle.and_then(|n| n.1),
+        // The first hole of the first row, where the thread came before it. If
+        // one of the stitches before is as wide as one of the next two, it is
+        // a row the shape lost, and the needle did begin there.
+        row_start: (shape.rows.zip(needle.and_then(|n| n.1)))
+            .filter(|(r, n)| satin && n.0 + 1 < r.0 && r.0 <= n.1)
+            .and_then(|(r, n)| {
+                let p = penetrations(st, n);
+                let long = |k: usize| p.get(k + 1).map(|b| geom::dist(p[k], *b));
+                let like = |k: usize, next: usize| {
+                    let share = long(k).zip(long(next)).map(|(a, b)| a / b);
+                    share.is_some_and(|s| (ROW[0]..=ROW[1]).contains(&s))
+                };
+                let before = p.len() - penetrations(st, Range(r.0 - 1, n.1)).len();
+                let lost = (0..before).any(|k| like(k, k + 1) || like(k, k + 2));
+                p.get(before).filter(|_| !lost).copied()
+            }),
         // The last hole of the last row, where the thread goes on after it.
         row_end: (shape.rows.zip(needle.and_then(|n| n.1)))
             .filter(|(r, n)| satin && n.0 < r.1 && r.1 < n.1)

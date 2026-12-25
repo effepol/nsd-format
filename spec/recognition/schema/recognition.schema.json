@@ -88,6 +88,10 @@
           "required": ["mean", "max"],
           "properties": { "mean": { "type": "number", "minimum": 0 }, "max": { "type": "number", "minimum": 0 } }
         },
+        "firstPass": {
+          "description": "Satin only: which of the two stitches of the zigzag advances, from the first hole on (CONTRATTO.md §2.7). `square`: the way back; `slant`: the first one; `split`: half on each. Absent where the file does not say it clearly. Information only: the editor does not read it.",
+          "enum": ["square", "slant", "split"]
+        },
         "alternatives": {
           "description": "Other translations the engine judged possible, best first, with their full NSD `stitch` (and `paths` when they differ): an editor can offer them (\"converti in satin\").",
           "type": "array",

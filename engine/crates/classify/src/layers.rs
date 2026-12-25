@@ -368,6 +368,24 @@ fn parts(
         }
         k = end;
     }
+    // The tips of two arms cut aslant one against the other: the rows get
+    // short on one side and long again on the other, and go on being rows.
+    let mut k = 0;
+    while k < n {
+        let end = (k..n).find(|&j| what[j] != what[k]).unwrap_or(n);
+        if let (Some(Part::Link), true, true) = (what[k], k > 0, end < n) {
+            if let (Some(Part::Cover(x)), Some(Part::Cover(y))) = (what[k - 1], what[end]) {
+                let satin = |c: usize| covers[c].kind == Kind::Satin;
+                let way = Range(first + k, first + end - 1);
+                let narrow = (x != y && satin(x) && satin(y)).then(|| corner(st, run.records, way));
+                if let Some(m) = narrow.flatten() {
+                    what[k..m - first].fill(Some(Part::Cover(x)));
+                    what[m - first..end].fill(Some(Part::Cover(y)));
+                }
+            }
+        }
+        k = end;
+    }
     for (a, b) in bars(st, run.records, &what) {
         what[a - first..=b - first].fill(Some(Part::Running));
     }
@@ -565,6 +583,57 @@ fn run_layers(
         });
     }
     out
+}
+
+/// Rows of an arm from which its taper is read, the longest way that may be
+/// two tips, and how far from the taper a row may be, mm.
+const TAPER: usize = 6;
+const TIPS: usize = 12;
+const OFF_TAPER: f64 = 0.35;
+
+/// Whether `way` is the last rows of an arm that ends in a point and the first
+/// ones of the next, which begins there: the record where the second begins.
+fn corner(st: &Stitches, run: Range, way: Range) -> Option<usize> {
+    let (a, b) = (way.0.checked_sub(TAPER + 1)?, way.1 + TAPER);
+    let inside = run.0 <= a && b <= run.1;
+    if !inside || way.1 - way.0 >= TIPS {
+        return None;
+    }
+    let sewn = st.records[a..=b].iter().all(|r| r.command.is_penetration());
+    let long = |i: usize| {
+        let (p, q) = (&st.records[i - 1], &st.records[i]);
+        libm::hypot(q.x - p.x, q.y - p.y)
+    };
+    // What the taper of the rows says of the one `j` rows after them.
+    let taper = |rows: &dyn Fn(usize) -> usize| {
+        let n = TAPER as f64;
+        let w: Vec<f64> = (0..TAPER).map(|j| long(rows(j))).collect();
+        let (mean, middle) = (w.iter().sum::<f64>() / n, (n - 1.0) / 2.0);
+        let (mut up, mut down) = (0.0, 0.0);
+        for (j, w) in w.iter().enumerate() {
+            up += (j as f64 - middle) * (w - mean);
+            down += (j as f64 - middle).powi(2);
+        }
+        let step = up / down;
+        let at = move |j: usize| mean + step * ((TAPER + j) as f64 - middle);
+        let straight =
+            (0..TAPER).all(|j| (w[j] - mean - step * (j as f64 - middle)).abs() <= OFF_TAPER);
+        (straight && step < 0.0).then_some(at)
+    };
+    let one = taper(&|j| way.0 - TAPER + j)?;
+    let two = taper(&|j| way.1 + TAPER - j)?;
+    let fits = |i: usize, w: f64| (long(i) - w.max(0.0)).abs() <= OFF_TAPER;
+    let split = (way.0..=way.1 + 1)
+        .filter(|&m| {
+            (way.0..m).all(|i| fits(i, one(i - way.0)))
+                && (m..=way.1).all(|i| fits(i, two(way.1 - i)))
+        })
+        .min_by(|&x, &y| {
+            let off = |m: usize| one(m - way.0).max(0.0) + two(way.1 + 1 - m).max(0.0);
+            off(x).total_cmp(&off(y))
+        });
+    // Both come to a point there.
+    split.filter(|&m| sewn && one(m - way.0) <= OFF_TAPER && two(way.1 + 1 - m) <= OFF_TAPER)
 }
 
 /// Direction of the rows of a region, degrees counter-clockwise.

@@ -170,6 +170,11 @@ fn to_the_last_row(columns: &mut [Column], sewn: &[Vec<Pass>], cfg: &ColumnsConf
         .flat_map(|c| &c.passes)
         .map(|p| p.records.1)
         .collect();
+    // A scrap of a few passes is no column to leave a tip to.
+    let real = columns.iter().filter(|c| c.passes.len() >= ROWS);
+    let mut taken: BTreeSet<usize> = (real.flat_map(|c| &c.passes))
+        .map(|p| p.records.1)
+        .collect();
     for c in columns.iter_mut().filter(|c| !c.underlay) {
         for _ in 0..2 {
             c.passes.reverse();
@@ -199,6 +204,11 @@ fn to_the_last_row(columns: &mut [Column], sewn: &[Vec<Pass>], cfg: &ColumnsConf
                 c.passes.push(rest[more]);
                 more += 1;
             }
+            let tip = if more <= MOST_ROWS {
+                to_the_tip(&c.passes, &rest[more..])
+            } else {
+                0
+            };
             // Beside another column of the piece only whole rows: the short
             // ones there are its corner.
             let alone = rest.iter().all(|p| !held.contains(&p.records.1));
@@ -207,9 +217,43 @@ fn to_the_last_row(columns: &mut [Column], sewn: &[Vec<Pass>], cfg: &ColumnsConf
                 && (alone || c.passes[n - 1..].windows(2).all(whole));
             if !own || more > MOST_ROWS {
                 c.passes.truncate(n);
+            } else {
+                let tip = rest[more..more + tip].iter();
+                let free = tip.take_while(|p| !taken.contains(&p.records.1));
+                c.passes.extend(free.copied());
             }
             held.extend(c.passes[n..].iter().map(|p| p.records.1));
+            taken.extend(c.passes[n..].iter().map(|p| p.records.1));
         }
+    }
+}
+
+/// How many of the passes after the last of `p` are the tip of an arm cut
+/// aslant: its rows got shorter by the same length, and these go on so to a
+/// point, too short to have a direction of their own.
+fn to_the_tip(p: &[Pass], rest: &[Pass]) -> usize {
+    const N: usize = 6;
+    const OFF: f64 = 0.35;
+    let Some(w) = p.len().checked_sub(N).map(|k| &p[k..]) else {
+        return 0;
+    };
+    let middle = (N as f64 - 1.0) / 2.0;
+    let mean = w.iter().map(Pass::width).sum::<f64>() / N as f64;
+    let (mut up, mut down) = (0.0, 0.0);
+    for (j, w) in w.iter().enumerate() {
+        up += (j as f64 - middle) * (w.width() - mean);
+        down += (j as f64 - middle).powi(2);
+    }
+    let step = up / down;
+    let at = |j: usize| mean + step * (j as f64 - middle);
+    let straight = (0..N).all(|j| (w[j].width() - at(j)).abs() <= OFF);
+    let tip = rest.iter().enumerate();
+    let short = tip.take_while(|(j, q)| (q.width() - at(N + j).max(0.0)).abs() <= OFF);
+    let n = short.count();
+    if step < 0.0 && straight && n + 2 >= rest.len() && at(N + n) <= OFF {
+        n
+    } else {
+        0
     }
 }
 

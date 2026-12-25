@@ -501,7 +501,14 @@ impl Build<'_> {
             ];
             let mut s = self.shape(layers, own, ShapeKind::Satin, Geometry::Satin { rails });
             s.ways = Some(self.ways(col, &f));
-            let first = col.passes.iter().map(|p| p.records.0).min();
+            // Not from a scrap sewn before, as the needle (`params`).
+            let own = s.records.as_deref().unwrap_or_default();
+            let longest = own.iter().map(|r| r.1 - r.0).max().unwrap_or(0);
+            let long = |p: &&Pass| {
+                (own.iter().filter(|r| 2 * (r.1 - r.0) >= longest))
+                    .any(|r| r.0 <= p.records.1 && p.records.1 <= r.1)
+            };
+            let first = (col.passes.iter().filter(long)).map(|p| p.records.0).min();
             let last = col.passes.iter().map(|p| p.records.1).max();
             s.rows = first.zip(last).map(|(a, b)| Range(a, b));
             s.line = line(col, &f, cols.len() == 1, &self.fc);

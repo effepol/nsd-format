@@ -32,6 +32,11 @@ type Stitch = (Point, Point);
 
 /// Objects of a type that must be good, per cent.
 const GOOD: usize = 90;
+/// Of the satins (Signor Poletti, 25/12): `start` is the hole of the original,
+/// and the editor always sews the first stitch square to the column. Where the
+/// original began with the slanted one the rows lean the other way: a limit of
+/// the editor, not of the `.nsd` (CONTRATTO.md §4.9).
+const GOOD_SATIN: usize = 85;
 
 /// Side of a cell, half the width of the thread, the gap between two rows that
 /// counts as covered (its half), mm.
@@ -426,11 +431,15 @@ fn b6_b7_every_object_sewn_again() {
             share(good),
             100.0 * areas[kind][1] / areas[kind][0]
         );
-        if 100 * good < GOOD * n {
+        let least = if kind == "satin" { GOOD_SATIN } else { GOOD };
+        if 100 * good < least * n {
             poor.push(kind.clone());
         }
     }
-    assert!(poor.is_empty(), "B.6/B.7 sotto {GOOD}%: {poor:?}");
+    assert!(
+        poor.is_empty(),
+        "B.6/B.7 sotto {GOOD}% (satin {GOOD_SATIN}%): {poor:?}"
+    );
 }
 
 #[test]

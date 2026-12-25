@@ -159,6 +159,62 @@ pub fn like_original(o: &mut Object, rows: &[(Point, Point)]) -> bool {
     true
 }
 
+/// Where the satin advances (CONTRATTO.md §2.7): on the stitch that comes
+/// back to the rail of `start`, the first hole (`"square"`, as the editor
+/// sews), on the one that leaves it (`"slant"`), half on each (`"split"`).
+/// The share of the advance on the first stitch, against the rungs, must be
+/// within `near` of 0, 1 or 1/2, and the two stitches open by at least
+/// `least` of what the spacing asks for; otherwise the file does not say it.
+pub fn first_pass(
+    o: &Object,
+    rows: &[(Point, Point)],
+    start: Point,
+    [near, least]: [f64; 2],
+) -> Option<&'static str> {
+    let rungs = rungs(o, PER_PIECE)?;
+    let spacing = o.stitch.get("spacing")?.as_f64()?;
+    let mid: Vec<Point> = rungs.iter().map(|r| middle(*r)).collect();
+    let (mut to_b, mut to_a, mut widths) = (Vec::new(), Vec::new(), Vec::new());
+    for &(p, q) in rows {
+        let m = middle((p, q));
+        let i = (0..mid.len()).min_by(|&i, &j| dist(mid[i], m).total_cmp(&dist(mid[j], m)))?;
+        let (across, u) = (sub(rungs[i].1, rungs[i].0), sub(q, p));
+        let width = dist(rungs[i].0, rungs[i].1);
+        let long = dist(p, q) / width.max(1e-9);
+        let lean = turn(across, u);
+        // A row along an edge, or half of one, is no row.
+        if !(0.6..1.6).contains(&long) || lean.abs() > 60.0 {
+            continue;
+        }
+        let there = across[0] * u[0] + across[1] * u[1] > 0.0;
+        if there { &mut to_b } else { &mut to_a }.push(lean);
+        widths.push(width);
+    }
+    if to_b.len().min(to_a.len()) < 2 {
+        return None;
+    }
+    let (b, a) = (median(&to_b)?, median(&to_a)?);
+    let rail = |side: fn(&(Point, Point)) -> Point| {
+        let line: Vec<Point> = rungs.iter().map(side).collect();
+        point_polyline(start, &line).0
+    };
+    let (first, back) = if rail(|r| r.0) <= rail(|r| r.1) {
+        (b, a)
+    } else {
+        (a, b)
+    };
+    let open = first - back;
+    let asked = libm::atan2(spacing, median(&widths)?).to_degrees();
+    if open.abs() < least * asked {
+        return None;
+    }
+    let share = first / open;
+    [(0.0, "square"), (0.5, "split"), (1.0, "slant")]
+        .into_iter()
+        .find(|(s, _)| (share - s).abs() <= near)
+        .map(|(_, name)| name)
+}
+
 /// `params.ends` `"slant"`: the needle begins at the cap where the original
 /// did, but on the first rail, the one that gives the slant. The editor
 /// begins from the rail `start` is on, whatever their order (cli-v0.7.1).
@@ -210,6 +266,30 @@ mod tests {
                 [(a, b), (b, [x, y(i + 1)])]
             })
             .collect()
+    }
+
+    /// The level stitch first, the slanted one first, half on each; rows with
+    /// no advance of their own say nothing.
+    #[test]
+    fn which_pass_advances() {
+        let sewn = |go: f64, back: f64| -> Vec<(Point, Point)> {
+            (0..40)
+                .flat_map(|i| {
+                    let y = 0.4 * i as f64;
+                    let turn = [2.0, y + go];
+                    [([0.0, y], turn), (turn, [0.0, y + go + back])]
+                })
+                .collect()
+        };
+        let is =
+            |go, back, start| first_pass(&column(0.0), &sewn(go, back), [start, 0.0], [0.15, 0.5]);
+        assert_eq!(is(0.0, 0.4, 0.0), Some("square"));
+        assert_eq!(is(0.4, 0.0, 0.0), Some("slant"));
+        assert_eq!(is(0.2, 0.2, 0.0), Some("split"));
+        // The first stitch lost: it began on the other rail.
+        assert_eq!(is(0.4, 0.0, 2.0), Some("square"));
+        assert_eq!(is(0.1, 0.3, 0.0), None);
+        assert_eq!(is(0.02, 0.02, 0.0), None);
     }
 
     /// The editor sews the level row from the first rail: the column begins

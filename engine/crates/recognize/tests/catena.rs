@@ -1813,6 +1813,81 @@ fn a_column_goes_to_its_last_row() {
     assert_eq!(holding(&v, 6_600)["link"], "join");
 }
 
+/// `start` is the first hole of the first row when the thread came from
+/// outside (Signor Poletti, 25/12): 011 and 601. A first row the shape lost is
+/// a row (601, 10661), and so are the ones of 018. The link does not change.
+#[test]
+fn a_satin_starts_on_its_first_row() {
+    let start = |name: &str, record: u64, outside: f64| -> [f64; 2] {
+        let mut cfg = Config::default();
+        cfg.params
+            .extra
+            .insert("startOutside".into(), outside.into());
+        let (_, v) = by_name(name, &cfg);
+        serde_json::from_value(holding(&v, record)["start"].clone()).unwrap()
+    };
+    for (name, record, moved) in [
+        ("011", 1180, true),
+        ("601", 11_600, true),
+        ("601", 10_670, false),
+        ("018", 200, false),
+    ] {
+        let (a, b) = (start(name, record, 0.3), start(name, record, 1e9));
+        assert_eq!(a != b, moved, "{name} {record}: {a:?} {b:?}");
+    }
+    let (_, v) = by_name("009", &Config::default());
+    assert_eq!(holding(&v, 960)["link"], "join");
+}
+
+/// Two arms cut aslant one against the other come to the corner: their last
+/// rows, under 1 mm, are rows and no way from one to the other.
+#[test]
+fn mitred_arms_reach_the_corner() {
+    for degrees in [60.0_f64, 90.0, 120.0] {
+        let t = check::truth_file(&format!("satin-angolo-{degrees}-mitred"));
+        let (v, want) = (recognized(&t.dst_bytes(), &t.file_name()), t.design());
+        let (a, b) = (
+            point(&v["options"]["origin"]),
+            point(&want["options"]["origin"]),
+        );
+        let half = 2.0 / (degrees / 2.0).to_radians().sin();
+        let m = [75.0 + a[0] - b[0], 55.0 + a[1] - b[1]];
+        let objects = v["objects"].as_array().unwrap();
+        assert_eq!(objects.len(), 2, "{degrees}°");
+        for o in objects {
+            for y in [m[1] - half, m[1] + half] {
+                let nodes = (o["paths"].as_array().unwrap().iter())
+                    .flat_map(|p| p["nodes"].as_array().unwrap());
+                let d = nodes
+                    .map(|n| off(point(&n["p"]), [m[0], y]))
+                    .fold(f64::INFINITY, f64::min);
+                assert!(d <= 0.45, "{degrees}° {}: {d:.2} mm", o["id"]);
+            }
+        }
+    }
+}
+
+/// Which stitch of the zigzag advances (`firstPass`), only on satins: the ring
+/// of 022 half on each, a letter of 003 square, a leaf of 006 aslant.
+#[test]
+fn the_first_pass_of_a_satin() {
+    for (name, record, want) in [
+        ("022", 1500, "split"),
+        ("003", 1000, "square"),
+        ("006", 450, "slant"),
+    ] {
+        let (_, v) = by_name(name, &Config::default());
+        let got = &holding(&v, record)[RECOGNITION_KEY]["firstPass"];
+        assert_eq!(got, want, "{name} {record}");
+    }
+    let (_, v) = by_name("604", &Config::default());
+    for o in v["objects"].as_array().unwrap() {
+        if o["stitch"]["type"] != "satin" {
+            assert!(o[RECOGNITION_KEY].get("firstPass").is_none());
+        }
+    }
+}
+
 /// What NOVAstitch Designer counts on to keep an imported `manual` still in
 /// its optimizer (CONTRATTO.md §2.7): the document says its format, every
 /// object the records it comes from.

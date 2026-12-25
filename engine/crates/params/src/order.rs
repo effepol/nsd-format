@@ -34,6 +34,8 @@ pub struct Item {
     pub needle: Option<[Point; 2]>,
     /// The first and the last record of its cover, for a satin or a fill.
     pub sewn: Option<Range>,
+    /// The beginning of the first row of a satin, if a way comes before it.
+    pub row_start: Option<Point>,
     /// The end of the last row of a satin, if the thread goes on after it.
     pub row_end: Option<Point>,
     /// The thread from the cover before to its own, if nothing else was sewn
@@ -586,7 +588,8 @@ pub fn as_original(
     items: &[Item],
     shown: [f64; 2],
     road: f64,
-    outside: f64,
+    outside: [f64; 2],
+    trim_hidden: bool,
 ) -> Vec<Object> {
     let cloth = Cloth::new(items, shown, None, false);
     for k in 0..out.len() {
@@ -597,12 +600,13 @@ pub fn as_original(
             (out[k].start, out[k].end) = (Some(a), Some(b));
             // The last hole is out of the satin: it belongs to the way to the
             // next one (614, leg of the A). The link is still read from there.
-            let last = items[k].needle.is_some_and(|n| dist(n[1], b) < 1e-6);
-            if let Some(e) = items[k].row_end {
-                if last && crate::sides::out_of(&out[k], b) > outside {
-                    out[k].end = Some(e);
-                }
-            }
+            // The first hole likewise belongs to the way that comes to it.
+            let needle = |i: usize, p| items[k].needle.is_some_and(|n| dist(n[i], p) < 1e-6);
+            let out_of = |p| crate::sides::out_of(&out[k], p);
+            let start = (items[k].row_start).filter(|_| needle(0, a) && out_of(a) > outside[0]);
+            let end = (items[k].row_end).filter(|_| needle(1, b) && out_of(b) > outside[1]);
+            out[k].start = start.or(out[k].start);
+            out[k].end = end.or(out[k].end);
         }
         if items[k].satin && out[k].stitch["type"] == "satin" {
             let leans = crate::sides::like_original(&mut out[k], &items[k].cloth);
@@ -649,7 +653,7 @@ pub fn as_original(
         if joined && !hidden {
             one.recognition.approximations.push(in_sight(seen));
         }
-        if !joined && hidden {
+        if !joined && hidden && trim_hidden {
             cut(one, o);
         }
     }

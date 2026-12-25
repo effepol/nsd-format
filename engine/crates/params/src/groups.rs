@@ -299,7 +299,9 @@ fn shared(a: &Piece, b: &Piece) -> f64 {
     let cells = |d: usize, from: f64| ((high(d) - from) / CELL) as usize + 1;
     for j in 0..cells(1, y0) {
         for i in 0..cells(0, x0) {
-            let p = [x0 + (i as f64 + 0.5) * CELL, y0 + (j as f64 + 0.5) * CELL];
+            // Off the grid of 0.1 mm: a side the two have in common is no
+            // area, even when it runs aslant through the cells.
+            let p = [x0 + (i as f64 + 0.47) * CELL, y0 + (j as f64 + 0.31) * CELL];
             n += usize::from(b.holds(p) && a.holds(p));
         }
     }
@@ -330,7 +332,9 @@ fn meetings(p: &[Piece], apart: &[(usize, usize)], cfg: &GroupsConfig) -> Vec<Me
                 let never = apart.contains(&(i.min(j), i.max(j)));
                 for (f, b) in p[j].ends.iter().enumerate() {
                     let (near, wide) = (dist(a.mid, b.mid), a.width.max(b.width));
-                    let narrow = a.width.min(b.width);
+                    // Under a millimetre the cells of `shared` say nothing: two
+                    // arms cut aslant touch at their points.
+                    let narrow = a.width.min(b.width).max(1.0);
                     let way = dot(a.out, b.out);
                     // At a wide corner the ends look away from each other, and
                     // lie over one another in the whole of it.
