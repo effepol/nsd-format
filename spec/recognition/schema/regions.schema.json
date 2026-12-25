@@ -55,6 +55,7 @@
         "area": { "description": "mm², holes excluded.", "type": "number", "exclusiveMinimum": 0 },
         "density": { "description": "mm of the region's own thread per mm² of its area.", "type": "number", "exclusiveMinimum": 0 },
         "sparse": { "description": "Thinner than a cover (coverage.minDensity): a cover only as a satin with no underlay, with nothing sewn over it. Absent when false.", "type": "boolean" },
+        "rows": { "description": "A sparse satin told by its sewing alone, equal rows from edge to edge (coverage.zigzagRows): never a fill. Absent when false.", "type": "boolean" },
         "field": {
           "description": "Direction of the stitches sampled every `coverage.fieldStep`: [x, y, direction], direction 0–180 in degrees, counter-clockwise on screen.",
           "type": "array",

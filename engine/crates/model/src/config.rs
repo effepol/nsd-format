@@ -136,6 +136,19 @@ pub struct CoverageConfig {
     pub sparse_area: f64,
     /// Passes of a sparse satin differ from the next by less than this share.
     pub sparse_uneven: f64,
+    /// Rows of a sparse column told by its sewing alone, the least and the
+    /// most of their step.
+    pub zigzag_rows: u32,
+    pub zigzag_step: f64,
+    pub zigzag_most: f64,
+    /// Small columns told the same way (the bars of an E): the least and the
+    /// most width (mm), rows and step, and how much width and step may change (mean
+    /// difference, share).
+    pub short_width: f64,
+    pub short_most: f64,
+    pub short_rows: u32,
+    pub short_step: f64,
+    pub short_uneven: f64,
     /// Parallel thread narrower than this is a line, not a cover.
     pub min_width: f64,
     /// Least area of a region (mm²).
@@ -182,6 +195,10 @@ pub struct CoverConfig {
     /// Wider than this, rows of one direction are a fill even without
     /// stagger, mm.
     pub max_satin_width: f64,
+    /// A tatami by its level rows: how many of its stitches are level, and how
+    /// many rows end with a short stitch to the next, at least.
+    pub level_share: f64,
+    pub level_steps: f64,
     /// Rows end beside those before within this, mm: no stagger.
     pub aligned_rows: f64,
     /// Passes it takes to say that an area is uneven.
@@ -340,6 +357,14 @@ pub struct ColumnsConfig {
     pub exit: f64,
     /// A sparse zigzag is under the rows sewn later that are this near.
     pub under: f64,
+    /// A stitch after the last row is a row too when it goes this many rows
+    /// further at most,
+    pub row_step: f64,
+    /// is at least this share as wide as the rows before it say,
+    pub row_share: f64,
+    /// and turns this little against the row before.
+    pub row_turn: f64,
+    pub row_back: f64,
 }
 
 /// Section `groups`: the columns of one letter as a «Dividi e dirigi» group
@@ -386,6 +411,10 @@ pub struct OutlineConfig {
     /// Shortest straight side from a corner, and inside a curve.
     pub side: f64,
     pub side_in_curve: f64,
+    /// A fill drawn on its rows with a perimeter up to this keeps its points:
+    /// the greatest distance from the edge of the rows.
+    pub small_ring: f64,
+    pub small_tolerance: f64,
 }
 
 /// Section `params` (step 5). M2 uses no value of it.

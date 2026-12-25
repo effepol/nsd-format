@@ -202,6 +202,8 @@ struct Draft {
     /// Thinner than `coverage.minDensity`: a cover only if nothing sewn
     /// later in the run lies over it.
     sparse: bool,
+    /// Told by its rows (`zigzags`): they go from edge to edge.
+    rows: bool,
 }
 
 fn run_regions(st: &Stitches, raw: &RawRun, id: String, cfg: &CoverageConfig) -> RegionRun {
@@ -411,10 +413,296 @@ fn find(run: &Run, cfg: &CoverageConfig) -> Vec<Draft> {
     for group in members.into_values() {
         split(run, &group, &joined, width, half, cfg, &mut out);
     }
+    columns_of_rows(run, &mut out, width, half, cfg);
     out.sort_by_key(|d| d.stitches[0]);
     let mut out = hide(out, cfg);
     follow(run, &mut out, width, half, cfg);
+    small_columns(run, &mut out, width, half, cfg);
+    follow(run, &mut out, width, half, cfg);
     united(run, out, width, half, cfg)
+}
+
+/// The sparse columns that the paint leaves in bits, read from the sewing
+/// (018, rows 0.8 mm apart with a thread of 0.4). Each one takes its stitches
+/// back from the bits, and what is left of a bit is measured again.
+fn columns_of_rows(
+    run: &Run,
+    drafts: &mut Vec<Draft>,
+    width: f64,
+    half: i32,
+    cfg: &CoverageConfig,
+) {
+    let margin = 2 * half + width.ceil() as i32;
+    let draft = |stitches: Vec<usize>, sparse: bool, rows: bool| {
+        let window = Window::around(run, &stitches, margin);
+        let painted = window.mask(run, &stitches, width);
+        let closed = if rows {
+            close(&window.frame, &painted, half)
+        } else {
+            painted
+        };
+        let mask = largest(&window.frame, closed);
+        let cells = mask.iter().filter(|c| **c != 0).count();
+        Draft {
+            stitches,
+            window,
+            mask,
+            cells,
+            sparse,
+            rows,
+        }
+    };
+    let mut columns = halves(run, zigzags(run, cfg, false), cfg);
+    // A column painted whole stays in its region, unless another one leaves
+    // it: then all of them do (stem and V of the third M of 018).
+    let holds = |d: &Draft, c: &[usize]| {
+        let shared = (d.stitches.iter())
+            .filter(|i| c.binary_search(i).is_ok())
+            .count();
+        (shared > 0, 10 * shared >= 9 * c.len())
+    };
+    let mut out: Vec<bool> = (columns.iter())
+        .map(|c| !drafts.iter().any(|d| holds(d, c).1))
+        .collect();
+    loop {
+        let left = |d: &&Draft| (columns.iter().zip(&out)).any(|(c, o)| *o && holds(d, c).0);
+        let broken: Vec<&Draft> = drafts.iter().filter(left).collect();
+        let more: Vec<bool> = (columns.iter().zip(&out))
+            .map(|(c, o)| *o || broken.iter().any(|d| holds(d, c).1))
+            .collect();
+        if more == out {
+            break;
+        }
+        out = more;
+    }
+    let mut leaves = out.into_iter();
+    columns.retain(|_| leaves.next().unwrap_or(false));
+    for column in columns {
+        let mut mine = vec![false; run.len()];
+        column.iter().for_each(|&i| mine[i] = true);
+        let shared = |d: &Draft| d.stitches.iter().filter(|&&i| mine[i]).count();
+        let mut kept = Vec::new();
+        for d in drafts.drain(..) {
+            let n = shared(&d);
+            if n == 0 {
+                kept.push(d);
+                continue;
+            }
+            let rest: Vec<usize> = d.stitches.into_iter().filter(|&i| !mine[i]).collect();
+            // What is left is a cover only if it is rows too: around a column
+            // the paint also gathers its ways and its underlay.
+            let turns = turning(run, &rest, cfg.sparse_straight) as f64;
+            let rows = turns >= cfg.sparse_zigzag * rest.len() as f64;
+            if rows && rest.len() >= n.max(cfg.min_stitches as usize) {
+                kept.push(draft(rest, d.sparse, d.rows));
+            }
+        }
+        kept.push(draft(column, true, true));
+        *drafts = kept;
+    }
+}
+
+/// A draft told by its rows.
+fn of_rows(run: &Run, stitches: Vec<usize>, width: f64, half: i32) -> Draft {
+    let window = Window::around(run, &stitches, 2 * half + width.ceil() as i32);
+    let painted = window.mask(run, &stitches, width);
+    let mask = largest(&window.frame, close(&window.frame, &painted, half));
+    let cells = mask.iter().filter(|c| **c != 0).count();
+    Draft {
+        stitches,
+        window,
+        mask,
+        cells,
+        sparse: true,
+        rows: true,
+    }
+}
+
+/// The small columns that no region has, not even in part: after the regions
+/// have gone on as far as their zigzag does (`follow`), or a tip of a leaf is
+/// one or the other for a tenth of a millimetre (601 as DST and as PES).
+fn small_columns(run: &Run, drafts: &mut Vec<Draft>, width: f64, half: i32, cfg: &CoverageConfig) {
+    let mut taken = vec![false; run.len()];
+    for d in drafts.iter() {
+        d.stitches.iter().for_each(|&i| taken[i] = true);
+    }
+    for column in zigzags(run, cfg, true) {
+        // Going on as a region does it is the end of that one (601).
+        let (a, z) = (column[0], column[column.len() - 1]);
+        let on = |i: usize, j: usize, back: usize| {
+            taken[i] && run.back[back] && between(run.angle[i], run.angle[j]) <= cfg.direction_break
+        };
+        let goes_on = (a > 0 && on(a - 1, a, a - 1)) || (z + 1 < run.len() && on(z + 1, z, z));
+        if goes_on {
+            continue;
+        }
+        if 10 * column.iter().filter(|&&i| taken[i]).count() <= column.len() {
+            let free = column.into_iter().filter(|&i| !taken[i]).collect();
+            drafts.push(of_rows(run, free, width, half));
+        }
+    }
+}
+
+/// A column sewn in two halves, with a branch in between (stem of the H of
+/// 018), is one: a row at an end of a half next to a row at an end of the
+/// other, with the same direction and the same two edges.
+fn halves(run: &Run, columns: Vec<Vec<usize>>, cfg: &CoverageConfig) -> Vec<Vec<usize>> {
+    /// Between the ends of the two rows, mm; between their directions, degrees.
+    const NEAR: f64 = 1.5;
+    const ANGLE: f64 = 15.0;
+    // The longest stitches near an end give the two edges there.
+    let row = |c: &[usize], last: bool| {
+        let n = c.len().min(2 * WINDOW);
+        let part = if last { &c[c.len() - n..] } else { &c[..n] };
+        let at = if last { part[n - 1] } else { part[0] };
+        let (mut a, mut b) = (at, at);
+        while a > c[0] && !run.back[a - 1] {
+            a -= 1;
+        }
+        while b < c[c.len() - 1] && !run.back[b] {
+            b += 1;
+        }
+        (run.strands[a].a, run.strands[b].b)
+    };
+    let gap = |p: (i32, i32), q: (i32, i32)| {
+        libm::hypot(f64::from(p.0 - q.0), f64::from(p.1 - q.1)) * cfg.cell
+    };
+    let angle = |r: &((i32, i32), (i32, i32))| {
+        orientation(f64::from(r.1 .0 - r.0 .0), f64::from(r.1 .1 - r.0 .1))
+    };
+    let mut same = Groups((0..columns.len()).collect());
+    for i in 0..columns.len() {
+        for j in i + 1..columns.len() {
+            let meet = [true, false].iter().any(|&x| {
+                [true, false].iter().any(|&y| {
+                    let (p, q) = (row(&columns[i], x), row(&columns[j], y));
+                    let on = gap(p.0, q.0).max(gap(p.1, q.1));
+                    let back = gap(p.0, q.1).max(gap(p.1, q.0));
+                    on.min(back) <= NEAR && between(angle(&p), angle(&q)) <= ANGLE
+                })
+            });
+            if meet {
+                same.join(i, j);
+            }
+        }
+    }
+    let mut out: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (i, c) in columns.into_iter().enumerate() {
+        out.entry(same.find(i)).or_default().extend(c);
+    }
+    let mut out: Vec<Vec<usize>> = out.into_values().collect();
+    out.iter_mut().for_each(|c| c.sort_unstable());
+    out
+}
+
+/// The stitches of every sparse satin column, told by its rows alone: at
+/// least `coverage.zigzagRows` one after the other, each back over the one
+/// before and as long, all going on to the same side, from
+/// `coverage.zigzagStep` to `coverage.zigzagMost` every two rows.
+///
+/// `short`: the small columns instead (the bars of an E), narrower than
+/// `coverage.minWidth` and with fewer rows, but all as long and as far apart.
+fn zigzags(run: &Run, cfg: &CoverageConfig, short: bool) -> Vec<Vec<usize>> {
+    let (width, least, close) = if short {
+        (cfg.short_width, cfg.short_rows, cfg.short_step)
+    } else {
+        (cfg.min_width, cfg.zigzag_rows, cfg.zigzag_step)
+    };
+    /// A row and the next one: how straight back (cosine), how much longer.
+    const BACK: f64 = -0.94;
+    /// The same where the step is as much as half the width.
+    const SHORT_BACK: f64 = -0.8;
+    const LIKE: f64 = 1.35;
+    /// How far off the line of its row a penetration may be, cells.
+    const OFF: f64 = 2.0;
+    let straight = |first: usize, last: usize| {
+        let (a, b) = (run.strands[first].a, run.strands[last].b);
+        let (dx, dy) = (f64::from(b.0 - a.0), f64::from(b.1 - a.1));
+        let l = libm::hypot(dx, dy).max(1e-9);
+        (first..last).all(|i| {
+            let p = run.strands[i].b;
+            let (x, y) = (f64::from(p.0 - a.0), f64::from(p.1 - a.1));
+            let along = (x * dx + y * dy) / l;
+            (x * dy - y * dx).abs() / l <= OFF && (0.0..=l).contains(&along)
+        })
+    };
+    // Rows: a stitch, or several in a straight line.
+    let mut rows: Vec<(usize, usize)> = Vec::new();
+    for i in (0..run.len()).filter(|&i| run.length[i] > 0.0) {
+        match rows.last_mut() {
+            // On the line of the row, not by its angle: that of a piece of
+            // two or three cells says nothing.
+            // A small column has one stitch a row: two are a row and the way
+            // to the next bar.
+            Some(r) if !short && !run.back[r.1] && straight(r.0, i) => {
+                r.1 = i;
+            }
+            _ => rows.push((i, i)),
+        }
+    }
+    let at = |p: (i32, i32)| (f64::from(p.0) * cfg.cell, f64::from(p.1) * cfg.cell);
+    let ends = |k: usize| {
+        let (a, b) = (at(run.strands[rows[k].0].a), at(run.strands[rows[k].1].b));
+        (a, (b.0 - a.0, b.1 - a.1))
+    };
+    let long = |k: usize| {
+        let (_, v) = ends(k);
+        libm::hypot(v.0, v.1)
+    };
+    let back = if short { SHORT_BACK } else { BACK };
+    let follows = |k: usize| {
+        let ((_, u), (_, v)) = (ends(k - 1), ends(k));
+        let (a, b) = (long(k - 1), long(k));
+        a.min(b) >= width && a.max(b) < LIKE * a.min(b) && u.0 * v.0 + u.1 * v.1 < back * a * b
+    };
+    // From the row two before, square to the row; the sign is the side.
+    let step = |k: usize| {
+        let middle = |k: usize| {
+            let (a, v) = ends(k);
+            (a.0 + v.0 / 2.0, a.1 + v.1 / 2.0)
+        };
+        let ((x, y), (p, q), (_, v)) = (middle(k), middle(k - 2), ends(k));
+        let side = if k.is_multiple_of(2) { 1.0 } else { -1.0 };
+        side * ((x - p) * v.1 - (y - q) * v.0) / long(k).max(1e-9)
+    };
+    let mut out = Vec::new();
+    let mut first = 0;
+    while first < rows.len() {
+        let mut end = first + 1;
+        let mut steps: Vec<f64> = Vec::new();
+        while end < rows.len() && follows(end) {
+            if end >= first + 2 {
+                let s = step(end);
+                let on = steps.last().is_none_or(|l| l * s > 0.0);
+                if !on || !(0.15..=2.0 * cfg.sparse_step).contains(&s.abs()) {
+                    break;
+                }
+                steps.push(s);
+            }
+            end += 1;
+        }
+        let n = end - first;
+        let far: Vec<f64> = steps.iter().map(|s| s.abs()).collect();
+        let sparse = (close..cfg.zigzag_most).contains(&median(&far));
+        let even = |v: &[f64]| {
+            let mean = v.iter().sum::<f64>() / v.len().max(1) as f64;
+            let off = v.iter().map(|x| (x - mean).abs()).sum::<f64>() / v.len().max(1) as f64;
+            off <= cfg.short_uneven * mean
+        };
+        // Small: a drawing sewn to and fro has rows as well (008).
+        let wide = (first..end).map(long).collect::<Vec<_>>();
+        let same = || median(&wide) <= cfg.short_most && even(&far) && even(&wide);
+        if n >= least as usize && sparse && (!short || same()) {
+            let stitches: Vec<usize> = (rows[first].0..=rows[end - 1].1).collect();
+            let satin = short
+                || regular(run, &stitches, cfg.sparse_lattice / cfg.cell) < cfg.sparse_regular;
+            if satin {
+                out.push(stitches);
+            }
+        }
+        first = if n >= 3 { end - 1 } else { first + 1 };
+    }
+    out
 }
 
 /// A sparse column goes on as far as its zigzag does: the slits between its
@@ -449,6 +737,7 @@ fn united(
             out.append(&mut part);
             continue;
         }
+        let rows = part.iter().any(|d| d.rows);
         let mut stitches: Vec<usize> = part.into_iter().flat_map(|d| d.stitches).collect();
         stitches.sort_unstable();
         let margin = 2 * half + width.ceil() as i32;
@@ -462,6 +751,7 @@ fn united(
             mask,
             cells,
             sparse: true,
+            rows,
         });
     }
     // A piece of a zigzag that goes on at both its ends is not a satin of its
@@ -475,6 +765,7 @@ fn united(
                 && 2.0 * run.length[j] > run.length[i]
         };
         !(d.sparse
+            && !d.rows
             && first > 0
             && goes_on(first, first - 1)
             && last + 1 < run.len()
@@ -492,6 +783,8 @@ fn united(
 /// sense (a tie stays in place or
 /// comes back, an underlay zigzag is sparse).
 fn follow(run: &Run, drafts: &mut [Draft], width: f64, half: i32, cfg: &CoverageConfig) {
+    /// A stitch leans no more than this for its step, degrees.
+    const LEAN: f64 = 20.0;
     let n = run.len();
     let side = 2 * WINDOW;
     let mut owner: Vec<Option<usize>> = vec![None; n];
@@ -540,9 +833,15 @@ fn follow(run: &Run, drafts: &mut [Draft], width: f64, half: i32, cfg: &Coverage
                 if 4 * turning < 3 * side {
                     continue;
                 }
-                let limit = (cfg.sparse_ratio * median(&run.step[end.clone()]))
-                    .min(cfg.sparse_step / cfg.cell);
-                let sense: f64 = end.clone().skip(1).map(|i| advance(i - 1, i)).sum();
+                let pitch = median(&run.step[end.clone()]);
+                let limit = (cfg.sparse_ratio * pitch).min(cfg.sparse_step / cfg.cell);
+                // Of the column alone: past the end of a short piece the
+                // sewing goes elsewhere, and says nothing of its sense.
+                let mine = |i: usize| owner[i] == Some(k);
+                let sense: f64 = (end.clone().skip(1))
+                    .filter(|&i| mine(i - 1) && mine(i))
+                    .map(|i| advance(i - 1, i))
+                    .sum();
                 let longest = end.clone().map(|i| run.length[i]).fold(0.0, f64::max);
                 let mut walk: Vec<usize> = Vec::new();
                 let mut at = if forward { last } else { first };
@@ -559,11 +858,20 @@ fn follow(run: &Run, drafts: &mut [Draft], width: f64, half: i32, cfg: &Coverage
                     } else {
                         next + 1..(next + 1 + WINDOW).min(n)
                     };
-                    let aside = between(run.angle[next], run.mean_angle(beside));
+                    // A stitch leans to either side of its row by half a step:
+                    // on a narrow column only two of them give the direction.
+                    let rows = run.mean_angle(beside);
+                    let aside = between(run.mean_angle(a..=b), rows);
+                    // By the step of the column, no more: the way out turns off
+                    // the rows too, and so does the other arm of a miter, whose
+                    // first rows are as short as their step.
+                    let lean = libm::atan2(pitch, run.length[next]).to_degrees();
+                    let lean = lean.min(LEAN);
+                    let alone = between(run.angle[next], rows) - lean;
                     if !turns[a]
                         || run.step[next] >= limit
                         || advance(a, b) * sense <= 0.0
-                        || aside > cfg.direction_break
+                        || aside.max(alone) > cfg.direction_break
                     {
                         break;
                     }
@@ -920,6 +1228,7 @@ fn split(
                 mask,
                 cells,
                 sparse: !thick,
+                rows: false,
             });
         }
     }
@@ -1089,6 +1398,7 @@ fn write_region(
         holes,
         area,
         sparse: d.sparse,
+        rows: d.rows,
         density: thread / area,
         field: field(run, d, cfg),
         extra: Map::new(),

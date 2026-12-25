@@ -188,3 +188,41 @@ fn zigzag_under_a_word_020() {
         }
     }
 }
+
+/// A serif sewn in two halves, from the left to the middle and from the right
+/// to the middle, whose second half ends with a stub and two stitches back into
+/// the leg: one column with the rows of both. The two were joined at the wrong
+/// end, most rows of the second were lost, and the serif came out `manual`.
+#[test]
+fn a_serif_in_two_halves() {
+    let mut s = nsd_rec_testkit::synth::Seq::new();
+    s.st(0, 0);
+    // Square rows, one every 0.3 mm, the way back aslant.
+    for k in 0..4 {
+        s.st(3 * k + 3, 8).st(3 * k + 3, 0);
+    }
+    let left = s.stitches;
+    for y in [4, 5, 6] {
+        s.st(30, y).st(15, 5);
+    }
+    s.st(33, 1);
+    let from = s.stitches;
+    let mut x = 33;
+    for _ in 0..5 {
+        s.st(x, 8).st(x - 3, 0);
+        x -= 3;
+    }
+    // The stub, back, and out.
+    s.st(x + 1, 2).st(x + 3, -3).st(x + 8, 2);
+    let bytes = nsd_rec_testkit::build(&s.desc()).unwrap();
+    let cfg = Config::default();
+    let st = read_dst(&bytes, "grazia.dst", &cfg.read).unwrap();
+    let records = [
+        nsd_rec_model::Range(0, left - 1),
+        nsd_rec_model::Range(from, s.stitches - 1),
+    ];
+    let c = columns(&st, &records, cfg.coverage.direction_break, &cfg.columns);
+    let rows: Vec<usize> = c.iter().map(|c| c.passes.len()).collect();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(rows[0] >= 16, "{rows:?}");
+}

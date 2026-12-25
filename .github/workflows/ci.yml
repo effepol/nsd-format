@@ -64,7 +64,7 @@ jobs:
         run: rustup toolchain install && rustup show active-toolchain
       - name: Build for wasm32-unknown-unknown
         run: cargo build --locked --target wasm32-unknown-unknown -p nsd-rec-model -p nsd-rec-read-dst -p nsd-recognize-wasm
-      - name: Dimensione del modulo (A.3 si misura a M5; qui solo il valore)
+      - name: Dimensione del modulo (A.3 si misura in wasm-a1; qui solo il valore)
         run: |
           cargo build --locked --release --target wasm32-unknown-unknown -p nsd-recognize-wasm
           f=target/wasm32-unknown-unknown/release/nsd_recognize_wasm.wasm
@@ -94,6 +94,16 @@ jobs:
         env:
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
         run: cargo test --locked --target wasm32-unknown-unknown -p nsd-recognize-wasm --test k12_memoria -- --nocapture
+      # The Chrome of the runner, headless, in a Web Worker; 019 has 124,000 stitches.
+      - name: A.2 e A.3, il pacchetto in Chromium
+        run: |
+          set -o pipefail
+          cargo build --locked --release --target wasm32-unknown-unknown -p nsd-recognize-wasm
+          wasm-bindgen --target web --no-typescript --out-dir "$RUNNER_TEMP/pacchetto" \
+            target/wasm32-unknown-unknown/release/nsd_recognize_wasm.wasm
+          node crates/wasm/web/chromium.mjs "$RUNNER_TEMP/pacchetto" tests/dst/019-test100k/disegno.dst \
+            --nome 019-test100k.dst --attesi crates/wasm/tests/attesi.txt | tee "$RUNNER_TEMP/a23.txt"
+          { echo "## A.2 e A.3, il pacchetto in Chromium"; echo '```'; cat "$RUNNER_TEMP/a23.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   licenses:
     runs-on: ubuntu-latest
@@ -110,7 +120,7 @@ jobs:
         run: cargo deny --locked check licenses
 
   # W.3: DST -> .nsd (dst2nsd) -> DST (novastitch convert, NOVAstitch Designer
-  # cli-v0.7.0-ottimizza.2, the CLI the Signor Poletti uses; Architetto
+  # cli-v0.7.1-prova-strumenti.5.1, the CLI the Signor Poletti uses; Architetto
   # TIMEMACHINE, 22/12). The binary is public, downloaded without a token and checked
   # against its SHA-256. If it cannot be downloaded the job says so and
   # passes: it does not block the PRs. If the test fails, the job fails.
@@ -120,11 +130,11 @@ jobs:
       run:
         working-directory: engine
     env:
-      NOVASTITCH_URL: https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.7.0-ottimizza.2/novastitch
-      NOVASTITCH_SHA256: 47abfd0ffd09d7869f6e1126b93d66edd93f439bc323c799d0d29912dc64a40c
+      NOVASTITCH_URL: https://github.com/effepol/NOVAstitch-designer/releases/download/cli-v0.7.1-prova-strumenti.5.1/novastitch
+      NOVASTITCH_SHA256: 0fe83ed7401e3311b1a87c55237f4bb17d092a125a5db7a4b39d1d512bbcf3e2
     steps:
       - uses: actions/checkout@v6.0.2
-      - name: Download novastitch (cli-v0.7.0-ottimizza.2)
+      - name: Download novastitch (cli-v0.7.1-prova-strumenti.5.1)
         id: download
         run: |
           bin="$RUNNER_TEMP/novastitch"
@@ -134,7 +144,7 @@ jobs:
             "$bin" --help | head -1
             echo "bin=$bin" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning title=W.3 non eseguito::impossibile scaricare novastitch cli-v0.7.0-ottimizza.2 o SHA-256 diverso ($NOVASTITCH_URL)"
+            echo "::warning title=W.3 non eseguito::impossibile scaricare novastitch cli-v0.7.1-prova-strumenti.5.1 o SHA-256 diverso ($NOVASTITCH_URL)"
           fi
       - name: Toolchain (engine/rust-toolchain.toml)
         if: steps.download.outputs.bin != ''
@@ -160,6 +170,33 @@ jobs:
           python3 ../tools/misure/vista.py "${{ steps.download.outputs.bin }}" target/release/dst2nsd \
             --immagini "$RUNNER_TEMP/b8" --rapporto "$RUNNER_TEMP/b8/b8.json" | tee "$RUNNER_TEMP/b8.md"
           { echo "## B.8, il disegno intero"; echo; cat "$RUNNER_TEMP/b8.md"; } >> "$GITHUB_STEP_SUMMARY"
+      # Reported, no threshold (CONTRATTO.md §3.9, B.2): how far the holes fall,
+      # object by object, and copies of the .nsd files with their deviation.
+      - name: B.2 (scarto dei buchi, oggetto per oggetto)
+        if: steps.download.outputs.bin != ''
+        run: |
+          set -o pipefail
+          python3 ../bench/bench.py "${{ steps.download.outputs.bin }}" target/release/dst2nsd \
+            --uscita "$RUNNER_TEMP/banco" | tee "$RUNNER_TEMP/b2.md"
+          { echo "## B.2, lo scarto dei buchi"; echo; cat "$RUNNER_TEMP/b2.md"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Le misure del .nsd (nodi, oggetti, manual)
+        run: |
+          set -o pipefail
+          python3 ../bench/misure_nsd.py target/release/dst2nsd --uscita "$RUNNER_TEMP/banco" | tee "$RUNNER_TEMP/nsd.md"
+          { echo "## Le misure del .nsd"; echo; cat "$RUNNER_TEMP/nsd.md"; } >> "$GITHUB_STEP_SUMMARY"
+      # At least 90 % of the known answers (CONTRATTO.md §4.9): it fails below.
+      - name: B.3 e B.4 (tipo, sottopunto e fermature contro le risposte note)
+        if: steps.download.outputs.bin != ''
+        run: |
+          set -o pipefail
+          python3 ../bench/verita.py "${{ steps.download.outputs.bin }}" target/release/dst2nsd \
+            --uscita "$RUNNER_TEMP/banco" | tee "$RUNNER_TEMP/b34.md"
+          { echo "## B.3 e B.4, le risposte note"; echo; cat "$RUNNER_TEMP/b34.md"; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7.0.1
+        if: steps.download.outputs.bin != ''
+        with:
+          name: b2-banco
+          path: ${{ runner.temp }}/banco
       - uses: actions/upload-artifact@v7.0.1
         if: steps.download.outputs.bin != ''
         with:

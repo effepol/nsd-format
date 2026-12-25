@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
-use nsd_rec_model::{Approximation, Node, Object, Point, SubPath};
+use nsd_rec_model::{Approximation, Node, Object, Point, Range, SubPath};
 use nsd_rec_shape::geom::{dist, douglas_peucker, inside, point_segment};
 use serde_json::Map;
 
@@ -30,6 +30,47 @@ pub struct Item {
     pub exit: Option<Point>,
     /// The outline of a satin of two rails.
     pub outline: Vec<Point>,
+    /// Where the needle of the original begins and ends it.
+    pub needle: Option<[Point; 2]>,
+    /// The first and the last record of its cover, for a satin or a fill.
+    pub sewn: Option<Range>,
+    /// The beginning of the first row of a satin, if a way comes before it.
+    pub row_start: Option<Point>,
+    /// The end of the last row of a satin, if the thread goes on after it.
+    pub row_end: Option<Point>,
+    /// The first row of a satin leaves the hole where the needle already was,
+    /// and the last one goes to the first hole of what comes next.
+    pub reached: [Option<Point>; 2],
+    /// The thread from the cover before to its own, if nothing else was sewn
+    /// in between.
+    pub straight_on: Vec<Point>,
+    /// It begins on the rail that gives the slant (`params.ends` `"slant"`).
+    pub slant: bool,
+    /// It comes back to where it begins.
+    pub ring: bool,
+}
+
+impl Item {
+    /// Begins and ends where the needle of the original did, on the side it
+    /// was, not in the middle of a cap (`params.ends`, 24/12).
+    pub fn at_the_needle(&mut self) {
+        let Some([a, b]) = self.needle else {
+            return;
+        };
+        for w in &mut self.ways {
+            let onwards = dist(w[0], a) + dist(w[1], b);
+            let back = dist(w[0], b) + dist(w[1], a);
+            *w = if onwards <= back { [a, b] } else { [b, a] };
+        }
+    }
+
+    /// The way that goes as the original did.
+    fn as_sewn(&self) -> Option<[Point; 2]> {
+        let [a, b] = self.needle?;
+        let off = |w: &[Point; 2]| dist(w[0], a) + dist(w[1], b);
+        let best = (self.ways.iter()).min_by(|v, w| off(v).total_cmp(&off(w)));
+        best.copied().or(self.needle)
+    }
 }
 
 /// Side of a cell, mm.
@@ -297,8 +338,11 @@ fn join(cloth: &Cloth, items: &[Item], k: usize, a: Point, b: Point) -> Option<(
     if let Some(way) = cloth.way(a, b, k) {
         // Without travel objects only one straight stitch, or where the
         // original went in one stitch: the editor's join from its own corner
-        // (`comandi`, records 151–152).
-        return (cloth.travel || way.len() == 2).then(|| (0.1 * long(&way), way));
+        // (`comandi`, records 151–152). A hidden way that bends is no join,
+        // but the road of the original may still be one (019 o47).
+        if cloth.travel || way.len() == 2 {
+            return Some((0.1 * long(&way), way));
+        }
     }
     // In sight, where the original left the thread in sight, and on the same
     // road (Architetto TIMEMACHINE, 16/12).
@@ -348,9 +392,14 @@ fn join(cloth: &Cloth, items: &[Item], k: usize, a: Point, b: Point) -> Option<(
     let to = own.iter().position(|p| there(&after, *p));
     let to = to.unwrap_or(own.len() - 1);
     if !satin && from < to && there(&before, a) && there(&after, b) {
-        let bare = &own[from..=to];
-        let straight = |p: &Point| point_segment(*p, own[from], own[to]).0 <= road;
-        if bare.iter().all(straight) {
+        // The join that is written, not the thread of the original: from the
+        // far end of a line there and back it went across (019 o47).
+        let n = (dist(a, b) / CELL).ceil().max(1.0) as usize;
+        let straight = (0..=n).all(|t| {
+            let p = between(a, b, t as f64 / n as f64);
+            cloth.hidden(p, k) || off(p) <= road
+        });
+        if straight {
             return Some((IN_SIGHT + 0.1 * dist(a, b), vec![a, b]));
         }
     }
@@ -400,7 +449,7 @@ const ASTRAY: f64 = 1.0;
 /// the row under it, otherwise under what comes later. Not from a ring, which
 /// comes out where it went in.
 fn halfway(cloth: &Cloth, i: &Item, a: Point, k: usize, b: Point) -> Option<(f64, Vec<Point>)> {
-    if !i.satin || i.ways.iter().any(|w| w[0] == w[1]) {
+    if !i.satin || i.ring {
         return None;
     }
     let off = |r: &(Point, Point)| point_segment(b, r.0, r.1).0;
@@ -533,6 +582,113 @@ fn travel(one: &Object, way: &[Point], n: usize) -> Object {
     o
 }
 
+/// The road of the original (`params.route` `"original"`, Signor Poletti,
+/// 24/12): every object begins and ends as the original did; a join where the original went straight from one to the next,
+/// a cut where its way was hidden and is no join. A way in sight that is no
+/// straight stitch is left to the editor.
+pub fn as_original(
+    mut out: Vec<Object>,
+    items: &[Item],
+    shown: [f64; 2],
+    road: f64,
+    outside: [f64; 2],
+    trim_hidden: bool,
+) -> Vec<Object> {
+    let cloth = Cloth::new(items, shown, None, false);
+    for k in 0..out.len() {
+        if let Some([a, b]) = items[k]
+            .as_sewn()
+            .filter(|_| out[k].stitch["type"] != "manual")
+        {
+            (out[k].start, out[k].end) = (Some(a), Some(b));
+            // The last hole is out of the satin: it belongs to the way to the
+            // next one (614, leg of the A). The link is still read from there.
+            // The first hole likewise belongs to the way that comes to it.
+            let needle = |i: usize, p| items[k].needle.is_some_and(|n| dist(n[i], p) < 1e-6);
+            let out_of = |p| crate::sides::out_of(&out[k], p);
+            let start = (items[k].row_start).filter(|_| needle(0, a) && out_of(a) > outside[0]);
+            let end = (items[k].row_end).filter(|_| needle(1, b) && out_of(b) > outside[1]);
+            let [first, last] = items[k].reached;
+            out[k].start = first.filter(|_| needle(0, a)).or(start).or(out[k].start);
+            out[k].end = last.filter(|_| needle(1, b)).or(end).or(out[k].end);
+        }
+        if items[k].satin && out[k].stitch["type"] == "satin" {
+            let leans = crate::sides::like_original(&mut out[k], &items[k].cloth);
+            if leans && items[k].slant {
+                crate::sides::start_on_the_first_rail(&mut out[k]);
+            }
+        }
+        if k == 0 || items[k].run != items[k - 1].run {
+            continue;
+        }
+        let ways = [&items[k].straight_on, &items[k].before];
+        let way = ways[usize::from(ways[0].is_empty())];
+        let joined = match (items[k - 1].as_sewn(), items[k].as_sewn()) {
+            (Some([_, a]), Some([b, _])) => {
+                // From a satin or to it: half its last row may lie between
+                // the corner of the original and the way it took.
+                let half = |i: &Item, p: Point| {
+                    let off = |r: &&(Point, Point)| point_segment(p, r.0, r.1).0;
+                    let row = (i.cloth.iter().filter(|_| i.satin))
+                        .min_by(|r, q| off(r).total_cmp(&off(q)));
+                    row.map_or(0.0, |r| (dist(r.0, r.1) / 2.0).max(ASTRAY))
+                };
+                let road = road.max(half(&items[k - 1], a)).max(half(&items[k], b));
+                let n = (dist(a, b) / CELL).ceil().max(1.0) as usize;
+                let on = |way: &&Vec<Point>| {
+                    let off = |p: Point| {
+                        let d = way.windows(2).map(|w| point_segment(p, w[0], w[1]).0);
+                        d.fold(dist(p, way[0]), f64::min)
+                    };
+                    !way.is_empty()
+                        && (0..=n).all(|t| off(between(a, b, t as f64 / n as f64)) <= road)
+                        && way.iter().all(|p| point_segment(*p, a, b).0 <= road)
+                };
+                ways.iter().any(on)
+            }
+            _ => false,
+        };
+        let seen: f64 = way.windows(2).map(|w| cloth.shown(w[0], w[1], k)).sum();
+        let hidden = !way.is_empty() && seen <= shown[0];
+        let (before, after) = out.split_at_mut(k);
+        let (one, o) = (&mut before[k - 1], &mut after[0]);
+        one.link = joined.then(|| "join".to_owned());
+        one.trim_after = None;
+        if joined && !hidden {
+            one.recognition.approximations.push(in_sight(seen));
+        }
+        if !joined && hidden && trim_hidden {
+            cut(one, o);
+        }
+    }
+    out
+}
+
+/// What of a join stays in sight, for the report.
+fn in_sight(mm: f64) -> Approximation {
+    let mut a = Approximation::new(
+        SHOWN_AS_ORIGINAL,
+        &format!("Passaggio in vista sulla strada dell'originale: {mm:.1} mm"),
+    );
+    a.extra
+        .insert("shown".into(), ((mm * 10.0).round() / 10.0).into());
+    a
+}
+
+/// A cut after `one`: it needs a tie on both sides.
+fn cut(one: &mut Object, o: &mut Object) {
+    one.link = None;
+    one.trim_after = Some(true);
+    if one.stitch["type"] != "manual" {
+        let start = one.ties == "start" || one.ties == "both";
+        one.ties = if start { "both" } else { "end" }.to_owned();
+    }
+    if o.stitch["type"] != "manual" {
+        let end = o.ties == "end" || o.ties == "both";
+        o.ties = if end { "both" } else { "start" }.to_owned();
+    }
+}
+
 /// Turns the objects and links them: a straight join where it is hidden, a
 /// running line under what comes later, otherwise a cut.
 pub fn order(
@@ -556,7 +712,10 @@ pub fn order(
             (o.start, o.end) = (Some(a), Some(b));
         }
         if items[k].satin && o.stitch["type"] == "satin" {
-            crate::sides::like_original(&mut o, &items[k].cloth);
+            let leans = crate::sides::like_original(&mut o, &items[k].cloth);
+            if leans && items[k].slant {
+                crate::sides::start_on_the_first_rail(&mut o);
+            }
         }
         let linked = k > 0 && items[k].run == items[k - 1].run;
         if let (true, Some(a), Some(b)) = (linked, k.checked_sub(1).and_then(ends), ends(k)) {
@@ -602,13 +761,7 @@ pub fn order(
                 // What stays in sight goes into the report.
                 let seen = (cost >= IN_SIGHT).then(|| {
                     let mm: f64 = way.windows(2).map(|w| cloth.shown(w[0], w[1], k)).sum();
-                    let mut a = Approximation::new(
-                        SHOWN_AS_ORIGINAL,
-                        &format!("Passaggio in vista sulla strada dell'originale: {mm:.1} mm"),
-                    );
-                    a.extra
-                        .insert("shown".into(), ((mm * 10.0).round() / 10.0).into());
-                    a
+                    in_sight(mm)
                 });
                 if !straight {
                     walks += 1;
@@ -619,21 +772,7 @@ pub fn order(
                     one.recognition.approximations.extend(seen);
                 }
             } else {
-                one.link = None;
-                one.trim_after = Some(true);
-                // A cut needs a tie on both sides.
-                if one.stitch["type"] != "manual" {
-                    let start = one.ties == "start" || one.ties == "both";
-                    one.ties = if start { "both" } else { "end" }.to_owned();
-                }
-                if o.stitch["type"] != "manual" {
-                    o.ties = if o.ties == "end" || o.ties == "both" {
-                        "both"
-                    } else {
-                        "start"
-                    }
-                    .to_owned();
-                }
+                cut(one, &mut o);
             }
         }
         out.push(o);

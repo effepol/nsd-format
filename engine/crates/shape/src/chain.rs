@@ -19,7 +19,10 @@ use crate::geom::{
 use crate::outline::region_outlines;
 use crate::strokes::{parts, Part};
 use crate::teeth::teeth;
-use crate::{fit, fit_config, points, running_path, running_polyline, runs, simplify_tolerance};
+use crate::{
+    fit, fit_config, line_config, points, running_curves, running_path, running_polyline, runs,
+    simplify_tolerance,
+};
 
 /// The shapes of the layers `cl`, in sewing order.
 pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
@@ -30,6 +33,7 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
         strokes: cfg.strokes,
         teeth: cfg.teeth,
         tol: simplify_tolerance(&cfg.shape),
+        drawn: line_config(&cfg.shape),
         fc: fit_config(&cfg.shape),
         direction_break: cfg.coverage.direction_break,
     };
@@ -44,6 +48,8 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
     scraps(st, &mut out);
     for (k, s) in out.iter_mut().enumerate() {
         s.id = format!("s{}", k + 1);
+        // The middle of two rails takes the mean of their handles.
+        s.line.iter_mut().for_each(|l| short_handles(&mut l.path));
     }
     Shapes {
         format: SHAPES_FORMAT.to_owned(),
@@ -54,6 +60,27 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
         warnings: Vec::new(),
         shapes: out,
         extra: Map::new(),
+    }
+}
+
+/// No handle past the other node of its piece (M5).
+fn short_handles(p: &mut SubPath) {
+    let n = p.nodes.len();
+    let last = if p.closed { n } else { n.saturating_sub(1) };
+    let within = |at: Point, h: Point, most: f64| {
+        let d = dist(at, h);
+        if d > most {
+            between(at, h, most / d)
+        } else {
+            h
+        }
+    };
+    for i in 0..last {
+        let j = (i + 1) % n;
+        let (a, b) = (p.nodes[i].p, p.nodes[j].p);
+        let chord = dist(a, b);
+        p.nodes[i].o = p.nodes[i].o.map(|h| within(a, h, chord));
+        p.nodes[j].i = p.nodes[j].i.map(|h| within(b, h, chord));
     }
 }
 
@@ -200,6 +227,7 @@ struct Build<'a> {
     strokes: StrokesConfig,
     teeth: TeethConfig,
     tol: f64,
+    drawn: crate::line::LineConfig,
     fc: fit::FitConfig,
     direction_break: f64,
 }
@@ -264,6 +292,7 @@ impl Build<'_> {
             line: None,
             repeats: None,
             ways: None,
+            rows: None,
             extra: Map::new(),
         }
     }
@@ -281,6 +310,7 @@ impl Build<'_> {
             return self.manual(&[layer]);
         }
         let (nodes, closed) = running_polyline(&path, self.tol);
+        let curved = running_curves(&path, closed, nodes.len(), &self.drawn);
         let mut line = nodes.clone();
         if closed {
             line.push(nodes[0]);
@@ -308,6 +338,7 @@ impl Build<'_> {
             closed,
         };
         let mut s = self.shape(&[layer], vec![layer.records], ShapeKind::Running, geometry);
+        s.paths = curved.map(|p| vec![p]);
         s.tolerance = Some(self.tol);
         s.deviation = Some(deviation(mean, max));
         s.ways = Some(ways);
@@ -392,7 +423,9 @@ impl Build<'_> {
                 Part::Dot(x, y) => (pts[x..=y].to_vec(), false, 1, None),
                 Part::Line(x, y) => {
                     let (nodes, closed) = running_polyline(&pts[x..=y], self.tol);
-                    (nodes, closed, 1, None)
+                    let n = nodes.len();
+                    let curved = running_curves(&pts[x..=y], closed, n, &self.drawn);
+                    (nodes, closed, 1, curved.map(|p| vec![p]))
                 }
                 Part::Route { path, repeats, .. } => {
                     let nodes = path.nodes.iter().map(|n| n.p).collect();
@@ -437,6 +470,7 @@ impl Build<'_> {
             holes: holes.into_iter().flatten().filter_map(ring).collect(),
             area: 0.0,
             sparse: false,
+            rows: info.and_then(|f| f.get("rows")) == Some(&Value::Bool(true)),
             density: 0.0,
             field: Vec::new(),
             extra: Map::new(),
@@ -491,6 +525,16 @@ impl Build<'_> {
             ];
             let mut s = self.shape(layers, own, ShapeKind::Satin, Geometry::Satin { rails });
             s.ways = Some(self.ways(col, &f));
+            // Not from a scrap sewn before, as the needle (`params`).
+            let own = s.records.as_deref().unwrap_or_default();
+            let longest = own.iter().map(|r| r.1 - r.0).max().unwrap_or(0);
+            let long = |p: &&Pass| {
+                (own.iter().filter(|r| 2 * (r.1 - r.0) >= longest))
+                    .any(|r| r.0 <= p.records.1 && p.records.1 <= r.1)
+            };
+            let first = (col.passes.iter().filter(long)).map(|p| p.records.0).min();
+            let last = col.passes.iter().map(|p| p.records.1).max();
+            s.rows = first.zip(last).map(|(a, b)| Range(a, b));
             s.line = line(col, &f, cols.len() == 1, &self.fc);
             s.paths = Some(f.paths.to_vec());
             s.tolerance = Some(self.fc.tolerance);

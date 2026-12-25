@@ -1,0 +1,8 @@
+{
+  "programma": "NOVAstitch Designer",
+  "versione": "0.6.0",
+  "macchina": "nessuna (salvato dal programma)",
+  "autore": "fp",
+  "licenza": "MIT",
+  "note": "6.06: bandiera con 13 strisce e bordo in satin, campo e 28 stelle di 3,8 mm in tatami. `verita.nsd` è il disegno da cui nasce il DST: le forme vere, per misurare ogni oggetto. SHA-256: disegno.dst 4771cdb7c12d76c7c5687f20efc7678ceac31860f93f3a88c53d514fc06bcfbd, verita.nsd f9e466304b343f84c5a8db8969f53bc8c3be4e101df5083a5cc89c21aee682e9."
+}

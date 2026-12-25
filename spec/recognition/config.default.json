@@ -22,6 +22,14 @@
     "sparseRegular": 0.35,
     "sparseArea": 10.0,
     "sparseUneven": 0.12,
+    "zigzagRows": 14,
+    "zigzagStep": 0.5,
+    "zigzagMost": 1.1,
+    "shortWidth": 0.5,
+    "shortMost": 2.0,
+    "shortRows": 8,
+    "shortStep": 0.2,
+    "shortUneven": 0.25,
     "minWidth": 1.0,
     "minArea": 1.0,
     "minStitches": 6,
@@ -46,6 +54,8 @@
     "unevenRatio": 3.5,
     "maxSatinWidth": 15.0,
     "alignedRows": 0.6,
+    "levelShare": 0.7,
+    "levelSteps": 0.45,
     "unevenRows": 100,
     "borderRows": 20
   },
@@ -67,7 +77,7 @@
     "accept": 0.6,
     "fitTolerance": 0.2,
     "tie": { "maxAmplitude": 1.5, "returnTolerance": 0.3, "shapeMatch": 0.35, "profileTolerance": 0.15, "lengthTolerance": 0.08, "maxStitches": 9 },
-    "satin": { "maxSpacing": 1.0, "maxWidth": 15.0, "minReversal": 0.8, "regularWindow": 5 },
+    "satin": { "maxSpacing": 1.1, "maxWidth": 15.0, "minReversal": 0.8, "regularWindow": 5 },
     "running": { "lengthCv": 0.35, "maxTurn": 45, "maxReversal": 0.1 }
   },
   "shape": {
@@ -81,6 +91,7 @@
     "leanSpread": 8,
     "lineSquare": 8,
     "cornerAngle": 30,
+    "sharpAngle": 60,
     "joinDistance": 1.5,
     "fanTurn": 25,
     "idleTurn": 8,
@@ -101,7 +112,11 @@
     "oneRow": 1.0,
     "small": 1.5,
     "exit": 0.6,
-    "under": 0.5
+    "under": 0.5,
+    "rowStep": 1.6,
+    "rowShare": 0.75,
+    "rowTurn": 40,
+    "rowBack": 0.4
   },
   "outline": {
     "reach": 0.35,
@@ -111,7 +126,9 @@
     "tolerance": 0.2,
     "fillTolerance": 0.35,
     "side": 3.0,
-    "sideInCurve": 8.0
+    "sideInCurve": 8.0,
+    "smallRing": 30.0,
+    "smallTolerance": 0.15
   },
   "strokes": {
     "passDistance": 1.0,
@@ -155,6 +172,8 @@
     "fillStitchLength": [1.0, 7.0],
     "fillLattice": 0.15,
     "fillRepeat": 0.4,
+    "varietyNear": 0.15,
+    "varietyShare": 0.9,
     "fillEdge": 0.6,
     "fillUnderlayEdge": 1.5,
     "fillUnderlayEdgeShare": 0.7,
@@ -168,6 +187,9 @@
     "foamCap": 2.5,
     "foamSpacing": 0.35,
     "foamDensity": 1.45,
+    "threadDoubt": 1.35,
+    "threadManual": 2.0,
+    "threadSlack": 10.0,
     "satinSparse": 0.55,
     "cornerRebuilt": 0.2,
     "splitBeside": 0.6,
@@ -176,7 +198,14 @@
     "linkMargin": 0.4,
     "linkInSight": true,
     "travelObjects": false,
+    "route": "original",
+    "ends": "needle",
     "linkSameRoad": 0.4,
+    "startOutside": 0.3,
+    "endOutside": 0.3,
+    "trimHidden": false,
+    "firstPassNear": 0.15,
+    "firstPassOpen": 0.5,
     "lengthStep": 0.01,
     "maxStitch": { "above": 12.1, "step": 0.1, "cap": 17.2 }
   },

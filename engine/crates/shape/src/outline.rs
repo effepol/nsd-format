@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use nsd_rec_model::{Node, OutlineConfig, Point, Region, Stitches, SubPath};
 use serde_json::Map;
 
-use crate::geom::{dist, douglas_peucker, length, point_polyline, point_segment};
+use crate::geom::{dist, douglas_peucker, length, point_polyline, point_segment, strays};
 
 /// A closed outline.
 #[derive(Debug, Clone, PartialEq)]
@@ -59,8 +59,88 @@ pub fn region_outlines(
     );
     std::iter::once(&region.outline)
         .chain(&region.holes)
-        .filter_map(|ring| outline(ring, &needles, fill, c))
+        .filter_map(|ring| {
+            (fill && region.rows)
+                .then(|| small(ring, &needles, c))
+                .flatten()
+                .or_else(|| outline(ring, &needles, fill, c))
+        })
         .collect()
+}
+
+/// The outline of a small tatami: at 3 mm the tolerances of a fill are as wide
+/// as the points of a star. The edge of its rows, its corners on the nearest
+/// penetration.
+fn small(ring: &[Point], needles: &Needles, c: &OutlineConfig) -> Option<Outline> {
+    let mut s = ring.to_vec();
+    s.push(ring[0]);
+    if length(&s) > c.small_ring {
+        return None;
+    }
+    // Round from the point farthest from the middle: it is a corner, if any is.
+    let n = ring.len() as f64;
+    let middle = [0, 1].map(|d| ring.iter().map(|p| p[d]).sum::<f64>() / n);
+    let far =
+        (0..ring.len()).max_by(|&a, &b| dist(ring[a], middle).total_cmp(&dist(ring[b], middle)))?;
+    let mut s: Vec<Point> = ring[far..].iter().chain(&ring[..=far]).copied().collect();
+    s = (douglas_peucker(&s, c.small_tolerance).iter())
+        .map(|&i| s[i])
+        .collect();
+    s.pop();
+    for p in &mut s {
+        // The rows are drawn as wide as their spacing.
+        if let Some(q) = needles.nearest(*p).filter(|q| dist(*p, *q) <= 0.15) {
+            *p = q;
+        }
+    }
+    s.dedup();
+    if s.len() > 1 && s.first() == s.last() {
+        s.pop();
+    }
+    // The row that ends a point is as long as a stitch: the point is where the
+    // two sides meet, not far from it.
+    const END: f64 = 0.55;
+    let mut k = 0;
+    while s.len() > 4 && k < s.len() {
+        let m = s.len();
+        let [a, p, q, b] = [k + m - 1, k, k + 1, k + 2].map(|i| s[i % m]);
+        let (u, v, w) = (unit(a, p), unit(p, q), unit(q, b));
+        let same = angle(u, v) * angle(v, w) > 0.0 && angle(u, v).abs() + angle(v, w).abs() > 90.0;
+        if same && dist(p, q) <= END {
+            let middle = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0];
+            let met = crossing((p, u), (q, w)).filter(|x| dist(*x, middle) <= END);
+            s[k] = met.unwrap_or(middle);
+            s.remove((k + 1) % m);
+        }
+        k += 1;
+    }
+    if s.len() < 3 {
+        return None;
+    }
+    let m = s.len();
+    let turns: Vec<f64> = (0..m)
+        .map(|k| {
+            let (a, b) = (s[(k + m - 1) % m], s[(k + 1) % m]);
+            angle(unit(a, s[k]), unit(s[k], b))
+        })
+        .collect();
+    // Gentle turns one after the other, all the same way, are a curve.
+    let gentle = |k: usize| turns[k].abs() < c.corner;
+    let sharp = |p: Point| {
+        s.iter().position(|q| dist(*q, p) < 1e-3).is_some_and(|k| {
+            // Three at least.
+            let round = |by: [usize; 2]| {
+                by.iter().all(|n| {
+                    let n = (k + n) % m;
+                    gentle(n) && turns[n] * turns[k] > 0.0
+                })
+            };
+            !(gentle(k) && (round([1, 2]) || round([m - 1, 1]) || round([m - 2, m - 1])))
+        })
+    };
+    let path = smooth_between(&s, true, c.small_tolerance, |_, b, _| sharp(b));
+    let corners = path.nodes.iter().map(|x| sharp(x.p)).collect();
+    Some(Outline { path, corners })
 }
 
 /// Penetrations by square of `reach`, to find the nearest one.
@@ -440,10 +520,12 @@ fn bezier(c: &[Point; 4], u: f64) -> Point {
 }
 
 /// The cubic with the given tangents that runs closest to the points, and its
-/// greatest distance from them.
-fn cubic(s: &[Point], t0: Point, t3: Point) -> (f64, [Point; 4]) {
+/// greatest distance from them, at the points and between them; and whether it
+/// strays between them more than at them. No handle is longer than the chord.
+fn cubic(s: &[Point], t0: Point, t3: Point) -> (f64, [Point; 4], bool) {
     let (p0, p3) = (s[0], s[s.len() - 1]);
     let total = length(s);
+    let chord = dist(p0, p3);
     let mut sum = 0.0;
     let mut u: Vec<f64> = vec![0.0];
     for e in s.windows(2) {
@@ -451,7 +533,7 @@ fn cubic(s: &[Point], t0: Point, t3: Point) -> (f64, [Point; 4]) {
         u.push(sum / total);
     }
     let dot = |a: Point, b: Point| a[0] * b[0] + a[1] * b[1];
-    let mut best: Option<(f64, [Point; 4])> = None;
+    let mut best: Option<(f64, [Point; 4], bool)> = None;
     for _ in 0..6 {
         let (mut a11, mut a12, mut a22, mut x1, mut x2) = (0.0, 0.0, 0.0, 0.0, 0.0);
         for (p, &u) in s.iter().zip(&u) {
@@ -476,6 +558,7 @@ fn cubic(s: &[Point], t0: Point, t3: Point) -> (f64, [Point; 4]) {
                 h = g;
             }
         }
+        let h = h.map(|v| v.min(chord));
         let c = [
             p0,
             [p0[0] + h[0] * t0[0], p0[1] + h[0] * t0[1]],
@@ -483,12 +566,13 @@ fn cubic(s: &[Point], t0: Point, t3: Point) -> (f64, [Point; 4]) {
             p3,
         ];
         let line: Vec<Point> = (0..=64).map(|k| bezier(&c, f64::from(k) / 64.0)).collect();
-        let off = s
-            .iter()
+        let at = (s.iter())
             .map(|p| point_polyline(*p, &line).0)
             .fold(0.0, f64::max);
+        let between = strays(&line, s);
+        let off = at.max(between);
         if best.is_none_or(|b| off < b.0) {
-            best = Some((off, c));
+            best = Some((off, c, between > at));
         }
         // Again, every point at the place of the curve nearest to it.
         let last = s.len() - 1;
@@ -528,12 +612,27 @@ fn curves(s: &[Point], t0: Point, t3: Point, tol: f64, depth: u32, out: &mut Vec
         let turn = angle(t0, back(t3)).abs();
         let h = dist(a, b) * (0.33 + 0.06 * (turn / 90.0).min(1.0));
         let handle = |p: Point, t: Point| [p[0] + h * t[0], p[1] + h * t[1]];
-        out.push((a, Some((handle(a, t0), handle(b, t3))), b));
+        let c = [a, handle(a, t0), handle(b, t3), b];
+        let line: Vec<Point> = (0..=64).map(|k| bezier(&c, f64::from(k) / 64.0)).collect();
+        if strays(&line, s) <= tol {
+            out.push((a, Some((c[1], c[2])), b));
+        } else {
+            // Few points far apart: the line they make.
+            out.extend(s.windows(2).map(|w| (w[0], None, w[1])));
+        }
         return;
     }
-    let (off, c) = cubic(s, t0, t3);
-    if off <= tol || depth > 6 || s.len() < 6 {
+    let (off, c, out_between) = cubic(s, t0, t3);
+    if off <= tol {
         out.push((a, Some((c[1], c[2])), b));
+        return;
+    }
+    if depth > 6 || s.len() < 6 {
+        if !out_between {
+            out.push((a, Some((c[1], c[2])), b));
+            return;
+        }
+        out.extend(s.windows(2).map(|w| (w[0], None, w[1])));
         return;
     }
     let half = length(s) / 2.0;

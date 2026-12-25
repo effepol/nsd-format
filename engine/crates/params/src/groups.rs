@@ -28,6 +28,8 @@ const SCRAP: f64 = 2.0;
 const STEP: f64 = 0.1;
 /// Points on every curve of a side or of the outline.
 const FINE: usize = 16;
+/// The same where a line ends on a curve.
+const CLOSE: usize = 128;
 
 fn add(p: Point, d: Point, k: f64) -> Point {
     [p[0] + k * d[0], p[1] + k * d[1]]
@@ -299,7 +301,9 @@ fn shared(a: &Piece, b: &Piece) -> f64 {
     let cells = |d: usize, from: f64| ((high(d) - from) / CELL) as usize + 1;
     for j in 0..cells(1, y0) {
         for i in 0..cells(0, x0) {
-            let p = [x0 + (i as f64 + 0.5) * CELL, y0 + (j as f64 + 0.5) * CELL];
+            // Off the grid of 0.1 mm: a side the two have in common is no
+            // area, even when it runs aslant through the cells.
+            let p = [x0 + (i as f64 + 0.47) * CELL, y0 + (j as f64 + 0.31) * CELL];
             n += usize::from(b.holds(p) && a.holds(p));
         }
     }
@@ -330,7 +334,9 @@ fn meetings(p: &[Piece], apart: &[(usize, usize)], cfg: &GroupsConfig) -> Vec<Me
                 let never = apart.contains(&(i.min(j), i.max(j)));
                 for (f, b) in p[j].ends.iter().enumerate() {
                     let (near, wide) = (dist(a.mid, b.mid), a.width.max(b.width));
-                    let narrow = a.width.min(b.width);
+                    // Under a millimetre the cells of `shared` say nothing: two
+                    // arms cut aslant touch at their points.
+                    let narrow = a.width.min(b.width).max(1.0);
                     let way = dot(a.out, b.out);
                     // At a wide corner the ends look away from each other, and
                     // lie over one another in the whole of it.
@@ -647,6 +653,9 @@ fn unlooped(mut r: Vec<Point>) -> Vec<Point> {
 struct Outline {
     paths: Vec<SubPath>,
     lines: Vec<Vec<Point>>,
+    /// The same, so close to the curves that a point on one is on the other:
+    /// with `FINE` chords a long curve bows 0.024 mm away from them (018).
+    close: Vec<Vec<Point>>,
 }
 
 impl Outline {
@@ -682,14 +691,21 @@ impl Outline {
                 smooth_between(&r, true, cfg.tolerance, sharp)
             })
             .collect();
-        let lines = (paths.iter())
-            .map(|p| {
-                let mut l = sampled(p, FINE);
-                l.push(p.nodes[0].p);
-                l
-            })
-            .collect();
-        Some(Outline { paths, lines })
+        let line = |by: usize| {
+            (paths.iter())
+                .map(|p| {
+                    let mut l = sampled(p, by);
+                    l.push(p.nodes[0].p);
+                    l
+                })
+                .collect::<Vec<_>>()
+        };
+        let (lines, close) = (line(FINE), line(CLOSE));
+        Some(Outline {
+            paths,
+            lines,
+            close,
+        })
     }
 
     /// The shape is the columns and nothing else, within three hundredths.
@@ -732,7 +748,7 @@ impl Outline {
             return n;
         }
         let mut best = (f64::INFINITY, p);
-        for w in self.lines.iter().flat_map(|l| l.windows(2)) {
+        for w in self.close.iter().flat_map(|l| l.windows(2)) {
             let (d, t) = point_segment(p, w[0], w[1]);
             if d < best.0 {
                 let t = t.clamp(0.0, 1.0);

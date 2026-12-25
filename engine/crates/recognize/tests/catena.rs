@@ -441,14 +441,16 @@ fn k4_lines() {
 }
 
 /// Ways under what comes later as running objects: off by default (Signor
-/// Poletti, 22/12), the tests of those ways turn them on.
+/// Poletti, 22/12), the tests of those ways turn them on. They belong to the
+/// road with the fewest cuts (`params.route`).
 fn travel_on() -> Config {
-    Config::from_json(r#"{"params": {"travelObjects": true}}"#).unwrap()
+    let text = r#"{"params": {"travelObjects": true, "route": "fewerTrims", "ends": "middle"}}"#;
+    Config::from_json(text).unwrap()
 }
 
 /// No travel objects (Signor Poletti, 22/12: «togliere; più tagli fa niente»):
 /// a join is one straight stitch, hidden, otherwise a cut. RACING C–I of 605 is
-/// a cut.
+/// a cut on the road with the fewest cuts.
 #[test]
 fn no_travel_objects() {
     for name in ["605", "612"] {
@@ -462,7 +464,7 @@ fn no_travel_objects() {
             assert!(o["trimAfter"] != true, "{name} {}", o["id"]);
         }
     }
-    let (_, v) = by_name("605", &Config::default());
+    let (_, v) = by_name("605", &road("fewerTrims", "middle"));
     let objects = v["objects"].as_array().unwrap();
     let c = objects.iter().position(|o| {
         let r = &o[RECOGNITION_KEY]["records"];
@@ -602,7 +604,20 @@ fn sparse_satins() {
         v["objects"].as_array().unwrap().iter().map(size).sum(),
     );
     assert!(satin as f64 > 0.93 * all as f64, "{satin} of {all}");
-    assert!(of(&v, "running").iter().all(|n| *n < 60));
+    // What is seen of a running stitch, without the links that go with it.
+    for o in v["objects"].as_array().unwrap() {
+        let gone: u64 = (o[RECOGNITION_KEY]["absorbed"]
+            .as_array()
+            .into_iter()
+            .flatten())
+        .map(|a| a["records"][1].as_u64().unwrap() - a["records"][0].as_u64().unwrap() + 1)
+        .sum();
+        assert!(
+            o["stitch"]["type"] != "running" || size(o) - gone < 60,
+            "{}",
+            o["id"]
+        );
+    }
 
     for (name, from, to) in [("020", 26537, 27280), ("022", 1283, 2026)] {
         let (_, v) = by_name(name, &Config::default());
@@ -772,8 +787,15 @@ fn frond_and_leaf_601() {
     let dst = types("dst/601-stemma-repubblica/disegno.dst");
     assert_eq!(dst[2].1, 0, "{dst:?}");
     for f in ["pes", "jef"] {
+        // The points of the converter, five in six a tenth of a millimetre off
+        // those of the DST: the same shapes all the same. A tip of the frond was
+        // a satin or not by how its rows lean (`params`), and nine stitches at the
+        // root of the leaf were a column of their own (`small_columns`).
         let other = types(&format!("formati/novastitch/601-stemma-repubblica.{f}"));
         assert_eq!(other, dst, "{f}");
+        // The points of the DST themselves: the same objects, stitch by stitch.
+        let same = types(&format!("formati/pyembroidery/601-stemma-repubblica.{f}"));
+        assert_eq!(same, dst, "{f}");
     }
     // The tip of the leaf, sewn before the rest (from record 8530), is of the
     // leaf: one satin. The same for a tip of a column of 020.
@@ -877,7 +899,8 @@ fn small_letters_605() {
             .find(|g| g["id"] == group_of(a).as_str())
             .unwrap()
             .clone();
-        assert_eq!(g["cuts"].as_array().unwrap().len(), 1, "{a}");
+        // One at the foot; at the waist too where the two bowls touch.
+        assert!([1, 2].contains(&g["cuts"].as_array().unwrap().len()), "{a}");
     }
     // The crossbar of the small A: two straight stitches back and forth,
     // 1 mm in sight between the legs (Architetto TIMEMACHINE, 22/12, §2.3).
@@ -968,7 +991,8 @@ fn travels_in_sight() {
         }
         out
     };
-    let off = Config::from_json(r#"{"params": {"linkInSight": false}}"#).unwrap();
+    let off =
+        Config::from_json(r#"{"params": {"linkInSight": false, "route": "fewerTrims"}}"#).unwrap();
     assert!(shown(&by_name("605", &off).1).is_empty());
     let (r, v) = by_name("605", &travel_on());
     let found = shown(&v);
@@ -1099,7 +1123,7 @@ fn groups_hold_together() {
                     let o = a.get("o").map_or(p, point);
                     let i = b.get("i").map_or(q, point);
                     let at = |k: usize| {
-                        let (u, w) = (k as f64 / 32.0, 1.0 - k as f64 / 32.0);
+                        let (u, w) = (k as f64 / 128.0, 1.0 - k as f64 / 128.0);
                         [0, 1].map(|d| {
                             w * w * w * p[d]
                                 + 3.0 * w * w * u * o[d]
@@ -1107,7 +1131,7 @@ fn groups_hold_together() {
                                 + u * u * u * q[d]
                         })
                     };
-                    edge.extend((0..32).map(|k| [at(k), at(k + 1)]));
+                    edge.extend((0..128).map(|k| [at(k), at(k + 1)]));
                 }
             }
             for l in ["cuts", "laps"]
@@ -1118,7 +1142,9 @@ fn groups_hold_together() {
                     let d = (edge.iter())
                         .map(|s| nsd_rec_shape::geom::point_segment(p, s[0], s[1]).0)
                         .fold(f64::INFINITY, f64::min);
-                    assert!(d < 0.02, "{} {} {p:?}: {d}", f.name, g["id"]);
+                    // On the curve itself: on 16 chords of it the V of 018 was
+                    // 0.024 off.
+                    assert!(d < 0.002, "{} {} {p:?}: {d}", f.name, g["id"]);
                 }
             }
         }
@@ -1726,4 +1752,242 @@ fn c12_scattered_points() {
         kinds.iter().filter(|k| k.0 == "running").count() >= 1,
         "{kinds:?}"
     );
+}
+
+/// The object sewn from the record `k`.
+fn holding(v: &Value, k: u64) -> &Value {
+    let holds = |o: &&Value| {
+        let r = o[RECOGNITION_KEY]["records"].as_array().unwrap();
+        r.iter()
+            .any(|x| (x[0].as_u64().unwrap()..=x[1].as_u64().unwrap()).contains(&k))
+    };
+    v["objects"].as_array().unwrap().iter().find(holds).unwrap()
+}
+
+/// A configuration with the road and the ends given.
+fn road(route: &str, ends: &str) -> Config {
+    let text = json!({"params": {"route": route, "ends": ends}}).to_string();
+    Config::from_json(&text).unwrap()
+}
+
+/// 019 o47 (M5, 24/12): a line there and back begins where the thread comes
+/// in, not at its far end, 40 mm across the design. In both roads.
+#[test]
+fn there_and_back_from_the_near_end() {
+    for route in ["original", "fewerTrims"] {
+        let (_, v) = by_name("019", &road(route, "middle"));
+        let o = holding(&v, 10820);
+        assert_eq!(o["start"], json!([362, 495]), "{route}");
+        assert_eq!(o["end"], json!([362, 495]), "{route}");
+    }
+}
+
+/// `params.ends`: a satin begins and ends at the first and the last hole of
+/// its cover, on the rail (605, records 1997 and 1072).
+#[test]
+fn a_satin_begins_on_its_rail() {
+    let (r, v) = by_name("605", &Config::default());
+    let at = |k: usize| {
+        let x = &r.stitches.records[k];
+        let t = &v["nova"]["ext"][RECOGNITION_KEY]["transform"]["offset"];
+        [x.x + t[0].as_f64().unwrap(), x.y + t[1].as_f64().unwrap()]
+    };
+    let o = holding(&v, 1150);
+    let end: [f64; 2] = serde_json::from_value(o["end"].clone()).unwrap();
+    let want = at(1203);
+    assert!(
+        (end[0] - want[0]).hypot(end[1] - want[1]) < 1e-6,
+        "{end:?} {want:?}"
+    );
+}
+
+/// A column goes on to its last row (24/12): the rows at the end of a tuft
+/// that gets narrow (012, record 97), of a star (019, 102396) and the last
+/// whole one before the next column (611, 6364). The way out does not make it
+/// longer (614, 14118).
+#[test]
+fn a_column_goes_to_its_last_row() {
+    // How far from the nearest node of the rails the needle stops.
+    let off = |name: &str, record: u64| {
+        let (_, v) = by_name(name, &Config::default());
+        let o = holding(&v, record);
+        let end: [f64; 2] = serde_json::from_value(o["end"].clone()).unwrap();
+        let nodes = (o["paths"].as_array().unwrap().iter())
+            .flat_map(|p| p["nodes"].as_array().unwrap().clone());
+        nodes
+            .map(|n| {
+                let p: [f64; 2] = serde_json::from_value(n["p"].clone()).unwrap();
+                (p[0] - end[0]).hypot(p[1] - end[1])
+            })
+            .fold(f64::INFINITY, f64::min)
+    };
+    for (name, record) in [("012", 100), ("019", 102_410), ("611", 6800)] {
+        let d = off(name, record);
+        assert!(d < 0.15, "{name} {record}: {d}");
+    }
+    // It ends on its last row all the same: the hole after it is the way to
+    // the next object, and the link is read from there (Signor Poletti, 24/12).
+    for record in [14_550, 6_600] {
+        let d = off("614", record);
+        // A hole of the original, as near its rail as the curve is.
+        assert!(d < 0.3, "614 {record}: {d}");
+    }
+    let (_, v) = by_name("614", &Config::default());
+    assert_eq!(holding(&v, 6_600)["link"], "join");
+}
+
+/// `start` is the first hole of the first row when the thread came from
+/// outside (Signor Poletti, 25/12): 011 and 601. A first row the shape lost is
+/// a row (601, 10661), and so are the ones of 018. The link does not change.
+#[test]
+fn a_satin_starts_on_its_first_row() {
+    let start = |name: &str, record: u64, outside: f64| -> [f64; 2] {
+        let mut cfg = Config::default();
+        cfg.params
+            .extra
+            .insert("startOutside".into(), outside.into());
+        let (_, v) = by_name(name, &cfg);
+        serde_json::from_value(holding(&v, record)["start"].clone()).unwrap()
+    };
+    for (name, record, moved) in [
+        ("011", 1180, true),
+        ("601", 11_600, true),
+        ("601", 10_670, false),
+        ("018", 200, false),
+    ] {
+        let (a, b) = (start(name, record, 0.3), start(name, record, 1e9));
+        assert_eq!(a != b, moved, "{name} {record}: {a:?} {b:?}");
+    }
+    let (_, v) = by_name("009", &Config::default());
+    assert_eq!(holding(&v, 960)["link"], "join");
+}
+
+/// Two arms cut aslant one against the other come to the corner: their last
+/// rows, under 1 mm, are rows and no way from one to the other.
+#[test]
+fn mitred_arms_reach_the_corner() {
+    for degrees in [60.0_f64, 90.0, 120.0] {
+        let t = check::truth_file(&format!("satin-angolo-{degrees}-mitred"));
+        let (v, want) = (recognized(&t.dst_bytes(), &t.file_name()), t.design());
+        let (a, b) = (
+            point(&v["options"]["origin"]),
+            point(&want["options"]["origin"]),
+        );
+        let half = 2.0 / (degrees / 2.0).to_radians().sin();
+        let m = [75.0 + a[0] - b[0], 55.0 + a[1] - b[1]];
+        let objects = v["objects"].as_array().unwrap();
+        assert_eq!(objects.len(), 2, "{degrees}°");
+        for o in objects {
+            for y in [m[1] - half, m[1] + half] {
+                let nodes = (o["paths"].as_array().unwrap().iter())
+                    .flat_map(|p| p["nodes"].as_array().unwrap());
+                let d = nodes
+                    .map(|n| off(point(&n["p"]), [m[0], y]))
+                    .fold(f64::INFINITY, f64::min);
+                assert!(d <= 0.45, "{degrees}° {}: {d:.2} mm", o["id"]);
+            }
+        }
+    }
+}
+
+/// Which stitch of the zigzag advances (`firstPass`), only on satins: the ring
+/// of 022 half on each, one letter of 003 square and one aslant.
+#[test]
+fn the_first_pass_of_a_satin() {
+    for (name, record, want) in [
+        ("022", 1500, "split"),
+        ("003", 1000, "square"),
+        ("003", 1720, "slant"),
+        // It starts on its first row since 25/12, and that one is the rung.
+        ("006", 450, "square"),
+    ] {
+        let (_, v) = by_name(name, &Config::default());
+        let got = &holding(&v, record)[RECOGNITION_KEY]["firstPass"];
+        assert_eq!(got, want, "{name} {record}");
+    }
+    let (_, v) = by_name("604", &Config::default());
+    for o in v["objects"].as_array().unwrap() {
+        if o["stitch"]["type"] != "satin" {
+            assert!(o[RECOGNITION_KEY].get("firstPass").is_none());
+        }
+    }
+}
+
+/// What NOVAstitch Designer counts on to keep an imported `manual` still in
+/// its optimizer (CONTRATTO.md §2.7): the document says its format, every
+/// object the records it comes from.
+#[test]
+fn every_object_says_its_records() {
+    for f in check::dst_files() {
+        let (_, v) = run_mode(&f, &Config::default());
+        let source = &v["nova"]["ext"][RECOGNITION_KEY]["source"];
+        assert_eq!(source["format"], "dst", "{}", f.name);
+        assert!(source["name"].is_string() && source["sha256"].is_string());
+        for o in v["objects"].as_array().unwrap() {
+            let records = o[RECOGNITION_KEY]["records"].as_array();
+            let records = records.unwrap_or_else(|| panic!("{} {}", f.name, o["id"]));
+            assert!(!records.is_empty(), "{} {}", f.name, o["id"]);
+            for r in records {
+                assert!(r[0].as_u64().unwrap() <= r[1].as_u64().unwrap());
+            }
+        }
+    }
+}
+
+/// No handle is longer than the chord of its piece (M5, 24/12: past the other
+/// node the curve comes back, 605 o14, 601 o28), in the whole collection.
+#[test]
+fn no_handle_past_the_node() {
+    let mut curves = 0;
+    for f in check::dst_files() {
+        let (_, v) = run_mode(&f, &Config::default());
+        for o in v["objects"].as_array().unwrap() {
+            for p in o["paths"].as_array().unwrap() {
+                let n = p["nodes"].as_array().unwrap();
+                let closed = p["closed"] == true;
+                for k in 0..if closed { n.len() } else { n.len() - 1 } {
+                    let (a, b) = (&n[k], &n[(k + 1) % n.len()]);
+                    let far = |p: &Value, q: &Value| {
+                        let (p, q) = (point(p), point(q));
+                        (p[0] - q[0]).hypot(p[1] - q[1])
+                    };
+                    let chord = far(&a["p"], &b["p"]);
+                    for (node, handle) in [(a, "o"), (b, "i")] {
+                        if node[handle].is_array() {
+                            curves += 1;
+                            let h = far(&node["p"], &node[handle]);
+                            assert!(h <= chord + 1e-3, "{} {}: {h} > {chord}", f.name, o["id"]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(curves > 4000, "{curves}");
+}
+
+/// The outline of the circular fill of 019 (record 95000) keeps to the hull of
+/// its thread between its points too: it stood 5.1 mm out.
+#[test]
+fn outline_between_its_points_019() {
+    let (_, v) = by_name("019", &Config::default());
+    let o = holding(&v, 95000);
+    let n = o["paths"][0]["nodes"].as_array().unwrap();
+    // The side from (99.4, 360.4) to (208.1, 273.9) is straight.
+    let (a, b) = ([99.4, 360.4], [208.1, 273.9]);
+    let l = f64::hypot(b[0] - a[0], b[1] - a[1]);
+    let out = |p: [f64; 2]| ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l;
+    for k in 0..n.len() {
+        let (x, y) = (&n[k], &n[(k + 1) % n.len()]);
+        let at = |v: &Value, h: &str| point(if v[h].is_array() { &v[h] } else { &v["p"] });
+        let c = [point(&x["p"]), at(x, "o"), at(y, "i"), point(&y["p"])];
+        for t in 0..=64 {
+            let (u, w) = (t as f64 / 64.0, 1.0 - t as f64 / 64.0);
+            let f = [w * w * w, 3.0 * w * w * u, 3.0 * w * u * u, u * u * u];
+            let p = [0, 1].map(|d| (0..4).map(|i| f[i] * c[i][d]).sum::<f64>());
+            if p[0] > a[0] && p[0] < b[0] && p[1] < 400.0 {
+                assert!(out(p) > -0.6, "{p:?} fuori di {}", -out(p));
+            }
+        }
+    }
 }

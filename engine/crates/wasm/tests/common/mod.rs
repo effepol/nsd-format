@@ -229,6 +229,10 @@ pub const FILES: &[(&str, &[u8])] = &[
         include_bytes!("../../../../tests/dst/605-scudetto-babbini/disegno.dst"),
     ),
     (
+        "606-bandiera-america",
+        include_bytes!("../../../../tests/dst/606-bandiera-america/disegno.dst"),
+    ),
+    (
         "611-alfabeto-sans-maiuscole",
         include_bytes!("../../../../tests/dst/611-alfabeto-sans-maiuscole/disegno.dst"),
     ),

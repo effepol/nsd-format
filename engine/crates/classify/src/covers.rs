@@ -82,6 +82,8 @@ pub struct OwnShape {
     pub direction: f64,
     /// Thread per area, mm/mm².
     pub density: f64,
+    /// Drawn around the rows (`to_the_points`).
+    pub rows: bool,
 }
 
 /// A stretch of service.
@@ -155,8 +157,16 @@ pub fn covers(st: &Stitches, rg: &Regions, cfg: &Config) -> Covers {
     let mut given: Vec<RegionRun> = Vec::with_capacity(runs.len());
     for (k, (run, thread)) in runs.iter().enumerate() {
         let mut run = (*run).clone();
-        for region in &run.regions {
-            let (own, back) = Area::of(&design, &run, region, k, *thread, cfg);
+        for n in 0..run.regions.len() {
+            let points = (run.regions[n].holes.is_empty())
+                .then(|| to_the_points(&design, &mut run, n, cfg))
+                .flatten();
+            let (mut own, back) = Area::of(&design, &run, &run.regions[n], k, *thread, cfg);
+            if let [one] = own.as_mut_slice() {
+                if one.cover.kind == Kind::Fill && points.is_some() {
+                    one.cover.own = points;
+                }
+            }
             areas.extend(own);
             run.service.extend(back);
         }
@@ -337,10 +347,14 @@ struct Piece {
     uneven: bool,
     /// The satin around a fill sewn just before or after it.
     border: bool,
+    /// A fill by its level rows (`level_rows`).
+    level: bool,
 }
 
 /// The step from a row to the next along the edge, at most (mm).
 const ROW_STEP: f64 = 1.0;
+/// How far from its direction the ends of a level row may be: the grid of a DST.
+const LEVEL: f64 = 0.11;
 
 fn passes(d: &Design, first: usize, last: usize) -> Vec<Pass> {
     let ids: Vec<usize> = (first..=last).filter(|&i| d.length(i) > 0.0).collect();
@@ -374,6 +388,246 @@ fn passes(d: &Design, first: usize, last: usize) -> Vec<Pass> {
     out
 }
 
+/// The rows of a tatami lie all level, and at the end of each one the thread
+/// takes a short stitch of its own to the next. A satin comes back aslant: no
+/// such stitch, and only every other row is level. Told so, a tatami is one
+/// also where most rows are a single stitch (stars of 3 mm, rows of 0.25).
+fn level_rows(d: &Design, records: Range, rows: usize, cfg: &Config) -> Option<f64> {
+    /// Shortest stitch that says a direction, how far from it the ends of a
+    /// level one may be (the grid of a DST), longest step to the next row, mm.
+    const LONG: f64 = 0.8;
+    /// A stitch so near the mean direction is a row, degrees.
+    const NEAR: f64 = 10.0;
+    let all: Vec<usize> = (records.0..=records.1)
+        .filter(|&i| d.length(i) > 0.0)
+        .collect();
+    let vector = |i: usize| {
+        d.stitch(i)
+            .map_or((0.0, 0.0), |(a, b)| (b.0 - a.0, b.1 - a.1))
+    };
+    let long: Vec<usize> = (all.iter().copied())
+        .filter(|&i| d.length(i) >= LONG)
+        .collect();
+    if long.len() < 6 || rows < 6 {
+        return None;
+    }
+    // The mean of them all, then of those within `NEAR` of it: a few aslant,
+    // the ways between the rows, are enough to tilt it off the grid.
+    let direction = |near: Option<f64>| {
+        let (mut x, mut y) = (0.0, 0.0);
+        for &i in &long {
+            let (u, v) = vector(i);
+            let t = libm::atan2(v, u);
+            if near.is_none_or(|n| between((t - n).to_degrees(), 0.0) <= NEAR) {
+                x += d.length(i) * libm::cos(2.0 * t);
+                y += d.length(i) * libm::sin(2.0 * t);
+            }
+        }
+        libm::atan2(y, x) / 2.0
+    };
+    let t = direction(Some(direction(None)));
+    let level = |i: usize| {
+        let (u, v) = vector(i);
+        (v * libm::cos(t) - u * libm::sin(t)).abs() <= LEVEL
+    };
+    let flat = long.iter().filter(|&&i| level(i)).count() as f64;
+    // Shorter than the rows: the way back of a satin 0.8 wide is a row too.
+    let lengths: Vec<f64> = long.iter().map(|&i| d.length(i)).collect();
+    let short = ROW_STEP.min(0.6 * quantile(&lengths, 0.5));
+    let steps = (all.windows(3))
+        .filter(|w| level(w[0]) && !level(w[1]) && level(w[2]) && d.length(w[1]) <= short)
+        .count() as f64;
+    (flat >= cfg.cover.level_share * long.len() as f64
+        && steps >= cfg.cover.level_steps * (rows - 1) as f64)
+        .then_some(t)
+}
+
+/// Cell of the outline drawn through the ends of the rows, mm.
+const FINE: f64 = 0.02;
+
+/// The points of a small tatami: rows too short and too few for the cloth to
+/// be covered there, left to the service (a star of 3 mm came out without its
+/// tips). Rows level as the others, each beside one already of the fill and
+/// where there is none yet, come back to it, from one to the next; and the
+/// outline is drawn around the rows.
+fn to_the_points(d: &Design, run: &mut RegionRun, k: usize, cfg: &Config) -> Option<OwnShape> {
+    // Small: one whose outline may be `outline.smallRing` long at most.
+    let ring = cfg.outline.small_ring;
+    if run.regions[k].area > ring * ring / (4.0 * std::f64::consts::PI) {
+        return None;
+    }
+    let pieces = merged(&run.regions[k].records);
+    let t = (pieces.iter()).find_map(|r| level_rows(d, *r, passes(d, r.0, r.1).len(), cfg))?;
+    let (c, s) = (libm::cos(t), libm::sin(t));
+    // Along the rows and across them.
+    let turned = |p: (f64, f64)| (p.0 * c + p.1 * s, p.1 * c - p.0 * s);
+    // The first penetration of a run comes from the run before, across a trim:
+    // that is no row (a star of `606` had a tip 5.9 mm long).
+    let first = (run.records.0..=run.records.1).find(|&i| d.sewn[i]);
+    let row = |i: usize| -> Option<[f64; 3]> {
+        let (a, b) = d.stitch(i).filter(|_| first != Some(i))?;
+        let (a, b) = (turned(a), turned(b));
+        ((a.1 - b.1).abs() <= LEVEL && (a.0 - b.0).abs() > (a.1 - b.1).abs())
+            .then(|| [a.0.min(b.0), a.0.max(b.0), (a.1 + b.1) / 2.0])
+    };
+    let mut rows: Vec<[f64; 3]> = (run.regions[k].records.iter())
+        .flat_map(|r| r.0..=r.1)
+        .filter_map(row)
+        .collect();
+    let mut at: Vec<f64> = rows.iter().map(|r| r[2]).collect();
+    at.sort_by(f64::total_cmp);
+    let gaps: Vec<f64> = (at.windows(2).map(|w| w[1] - w[0]))
+        .filter(|g| *g > 0.5 * LEVEL)
+        .collect();
+    // On the grid of a DST rows 0.25 apart are 0.2 or 0.3: their mean, without
+    // the holes where a row is missing.
+    let most = 2.0 * quantile(&gaps, 0.5);
+    let near: Vec<f64> = gaps.iter().copied().filter(|g| *g <= most).collect();
+    let step = near.iter().sum::<f64>() / near.len().max(1) as f64;
+    if !(CELL..=ROW_STEP).contains(&step) {
+        return None;
+    }
+    let mut found: BTreeSet<usize> = BTreeSet::new();
+    let free: Vec<usize> = (run.service.iter().flat_map(|r| r.0..=r.1))
+        .filter(|i| {
+            !run.regions
+                .iter()
+                .any(|x| x.records.iter().any(|r| (r.0..=r.1).contains(i)))
+        })
+        .collect();
+    loop {
+        let before = found.len();
+        for &i in free.iter().filter(|i| row(**i).is_some()) {
+            if found.contains(&i) {
+                continue;
+            }
+            let Some(r) = row(i) else { continue };
+            let over = |q: &[f64; 3], by: f64| q[0] - by < r[1] && r[0] < q[1] + by;
+            let off = |q: &[f64; 3]| (q[2] - r[2]).abs();
+            let there = rows
+                .iter()
+                .any(|q| over(q, -0.5 * CELL) && off(q) < 0.6 * step);
+            let beside = rows.iter().any(|q| over(q, step) && off(q) <= 2.6 * step);
+            if beside && !there {
+                rows.push(r);
+                found.insert(i);
+            }
+        }
+        if found.len() == before {
+            break;
+        }
+    }
+    // The short steps between them.
+    for w in found.clone().iter().collect::<Vec<_>>().windows(2) {
+        let between = w[0] + 1..*w[1];
+        if between.len() <= 2 && between.clone().all(|i| d.length(i) <= ROW_STEP) {
+            found.extend(between.filter(|i| free.contains(i)));
+        }
+    }
+    let gone = |i: usize| found.contains(&i);
+    let kept: Vec<usize> = (run.service.iter().flat_map(|r| r.0..=r.1))
+        .filter(|&i| !gone(i))
+        .collect();
+    run.service = consecutive(&kept);
+    let region = &mut run.regions[k];
+    let mut own: BTreeSet<usize> = region.records.iter().flat_map(|r| r.0..=r.1).collect();
+    own.extend(&found);
+    region.records = consecutive(&own.into_iter().collect::<Vec<_>>());
+
+    // One span for the stitches of a row that touch.
+    rows.sort_by(|a, b| a[2].total_cmp(&b[2]).then(a[0].total_cmp(&b[0])));
+    let mut spans: Vec<[f64; 3]> = Vec::new();
+    for r in &rows {
+        let same = |q: &&mut [f64; 3]| {
+            (q[2] - r[2]).abs() < 0.5 * step && q[0] - CELL <= r[1] && r[0] <= q[1] + CELL
+        };
+        match spans.iter_mut().rev().find(same) {
+            Some(q) => *q = [q[0].min(r[0]), q[1].max(r[1]), q[2]],
+            None => spans.push(*r),
+        }
+    }
+    // The cloth between a row and the next: the sides go through their ends.
+    let fine = |v: f64| libm::round(v / FINE) as i32;
+    let points: Vec<(i32, i32)> = (spans.iter())
+        .flat_map(|r| [(fine(r[0]), fine(r[2])), (fine(r[1]), fine(r[2]))])
+        .collect();
+    let frame = Frame::around(&points, 8);
+    let mut cells = vec![0u16; frame.cells()];
+    let mut fill = |x: (f64, f64), y: i32| {
+        for x in fine(x.0)..=fine(x.1) {
+            cells[frame.at(x - frame.origin.0, y - frame.origin.1)] = 1;
+        }
+    };
+    for (n, p) in spans.iter().enumerate() {
+        fill((p[0], p[1]), fine(p[2]));
+        for q in &spans[n + 1..] {
+            let off = q[2] - p[2];
+            let over = |a: &[f64; 3], b: &[f64; 3]| a[0] < b[1] && b[0] < a[1];
+            // The next one, or the one after it where a row is missing: in a
+            // point the shortest may not be sewn.
+            let between = |r: &[f64; 3]| {
+                r[2] - p[2] > 0.5 * step && q[2] - r[2] > 0.5 * step && over(r, p) && over(r, q)
+            };
+            let next = off <= 1.6 * step || off <= 2.6 * step && !spans.iter().any(between);
+            if off > 0.5 * step && next && over(p, q) {
+                let (from, to) = (fine(p[2]), fine(q[2]));
+                for y in from..=to {
+                    let f = f64::from(y - from) / f64::from((to - from).max(1));
+                    fill((p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])), y);
+                }
+            }
+        }
+    }
+    let mut all = rings(&frame, &cells);
+    all.sort_by_key(|r| std::cmp::Reverse(r.1));
+    let area = all.first()?.1 as f64 * FINE * FINE;
+    let outline: Vec<Point> = (all.first()?.0.iter())
+        .map(|&(x, y)| {
+            let [x, y] = frame.corner(x, y, FINE);
+            [x * c - y * s, x * s + y * c]
+        })
+        .collect();
+    // From row to row on average: with so few of them the thread over the
+    // area leaves out half a row at either end.
+    let mut at: Vec<f64> = spans.iter().map(|r| r[2]).collect();
+    at.sort_by(f64::total_cmp);
+    at.dedup_by(|b, a| *b - *a < 0.5 * step);
+    let mean = (at[at.len() - 1] - at[0]) / (at.len().max(2) - 1) as f64;
+    region.outline.clone_from(&outline);
+    region.area = area;
+    Some(OwnShape {
+        outline,
+        holes: Vec::new(),
+        direction: ((-t.to_degrees()).rem_euclid(180.0) * 1e6).round() / 1e6,
+        density: 1.0 / mean.max(FINE),
+        rows: true,
+    })
+}
+
+/// Records in one go.
+fn consecutive(records: &[usize]) -> Vec<Range> {
+    let mut out: Vec<Range> = Vec::new();
+    for &i in records {
+        match out.last_mut() {
+            Some(l) if l.1 + 1 == i => l.1 = i,
+            _ => out.push(Range(i, i)),
+        }
+    }
+    out
+}
+
+/// The stretches of a region, one where they are within `SAME_PIECE`.
+fn merged(records: &[Range]) -> Vec<Range> {
+    let mut out: Vec<Range> = Vec::new();
+    for r in records {
+        match out.last_mut() {
+            Some(l) if r.0 - l.1 <= SAME_PIECE => l.1 = r.1,
+            _ => out.push(*r),
+        }
+    }
+    out
+}
+
 impl Piece {
     fn new(d: &Design, records: Range, cfg: &Config) -> Piece {
         let ways = passes(d, records.0, records.1);
@@ -400,7 +654,9 @@ impl Piece {
         let turns = spread(&long) > cfg.cover.fill_angle_spread;
         // Passes all as wide, as in the bar of a letter.
         let steady = quantile(&lengths, 0.9) <= cfg.cover.lattice_width * quantile(&lengths, 0.1);
+        let level = level_rows(d, records, ways.len(), cfg).is_some();
         let kind = match (split, turns) {
+            _ if level => Kind::Fill,
             (false, _) => Kind::Satin,
             (true, true) if uneven => Kind::Fill,
             (true, true) => Kind::SplitSatin,
@@ -416,7 +672,11 @@ impl Piece {
             // every few rows. Scattered, in passes all as wide, they split a
             // satin (018); the fronds of 601, uneven, are fills all the same.
             (true, false)
-                if steady && regular(d, &long, cfg.cover.lattice) < cfg.cover.lattice_share =>
+                if steady
+                    // Wider than a satin may be it is a fill whose stitches
+                    // fall by chance (M5, a tatami of random lengths).
+                    && pass <= cfg.cover.max_satin_width
+                    && regular(d, &long, cfg.cover.lattice) < cfg.cover.lattice_share =>
             {
                 Kind::SplitSatin
             }
@@ -430,6 +690,7 @@ impl Piece {
             ratio: quantile(&lengths, 0.95) / pass.max(CELL),
             uneven: uneven && split && turns,
             border: false,
+            level,
         }
     }
 }
@@ -654,19 +915,19 @@ impl Area {
         thread: u32,
         cfg: &Config,
     ) -> (Vec<Area>, Vec<Range>) {
-        let mut ranges: Vec<Range> = Vec::new();
-        for r in &region.records {
-            match ranges.last_mut() {
-                Some(l) if r.0 - l.1 <= SAME_PIECE => l.1 = r.1,
-                _ => ranges.push(*r),
-            }
-        }
+        let ranges = merged(&region.records);
         let mut pieces: Vec<Piece> = Vec::new();
         for r in &ranges {
             match bordered(d, *r, cfg) {
                 Some(two) => pieces.extend(two),
                 None => pieces.push(Piece::new(d, *r, cfg)),
             }
+        }
+        for p in pieces
+            .iter_mut()
+            .filter(|p| region.rows && p.kind == Kind::Fill)
+        {
+            p.kind = Kind::SplitSatin;
         }
         // The whole letter decides: a column of constant direction next to one
         // that turns is satin too, if its passes go from edge to edge.
@@ -684,15 +945,24 @@ impl Area {
         let satin = count(&pieces, &|k| k != Kind::Fill) - around;
         if satin >= cfg.cover.letter_share * (all - around) && all > around {
             for p in &mut pieces {
-                if p.kind == Kind::Fill && !p.uneven && p.ratio < cfg.cover.row_ratio {
+                if p.kind == Kind::Fill && !p.uneven && !p.level && p.ratio < cfg.cover.row_ratio {
                     p.kind = Kind::SplitSatin;
                 }
             }
+        }
+        // The point of a star is too few rows to tell; it is of the star.
+        let most = (pieces.iter().filter(|p| p.level))
+            .map(|p| p.stitches)
+            .max()
+            .unwrap_or(0);
+        for p in pieces.iter_mut().filter(|p| p.stitches < most) {
+            p.kind = Kind::Fill;
         }
         let uneven = pieces.iter().any(|p| p.uneven);
         // Next to such a fill, a narrow piece sewn on its own is a column.
         for p in pieces.iter_mut().filter(|p| uneven && !p.uneven) {
             if p.kind == Kind::Fill
+                && !p.level
                 && p.pass < 0.5 * cfg.cover.wide
                 && p.ratio < cfg.cover.row_ratio
             {
@@ -886,6 +1156,7 @@ impl Area {
             holes: rings.collect(),
             direction: (direction * 1e6).round() / 1e6,
             density: thread / area,
+            rows: false,
         })
     }
 
@@ -1112,6 +1383,9 @@ fn shares(
             }
         }
         let (mut total, mut hit) = (0usize, 0usize);
+        // Rows met on either side of the column, whichever way they go.
+        let mut sides = [0usize; 2];
+        let mut across: Option<(i32, i32)> = None;
         for piece in &a.pieces {
             for p in passes(d, piece.records.0 + 1, piece.records.1) {
                 if p.length < 0.4 * piece.pass {
@@ -1133,6 +1407,11 @@ fn shares(
                         && painted[a.frame.at(x, y)]
                 };
                 let (low, high) = ((0..n / 2).any(met), (n / 2..=n).any(met));
+                let turned = across.is_some_and(|c| c.0 * dx + c.1 * dy < 0);
+                across = Some(if turned { (-dx, -dy) } else { (dx, dy) });
+                let (left, right) = if turned { (high, low) } else { (low, high) };
+                sides[0] += usize::from(left);
+                sides[1] += usize::from(right);
                 // A contour runs along both edges: one edge alone is half.
                 hit += if kind == Underlay::Contour {
                     usize::from(low) + usize::from(high)
@@ -1140,6 +1419,11 @@ fn shares(
                     2 * usize::from(low || high)
                 };
             }
+        }
+        // A zigzag goes from edge to edge: along one of them only it is a way
+        // that passes by (stem of the M of 018, under the diagonal).
+        if kind == Underlay::Zigzag && 3 * sides[0].min(sides[1]) < total {
+            hit = 0;
         }
         out.insert(kind, hit as f64 / (2 * total.max(1)) as f64);
     }

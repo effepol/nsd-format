@@ -273,7 +273,15 @@ fn w3_round_trip_through_novastitch() {
             // esempio.
             println!("    prima penetrazione diversa");
         }
-        if name == "esempio" && !(start && o.same()) {
+        // From cli-v0.7.1-prova-strumenti.5.1 a satin with an underlay sews a
+        // hole on `start` before the underlay, which begins in the middle of
+        // the cap: one more than the original, on its first corner.
+        let on_start = |p: &(usize, [f64; 2])| near(p.1, [20.0, 0.0]);
+        let same = o.missing.is_empty()
+            && o.lost_at.is_none()
+            && o.added.len() <= 1
+            && o.added.iter().all(on_start);
+        if name == "esempio" && !(start && same) {
             failed.push(name);
         }
     }

@@ -204,6 +204,9 @@ pub struct Region {
     /// Thinner than a cover: only as a satin with no underlay it is one.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sparse: bool,
+    /// Told by its sewing, row after row from edge to edge: never a fill.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rows: bool,
     /// Samples `[x, y, direction]`, direction 0–180 counter-clockwise on
     /// screen.
     pub field: Vec<[f64; 3]>,
@@ -417,6 +420,10 @@ pub struct Shape {
     /// Where it can begin and end, the order of the original first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ways: Option<Vec<[Point; 2]>>,
+    /// A satin column: from the first to the last record of its rows, without
+    /// the thread that comes to it and leaves it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows: Option<Range>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

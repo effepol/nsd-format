@@ -177,19 +177,21 @@ pub fn layers(st: &Stitches, rg: &Regions, cfg: &Config) -> Classified {
     let c = Cfg::new(&cfg.classify, None);
     let mut found = covers(st, rg, cfg);
     // A zigzag dense enough to be painted with the column over it.
-    let mut inner: Vec<(usize, Range)> = Vec::new();
+    let mut inner: Vec<(usize, Range, Option<Underlay>)> = Vec::new();
     for (k, c) in found.covers.iter_mut().enumerate() {
         if c.kind == Kind::Fill {
             continue;
         }
         let cols = columns(st, &c.records, cfg.coverage.direction_break, &cfg.columns);
-        let under = cols.iter().filter(|x| x.underlay);
-        let passes: Vec<Range> = under.flat_map(|x| x.pieces.iter().copied()).collect();
-        if !passes.is_empty() && !c.underlay.contains(&Underlay::Zigzag) {
+        let under = || cols.iter().filter(|x| x.underlay);
+        if under().any(|x| !x.ways) && !c.underlay.contains(&Underlay::Zigzag) {
             c.underlay.push(Underlay::Zigzag);
             c.underlay.sort_unstable();
         }
-        inner.extend(passes.into_iter().map(|r| (k, r)));
+        inner.extend(under().flat_map(|x| {
+            let kind = (!x.ways).then_some(Underlay::Zigzag);
+            x.pieces.iter().map(move |r| (k, *r, kind))
+        }));
     }
     let regions: Vec<&Region> = (rg.blocks.iter())
         .flat_map(|b| b.runs.iter().flat_map(|r| r.regions.iter()))
@@ -311,7 +313,7 @@ fn parts(
     covers: &[Cover],
     own: &[usize],
     service: &[&Service],
-    inner: &[(usize, Range)],
+    inner: &[(usize, Range, Option<Underlay>)],
     c: &Cfg,
     tie_sized: f64,
 ) -> Vec<(Range, Part, Option<TieInfo>)> {
@@ -350,9 +352,21 @@ fn parts(
             }
         }
     }
-    for (k, r) in inner.iter().filter(|x| own.contains(&x.0)) {
+    for (k, r, kind) in inner.iter().filter(|x| own.contains(&x.0)) {
         // The record a pass begins at is the end of the one before.
-        what[r.0 + 1 - first..=r.1 - first].fill(Some(Part::Under(*k, Some(Underlay::Zigzag))));
+        what[r.0 + 1 - first..=r.1 - first].fill(Some(Part::Under(*k, *kind)));
+    }
+
+    // Strokes of a drawing that cross where they are close (603): what was
+    // painted is not a column but bits of them, with the rest in between.
+    for &k in own {
+        if let Some(r) = strokes(&what, k) {
+            for w in &mut what[r.0..=r.1] {
+                if matches!(w, Some(Part::Cover(_) | Part::Link)) {
+                    *w = Some(Part::Running);
+                }
+            }
+        }
     }
 
     // Two or three penetrations between two covers are a way, not a line; a
@@ -368,6 +382,54 @@ fn parts(
         }
         k = end;
     }
+    // The tips of two arms cut aslant one against the other: the rows get
+    // short on one side and long again on the other, and go on being rows.
+    let mut k = 0;
+    while k < n {
+        let end = (k..n).find(|&j| what[j] != what[k]).unwrap_or(n);
+        if let (Some(Part::Link), true, true) = (what[k], k > 0, end < n) {
+            if let (Some(Part::Cover(x)), Some(Part::Cover(y))) = (what[k - 1], what[end]) {
+                let satin = |c: usize| covers[c].kind == Kind::Satin;
+                let way = Range(first + k, first + end - 1);
+                // The last rows of a point, on the grid of the DST, say little of
+                // its taper: it may be read a row or two before them.
+                let wider = |by: usize| {
+                    (0..=by).find_map(|l| {
+                        let way = Range(way.0.checked_sub(l)?, way.1 + by - l);
+                        corner(st, run.records, way)
+                    })
+                };
+                let narrow = (x != y && satin(x) && satin(y))
+                    .then(|| (0..=2 * WIDER).find_map(wider))
+                    .flatten()
+                    .filter(|m| (way.0..=way.1 + 1).contains(m));
+                if let Some(m) = narrow {
+                    what[k..m - first].fill(Some(Part::Cover(x)));
+                    what[m - first..end].fill(Some(Part::Cover(y)));
+                }
+            }
+        }
+        k = end;
+    }
+    // A zigzag drawn with single stitches begins with its first one, not where
+    // it gets far from what is under it (tufts of 010).
+    let mut k = 0;
+    while k < n {
+        let end = (k..n).find(|&j| what[j] != what[k]).unwrap_or(n);
+        if what[k] == Some(Part::Running) {
+            let link = |i: usize| what[i] == Some(Part::Link);
+            let before = zigzag(st, (0..k).rev().take_while(|&i| link(i)).count(), |j| {
+                (first + k).checked_sub(j)
+            });
+            let after = zigzag(st, (end..n).take_while(|&i| link(i)).count(), |j| {
+                Some(first + end - 1 + j)
+            });
+            what[k - before..end + after].fill(Some(Part::Running));
+            k = end + after;
+            continue;
+        }
+        k = end;
+    }
     for (a, b) in bars(st, run.records, &what) {
         what[a - first..=b - first].fill(Some(Part::Running));
     }
@@ -379,7 +441,20 @@ fn parts(
     // The ties, by their shape.
     let pens = pens_of(st, run.records);
     let m = pens.len();
-    let (start, end) = end_ties(&pens, c);
+    let (mut start, mut end) = end_ties(&pens, c);
+    // The first rows of a small column look like a bow tie (M5): they are the
+    // rows that go on after them.
+    let ahead: Vec<Point> = pens.iter().map(|p| p.1).collect();
+    let back: Vec<Point> = ahead.iter().rev().copied().collect();
+    let column = |i: usize| matches!(what[pens[i].0 - first], Some(Part::Cover(k)) if covers[k].kind != Kind::Fill);
+    if (start.as_ref()).is_some_and(|t| column(t.count.min(m - 1)) && rows_go_on(&ahead, t.count)) {
+        start = None;
+    }
+    if (end.as_ref())
+        .is_some_and(|t| column(m - 1 - t.count.min(m - 1)) && rows_go_on(&back, t.count))
+    {
+        end = None;
+    }
     let mut infos = [None, None];
     let before = what.clone();
     if let Some(t) = &start {
@@ -502,7 +577,7 @@ fn run_layers(
                         l.fill = region.map(|r| match &cover.own {
                             Some(o) => json!({
                                 "method": "tatami", "outline": o.outline, "holes": o.holes,
-                                "direction": o.direction, "density": o.density,
+                                "direction": o.direction, "density": o.density, "rows": o.rows,
                             }),
                             None => json!({
                                 "method": "tatami", "outline": r.outline, "holes": r.holes,
@@ -565,6 +640,150 @@ fn run_layers(
         });
     }
     out
+}
+
+/// The records, inside the run, from the first bit of the cover `k` to the
+/// last, if it is only bits: three or more, none longer than `BIT`, and not
+/// much more than what is between them, with no other cover there.
+fn strokes(what: &[Option<Part>], k: usize) -> Option<Range> {
+    /// Records of a bit; how much more than the rest they may be together.
+    const BIT: usize = 6;
+    const MORE: f64 = 1.5;
+    let mine = |w: &Option<Part>| *w == Some(Part::Cover(k));
+    let (a, b) = (what.iter().position(mine)?, what.iter().rposition(mine)?);
+    let here = &what[a..=b];
+    let bits: Vec<usize> = here
+        .chunk_by(|x, y| mine(x) == mine(y))
+        .filter(|c| mine(&c[0]))
+        .map(<[_]>::len)
+        .collect();
+    let own: usize = bits.iter().sum();
+    let rest = |w: &&Option<Part>| matches!(w, Some(Part::Link | Part::Running));
+    let other = here.iter().filter(|w| !mine(w)).all(|w| rest(&w));
+    let between = here.iter().filter(rest).count();
+    (other
+        && bits.len() >= 3
+        && bits.iter().all(|&n| n <= BIT)
+        && (own as f64) < MORE * between as f64)
+        .then_some(Range(a, b))
+}
+
+/// Of the `n` stitches next to a zigzag, how many go on with it: each one back
+/// over the one before, almost as long. `at(j)` is the record of the j-th from
+/// the zigzag; `at(0)` is its own last one. Fewer than three are a way.
+fn zigzag(st: &Stitches, n: usize, at: impl Fn(usize) -> Option<usize>) -> usize {
+    /// Shortest stitch of a zigzag, mm; least and most of its neighbour; how
+    /// straight back it goes (cosine).
+    const LEAST: f64 = 0.8;
+    const LIKE: [f64; 2] = [0.6, 1.6];
+    const BACK: f64 = -0.77;
+    let stitch = |i: usize| {
+        let (p, q) = (st.records.get(i.checked_sub(1)?)?, st.records.get(i)?);
+        let sewn = p.command.is_penetration() && q.command.is_penetration();
+        sewn.then_some([q.x - p.x, q.y - p.y])
+    };
+    let long = |v: Point| libm::hypot(v[0], v[1]);
+    let goes_on = |j: usize| {
+        let (Some(u), Some(v)) = (at(j - 1).and_then(stitch), at(j).and_then(stitch)) else {
+            return false;
+        };
+        let (a, b) = (long(u), long(v));
+        a.min(b) >= LEAST
+            && (LIKE[0]..=LIKE[1]).contains(&(b / a))
+            && u[0] * v[0] + u[1] * v[1] <= BACK * a * b
+    };
+    let more = (1..=n).take_while(|&j| goes_on(j)).count();
+    if more >= 3 {
+        more
+    } else {
+        0
+    }
+}
+
+/// Rows of an arm from which its taper is read, the longest way that may be
+/// two tips, and how far from the taper a row may be, mm.
+const TAPER: usize = 6;
+const TIPS: usize = 12;
+/// Rows on each side of the way from which the taper may be read too.
+const WIDER: usize = 2;
+const OFF_TAPER: f64 = 0.35;
+
+/// Whether `way` is the last rows of an arm that ends in a point and the first
+/// ones of the next, which begins there: the record where the second begins.
+fn corner(st: &Stitches, run: Range, way: Range) -> Option<usize> {
+    let (a, b) = (way.0.checked_sub(TAPER + 1)?, way.1 + TAPER);
+    let inside = run.0 <= a && b <= run.1;
+    if !inside || way.1 - way.0 >= TIPS {
+        return None;
+    }
+    let sewn = st.records[a..=b].iter().all(|r| r.command.is_penetration());
+    let long = |i: usize| {
+        let (p, q) = (&st.records[i - 1], &st.records[i]);
+        libm::hypot(q.x - p.x, q.y - p.y)
+    };
+    // What the taper of the rows says of the one `j` rows after them.
+    let taper = |rows: &dyn Fn(usize) -> usize| {
+        let n = TAPER as f64;
+        let w: Vec<f64> = (0..TAPER).map(|j| long(rows(j))).collect();
+        let (mean, middle) = (w.iter().sum::<f64>() / n, (n - 1.0) / 2.0);
+        let (mut up, mut down) = (0.0, 0.0);
+        for (j, w) in w.iter().enumerate() {
+            up += (j as f64 - middle) * (w - mean);
+            down += (j as f64 - middle).powi(2);
+        }
+        let step = up / down;
+        let at = move |j: usize| mean + step * ((TAPER + j) as f64 - middle);
+        let straight =
+            (0..TAPER).all(|j| (w[j] - mean - step * (j as f64 - middle)).abs() <= OFF_TAPER);
+        (straight && step < 0.0).then_some(at)
+    };
+    let one = taper(&|j| way.0 - TAPER + j)?;
+    let two = taper(&|j| way.1 + TAPER - j)?;
+    let fits = |i: usize, w: f64| (long(i) - w.max(0.0)).abs() <= OFF_TAPER;
+    let split = (way.0..=way.1 + 1)
+        .filter(|&m| {
+            (way.0..m).all(|i| fits(i, one(i - way.0)))
+                && (m..=way.1).all(|i| fits(i, two(way.1 - i)))
+        })
+        .min_by(|&x, &y| {
+            let off = |m: usize| one(m - way.0).max(0.0) + two(way.1 + 1 - m).max(0.0);
+            off(x).total_cmp(&off(y))
+        });
+    // Both come to a point there.
+    split.filter(|&m| sewn && one(m - way.0) <= OFF_TAPER && two(way.1 + 1 - m) <= OFF_TAPER)
+}
+
+/// The first `n` points are rows of the zigzag that goes on after them: every
+/// stitch turns back, as long as those after it, and they all go the same way.
+fn rows_go_on(pts: &[Point], n: usize) -> bool {
+    /// Rows of the column to look at after the tie.
+    const AFTER: usize = 5;
+    /// How much longer or shorter a row may be than those.
+    const LIKE: f64 = 1.35;
+    /// A row turns back on the one before (cosine): with steps as wide as half
+    /// the column too.
+    const BACK: f64 = -0.7;
+    if pts.len() < n + AFTER {
+        return false;
+    }
+    let way = |i: usize| [pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]];
+    let long = |i: usize| nsd_rec_shape::geom::dist(pts[i], pts[i + 1]);
+    let last = n + AFTER - 1;
+    let mut after: Vec<f64> = (n..last).map(long).collect();
+    after.sort_by(f64::total_cmp);
+    let row = after[after.len() / 2];
+    let like = (0..last).all(|i| long(i) <= LIKE * row && row <= LIKE * long(i));
+    let turns = (1..last).all(|i| {
+        let (u, v) = (way(i - 1), way(i));
+        u[0] * v[0] + u[1] * v[1] <= BACK * long(i - 1) * long(i)
+    });
+    if !like || !turns {
+        return false;
+    }
+    // From a row to the one after the next.
+    let step = |i: usize| [pts[i + 2][0] - pts[i][0], pts[i + 2][1] - pts[i][1]];
+    let all = [0, 1].map(|d| pts[last][d] + pts[last - 1][d] - pts[0][d] - pts[1][d]);
+    (0..last - 1).all(|i| step(i)[0] * all[0] + step(i)[1] * all[1] > 0.0)
 }
 
 /// Direction of the rows of a region, degrees counter-clockwise.
