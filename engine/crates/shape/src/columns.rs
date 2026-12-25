@@ -55,6 +55,9 @@ pub struct Column {
     pub pieces: Vec<Range>,
     /// A sparse zigzag under a later column of the cover: its underlay.
     pub underlay: bool,
+    /// Under a later column too, but only a handful of long stitches: ways,
+    /// no underlay of a kind.
+    pub ways: bool,
 }
 
 impl Column {
@@ -64,6 +67,7 @@ impl Column {
             passes,
             pieces: vec![records],
             underlay: false,
+            ways: false,
         }
     }
 
@@ -709,8 +713,17 @@ fn underlay(columns: &mut [Column], c: &ColumnsConfig) {
             });
             alike && along && b.passes.len() >= 2 * a.passes.len()
         });
+        let ways = !under && handful(&columns[i]) && hidden(columns, i, c);
         columns[i].underlay = under || hidden(columns, i, c);
+        columns[i].ways = ways;
     }
+}
+
+/// Few rows, too far apart for a satin.
+fn handful(c: &Column) -> bool {
+    /// Rows this far apart are no satin, mm.
+    const APART: f64 = 1.5;
+    c.passes.len() < ROWS && median(&steps(&c.passes)).unwrap_or(0.0) >= APART
 }
 
 /// A sparse zigzag that runs under more than one later column (the underlay
@@ -718,7 +731,17 @@ fn underlay(columns: &mut [Column], c: &ColumnsConfig) {
 /// under rows at least twice as close.
 fn hidden(columns: &[Column], i: usize, c: &ColumnsConfig) -> bool {
     let a = &columns[i];
-    let step = |c: &Column| c.length() / c.passes.len() as f64;
+    // A handful of long stitches: its length says little, and one of them is
+    // easily on the edge (V of the M of 018).
+    let real = |c: &Column| median(&steps(&c.passes)).unwrap_or(0.0);
+    let few = handful(a);
+    let step = |c: &Column| {
+        if few {
+            real(c)
+        } else {
+            c.length() / c.passes.len() as f64
+        }
+    };
     let after = a.pieces.iter().map(|r| r.1).max();
     let later: Vec<&Pass> = (columns.iter().enumerate())
         .filter(|(j, b)| *j != i && 2.0 * step(b) <= step(a))
@@ -731,7 +754,8 @@ fn hidden(columns: &[Column], i: usize, c: &ColumnsConfig) -> bool {
             .iter()
             .any(|q| point_segment(m, q.from, q.to).0 <= c.under)
     };
-    !later.is_empty() && 10 * a.passes.iter().filter(under).count() >= 9 * a.passes.len()
+    let (most, of) = if few { (2, 3) } else { (9, 10) };
+    !later.is_empty() && of * a.passes.iter().filter(under).count() >= most * a.passes.len()
 }
 
 /// A few passes back over a column, at the end of it, are of the column.

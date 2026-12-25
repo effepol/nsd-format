@@ -136,6 +136,11 @@ pub struct CoverageConfig {
     pub sparse_area: f64,
     /// Passes of a sparse satin differ from the next by less than this share.
     pub sparse_uneven: f64,
+    /// Rows of a sparse column told by its sewing alone, the least and the
+    /// most of their step.
+    pub zigzag_rows: u32,
+    pub zigzag_step: f64,
+    pub zigzag_most: f64,
     /// Parallel thread narrower than this is a line, not a cover.
     pub min_width: f64,
     /// Least area of a region (mm²).

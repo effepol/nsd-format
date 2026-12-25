@@ -672,6 +672,12 @@ impl Area {
                 None => pieces.push(Piece::new(d, *r, cfg)),
             }
         }
+        for p in pieces
+            .iter_mut()
+            .filter(|p| region.rows && p.kind == Kind::Fill)
+        {
+            p.kind = Kind::SplitSatin;
+        }
         // The whole letter decides: a column of constant direction next to one
         // that turns is satin too, if its passes go from edge to edge.
         let count = |p: &[Piece], f: &dyn Fn(Kind) -> bool| -> f64 {

@@ -122,9 +122,14 @@ pub fn runs_of_block(st: &Stitches, block: Range) -> Vec<RawRun> {
         let mut last = i;
         // Jumps, colour changes and the end close a run; a sequin mode switch
         // does not.
-        while i <= block.1 && !closes_run(st.records[i].command) {
+        while i <= block.1 {
             if st.records[i].command.is_penetration() {
                 last = i;
+            } else if closes_run(st.records[i].command) {
+                match long_pass(st, last, block) {
+                    Some(next) => i = next - 1,
+                    None => break,
+                }
             }
             i += 1;
         }
@@ -137,6 +142,64 @@ pub fn runs_of_block(st: &Stitches, block: Range) -> Vec<RawRun> {
         i = end_records.map_or(block.1 + 1, |r| r.1 + 1);
     }
     out
+}
+
+/// Shortest and longest pass written with jumps, mm: a DST record carries
+/// 12.1 mm, the widest satin is 15 (`cover.maxSatinWidth`) and its rows lean.
+const LONG: [f64; 2] = [12.0, 16.5];
+/// A pass and the next one: how much longer or shorter, how straight back
+/// (cosine).
+const LIKE: f64 = 1.4;
+const BACK: f64 = -0.94;
+/// Passes of a zigzag, the long one included.
+const PASSES: usize = 5;
+
+/// A satin wider than a DST record can carry comes out of some programs with a
+/// jump, or a cut and jumps, in the place of every long pass (V of the M of
+/// 018, 12.5–16 mm). The jumps after the penetration `last` are such a pass if
+/// they lie in a zigzag of passes as long as they are, each one back over the
+/// one before: no way does that. Returns the penetration they go to.
+fn long_pass(st: &Stitches, last: usize, block: Range) -> Option<usize> {
+    let pen = |i: &usize| st.records[*i].command.is_penetration();
+    let stops = |i: &usize| matches!(st.records[*i].command, Command::Color | Command::End);
+    let next = (last + 1..=block.1)
+        .find(|i| pen(i) || stops(i))
+        .filter(pen)?;
+    let at = |i: usize| [st.records[i].x, st.records[i].y];
+    let way = |a: usize, b: usize| [at(b)[0] - at(a)[0], at(b)[1] - at(a)[1]];
+    let long = |v: [f64; 2]| libm::hypot(v[0], v[1]);
+    let own = way(last, next);
+    if !(LONG[0]..=LONG[1]).contains(&long(own)) {
+        return None;
+    }
+    let like = |u: [f64; 2], v: [f64; 2]| {
+        let (a, b) = (long(u), long(v));
+        a.max(b) <= LIKE * a.min(b) && u[0] * v[0] + u[1] * v[1] <= BACK * a * b
+    };
+    let mut passes = 1;
+    let (mut v, mut from) = (own, last);
+    while passes < PASSES {
+        let Some(p) = (block.0..from).rev().find(pen) else {
+            break;
+        };
+        let u = way(p, from);
+        if !like(u, v) {
+            break;
+        }
+        (v, from, passes) = (u, p, passes + 1);
+    }
+    let (mut v, mut to) = (own, next);
+    while passes < PASSES {
+        let Some(p) = (to + 1..=block.1).find(pen) else {
+            break;
+        };
+        let w = way(to, p);
+        if !like(v, w) {
+            break;
+        }
+        (v, to, passes) = (w, p, passes + 1);
+    }
+    (passes >= PASSES).then_some(next)
 }
 
 fn closes_run(c: Command) -> bool {

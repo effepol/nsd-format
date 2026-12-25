@@ -204,6 +204,9 @@ pub struct Region {
     /// Thinner than a cover: only as a satin with no underlay it is one.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sparse: bool,
+    /// Told by its sewing, row after row from edge to edge: never a fill.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rows: bool,
     /// Samples `[x, y, direction]`, direction 0–180 counter-clockwise on
     /// screen.
     pub field: Vec<[f64; 3]>,

@@ -177,19 +177,21 @@ pub fn layers(st: &Stitches, rg: &Regions, cfg: &Config) -> Classified {
     let c = Cfg::new(&cfg.classify, None);
     let mut found = covers(st, rg, cfg);
     // A zigzag dense enough to be painted with the column over it.
-    let mut inner: Vec<(usize, Range)> = Vec::new();
+    let mut inner: Vec<(usize, Range, Option<Underlay>)> = Vec::new();
     for (k, c) in found.covers.iter_mut().enumerate() {
         if c.kind == Kind::Fill {
             continue;
         }
         let cols = columns(st, &c.records, cfg.coverage.direction_break, &cfg.columns);
-        let under = cols.iter().filter(|x| x.underlay);
-        let passes: Vec<Range> = under.flat_map(|x| x.pieces.iter().copied()).collect();
-        if !passes.is_empty() && !c.underlay.contains(&Underlay::Zigzag) {
+        let under = || cols.iter().filter(|x| x.underlay);
+        if under().any(|x| !x.ways) && !c.underlay.contains(&Underlay::Zigzag) {
             c.underlay.push(Underlay::Zigzag);
             c.underlay.sort_unstable();
         }
-        inner.extend(passes.into_iter().map(|r| (k, r)));
+        inner.extend(under().flat_map(|x| {
+            let kind = (!x.ways).then_some(Underlay::Zigzag);
+            x.pieces.iter().map(move |r| (k, *r, kind))
+        }));
     }
     let regions: Vec<&Region> = (rg.blocks.iter())
         .flat_map(|b| b.runs.iter().flat_map(|r| r.regions.iter()))
@@ -311,7 +313,7 @@ fn parts(
     covers: &[Cover],
     own: &[usize],
     service: &[&Service],
-    inner: &[(usize, Range)],
+    inner: &[(usize, Range, Option<Underlay>)],
     c: &Cfg,
     tie_sized: f64,
 ) -> Vec<(Range, Part, Option<TieInfo>)> {
@@ -350,9 +352,9 @@ fn parts(
             }
         }
     }
-    for (k, r) in inner.iter().filter(|x| own.contains(&x.0)) {
+    for (k, r, kind) in inner.iter().filter(|x| own.contains(&x.0)) {
         // The record a pass begins at is the end of the one before.
-        what[r.0 + 1 - first..=r.1 - first].fill(Some(Part::Under(*k, Some(Underlay::Zigzag))));
+        what[r.0 + 1 - first..=r.1 - first].fill(Some(Part::Under(*k, *kind)));
     }
 
     // Strokes of a drawing that cross where they are close (603): what was
