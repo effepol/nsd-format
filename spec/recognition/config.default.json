@@ -72,7 +72,7 @@
     "accept": 0.6,
     "fitTolerance": 0.2,
     "tie": { "maxAmplitude": 1.5, "returnTolerance": 0.3, "shapeMatch": 0.35, "profileTolerance": 0.15, "lengthTolerance": 0.08, "maxStitches": 9 },
-    "satin": { "maxSpacing": 1.0, "maxWidth": 15.0, "minReversal": 0.8, "regularWindow": 5 },
+    "satin": { "maxSpacing": 1.1, "maxWidth": 15.0, "minReversal": 0.8, "regularWindow": 5 },
     "running": { "lengthCv": 0.35, "maxTurn": 45, "maxReversal": 0.1 }
   },
   "shape": {
@@ -180,6 +180,9 @@
     "foamCap": 2.5,
     "foamSpacing": 0.35,
     "foamDensity": 1.45,
+    "threadDoubt": 1.35,
+    "threadManual": 2.0,
+    "threadSlack": 10.0,
     "satinSparse": 0.55,
     "cornerRebuilt": 0.2,
     "splitBeside": 0.6,

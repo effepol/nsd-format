@@ -1178,6 +1178,9 @@ fn shares(
             }
         }
         let (mut total, mut hit) = (0usize, 0usize);
+        // Rows met on either side of the column, whichever way they go.
+        let mut sides = [0usize; 2];
+        let mut across: Option<(i32, i32)> = None;
         for piece in &a.pieces {
             for p in passes(d, piece.records.0 + 1, piece.records.1) {
                 if p.length < 0.4 * piece.pass {
@@ -1199,6 +1202,11 @@ fn shares(
                         && painted[a.frame.at(x, y)]
                 };
                 let (low, high) = ((0..n / 2).any(met), (n / 2..=n).any(met));
+                let turned = across.is_some_and(|c| c.0 * dx + c.1 * dy < 0);
+                across = Some(if turned { (-dx, -dy) } else { (dx, dy) });
+                let (left, right) = if turned { (high, low) } else { (low, high) };
+                sides[0] += usize::from(left);
+                sides[1] += usize::from(right);
                 // A contour runs along both edges: one edge alone is half.
                 hit += if kind == Underlay::Contour {
                     usize::from(low) + usize::from(high)
@@ -1206,6 +1214,11 @@ fn shares(
                     2 * usize::from(low || high)
                 };
             }
+        }
+        // A zigzag goes from edge to edge: along one of them only it is a way
+        // that passes by (stem of the M of 018, under the diagonal).
+        if kind == Underlay::Zigzag && 3 * sides[0].min(sides[1]) < total {
+            hit = 0;
         }
         out.insert(kind, hit as f64 / (2 * total.max(1)) as f64);
     }

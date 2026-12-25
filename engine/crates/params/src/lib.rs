@@ -27,6 +27,8 @@ pub mod order;
 pub mod report;
 pub mod sides;
 mod special;
+mod thread;
+use thread::Verdict;
 mod variety;
 
 use std::collections::BTreeMap;
@@ -49,6 +51,10 @@ pub const FILL_NOT_YET: &str = "fill.notYet";
 pub const FILL_PLAIN: &str = "fill.plainTatami";
 /// A `manual` because no translation was good enough (the report says why).
 pub const MANUAL_UNRECOGNIZED: &str = "manual.unrecognized";
+/// The thread of the parameters is not that of the original (M5).
+pub const THREAD: &str = "threadMismatch";
+/// Too wide or too loose for a satin: the points stay as they are (M5).
+pub const SATIN_LIMITS: &str = "satin.overLimits";
 /// The lock style written in `machine` when the design has no tie at all.
 pub const DEFAULT_LOCK: &str = "halfStitch";
 
@@ -60,6 +66,14 @@ struct Cfg {
     max_stitch_step: f64,
     max_stitch_cap: f64,
     accept: f64,
+    /// Spacing and width no satin may pass, mm (`classify.satin`).
+    satin_limits: [f64; 2],
+    /// How far the thread of the parameters may be from the sewn one
+    /// (`thread::check`): from the first ratio on a doubt, from the second a
+    /// `manual`; differences under `thread_slack` mm say nothing.
+    thread_doubt: f64,
+    thread_manual: f64,
+    thread_slack: f64,
     /// Fills as a plain tatami; otherwise a `manual`.
     plain_fills: bool,
     /// Row spacing and stitch length a plain tatami may have, mm.
@@ -137,7 +151,7 @@ struct Cfg {
 }
 
 impl Cfg {
-    fn new(cfg: &ParamsConfig, check: &CheckConfig, accept: f64) -> Cfg {
+    fn new(cfg: &ParamsConfig, check: &CheckConfig, accept: f64, limits: [f64; 2]) -> Cfg {
         let defaults: Value =
             serde_json::from_str(nsd_rec_model::DEFAULT_CONFIG_JSON).expect("default config");
         let get = |path: &[&str]| -> f64 {
@@ -208,6 +222,10 @@ impl Cfg {
             max_stitch_step: get(&["maxStitch", "step"]),
             max_stitch_cap: get(&["maxStitch", "cap"]),
             accept,
+            satin_limits: limits,
+            thread_doubt: get(&["threadDoubt"]),
+            thread_manual: get(&["threadManual"]),
+            thread_slack: get(&["threadSlack"]),
             plain_fills: cfg.extra.get("fills").and_then(Value::as_str) != Some("manual"),
         }
     }
@@ -282,7 +300,13 @@ pub fn params(
         .and_then(|c| c.get("accept"))
         .and_then(Value::as_f64)
         .unwrap_or(0.6);
-    let c = Cfg::new(cfg, check, accept);
+    // The limits of step 3 are for the layers it scores: the columns cut from a
+    // region never met them (M5).
+    let limits = [("maxSpacing", 1.1), ("maxWidth", 15.0)].map(|(k, d)| {
+        let own = (cl.config.as_ref()).and_then(|c| c.get("satin")?.get(k)?.as_f64());
+        own.unwrap_or(d)
+    });
+    let c = Cfg::new(cfg, check, accept, limits);
     let layers: BTreeMap<&str, &ClassifiedLayer> =
         cl.layers.iter().map(|l| (l.id.as_str(), l)).collect();
     let run_layers: BTreeMap<&str, Vec<&ClassifiedLayer>> = {
@@ -304,6 +328,7 @@ pub fn params(
 
     // First pass: every object with its ties.
     let mut built: Vec<(Object, Vec<Tie>)> = Vec::new();
+    let mut shapes = sh.shapes.clone();
     for (k, shape) in sh.shapes.iter().enumerate() {
         let cover = shape
             .cover
@@ -323,19 +348,46 @@ pub fn params(
             .cloned()
             .unwrap_or_default();
         let last_of_run = sh.shapes.get(k + 1).is_none_or(|n| n.run != shape.run);
-        built.push(object(
-            st,
-            &c,
-            shape,
-            main,
-            &absorbed,
-            &run,
-            last_of_run,
-            per_run[shape.run.as_str()] > 1,
-            shared[k],
-            built.len(),
-        ));
+        let make = |shape: &Shape| {
+            object(
+                st,
+                &c,
+                shape,
+                main,
+                &absorbed,
+                &run,
+                last_of_run,
+                per_run[shape.run.as_str()] > 1,
+                shared[k],
+                built.len(),
+            )
+        };
+        let mut made = make(shape);
+        let (note, ratio) = match thread::check(st, &c, &made.0, &own_records(shape, &cover)) {
+            Verdict::Good(ratio) => (None, ratio),
+            Verdict::Doubt(text, ratio) => (Some((THREAD, text)), ratio),
+            Verdict::Manual(code, text, ratio) => {
+                let was = made.0.recognition.recognized;
+                shapes[k] = as_sewn(st, shape, &cover);
+                made = make(&shapes[k]);
+                made.0.recognition.recognized = was;
+                (Some((code, text)), ratio)
+            }
+        };
+        let known = &mut made.0.recognition;
+        known.confidence = thread::confidence(&c, known.confidence, ratio);
+        if let Some((code, text)) = note {
+            let old = |a: &Approximation| a.code == MANUAL_UNRECOGNIZED;
+            known.approximations.retain(|a| !old(a));
+            known.approximations.push(Approximation::new(code, &text));
+        }
+        built.push(made);
     }
+    // From here on the shapes as they were written.
+    let sh = &Shapes {
+        shapes,
+        ..sh.clone()
+    };
 
     // Machine: the most frequent style at the start and at the end.
     let most = |at: TieAt| -> Option<String> {
@@ -464,6 +516,24 @@ pub fn params(
         objects,
         split_groups: Vec::new(),
         extra: Map::new(),
+    }
+}
+
+/// `shape` stitch by stitch, when no type gives it back.
+fn as_sewn(st: &Stitches, shape: &Shape, cover: &[&ClassifiedLayer]) -> Shape {
+    let own = own_records(shape, cover);
+    let points: Vec<Point> = own.iter().flat_map(|r| penetrations(st, *r)).collect();
+    Shape {
+        kind: ShapeKind::Manual,
+        ways: (points.first().zip(points.last())).map(|(a, b)| vec![[*a, *b]]),
+        geometry: Geometry::Manual { points },
+        records: Some(own),
+        paths: None,
+        tolerance: None,
+        deviation: None,
+        line: None,
+        rows: None,
+        ..shape.clone()
     }
 }
 
@@ -1255,37 +1325,49 @@ fn satin_stitch(
             .collect();
         let drawn = rails.iter().map(|r| geom::length(r));
         let along = drawn.fold(0.0, f64::max);
-        let along = if rail.len() >= EVEN {
+        let along = if !whole {
+            // The rails go on past this piece: its own length, evened out.
+            geom::length(&even)
+        } else if rail.len() >= EVEN {
             along.max(geom::length(&even))
         } else {
             along
         };
         // The reference engine measures across the stitches, not along the rail:
         // the same for a square column, half of it for one leaning 60° (604).
+        let lean = |ra: &[Point], rb: &[Point], rail: &[Point]| -> Option<f64> {
         let across: Vec<f64> = (rail.windows(2).enumerate())
             .filter(|(_, w)| geom::dist(w[0], w[1]) > 1e-9)
             .map(|(k, w)| {
                 // The way of the two passes that leave and reach the gap.
-                let way = [0, 1].map(|d| r.b[k][d] - r.a[k][d] + r.b[k + 1][d] - r.a[k + 1][d]);
+                let way = [0, 1].map(|d| rb[k][d] - ra[k][d] + rb[k + 1][d] - ra[k + 1][d]);
                 let gap = [w[1][0] - w[0][0], w[1][1] - w[0][1]];
                 let size = geom::dist(way, [0.0, 0.0]) * geom::dist(gap, [0.0, 0.0]);
                 (way[0] * gap[1] - way[1] * gap[0]).abs() / size.max(1e-9)
             })
             .collect();
+            geom::median(&across)
+        };
         // Beyond 70° the stitches run along the rails: these are not its rows,
         // and the measure would pile the thread up (the V of the M of 018).
         const LEAN: f64 = 0.34;
-        let across = geom::median(&across).filter(|a| *a >= LEAN).unwrap_or(1.0);
+        let across = lean(&r.a, &r.b, rail)
+            .filter(|a| *a >= LEAN)
+            .unwrap_or(1.0);
         let med = geom::median(&gaps).unwrap_or(0.4);
         let sp = along / gaps.len().max(1) as f64;
         // Only where it is sewn wide apart: the corners of a letter look the
         // same.
-        if whole && med > c.sparse && sp < c.jagged * med {
+        if (whole || rail.len() >= EVEN) && med > c.sparse && sp < c.jagged * med {
             approx.push(Approximation::new(
                 "satin.variableSpacing",
                 &format!("Bordi frastagliati: usata la densità media lungo la colonna {sp:.2} mm"),
             ));
-            return (sp * across).max(0.2);
+            // From tip to tip of the teeth the way runs along the stitches: how
+            // the rows lean is said by the edges evened out.
+            let (ea, eb) = (evened(&r.a), evened(&r.b));
+            let across = lean(&ea, &eb, &even).filter(|a| *a >= LEAN);
+            return (sp * across.unwrap_or(1.0)).max(0.2);
         }
         let mean = gaps.iter().sum::<f64>() / gaps.len().max(1) as f64;
         let sd = libm::sqrt(gaps.iter().map(|g| (g - mean) * (g - mean)).sum::<f64>() / gaps.len().max(1) as f64);
