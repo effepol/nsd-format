@@ -785,20 +785,17 @@ fn frond_and_leaf_601() {
             .into()
     };
     let dst = types("dst/601-stemma-repubblica/disegno.dst");
-    // One satin whose thread does not come back (`threadMismatch`, record
-    // 11829): 0.04 m for 0.14.
-    assert!(dst[2].1 <= 1, "{dst:?}");
+    assert_eq!(dst[2].1, 0, "{dst:?}");
     for f in ["pes", "jef"] {
+        // The points of the converter, five in six a tenth of a millimetre off
+        // those of the DST: the same shapes all the same. A tip of the frond was
+        // a satin or not by how its rows lean (`params`), and nine stitches at the
+        // root of the leaf were a column of their own (`small_columns`).
         let other = types(&format!("formati/novastitch/601-stemma-repubblica.{f}"));
-        // But two shapes on the edge, that a rounding moves: the satin above,
-        // and nine stitches beside record 10660, a small column of their own.
-        assert_eq!(other[1], dst[1], "{f}");
-        let all = |t: &[(String, usize)]| t[0].1 + t[2].1;
-        assert!(
-            all(&other).abs_diff(all(&dst)) <= 1,
-            "{f}: {other:?} {dst:?}"
-        );
-        assert!(other[2].1 <= 1, "{f}: {other:?}");
+        assert_eq!(other, dst, "{f}");
+        // The points of the DST themselves: the same objects, stitch by stitch.
+        let same = types(&format!("formati/pyembroidery/601-stemma-repubblica.{f}"));
+        assert_eq!(same, dst, "{f}");
     }
     // The tip of the leaf, sewn before the rest (from record 8530), is of the
     // leaf: one satin. The same for a tip of a column of 020.
@@ -1145,8 +1142,9 @@ fn groups_hold_together() {
                     let d = (edge.iter())
                         .map(|s| nsd_rec_shape::geom::point_segment(p, s[0], s[1]).0)
                         .fold(f64::INFINITY, f64::min);
-                    // The curves of the outline keep to `groups.tolerance`.
-                    assert!(d < 0.05, "{} {} {p:?}: {d}", f.name, g["id"]);
+                    // On the curve itself: on 16 chords of it the V of 018 was
+                    // 0.024 off.
+                    assert!(d < 0.002, "{} {} {p:?}: {d}", f.name, g["id"]);
                 }
             }
         }

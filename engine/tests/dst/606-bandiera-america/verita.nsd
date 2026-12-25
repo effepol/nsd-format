@@ -1,0 +1,4099 @@
+{
+  "version": 1,
+  "name": "bandiera-americana-patch-stelle-tatami",
+  "threads": [
+    {
+      "id": "f-bianco",
+      "name": "Bianco strisce",
+      "color": "#ffffff",
+      "brand": "",
+      "code": ""
+    },
+    {
+      "id": "f-rosso",
+      "name": "Rosso",
+      "color": "#b22234",
+      "brand": "",
+      "code": ""
+    },
+    {
+      "id": "f-blu",
+      "name": "Blu",
+      "color": "#3c3b6e",
+      "brand": "",
+      "code": ""
+    },
+    {
+      "id": "f-bianco-stelle",
+      "name": "Bianco stelle",
+      "color": "#ffffff",
+      "brand": "",
+      "code": ""
+    },
+    {
+      "id": "f-oro",
+      "name": "Oro",
+      "color": "#c9a227",
+      "brand": "",
+      "code": ""
+    }
+  ],
+  "objects": [
+    {
+      "id": "striscia-2",
+      "name": "striscia 2",
+      "thread": "f-bianco",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                28.134615
+              ]
+            },
+            {
+              "p": [
+                98,
+                28.134615
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                33.019231
+              ]
+            },
+            {
+              "p": [
+                98,
+                33.019231
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-4",
+      "name": "striscia 4",
+      "thread": "f-bianco",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                35.903846
+              ]
+            },
+            {
+              "p": [
+                98,
+                35.903846
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                40.788462
+              ]
+            },
+            {
+              "p": [
+                98,
+                40.788462
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-6",
+      "name": "striscia 6",
+      "thread": "f-bianco",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                43.673077
+              ]
+            },
+            {
+              "p": [
+                98,
+                43.673077
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                48.557692
+              ]
+            },
+            {
+              "p": [
+                98,
+                48.557692
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-8",
+      "name": "striscia 8",
+      "thread": "f-bianco",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                50.442308
+              ]
+            },
+            {
+              "p": [
+                39.9,
+                50.442308
+              ]
+            },
+            {
+              "p": [
+                40.9,
+                51.442308
+              ]
+            },
+            {
+              "p": [
+                98,
+                51.442308
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                56.326923
+              ]
+            },
+            {
+              "p": [
+                98,
+                56.326923
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-10",
+      "name": "striscia 10",
+      "thread": "f-bianco",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                59.211538
+              ]
+            },
+            {
+              "p": [
+                98,
+                59.211538
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                64.096154
+              ]
+            },
+            {
+              "p": [
+                98,
+                64.096154
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-12",
+      "name": "striscia 12",
+      "thread": "f-bianco",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                66.980769
+              ]
+            },
+            {
+              "p": [
+                98,
+                66.980769
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                71.865385
+              ]
+            },
+            {
+              "p": [
+                98,
+                71.865385
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-1",
+      "name": "striscia 1",
+      "thread": "f-rosso",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                24.75
+              ]
+            },
+            {
+              "p": [
+                98,
+                24.75
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                29.134615
+              ]
+            },
+            {
+              "p": [
+                98,
+                29.134615
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-3",
+      "name": "striscia 3",
+      "thread": "f-rosso",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                32.019231
+              ]
+            },
+            {
+              "p": [
+                98,
+                32.019231
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                36.903846
+              ]
+            },
+            {
+              "p": [
+                98,
+                36.903846
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-5",
+      "name": "striscia 5",
+      "thread": "f-rosso",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                39.788462
+              ]
+            },
+            {
+              "p": [
+                98,
+                39.788462
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                44.673077
+              ]
+            },
+            {
+              "p": [
+                98,
+                44.673077
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-7",
+      "name": "striscia 7",
+      "thread": "f-rosso",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                47.557692
+              ]
+            },
+            {
+              "p": [
+                98,
+                47.557692
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                52.442308
+              ]
+            },
+            {
+              "p": [
+                98,
+                52.442308
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-9",
+      "name": "striscia 9",
+      "thread": "f-rosso",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                55.326923
+              ]
+            },
+            {
+              "p": [
+                98,
+                55.326923
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                60.211538
+              ]
+            },
+            {
+              "p": [
+                98,
+                60.211538
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-11",
+      "name": "striscia 11",
+      "thread": "f-rosso",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                63.096154
+              ]
+            },
+            {
+              "p": [
+                98,
+                63.096154
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                67.980769
+              ]
+            },
+            {
+              "p": [
+                98,
+                67.980769
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "striscia-13",
+      "name": "striscia 13",
+      "thread": "f-rosso",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                70.865385
+              ]
+            },
+            {
+              "p": [
+                98,
+                70.865385
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                75.25
+              ]
+            },
+            {
+              "p": [
+                98,
+                75.25
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "campo",
+      "name": "campo blu",
+      "thread": "f-blu",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                2,
+                24.75
+              ]
+            },
+            {
+              "p": [
+                40.4,
+                24.75
+              ]
+            },
+            {
+              "p": [
+                40.4,
+                51.942308
+              ]
+            },
+            {
+              "p": [
+                2,
+                51.942308
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5,
+        "lengthRange": [
+          2.5,
+          4.5
+        ],
+        "offsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.lengthRange",
+          "stitch.offsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stella-1",
+      "name": "stella 1",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                6.575,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                7.162785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                8.477113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                7.526057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                7.750571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                6.575,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                5.399429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                5.623943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                4.672887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                5.987215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-2",
+      "name": "stella 2",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                12.725,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                13.312785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                14.627113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                13.676057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                13.900571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                12.725,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                11.549429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                11.773943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                10.822887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                12.137215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-3",
+      "name": "stella 3",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                18.875,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                19.462785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                20.777113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                19.826057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                20.050571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                18.875,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                17.699429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                17.923943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                16.972887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                18.287215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-4",
+      "name": "stella 4",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                25.025,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                25.612785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                26.927113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                25.976057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                26.200571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                25.025,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                23.849429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                24.073943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                23.122887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                24.437215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-5",
+      "name": "stella 5",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                31.175,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                31.762785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                33.077113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                32.126057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                32.350571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                31.175,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                29.999429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                30.223943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                29.272887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                30.587215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-6",
+      "name": "stella 6",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                37.325,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                37.912785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                39.227113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                38.276057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                38.500571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                37.325,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                36.149429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                36.373943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                35.422887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                36.737215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-7",
+      "name": "stella 7",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                9.65,
+                32.814103
+              ]
+            },
+            {
+              "p": [
+                10.237785,
+                34.005086
+              ]
+            },
+            {
+              "p": [
+                11.552113,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                10.601057,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                10.825571,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                9.65,
+                35.814103
+              ]
+            },
+            {
+              "p": [
+                8.474429,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                8.698943,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                7.747887,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                9.062215,
+                34.005086
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-8",
+      "name": "stella 8",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                15.8,
+                32.814103
+              ]
+            },
+            {
+              "p": [
+                16.387785,
+                34.005086
+              ]
+            },
+            {
+              "p": [
+                17.702113,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                16.751057,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                16.975571,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                15.8,
+                35.814103
+              ]
+            },
+            {
+              "p": [
+                14.624429,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                14.848943,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                13.897887,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                15.212215,
+                34.005086
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-9",
+      "name": "stella 9",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                21.95,
+                32.814103
+              ]
+            },
+            {
+              "p": [
+                22.537785,
+                34.005086
+              ]
+            },
+            {
+              "p": [
+                23.852113,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                22.901057,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                23.125571,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                21.95,
+                35.814103
+              ]
+            },
+            {
+              "p": [
+                20.774429,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                20.998943,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                20.047887,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                21.362215,
+                34.005086
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-10",
+      "name": "stella 10",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                28.1,
+                32.814103
+              ]
+            },
+            {
+              "p": [
+                28.687785,
+                34.005086
+              ]
+            },
+            {
+              "p": [
+                30.002113,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                29.051057,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                29.275571,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                28.1,
+                35.814103
+              ]
+            },
+            {
+              "p": [
+                26.924429,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                27.148943,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                26.197887,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                27.512215,
+                34.005086
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-11",
+      "name": "stella 11",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                34.25,
+                32.814103
+              ]
+            },
+            {
+              "p": [
+                34.837785,
+                34.005086
+              ]
+            },
+            {
+              "p": [
+                36.152113,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                35.201057,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                35.425571,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                34.25,
+                35.814103
+              ]
+            },
+            {
+              "p": [
+                33.074429,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                33.298943,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                32.347887,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                33.662215,
+                34.005086
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-12",
+      "name": "stella 12",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                6.575,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                7.162785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                8.477113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                7.526057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                7.750571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                6.575,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                5.399429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                5.623943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                4.672887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                5.987215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-13",
+      "name": "stella 13",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                12.725,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                13.312785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                14.627113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                13.676057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                13.900571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                12.725,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                11.549429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                11.773943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                10.822887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                12.137215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-14",
+      "name": "stella 14",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                18.875,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                19.462785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                20.777113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                19.826057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                20.050571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                18.875,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                17.699429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                17.923943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                16.972887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                18.287215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-15",
+      "name": "stella 15",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                25.025,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                25.612785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                26.927113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                25.976057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                26.200571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                25.025,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                23.849429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                24.073943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                23.122887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                24.437215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-16",
+      "name": "stella 16",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                31.175,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                31.762785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                33.077113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                32.126057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                32.350571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                31.175,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                29.999429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                30.223943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                29.272887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                30.587215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-17",
+      "name": "stella 17",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                37.325,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                37.912785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                39.227113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                38.276057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                38.500571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                37.325,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                36.149429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                36.373943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                35.422887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                36.737215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-18",
+      "name": "stella 18",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                9.65,
+                41.378205
+              ]
+            },
+            {
+              "p": [
+                10.237785,
+                42.569188
+              ]
+            },
+            {
+              "p": [
+                11.552113,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                10.601057,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                10.825571,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                9.65,
+                44.378205
+              ]
+            },
+            {
+              "p": [
+                8.474429,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                8.698943,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                7.747887,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                9.062215,
+                42.569188
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-19",
+      "name": "stella 19",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                15.8,
+                41.378205
+              ]
+            },
+            {
+              "p": [
+                16.387785,
+                42.569188
+              ]
+            },
+            {
+              "p": [
+                17.702113,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                16.751057,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                16.975571,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                15.8,
+                44.378205
+              ]
+            },
+            {
+              "p": [
+                14.624429,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                14.848943,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                13.897887,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                15.212215,
+                42.569188
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-20",
+      "name": "stella 20",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                21.95,
+                41.378205
+              ]
+            },
+            {
+              "p": [
+                22.537785,
+                42.569188
+              ]
+            },
+            {
+              "p": [
+                23.852113,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                22.901057,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                23.125571,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                21.95,
+                44.378205
+              ]
+            },
+            {
+              "p": [
+                20.774429,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                20.998943,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                20.047887,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                21.362215,
+                42.569188
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-21",
+      "name": "stella 21",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                28.1,
+                41.378205
+              ]
+            },
+            {
+              "p": [
+                28.687785,
+                42.569188
+              ]
+            },
+            {
+              "p": [
+                30.002113,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                29.051057,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                29.275571,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                28.1,
+                44.378205
+              ]
+            },
+            {
+              "p": [
+                26.924429,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                27.148943,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                26.197887,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                27.512215,
+                42.569188
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-22",
+      "name": "stella 22",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                34.25,
+                41.378205
+              ]
+            },
+            {
+              "p": [
+                34.837785,
+                42.569188
+              ]
+            },
+            {
+              "p": [
+                36.152113,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                35.201057,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                35.425571,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                34.25,
+                44.378205
+              ]
+            },
+            {
+              "p": [
+                33.074429,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                33.298943,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                32.347887,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                33.662215,
+                42.569188
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-23",
+      "name": "stella 23",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                6.575,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                7.162785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                8.477113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                7.526057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                7.750571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                6.575,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                5.399429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                5.623943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                4.672887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                5.987215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-24",
+      "name": "stella 24",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                12.725,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                13.312785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                14.627113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                13.676057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                13.900571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                12.725,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                11.549429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                11.773943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                10.822887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                12.137215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-25",
+      "name": "stella 25",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                18.875,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                19.462785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                20.777113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                19.826057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                20.050571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                18.875,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                17.699429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                17.923943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                16.972887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                18.287215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-26",
+      "name": "stella 26",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                25.025,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                25.612785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                26.927113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                25.976057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                26.200571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                25.025,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                23.849429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                24.073943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                23.122887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                24.437215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-27",
+      "name": "stella 27",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                31.175,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                31.762785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                33.077113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                32.126057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                32.350571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                31.175,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                29.999429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                30.223943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                29.272887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                30.587215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "stella-28",
+      "name": "stella 28",
+      "thread": "f-bianco-stelle",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                37.325,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                37.912785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                39.227113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                38.276057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                38.500571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                37.325,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                36.149429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                36.373943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                35.422887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                36.737215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "bordo",
+      "name": "bordo oro",
+      "thread": "f-oro",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                3,
+                22.75
+              ],
+              "i": [
+                1.343146,
+                22.75
+              ]
+            },
+            {
+              "p": [
+                97,
+                22.75
+              ],
+              "o": [
+                98.656854,
+                22.75
+              ]
+            },
+            {
+              "p": [
+                100,
+                25.75
+              ],
+              "i": [
+                100,
+                24.093146
+              ]
+            },
+            {
+              "p": [
+                100,
+                74.25
+              ],
+              "o": [
+                100,
+                75.906854
+              ]
+            },
+            {
+              "p": [
+                97,
+                77.25
+              ],
+              "i": [
+                98.656854,
+                77.25
+              ]
+            },
+            {
+              "p": [
+                3,
+                77.25
+              ],
+              "o": [
+                1.343146,
+                77.25
+              ]
+            },
+            {
+              "p": [
+                0,
+                74.25
+              ],
+              "i": [
+                0,
+                75.906854
+              ]
+            },
+            {
+              "p": [
+                0,
+                25.75
+              ],
+              "o": [
+                0,
+                24.093146
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                3.55,
+                26.25
+              ],
+              "i": [
+                3.522386,
+                26.25
+              ]
+            },
+            {
+              "p": [
+                96.45,
+                26.25
+              ],
+              "o": [
+                96.477614,
+                26.25
+              ]
+            },
+            {
+              "p": [
+                96.5,
+                26.3
+              ],
+              "i": [
+                96.5,
+                26.272386
+              ]
+            },
+            {
+              "p": [
+                96.5,
+                73.7
+              ],
+              "o": [
+                96.5,
+                73.727614
+              ]
+            },
+            {
+              "p": [
+                96.45,
+                73.75
+              ],
+              "i": [
+                96.477614,
+                73.75
+              ]
+            },
+            {
+              "p": [
+                3.55,
+                73.75
+              ],
+              "o": [
+                3.522386,
+                73.75
+              ]
+            },
+            {
+              "p": [
+                3.5,
+                73.7
+              ],
+              "i": [
+                3.5,
+                73.727614
+              ]
+            },
+            {
+              "p": [
+                3.5,
+                26.3
+              ],
+              "o": [
+                3.5,
+                26.272386
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    }
+  ],
+  "hoop": {
+    "name": "100 × 100 mm",
+    "width": 100,
+    "height": 100
+  },
+  "fabric": "cotton",
+  "machine": {
+    "trimDistance": 10,
+    "sewThrough": 3,
+    "ties": true,
+    "minStitch": 0.1,
+    "maxStitch": 12.1,
+    "spm": 700,
+    "trimSeconds": 10,
+    "colorChangeSeconds": 10,
+    "lockStart": "backForth",
+    "lockEnd": "backForth"
+  },
+  "nova": {
+    "schemaVersion": 1,
+    "hoopRef": null,
+    "hoopKind": "flat",
+    "fabricPreset": null,
+    "edit": {
+      "mirrorPivot": "selection",
+      "duplicateOffset": [
+        0,
+        0
+      ]
+    },
+    "patchGroups": [],
+    "mode": "studio",
+    "lesson": null,
+    "ext": {},
+    "app": {
+      "name": "NOVAstitch Designer",
+      "version": "0.6.0"
+    }
+  }
+}

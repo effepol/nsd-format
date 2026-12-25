@@ -269,3 +269,27 @@ fn satin_with_a_point() {
     assert!(region_of(&r, last.unwrap() - 2).is_some());
     assert!(region_of(&r, 12).is_none());
 }
+
+/// A satin that narrows at once from 1.4 to 0.4 mm goes on to its last row (the
+/// foot of a G, the end of its crossbar): the direction of a row is that of two
+/// stitches, one alone leans by half a step. The tip was left to a line.
+#[test]
+fn a_column_goes_on_in_a_narrow_tip() {
+    for (width, step, lean) in [(4, 1, 2), (4, 2, 1), (7, 3, 2)] {
+        let mut s = Seq::new();
+        s.st(0, 0);
+        let mut y = 2;
+        for _ in 0..14 {
+            s.st(20, y).st(34, y + step);
+            y += 2 * step;
+        }
+        for k in 0..7 {
+            s.st(34 - width + (k + 1) % 2, y + lean).st(34, y + step);
+            y += 2 * step;
+        }
+        let (_, r) = synth(&s);
+        let own = &all(&r)[0].records;
+        let last = own.iter().map(|r| r.1).max();
+        assert_eq!(last, Some(s.stitches - 1), "{width} {step} {lean}: {own:?}");
+    }
+}

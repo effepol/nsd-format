@@ -8,7 +8,8 @@ B.3 è la quota di oggetti con il tipo giusto, B.4 quella con sottopunto e
 fermature del tipo giusto. Due fonti:
 
 - `verita.json` accanto ai DST della raccolta. Non ha coordinate: gli oggetti
-  del motore si dividono fra le voci in ordine di cucitura, per rasafilo, per
+  del motore si dividono fra le voci in ordine di cucitura, uno a uno se sono
+  tanti quante le voci, se no per rasafilo, per
   pezzi che si toccano o per tipo che cambia, il primo modo che dà tanti pezzi
   quante voci. Se nessuno torna, le voci del file sono tutte sbagliate. Una voce
   è giusta se lo sono tutti i suoi oggetti.
@@ -88,6 +89,10 @@ def pezzi(oggetti, quanti):
 
     if quanti == 1:
         return [oggetti]
+    # Tanti oggetti quante voci: uno per voce, nell'ordine. Il tipo di ognuno
+    # dice se non e' vero (606: 43 e 43, con le stelle sopra il campo).
+    if len(oggetti) == quanti:
+        return [[o] for o in oggetti]
     for nuovo in (lambda a, b, g: a.get("trimAfter") is True, staccato,
                   lambda a, b, g: a["stitch"]["type"] != b["stitch"]["type"]):
         out = taglia(nuovo)

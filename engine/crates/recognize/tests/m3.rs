@@ -744,7 +744,8 @@ fn varieties_as_drawn() {
 }
 
 /// In the collection no plain tatami gets a variety; a split without order is
-/// said only in the letters of 018 and in one satin of 019.
+/// said only in the letters of 018 and in one satin of 019. The blue field of
+/// 606 has a length by chance indeed: the range of its design (`verita.nsd`).
 #[test]
 fn varieties_of_the_collection() {
     let mut by_chance: Vec<String> = Vec::new();
@@ -752,6 +753,13 @@ fn varieties_of_the_collection() {
         let v = nsd(&f.bytes(), &f.file_name());
         for o in v["objects"].as_array().unwrap() {
             let s = o["stitch"].as_object().unwrap();
+            // Told by its design, to the tenth: field 2.5–4.5.
+            if f.name.starts_with("606") {
+                if let Some(r) = s.get("lengthRange") {
+                    assert_eq!((r, &s["rowSpacing"]), (&json!([2.5, 4.5]), &json!(0.25)));
+                }
+                continue;
+            }
             for k in s.keys() {
                 assert!(
                     !k.contains("Pattern") && k != "lengthRange" && k != "offsetRange",

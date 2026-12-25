@@ -396,6 +396,8 @@ fn level_rows(d: &Design, records: Range, rows: usize, cfg: &Config) -> Option<f
     /// Shortest stitch that says a direction, how far from it the ends of a
     /// level one may be (the grid of a DST), longest step to the next row, mm.
     const LONG: f64 = 0.8;
+    /// A stitch so near the mean direction is a row, degrees.
+    const NEAR: f64 = 10.0;
     let all: Vec<usize> = (records.0..=records.1)
         .filter(|&i| d.length(i) > 0.0)
         .collect();
@@ -409,14 +411,21 @@ fn level_rows(d: &Design, records: Range, rows: usize, cfg: &Config) -> Option<f
     if long.len() < 6 || rows < 6 {
         return None;
     }
-    let (mut x, mut y) = (0.0, 0.0);
-    for &i in &long {
-        let (u, v) = vector(i);
-        let t = 2.0 * libm::atan2(v, u);
-        x += d.length(i) * libm::cos(t);
-        y += d.length(i) * libm::sin(t);
-    }
-    let t = libm::atan2(y, x) / 2.0;
+    // The mean of them all, then of those within `NEAR` of it: a few aslant,
+    // the ways between the rows, are enough to tilt it off the grid.
+    let direction = |near: Option<f64>| {
+        let (mut x, mut y) = (0.0, 0.0);
+        for &i in &long {
+            let (u, v) = vector(i);
+            let t = libm::atan2(v, u);
+            if near.is_none_or(|n| between((t - n).to_degrees(), 0.0) <= NEAR) {
+                x += d.length(i) * libm::cos(2.0 * t);
+                y += d.length(i) * libm::sin(2.0 * t);
+            }
+        }
+        libm::atan2(y, x) / 2.0
+    };
+    let t = direction(Some(direction(None)));
     let level = |i: usize| {
         let (u, v) = vector(i);
         (v * libm::cos(t) - u * libm::sin(t)).abs() <= LEVEL
@@ -433,19 +442,30 @@ fn level_rows(d: &Design, records: Range, rows: usize, cfg: &Config) -> Option<f
         .then_some(t)
 }
 
+/// Cell of the outline drawn through the ends of the rows, mm.
+const FINE: f64 = 0.02;
+
 /// The points of a small tatami: rows too short and too few for the cloth to
 /// be covered there, left to the service (a star of 3 mm came out without its
 /// tips). Rows level as the others, each beside one already of the fill and
 /// where there is none yet, come back to it, from one to the next; and the
 /// outline is drawn around the rows.
 fn to_the_points(d: &Design, run: &mut RegionRun, k: usize, cfg: &Config) -> Option<OwnShape> {
+    // Small: one whose outline may be `outline.smallRing` long at most.
+    let ring = cfg.outline.small_ring;
+    if run.regions[k].area > ring * ring / (4.0 * std::f64::consts::PI) {
+        return None;
+    }
     let pieces = merged(&run.regions[k].records);
     let t = (pieces.iter()).find_map(|r| level_rows(d, *r, passes(d, r.0, r.1).len(), cfg))?;
     let (c, s) = (libm::cos(t), libm::sin(t));
     // Along the rows and across them.
     let turned = |p: (f64, f64)| (p.0 * c + p.1 * s, p.1 * c - p.0 * s);
+    // The first penetration of a run comes from the run before, across a trim:
+    // that is no row (a star of `606` had a tip 5.9 mm long).
+    let first = (run.records.0..=run.records.1).find(|&i| d.sewn[i]);
     let row = |i: usize| -> Option<[f64; 3]> {
-        let (a, b) = d.stitch(i)?;
+        let (a, b) = d.stitch(i).filter(|_| first != Some(i))?;
         let (a, b) = (turned(a), turned(b));
         ((a.1 - b.1).abs() <= LEVEL && (a.0 - b.0).abs() > (a.1 - b.1).abs())
             .then(|| [a.0.min(b.0), a.0.max(b.0), (a.1 + b.1) / 2.0])
@@ -459,7 +479,11 @@ fn to_the_points(d: &Design, run: &mut RegionRun, k: usize, cfg: &Config) -> Opt
     let gaps: Vec<f64> = (at.windows(2).map(|w| w[1] - w[0]))
         .filter(|g| *g > 0.5 * LEVEL)
         .collect();
-    let step = quantile(&gaps, 0.5);
+    // On the grid of a DST rows 0.25 apart are 0.2 or 0.3: their mean, without
+    // the holes where a row is missing.
+    let most = 2.0 * quantile(&gaps, 0.5);
+    let near: Vec<f64> = gaps.iter().copied().filter(|g| *g <= most).collect();
+    let step = near.iter().sum::<f64>() / near.len().max(1) as f64;
     if !(CELL..=ROW_STEP).contains(&step) {
         return None;
     }
@@ -483,7 +507,7 @@ fn to_the_points(d: &Design, run: &mut RegionRun, k: usize, cfg: &Config) -> Opt
             let there = rows
                 .iter()
                 .any(|q| over(q, -0.5 * CELL) && off(q) < 0.6 * step);
-            let beside = rows.iter().any(|q| over(q, step) && off(q) <= 1.6 * step);
+            let beside = rows.iter().any(|q| over(q, step) && off(q) <= 2.6 * step);
             if beside && !there {
                 rows.push(r);
                 found.insert(i);
@@ -510,38 +534,72 @@ fn to_the_points(d: &Design, run: &mut RegionRun, k: usize, cfg: &Config) -> Opt
     own.extend(&found);
     region.records = consecutive(&own.into_iter().collect::<Vec<_>>());
 
-    let back = |x: f64, y: f64| (x * c - y * s, x * s + y * c);
-    let ends = |r: &[f64; 3]| (back(r[0], r[2]), back(r[1], r[2]));
-    let points: Vec<(i32, i32)> = (rows.iter())
-        .flat_map(|r| [ends(r).0, ends(r).1])
-        .map(|p| (cell(p.0), cell(p.1)))
+    // One span for the stitches of a row that touch.
+    rows.sort_by(|a, b| a[2].total_cmp(&b[2]).then(a[0].total_cmp(&b[0])));
+    let mut spans: Vec<[f64; 3]> = Vec::new();
+    for r in &rows {
+        let same = |q: &&mut [f64; 3]| {
+            (q[2] - r[2]).abs() < 0.5 * step && q[0] - CELL <= r[1] && r[0] <= q[1] + CELL
+        };
+        match spans.iter_mut().rev().find(same) {
+            Some(q) => *q = [q[0].min(r[0]), q[1].max(r[1]), q[2]],
+            None => spans.push(*r),
+        }
+    }
+    // The cloth between a row and the next: the sides go through their ends.
+    let fine = |v: f64| libm::round(v / FINE) as i32;
+    let points: Vec<(i32, i32)> = (spans.iter())
+        .flat_map(|r| [(fine(r[0]), fine(r[2])), (fine(r[1]), fine(r[2]))])
         .collect();
     let frame = Frame::around(&points, 8);
     let mut cells = vec![0u16; frame.cells()];
-    let (ox, oy) = frame.origin;
-    for r in &rows {
-        let (a, b) = ends(r);
-        let strand = Strand {
-            a: (cell(a.0) - ox, cell(a.1) - oy),
-            b: (cell(b.0) - ox, cell(b.1) - oy),
-        };
-        paint(&frame, &strand, step / CELL, |n| cells[n] = 1);
+    let mut fill = |x: (f64, f64), y: i32| {
+        for x in fine(x.0)..=fine(x.1) {
+            cells[frame.at(x - frame.origin.0, y - frame.origin.1)] = 1;
+        }
+    };
+    for (n, p) in spans.iter().enumerate() {
+        fill((p[0], p[1]), fine(p[2]));
+        for q in &spans[n + 1..] {
+            let off = q[2] - p[2];
+            let over = |a: &[f64; 3], b: &[f64; 3]| a[0] < b[1] && b[0] < a[1];
+            // The next one, or the one after it where a row is missing: in a
+            // point the shortest may not be sewn.
+            let between = |r: &[f64; 3]| {
+                r[2] - p[2] > 0.5 * step && q[2] - r[2] > 0.5 * step && over(r, p) && over(r, q)
+            };
+            let next = off <= 1.6 * step || off <= 2.6 * step && !spans.iter().any(between);
+            if off > 0.5 * step && next && over(p, q) {
+                let (from, to) = (fine(p[2]), fine(q[2]));
+                for y in from..=to {
+                    let f = f64::from(y - from) / f64::from((to - from).max(1));
+                    fill((p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])), y);
+                }
+            }
+        }
     }
-    let cells = close(&frame, &cells, 2);
     let mut all = rings(&frame, &cells);
     all.sort_by_key(|r| std::cmp::Reverse(r.1));
-    let area = all.first()?.1 as f64 * CELL * CELL;
+    let area = all.first()?.1 as f64 * FINE * FINE;
     let outline: Vec<Point> = (all.first()?.0.iter())
-        .map(|&(x, y)| frame.corner(x, y, CELL))
+        .map(|&(x, y)| {
+            let [x, y] = frame.corner(x, y, FINE);
+            [x * c - y * s, x * s + y * c]
+        })
         .collect();
-    let thread: f64 = rows.iter().map(|r| r[1] - r[0]).sum();
+    // From row to row on average: with so few of them the thread over the
+    // area leaves out half a row at either end.
+    let mut at: Vec<f64> = spans.iter().map(|r| r[2]).collect();
+    at.sort_by(f64::total_cmp);
+    at.dedup_by(|b, a| *b - *a < 0.5 * step);
+    let mean = (at[at.len() - 1] - at[0]) / (at.len().max(2) - 1) as f64;
     region.outline.clone_from(&outline);
     region.area = area;
     Some(OwnShape {
         outline,
         holes: Vec::new(),
         direction: ((-t.to_degrees()).rem_euclid(180.0) * 1e6).round() / 1e6,
-        density: thread / area,
+        density: 1.0 / mean.max(FINE),
         rows: true,
     })
 }

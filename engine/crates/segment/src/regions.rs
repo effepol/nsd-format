@@ -417,6 +417,8 @@ fn find(run: &Run, cfg: &CoverageConfig) -> Vec<Draft> {
     out.sort_by_key(|d| d.stitches[0]);
     let mut out = hide(out, cfg);
     follow(run, &mut out, width, half, cfg);
+    small_columns(run, &mut out, width, half, cfg);
+    follow(run, &mut out, width, half, cfg);
     united(run, out, width, half, cfg)
 }
 
@@ -498,7 +500,28 @@ fn columns_of_rows(
         kept.push(draft(column, true, true));
         *drafts = kept;
     }
-    // The small ones that no region has, not even in part.
+}
+
+/// A draft told by its rows.
+fn of_rows(run: &Run, stitches: Vec<usize>, width: f64, half: i32) -> Draft {
+    let window = Window::around(run, &stitches, 2 * half + width.ceil() as i32);
+    let painted = window.mask(run, &stitches, width);
+    let mask = largest(&window.frame, close(&window.frame, &painted, half));
+    let cells = mask.iter().filter(|c| **c != 0).count();
+    Draft {
+        stitches,
+        window,
+        mask,
+        cells,
+        sparse: true,
+        rows: true,
+    }
+}
+
+/// The small columns that no region has, not even in part: after the regions
+/// have gone on as far as their zigzag does (`follow`), or a tip of a leaf is
+/// one or the other for a tenth of a millimetre (601 as DST and as PES).
+fn small_columns(run: &Run, drafts: &mut Vec<Draft>, width: f64, half: i32, cfg: &CoverageConfig) {
     let mut taken = vec![false; run.len()];
     for d in drafts.iter() {
         d.stitches.iter().for_each(|&i| taken[i] = true);
@@ -515,7 +538,7 @@ fn columns_of_rows(
         }
         if 10 * column.iter().filter(|&&i| taken[i]).count() <= column.len() {
             let free = column.into_iter().filter(|&i| !taken[i]).collect();
-            drafts.push(draft(free, true, true));
+            drafts.push(of_rows(run, free, width, half));
         }
     }
 }
@@ -760,6 +783,8 @@ fn united(
 /// sense (a tie stays in place or
 /// comes back, an underlay zigzag is sparse).
 fn follow(run: &Run, drafts: &mut [Draft], width: f64, half: i32, cfg: &CoverageConfig) {
+    /// A stitch leans no more than this for its step, degrees.
+    const LEAN: f64 = 20.0;
     let n = run.len();
     let side = 2 * WINDOW;
     let mut owner: Vec<Option<usize>> = vec![None; n];
@@ -808,9 +833,15 @@ fn follow(run: &Run, drafts: &mut [Draft], width: f64, half: i32, cfg: &Coverage
                 if 4 * turning < 3 * side {
                     continue;
                 }
-                let limit = (cfg.sparse_ratio * median(&run.step[end.clone()]))
-                    .min(cfg.sparse_step / cfg.cell);
-                let sense: f64 = end.clone().skip(1).map(|i| advance(i - 1, i)).sum();
+                let pitch = median(&run.step[end.clone()]);
+                let limit = (cfg.sparse_ratio * pitch).min(cfg.sparse_step / cfg.cell);
+                // Of the column alone: past the end of a short piece the
+                // sewing goes elsewhere, and says nothing of its sense.
+                let mine = |i: usize| owner[i] == Some(k);
+                let sense: f64 = (end.clone().skip(1))
+                    .filter(|&i| mine(i - 1) && mine(i))
+                    .map(|i| advance(i - 1, i))
+                    .sum();
                 let longest = end.clone().map(|i| run.length[i]).fold(0.0, f64::max);
                 let mut walk: Vec<usize> = Vec::new();
                 let mut at = if forward { last } else { first };
@@ -827,11 +858,20 @@ fn follow(run: &Run, drafts: &mut [Draft], width: f64, half: i32, cfg: &Coverage
                     } else {
                         next + 1..(next + 1 + WINDOW).min(n)
                     };
-                    let aside = between(run.angle[next], run.mean_angle(beside));
+                    // A stitch leans to either side of its row by half a step:
+                    // on a narrow column only two of them give the direction.
+                    let rows = run.mean_angle(beside);
+                    let aside = between(run.mean_angle(a..=b), rows);
+                    // By the step of the column, no more: the way out turns off
+                    // the rows too, and so does the other arm of a miter, whose
+                    // first rows are as short as their step.
+                    let lean = libm::atan2(pitch, run.length[next]).to_degrees();
+                    let lean = lean.min(LEAN);
+                    let alone = between(run.angle[next], rows) - lean;
                     if !turns[a]
                         || run.step[next] >= limit
                         || advance(a, b) * sense <= 0.0
-                        || aside > cfg.direction_break
+                        || aside.max(alone) > cfg.direction_break
                     {
                         break;
                     }

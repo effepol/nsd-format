@@ -1358,9 +1358,11 @@ fn satin_stitch(
             .collect();
             geom::median(&across)
         };
-        // Beyond 70° the stitches run along the rails: these are not its rows,
+        // Beyond 75° the stitches run along the rails: these are not its rows,
         // and the measure would pile the thread up (the V of the M of 018).
-        const LEAN: f64 = 0.34;
+        // In the collection rows have 0.32 or more, those ways 0.21 or less: at
+        // 0.34 a tip of 601 was one or the other for a rounding.
+        const LEAN: f64 = 0.26;
         let across = lean(&r.a, &r.b, rail)
             .filter(|a| *a >= LEAN)
             .unwrap_or(1.0);

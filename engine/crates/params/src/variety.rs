@@ -341,23 +341,37 @@ fn variety(rows: &[Row], zero: bool, near: f64, share: f64) -> Option<Found> {
             lengths: Lengths::Pattern(lengths),
         });
     }
-    // Lengths with no order: many of them, far from one another.
-    let mut all: Vec<f64> = (rows.iter())
+    // Lengths with no order: many of them, far from one another. In a row not
+    // much wider than a stitch a long one seldom falls whole, a short one often:
+    // each counts as much as it was unlikely to (the stripes of 606, 4.9 mm
+    // wide, lengths from 2.5 to 4.5).
+    const SLACK: f64 = 0.5;
+    let mut all: Vec<(f64, f64)> = (rows.iter())
         .filter(|r| r.len() > 3)
-        .flat_map(|r| r[1..r.len() - 1].windows(2).map(|w| w[1] - w[0]))
+        .flat_map(|r| {
+            let wide = r[r.len() - 1] - r[0];
+            (r[1..r.len() - 1].windows(2)).map(move |w| {
+                let long = w[1] - w[0];
+                (long, wide / (wide - long).max(SLACK))
+            })
+        })
         .collect();
     if all.len() < 30 {
         return None;
     }
-    all.sort_by(f64::total_cmp);
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let whole: f64 = all.iter().map(|l| l.1).sum();
     // Around no length do half of them gather.
     let crowd = (0..all.len())
-        .map(|i| all[i..].iter().take_while(|l| **l <= all[i] + 0.6).count())
-        .max()?;
-    if 2 * crowd >= all.len() {
+        .map(|i| {
+            let near = all[i..].iter().take_while(|l| l.0 <= all[i].0 + 0.6);
+            near.map(|l| l.1).sum::<f64>()
+        })
+        .fold(0.0, f64::max);
+    if 2.0 * crowd >= whole {
         return None;
     }
-    let at = |q: f64| all[((all.len() - 1) as f64 * q) as usize];
+    let at = |q: f64| all[((all.len() - 1) as f64 * q) as usize].0;
     Some(Found {
         lengths: Lengths::Range([step(at(0.02), 0.1), step(at(0.98), 0.1)]),
         offsets: None,

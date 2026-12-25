@@ -124,7 +124,8 @@ pub fn columns(
             let cuts = cuts(&passes, direction_break);
             let mut pieces: Vec<(usize, usize)> = Vec::new();
             for w in cuts.windows(2) {
-                let piece = trimmed(&passes[w[0]..w[1]]);
+                let last = w[1] == passes.len();
+                let piece = trimmed(&passes[w[0]..w[1]], last);
                 if piece.len() >= LEAST {
                     let first = passes.partition_point(|p| p.records.0 < piece[0].records.0);
                     pieces.push((first, first + piece.len()));
@@ -577,7 +578,7 @@ fn without_sidesteps(p: &mut Vec<Pass>, direction_break: f64) {
 
 /// Without the beginning of a way at the ends: a few passes that go on in
 /// long steps, or one or two stubs much shorter than the passes next to them.
-fn trimmed(mut p: &[Pass]) -> &[Pass] {
+fn trimmed(mut p: &[Pass], last: bool) -> &[Pass] {
     let steps = steps(p);
     // Long against the steps next to it: where a corner is sewn with stitches
     // long and short in turn, all the steps are long.
@@ -596,6 +597,25 @@ fn trimmed(mut p: &[Pass]) -> &[Pass] {
         let w: Vec<f64> = next.iter().map(Pass::width).collect();
         median(&w).is_some_and(|m| tip.width() < 0.7 * m)
     };
+    // The way out may begin with a stub and go on with two or three whole
+    // stitches (one alone is a row of a fan, 007): the rows end at the stub,
+    // where the sewing turns back (a serif in two halves joined at the wrong
+    // end, for two stitches back into the leg of the letter).
+    let way_out = |p: &[Pass]| {
+        let n = p.len();
+        (n.saturating_sub(WINDOW - 1).max(2 * LEAST)..n.saturating_sub(2)).find(|&i| {
+            let w: Vec<f64> = p[i - 3..i].iter().map(Pass::width).collect();
+            let row = median(&w).unwrap_or(0.0);
+            let whole = |q: &Pass| q.width() >= 0.4 * row;
+            let (x, y, z) = (p[i - 3].middle(), p[i - 1].middle(), p[n - 1].middle());
+            let on = (y[0] - x[0]) * (z[0] - y[0]) + (y[1] - x[1]) * (z[1] - y[1]);
+            on < 0.0 && !whole(&p[i]) && p[i - 3..i].iter().chain(&p[i + 1..]).all(whole)
+        })
+    };
+    // Not where another column follows: the stub is the corner between them.
+    if let Some(i) = way_out(p).filter(|_| last) {
+        p = &p[..i];
+    }
     for _ in 0..2 {
         if p.len() > 2 * LEAST && stub(&p[0], &p[1..4]) {
             p = &p[1..];

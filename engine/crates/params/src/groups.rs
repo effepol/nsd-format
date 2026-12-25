@@ -28,6 +28,8 @@ const SCRAP: f64 = 2.0;
 const STEP: f64 = 0.1;
 /// Points on every curve of a side or of the outline.
 const FINE: usize = 16;
+/// The same where a line ends on a curve.
+const CLOSE: usize = 128;
 
 fn add(p: Point, d: Point, k: f64) -> Point {
     [p[0] + k * d[0], p[1] + k * d[1]]
@@ -651,6 +653,9 @@ fn unlooped(mut r: Vec<Point>) -> Vec<Point> {
 struct Outline {
     paths: Vec<SubPath>,
     lines: Vec<Vec<Point>>,
+    /// The same, so close to the curves that a point on one is on the other:
+    /// with `FINE` chords a long curve bows 0.024 mm away from them (018).
+    close: Vec<Vec<Point>>,
 }
 
 impl Outline {
@@ -686,14 +691,21 @@ impl Outline {
                 smooth_between(&r, true, cfg.tolerance, sharp)
             })
             .collect();
-        let lines = (paths.iter())
-            .map(|p| {
-                let mut l = sampled(p, FINE);
-                l.push(p.nodes[0].p);
-                l
-            })
-            .collect();
-        Some(Outline { paths, lines })
+        let line = |by: usize| {
+            (paths.iter())
+                .map(|p| {
+                    let mut l = sampled(p, by);
+                    l.push(p.nodes[0].p);
+                    l
+                })
+                .collect::<Vec<_>>()
+        };
+        let (lines, close) = (line(FINE), line(CLOSE));
+        Some(Outline {
+            paths,
+            lines,
+            close,
+        })
     }
 
     /// The shape is the columns and nothing else, within three hundredths.
@@ -736,7 +748,7 @@ impl Outline {
             return n;
         }
         let mut best = (f64::INFINITY, p);
-        for w in self.lines.iter().flat_map(|l| l.windows(2)) {
+        for w in self.close.iter().flat_map(|l| l.windows(2)) {
             let (d, t) = point_segment(p, w[0], w[1]);
             if d < best.0 {
                 let t = t.clamp(0.0, 1.0);

@@ -391,8 +391,19 @@ fn parts(
             if let (Some(Part::Cover(x)), Some(Part::Cover(y))) = (what[k - 1], what[end]) {
                 let satin = |c: usize| covers[c].kind == Kind::Satin;
                 let way = Range(first + k, first + end - 1);
-                let narrow = (x != y && satin(x) && satin(y)).then(|| corner(st, run.records, way));
-                if let Some(m) = narrow.flatten() {
+                // The last rows of a point, on the grid of the DST, say little of
+                // its taper: it may be read a row or two before them.
+                let wider = |by: usize| {
+                    (0..=by).find_map(|l| {
+                        let way = Range(way.0.checked_sub(l)?, way.1 + by - l);
+                        corner(st, run.records, way)
+                    })
+                };
+                let narrow = (x != y && satin(x) && satin(y))
+                    .then(|| (0..=2 * WIDER).find_map(wider))
+                    .flatten()
+                    .filter(|m| (way.0..=way.1 + 1).contains(m));
+                if let Some(m) = narrow {
                     what[k..m - first].fill(Some(Part::Cover(x)));
                     what[m - first..end].fill(Some(Part::Cover(y)));
                 }
@@ -693,6 +704,8 @@ fn zigzag(st: &Stitches, n: usize, at: impl Fn(usize) -> Option<usize>) -> usize
 /// two tips, and how far from the taper a row may be, mm.
 const TAPER: usize = 6;
 const TIPS: usize = 12;
+/// Rows on each side of the way from which the taper may be read too.
+const WIDER: usize = 2;
 const OFF_TAPER: f64 = 0.35;
 
 /// Whether `way` is the last rows of an arm that ends in a point and the first

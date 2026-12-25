@@ -326,3 +326,132 @@ fn letters_of_018() {
     let satins = objects(&v).iter().filter(|o| kind(o) == "satin").count();
     assert!(2 * satins >= objects(&v).len(), "{satins}");
 }
+
+/// The outline of an object, closed: the two rails, or the outline of a fill.
+fn outline(o: &Value) -> Vec<Pt> {
+    let paths = o["paths"].as_array().unwrap();
+    let side = |p: &Value| -> Vec<Pt> {
+        let n = p["nodes"].as_array().unwrap();
+        let last = if p["closed"] == true {
+            n.len()
+        } else {
+            n.len() - 1
+        };
+        let mut out = vec![pt(&n[0]["p"])];
+        for k in 0..last {
+            let (a, b) = (&n[k], &n[(k + 1) % n.len()]);
+            let (p, q) = (pt(&a["p"]), pt(&b["p"]));
+            let (o, i) = (a.get("o").map_or(p, pt), b.get("i").map_or(q, pt));
+            out.extend((1..=16).map(|t| {
+                let (t, u) = (f64::from(t) / 16.0, 1.0 - f64::from(t) / 16.0);
+                [0, 1].map(|d| {
+                    u * u * u * p[d]
+                        + 3.0 * u * u * t * o[d]
+                        + 3.0 * u * t * t * i[d]
+                        + t * t * t * q[d]
+                })
+            }));
+        }
+        out
+    };
+    let mut a = side(&paths[0]);
+    // A satin along a straight line, half its width on either side.
+    if paths.len() == 1 && kind(o) == "satin" {
+        let half = o["stitch"]["width"].as_f64().unwrap() / 2.0;
+        let (p, q) = (a[0], a[a.len() - 1]);
+        let n = [q[1] - p[1], p[0] - q[0]].map(|v| v / far(p, q) * half);
+        let at = |p: Pt, k: f64| [p[0] + k * n[0], p[1] + k * n[1]];
+        return vec![at(p, 1.0), at(q, 1.0), at(q, -1.0), at(p, -1.0)];
+    }
+    if paths.len() == 2 && paths[0]["closed"] != true {
+        let mut b = side(&paths[1]);
+        let (x, y) = (a[a.len() - 1], b[b.len() - 1]);
+        if far(x, y) < far(x, b[0]) {
+            b.reverse();
+        }
+        a.extend(b);
+    }
+    a
+}
+
+fn within(p: Pt, ring: &[Pt]) -> bool {
+    let next = ring.iter().cycle().skip(1);
+    let crossed = |(a, b): &(&Pt, &Pt)| {
+        (a[1] > p[1]) != (b[1] > p[1])
+            && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0])
+    };
+    ring.iter().zip(next).filter(crossed).count() % 2 == 1
+}
+
+/// The flag 606 against the design it was made from: 43 objects in its order,
+/// each of its type and of its shape. Before: a star `manual`, two with a tip
+/// 5.9 mm long, the others a sixth too large; stripes split by chance told as
+/// split in equal parts.
+#[test]
+fn flag_606_as_drawn() {
+    let dir = check::repo_root().join("engine/tests/dst/606-bandiera-america");
+    let truth: Value =
+        serde_json::from_slice(&std::fs::read(dir.join("verita.nsd")).unwrap()).unwrap();
+    let v = real("606");
+    let (want, got) = (objects(&truth), objects(&v));
+    assert_eq!(want.len(), 43);
+    assert_eq!(got.len(), 43);
+    // The frame of the design is not that of the file: the gold border says how
+    // far one is from the other.
+    let low = |o: &Value| {
+        let ring = outline(o);
+        [0, 1].map(|d| ring.iter().map(|p| p[d]).fold(f64::INFINITY, f64::min))
+    };
+    let (a, b) = (low(&want[42]), low(&got[42]));
+    let (mut stars, mut chance) = (Vec::new(), 0);
+    for (t, o) in want.iter().zip(got) {
+        assert_eq!(kind(t), kind(o), "{} {}", t["name"], o["id"]);
+        let s = &o["stitch"];
+        if kind(o) == "satin" {
+            assert_eq!(s["spacing"], t["stitch"]["spacing"], "{}", o["id"]);
+            chance += usize::from(s.get("splitLengthRange").is_some());
+        } else {
+            assert_eq!(s["angle"], t["stitch"]["angle"], "{}", o["id"]);
+            assert_eq!(s["underlay"], true, "{}", o["id"]);
+        }
+        if t["paths"][0]["closed"] == true && kind(t) == "satin" {
+            continue;
+        }
+        let x = outline(t);
+        let y: Vec<Pt> = (outline(o).iter())
+            .map(|p| [p[0] - b[0] + a[0], p[1] - b[1] + a[1]])
+            .collect();
+        let edge = |d: usize, f: fn(f64, f64) -> f64, from: f64| {
+            x.iter().chain(&y).map(|p| p[d]).fold(from, f)
+        };
+        let (x0, y0) = (
+            edge(0, f64::min, f64::INFINITY),
+            edge(1, f64::min, f64::INFINITY),
+        );
+        let (w, h) = (
+            edge(0, f64::max, f64::NEG_INFINITY) - x0,
+            edge(1, f64::max, f64::NEG_INFINITY) - y0,
+        );
+        const N: usize = 160;
+        let (mut both, mut any) = (0usize, 0usize);
+        for i in 0..N * N {
+            let at = |k: usize| (k as f64 + 0.5) / N as f64;
+            let p = [x0 + w * at(i % N), y0 + h * at(i / N)];
+            let (p, q) = (within(p, &x), within(p, &y));
+            both += usize::from(p && q);
+            any += usize::from(p || q);
+        }
+        let iou = both as f64 / any as f64;
+        if h < 10.0 && kind(t) == "fill" {
+            stars.push(iou);
+            assert!(iou >= 0.84, "{} {}: {iou:.3}", t["name"], o["id"]);
+        } else {
+            assert!(iou >= 0.95, "{} {}: {iou:.3}", t["name"], o["id"]);
+        }
+    }
+    assert_eq!(stars.len(), 28);
+    let mean = stars.iter().sum::<f64>() / 28.0;
+    assert!(mean >= 0.88, "{mean:.3}");
+    // The two at the edges have one stitch a row inside: they do not say.
+    assert!(chance >= 11, "{chance}");
+}
