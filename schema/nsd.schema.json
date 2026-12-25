@@ -260,7 +260,20 @@
         "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } },
         "order": { "$ref": "#/$defs/OrderConstraint" },
         "stitchPreset": { "description": "The stitch preset (SPEC §15, type \"stitch\") the object's stitch comes from, for updating it; the object still carries all its parameters, and applying the preset again leaves those in \"edited\" as they are (contract rev 2107-2109).", "$ref": "#/$defs/PresetRef" },
-        "varietyPreset": { "description": "The variety (SPEC §15, type \"variety\") chosen for the object. Information: the values in stitch are the truth; when they are no longer the variety's, the program shows them as the object's own.", "$ref": "#/$defs/PresetRef" }
+        "varietyPreset": { "description": "The variety (SPEC §15, type \"variety\") chosen for the object. Information: the values in stitch are the truth; when they are no longer the variety's, the program shows them as the object's own.", "$ref": "#/$defs/PresetRef" },
+        "letterPiece": { "$ref": "#/$defs/LetterPiece" }
+      }
+    },
+    "LetterPiece": {
+      "description": "On a piece of a lettering's letter that was sewn by its recipe (SPEC §16): what the recipe changed, so that a program can sew the letter without it, also without the font. The runs the recipe added are not pieces and do not have it. Missing: the letter was not sewn by a recipe. Information: the object's own fields are what is sewn.",
+      "type": "object",
+      "required": ["piece"],
+      "properties": {
+        "piece": { "description": "The piece's place in the letter, in the order of the font, from 0.", "type": "integer", "minimum": 0 },
+        "start": { "description": "The font starts the letter on this piece: the position along it, measured as t of a letter point (SPEC §16). At most one piece of a letter has it; none: the program chooses.", "type": "number", "minimum": 0, "maximum": 1 },
+        "end": { "description": "The same for the end of the letter.", "type": "number", "minimum": 0, "maximum": 1 },
+        "link": { "description": "The font's link after this piece. Missing: none.", "$ref": "urn:nsd:schema:core#/$defs/ObjectLink" },
+        "trimAfter": { "description": "The font's trim after this piece.", "type": "boolean", "default": false }
       }
     },
     "OrderConstraint": {
