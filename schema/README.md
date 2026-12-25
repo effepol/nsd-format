@@ -287,7 +287,8 @@ Designer, alignment rule below):
   `content` gets `"font"` (no longer reserved): `Font`, `Glyph`, `GlyphPoint`
   (`{ object, t }`) and `GlyphRoute` (the recipe, with its fingerprint `for`:
   SHA-256 of `{ objects, start, end }` of the letter in RFC 8785, computed by
-  `tools/jcs.py`) in `nsd.schema.json`. In a design, `LetterPoint` gets
+  `tools/jcs.py`) in `nsd.schema.json`; where a letter point falls:
+  `tools/letterpoint.py`. In a design, `LetterPoint` gets
   `object`, optional, next to `piece`, still required. Example
   `examples/font.nsd` (CC0, from module q). Nothing changes for a design:
   `core.schema.json` unchanged, `nova.schemaVersion` stays 1.

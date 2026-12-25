@@ -952,16 +952,29 @@ class ValidatorTest(unittest.TestCase):
             fn(doc)
             return doc
 
+        names = [g["name"] for g in base["font"]["glyphs"]]
+        I, T = names.index("I"), names.index("T")
         # the example's recipes are made for its letters, start and end included
         for g in base["font"]["glyphs"]:
             with self.subTest(fingerprint=g["name"]):
                 self.assertEqual(g["route"]["for"], jcs.glyph_fingerprint(g))
         # moving a start by hand makes the recipe stale: it no longer counts
-        moved = copy.deepcopy(base["font"]["glyphs"][0])
-        moved["start"]["t"] = 0.5
+        moved = copy.deepcopy(base["font"]["glyphs"][I])
+        moved["start"]["t"] = 0.25 if moved["start"]["t"] != 0.25 else 0.75
         self.assertNotEqual(moved["route"]["for"], jcs.glyph_fingerprint(moved))
+        # t on a curved two-rail satin is measured on the middle line, not on the first rail
+        import math
+
+        import letterpoint
+
+        c = next(g for g in base["font"]["glyphs"] if g["name"] == "C")
+        bowl = next(o for o in c["objects"] if o["id"] == c["start"]["object"])
+        self.assertEqual(c["start"]["t"], 0.5)
+        self.assertLess(math.dist(letterpoint.point(bowl, 0.5), [3.525, -14.011]), 0.01)
+        rail = {**bowl, "stitch": {"type": "running"}}
+        self.assertGreater(math.dist(letterpoint.point(rail, 0.5), [3.525, -14.011]), 2.5)
         # a missing start or end is left out, never null
-        bare = {k: v for k, v in base["font"]["glyphs"][1].items() if k not in ("start", "end")}
+        bare = {k: v for k, v in base["font"]["glyphs"][I].items() if k not in ("start", "end")}
         self.assertEqual(jcs.glyph_fingerprint(bare), jcs.glyph_fingerprint({**bare, "start": None}))
         self.assertEqual(jcs.canonical({"b": 30.0, "a": [0.333333, -27.25, 1e-7]}), b'{"a":[0.333333,-27.25,1e-7],"b":30}')
 
@@ -974,7 +987,7 @@ class ValidatorTest(unittest.TestCase):
             ("another program's data under its key", edit(lambda d: d["font"].__setitem__("ext", {"org.inkstitch": {"min_scale": 0.5, "scale_cross_stitch_pattern": False}}))),
             ("guides below the baseline are negative", edit(lambda d: d["font"]["guides"].update({"descender": -4.9, "xHeight": 21}))),
             ("kerning, a link and letters for the other way", edit(lambda d: d["font"].update({"kerning": [{"left": "T", "right": "I", "value": 1.5}], "link": "join", "reversible": True, "reverseGlyphs": copy.deepcopy(d["font"]["glyphs"])}))),
-            ("a step with a jump", edit(lambda d: d["font"]["glyphs"][1]["route"]["steps"][1].update({"link": "jump"}))),
+            ("a step with a jump", edit(lambda d: d["font"]["glyphs"][T]["route"]["steps"][1].update({"link": "jump"}))),
             ("a lettering with the object of a font file next to piece", lettering),
         ]
         for what, doc in valid:
@@ -982,7 +995,7 @@ class ValidatorTest(unittest.TestCase):
                 code, err = check(doc)
                 self.assertEqual(code, 0, f"{what}: {err}")
 
-        g0 = "$.font.glyphs[0]"
+        g0 = f"$.font.glyphs[{I}]"
         refused = [
             ("content font without a font", edit(lambda d: d.pop("font")), "$"),
             ("a font with objects in the document", edit(lambda d: d.__setitem__("objects", copy.deepcopy(design["objects"]))), "$.objects"),
@@ -993,16 +1006,16 @@ class ValidatorTest(unittest.TestCase):
             ("an unknown direction", edit(lambda d: d["font"].__setitem__("direction", "ttb")), "$.font.direction"),
             ("a plain key in ext", edit(lambda d: d["font"].__setitem__("ext", {"inkstitch": {}})), "$.font.ext"),
             ("a kerning pair without value", edit(lambda d: d["font"].__setitem__("kerning", [{"left": "T", "right": "I"}])), "$.font.kerning[0]"),
-            ("a letter without advance", edit(lambda d: d["font"]["glyphs"][0].pop("advance")), g0),
-            ("a letter point without object", edit(lambda d: d["font"]["glyphs"][0]["start"].pop("object")), f"{g0}.start"),
-            ("a letter point beyond the end", edit(lambda d: d["font"]["glyphs"][0]["end"].__setitem__("t", 1.2)), f"{g0}.end.t"),
-            ("a letter point as a piece number", edit(lambda d: d["font"]["glyphs"][0].__setitem__("start", {"piece": 0, "t": 0})), f"{g0}.start"),
-            ("a recipe without for", edit(lambda d: d["font"]["glyphs"][0]["route"].pop("for")), f"{g0}.route"),
-            ("a fingerprint that is not sha256", edit(lambda d: d["font"]["glyphs"][0]["route"].__setitem__("for", "md5:00")), f"{g0}.route.for"),
-            ("a recipe without steps", edit(lambda d: d["font"]["glyphs"][0]["route"].__setitem__("steps", [])), f"{g0}.route.steps"),
-            ("a step without end", edit(lambda d: d["font"]["glyphs"][0]["route"]["steps"][0].pop("end")), f"{g0}.route.steps[0]"),
-            ("a step with a join", edit(lambda d: d["font"]["glyphs"][0]["route"]["steps"][0].__setitem__("link", "join")), f"{g0}.route.steps[0].link"),
-            ("a letter object that is not an object", edit(lambda d: d["font"]["glyphs"][0]["objects"].append(3)), f"{g0}.objects[1]"),
+            ("a letter without advance", edit(lambda d: d["font"]["glyphs"][I].pop("advance")), g0),
+            ("a letter point without object", edit(lambda d: d["font"]["glyphs"][I]["start"].pop("object")), f"{g0}.start"),
+            ("a letter point beyond the end", edit(lambda d: d["font"]["glyphs"][I]["end"].__setitem__("t", 1.2)), f"{g0}.end.t"),
+            ("a letter point as a piece number", edit(lambda d: d["font"]["glyphs"][I].__setitem__("start", {"piece": 0, "t": 0})), f"{g0}.start"),
+            ("a recipe without for", edit(lambda d: d["font"]["glyphs"][I]["route"].pop("for")), f"{g0}.route"),
+            ("a fingerprint that is not sha256", edit(lambda d: d["font"]["glyphs"][I]["route"].__setitem__("for", "md5:00")), f"{g0}.route.for"),
+            ("a recipe without steps", edit(lambda d: d["font"]["glyphs"][I]["route"].__setitem__("steps", [])), f"{g0}.route.steps"),
+            ("a step without end", edit(lambda d: d["font"]["glyphs"][I]["route"]["steps"][0].pop("end")), f"{g0}.route.steps[0]"),
+            ("a step with a join", edit(lambda d: d["font"]["glyphs"][I]["route"]["steps"][0].__setitem__("link", "join")), f"{g0}.route.steps[0].link"),
+            ("a letter object that is not an object", edit(lambda d: d["font"]["glyphs"][I]["objects"].append(3)), f"{g0}.objects[1]"),
         ]
         for what, doc, path in refused:
             with self.subTest(refused=what):

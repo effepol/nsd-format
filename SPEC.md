@@ -349,18 +349,18 @@ What section 15 says of `"presets"` holds for `"font"`: `threads` and `objects` 
 | `description`, `keywords` | no | Text, and words to find the font. |
 | `original`, `copyright` | no | The font it was drawn from: `{ "name", "url" }`, and its copyright lines (text). A file never holds the original's outlines. |
 | `capHeight` | yes | Height of the capitals at 100 %, in mm: the recommended size. Every length of the font is at this size. |
-| `minScale`, `maxScale` | no | How much smaller and larger it may be sewn (1 = 100 %). Outside, a program warns. |
+| `minScale`, `maxScale` | no | How much smaller and larger it may be sewn (1 = 100 %, also when missing). Outside, a program warns. |
 | `lineHeight` | no | Distance between the baselines of two lines, mm. |
 | `space` | no | Advance of a space, mm. |
 | `direction` | no | `"ltr"` (the default) or `"rtl"`. |
 | `letterCase` | no | `"upper"` or `"lower"`: the font has only that case, and a text is converted to it. Missing: as typed. |
 | `defaultGlyph` | no | Name of the letter used for a character the font does not have. Missing: such characters are left out. |
-| `reversible` | no | The letters can be sewn the other way, with `reverseGlyphs`. Default false. |
+| `reversible` | no | A line of text may be sewn from its end to its start, to shorten the jumps. Default true. It uses `reverseGlyphs` when the font has them, else the same letters. |
 | `guides` | no | Heights in mm above the baseline: `xHeight`, `ascender`, `descender`, `overshootTop`, `overshootBottom` (below). For editing, not for sewing. |
 | `link` | no | From one letter to the next: `"trim"`, `"jump"` or `"join"`, as `text.nova.link`. Missing: the program decides. |
 | `threads` | no | The threads of the letters, as a design's (section 6.3). |
 | `kerning` | no | Pairs `{ "left", "right", "value" }`: glyph names and mm; a value above zero brings the two letters closer. |
-| `glyphs` | yes | The letters, at least one. `reverseGlyphs`: the same for the other way. |
+| `glyphs` | yes | The letters, at least one. `reverseGlyphs`: letters for a line sewn the other way (`reversible`). |
 | `ext` | no | Other programs' data, under namespaced keys (section 9), e.g. `"org.inkstitch"` for the fields of an Ink/Stitch font folder that have no name here. |
 
 **Coordinates.** A letter is drawn in its own plane: mm, x to the right, y downwards as in a design (section 4), the baseline at y = 0 and the letter starting at x = 0. Capitals reach y = −`capHeight`. The **height** of a guide is −y: positive above the baseline, negative below (a `descender` of −4.9 is 4.9 mm under it). `overshootTop` and `overshootBottom` are the heights reached by round letters (O, G). A `capHeight` found in `guides` is ignored: the font's own is the one.
@@ -378,7 +378,7 @@ What section 15 says of `"presets"` holds for `"font"`: `threads` and `objects` 
 
 **A letter point** is `{ "object", "t" }`: the id of one of the letter's objects and a position `t` along it, from 0 to 1, as a fraction of the length of a line that depends on the object:
 
-- a two-rail satin: the **middle line**. The points of the two rails at the same fraction of their own length are paired and the middle of each pair taken; `t` is measured along the length of that line. Its direction is the first rail's; if the second rail runs the other way (turned round, its ends are nearer to the first rail's), it is turned round first. Rungs do not count.
+- a two-rail satin: the **middle line**. The points of the two rails at the same fraction of their own length are paired and the middle of each pair taken; `t` is measured along the length of that line. Its direction is the first rail's; if the second rail runs the other way (turned round, its ends are nearer to the first rail's), it is turned round first. Rungs, `swapRails` and `reverse` do not count.
 - a satin drawn as one line: that line, from its first node.
 - a fill or a running stitch: the first path, from its first node; on a closed path the closing segment counts too.
 
@@ -402,10 +402,10 @@ A reader applies a recipe by putting `start` and `end` on the objects, adding th
 
 A program that changes a letter (an object, its `start` or `end`) and does not compute recipes leaves `route` as it is: the fingerprint no longer matches, and the recipe stops counting by itself. A program that computes recipes makes them again when it saves.
 
-**Which start and end win.** In a design: the one set in the lettering (`text.nova.manual`), then the letter's `start` and `end` in the font, then the recipe's first `start` and last `end`. If the lettering moves a start or an end, the recipe of that letter does not count for that letter, and the program computes the path. Optimising a lettering ignores the recipes and keeps the starts and ends set by hand.
+**Which start and end win.** In a design: the one set in the lettering (`text.nova.manual`), then the letter's `start` and `end` in the font, then the recipe's first `start` and last `end`. If the lettering moves a start or an end, the recipe of that letter does not count for that letter, and the program computes the path. Optimising a lettering ignores the recipes; whether it keeps the starts and ends set by hand is the program's choice.
 
 **At another size.** Outlines, `advance`, `kerning`, `lineHeight`, `space`, the guides, the points of the recipe and the width of a satin drawn as one line grow with the letter. Density, compensation, stitch lengths, underlay distances, the lengths of a variety and the thresholds of trims and jumps stay in mm. A recipe stays valid at any size: its points are scaled with the letter.
 
-**A lettering in a design** keeps, in each object's `text`, the font (`text.font`: for a font file, its `id`), the letter (`text.glyph`) and the letter number. In `text.nova.manual`, a start or end set by hand is a `LetterPoint`: `piece`, the number of the piece in the letter as the font lists it, and `t`, required; and `object`, optional, the id of that object in a font file. A writer writes `object` when the font is a font file, and `piece` always. A reader uses `object` if the installed font has an object with that id, else `piece`, else the font's own start or end.
+**A lettering in a design** keeps, in each object's `text`, the font (`text.font`: for a font file, its `id`), the letter (`text.glyph`) and the letter number. In `text.nova.manual`, a start or end set by hand is a `LetterPoint`: `piece`, the number of the piece in the letter as the font lists it, counting from 0, and `t`, required; and `object`, optional, the id of that object in a font file. A writer writes `object` when the font is a font file, and `piece` always. A reader uses `object` if the installed font has an object with that id, else `piece`, else the font's own start or end.
 
 **The file of the person who draws the font** is a font file too: the same `content`, with the outlines it was drawn from under the program's namespaced key. A program removes its own working data when it saves a font to share.
