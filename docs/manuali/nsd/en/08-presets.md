@@ -94,8 +94,13 @@ A variety changes only where the needle goes down: same shape, same density, ano
 | Satin | `splitLengthPattern`, `splitOffsetPattern`, `splitLengthRange`, `splitOffsetRange` |
 
 Applying a variety replaces the whole group of fields, even those edited by hand, because the
-choice is made at that moment. Density, compensation and underlay stay as they were. The
-random ones depend on a seed, so the same file always sews the same.
+choice is made at that moment. A variety can also set `maxStitchLength` and, with a carved
+pattern, `carveSize`; if it does not, the object keeps its own. Density, compensation and
+underlay stay as they were. The random ones depend on a seed, so the same file always sews the
+same.
+
+The fields it changes are added to the object's `nova.edited`, so a fabric preset leaves them
+alone, and `nova.varietyPreset` records which variety it was.
 
 `family` only says where to list it: `plain`, `weave`, `lines`, `geometric`, `animal`,
 `stone`, `plant`, `elements`, `metal`, `edge`, `figure`. An unknown value counts as no
@@ -157,8 +162,10 @@ One preset is one chart: a line of a maker, with all its colours in order.
 ```
 
 `color` is what a screen shows; `lab` is the colour measured on the spool. Picking a colour
-copies colour, name, code and brand into the design's thread. The design is not tied to the
-chart: if the chart changes, the design does not.
+copies its `color`, `name` and `code` into the design's thread. The thread's `brand` becomes
+the name of the preset, here `"Example Rayon"`: not the chart's own `brand`, and never one of
+its `names`, so the thread says the same in every language. The `weight` is not touched. The
+design is not tied to the chart: if the chart changes, the design does not.
 
 ## 8.8 optimizer
 
