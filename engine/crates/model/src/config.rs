@@ -347,6 +347,7 @@ pub struct ColumnsConfig {
     pub row_share: f64,
     /// and turns this little against the row before.
     pub row_turn: f64,
+    pub row_back: f64,
 }
 
 /// Section `groups`: the columns of one letter as a «Dividi e dirigi» group

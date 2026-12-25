@@ -38,6 +38,9 @@ pub struct Item {
     pub row_start: Option<Point>,
     /// The end of the last row of a satin, if the thread goes on after it.
     pub row_end: Option<Point>,
+    /// The first row of a satin leaves the hole where the needle already was,
+    /// and the last one goes to the first hole of what comes next.
+    pub reached: [Option<Point>; 2],
     /// The thread from the cover before to its own, if nothing else was sewn
     /// in between.
     pub straight_on: Vec<Point>,
@@ -605,8 +608,9 @@ pub fn as_original(
             let out_of = |p| crate::sides::out_of(&out[k], p);
             let start = (items[k].row_start).filter(|_| needle(0, a) && out_of(a) > outside[0]);
             let end = (items[k].row_end).filter(|_| needle(1, b) && out_of(b) > outside[1]);
-            out[k].start = start.or(out[k].start);
-            out[k].end = end.or(out[k].end);
+            let [first, last] = items[k].reached;
+            out[k].start = first.filter(|_| needle(0, a)).or(start).or(out[k].start);
+            out[k].end = last.filter(|_| needle(1, b)).or(end).or(out[k].end);
         }
         if items[k].satin && out[k].stitch["type"] == "satin" {
             let leans = crate::sides::like_original(&mut out[k], &items[k].cloth);

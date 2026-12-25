@@ -408,7 +408,10 @@ pub fn params(
             }
         }
         for (o, i) in objects.iter_mut().zip(&items) {
-            let start = i.needle.filter(|_| i.satin && o.stitch["type"] == "satin");
+            let start = i
+                .needle
+                .map(|[a, b]| [i.reached[0].unwrap_or(a), b])
+                .filter(|_| i.satin && o.stitch["type"] == "satin");
             let first = start.and_then(|[a, _]| sides::first_pass(o, &i.cloth, a, c.first_pass));
             if let Some(first) = first {
                 o.recognition.extra.insert("firstPass".into(), first.into());
@@ -656,6 +659,14 @@ fn item(st: &Stitches, layers: &BTreeMap<&str, &ClassifiedLayer>, shape: &Shape)
         row_end: (shape.rows.zip(needle.and_then(|n| n.1)))
             .filter(|(r, n)| satin && n.0 < r.1 && r.1 < n.1)
             .and_then(|(r, n)| penetrations(st, Range(n.0, r.1)).last().copied()),
+        reached: match (shape.rows, needle.and_then(|n| n.1)) {
+            (Some(r), Some(n)) if satin => {
+                let hole = |i: usize| penetrations(st, Range(i, i)).first().copied();
+                let first = (r.0 == n.0 && n.0 > 0).then(|| hole(n.0 - 1)).flatten();
+                [first, (r.1 == n.1 + 1).then(|| hole(r.1)).flatten()]
+            }
+            _ => [None; 2],
+        },
         straight_on: Vec::new(),
         run: shape.run.clone(),
         satin,

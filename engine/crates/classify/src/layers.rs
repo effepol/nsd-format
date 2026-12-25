@@ -355,6 +355,18 @@ fn parts(
         what[r.0 + 1 - first..=r.1 - first].fill(Some(Part::Under(*k, Some(Underlay::Zigzag))));
     }
 
+    // Strokes of a drawing that cross where they are close (603): what was
+    // painted is not a column but bits of them, with the rest in between.
+    for &k in own {
+        if let Some(r) = strokes(&what, k) {
+            for w in &mut what[r.0..=r.1] {
+                if matches!(w, Some(Part::Cover(_) | Part::Link)) {
+                    *w = Some(Part::Running);
+                }
+            }
+        }
+    }
+
     // Two or three penetrations between two covers are a way, not a line; a
     // run where nothing else was found is a line.
     let mut k = 0;
@@ -383,6 +395,25 @@ fn parts(
                     what[m - first..end].fill(Some(Part::Cover(y)));
                 }
             }
+        }
+        k = end;
+    }
+    // A zigzag drawn with single stitches begins with its first one, not where
+    // it gets far from what is under it (tufts of 010).
+    let mut k = 0;
+    while k < n {
+        let end = (k..n).find(|&j| what[j] != what[k]).unwrap_or(n);
+        if what[k] == Some(Part::Running) {
+            let link = |i: usize| what[i] == Some(Part::Link);
+            let before = zigzag(st, (0..k).rev().take_while(|&i| link(i)).count(), |j| {
+                (first + k).checked_sub(j)
+            });
+            let after = zigzag(st, (end..n).take_while(|&i| link(i)).count(), |j| {
+                Some(first + end - 1 + j)
+            });
+            what[k - before..end + after].fill(Some(Part::Running));
+            k = end + after;
+            continue;
         }
         k = end;
     }
@@ -583,6 +614,64 @@ fn run_layers(
         });
     }
     out
+}
+
+/// The records, inside the run, from the first bit of the cover `k` to the
+/// last, if it is only bits: three or more, none longer than `BIT`, and not
+/// much more than what is between them, with no other cover there.
+fn strokes(what: &[Option<Part>], k: usize) -> Option<Range> {
+    /// Records of a bit; how much more than the rest they may be together.
+    const BIT: usize = 6;
+    const MORE: f64 = 1.5;
+    let mine = |w: &Option<Part>| *w == Some(Part::Cover(k));
+    let (a, b) = (what.iter().position(mine)?, what.iter().rposition(mine)?);
+    let here = &what[a..=b];
+    let bits: Vec<usize> = here
+        .chunk_by(|x, y| mine(x) == mine(y))
+        .filter(|c| mine(&c[0]))
+        .map(<[_]>::len)
+        .collect();
+    let own: usize = bits.iter().sum();
+    let rest = |w: &&Option<Part>| matches!(w, Some(Part::Link | Part::Running));
+    let other = here.iter().filter(|w| !mine(w)).all(|w| rest(&w));
+    let between = here.iter().filter(rest).count();
+    (other
+        && bits.len() >= 3
+        && bits.iter().all(|&n| n <= BIT)
+        && (own as f64) < MORE * between as f64)
+        .then_some(Range(a, b))
+}
+
+/// Of the `n` stitches next to a zigzag, how many go on with it: each one back
+/// over the one before, almost as long. `at(j)` is the record of the j-th from
+/// the zigzag; `at(0)` is its own last one. Fewer than three are a way.
+fn zigzag(st: &Stitches, n: usize, at: impl Fn(usize) -> Option<usize>) -> usize {
+    /// Shortest stitch of a zigzag, mm; least and most of its neighbour; how
+    /// straight back it goes (cosine).
+    const LEAST: f64 = 0.8;
+    const LIKE: [f64; 2] = [0.6, 1.6];
+    const BACK: f64 = -0.77;
+    let stitch = |i: usize| {
+        let (p, q) = (st.records.get(i.checked_sub(1)?)?, st.records.get(i)?);
+        let sewn = p.command.is_penetration() && q.command.is_penetration();
+        sewn.then(|| [q.x - p.x, q.y - p.y])
+    };
+    let long = |v: Point| libm::hypot(v[0], v[1]);
+    let goes_on = |j: usize| {
+        let (Some(u), Some(v)) = (at(j - 1).and_then(stitch), at(j).and_then(stitch)) else {
+            return false;
+        };
+        let (a, b) = (long(u), long(v));
+        a.min(b) >= LEAST
+            && (LIKE[0]..=LIKE[1]).contains(&(b / a))
+            && u[0] * v[0] + u[1] * v[1] <= BACK * a * b
+    };
+    let more = (1..=n).take_while(|&j| goes_on(j)).count();
+    if more >= 3 {
+        more
+    } else {
+        0
+    }
 }
 
 /// Rows of an arm from which its taper is read, the longest way that may be

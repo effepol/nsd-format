@@ -105,7 +105,8 @@
     "under": 0.5,
     "rowStep": 1.6,
     "rowShare": 0.75,
-    "rowTurn": 40
+    "rowTurn": 40,
+    "rowBack": 0.4
   },
   "outline": {
     "reach": 0.35,

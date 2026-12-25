@@ -200,9 +200,22 @@ fn to_the_last_row(columns: &mut [Column], sewn: &[Vec<Pass>], cfg: &ColumnsConf
                 sewn[i][..k].iter().rev().copied().collect()
             };
             let mut more = 0;
-            while more < rest.len() && next_row(&c.passes, &rest[more], cfg) {
+            while more < rest.len()
+                && (next_row(&c.passes, &rest[more], cfg) || fans_out(&c.passes, &rest[more], cfg))
+            {
                 c.passes.push(rest[more]);
                 more += 1;
+            }
+            // Of this column itself, sewn in two halves, is not another one.
+            let mine: BTreeSet<usize> = c.passes.iter().map(|p| p.records.1).collect();
+            let free = |p: &Pass| !held.contains(&p.records.1) || mine.contains(&p.records.1);
+            let alone = rest.iter().all(free);
+            let near = rest.iter().skip(more).take(MOST_ROWS).all(free);
+            let back =
+                near && more + 2 <= MOST_ROWS && there_and_back(&c.passes, &rest[more..], cfg);
+            if back {
+                c.passes.extend_from_slice(&rest[more..more + 2]);
+                more += 2;
             }
             let tip = if more <= MOST_ROWS {
                 to_the_tip(&c.passes, &rest[more..])
@@ -211,10 +224,9 @@ fn to_the_last_row(columns: &mut [Column], sewn: &[Vec<Pass>], cfg: &ColumnsConf
             };
             // Beside another column of the piece only whole rows: the short
             // ones there are its corner.
-            let alone = rest.iter().all(|p| !held.contains(&p.records.1));
             let whole = |w: &[Pass]| w[1].width() >= 0.9 * w[0].width();
             let own = (rest[..more].iter()).all(|p| !held.contains(&p.records.1))
-                && (alone || c.passes[n - 1..].windows(2).all(whole));
+                && (alone || back || c.passes[n - 1..].windows(2).all(whole));
             if !own || more > MOST_ROWS {
                 c.passes.truncate(n);
             } else {
@@ -273,27 +285,78 @@ fn advance(a: &Pass, q: &Pass) -> f64 {
     }
 }
 
+/// The median step of the last rows, mm.
+fn last_step(p: &[Pass]) -> f64 {
+    let steps: Vec<f64> = (p[p.len() - WINDOW..].windows(2))
+        .map(|w| advance(&w[0], &w[1]).abs())
+        .collect();
+    median(&steps).unwrap_or(0.0).max(0.4)
+}
+
+/// From one row to another, degrees with sign.
+fn turned(x: &Pass, y: &Pass) -> f64 {
+    (orientation(&[*y]) - orientation(&[*x]) + 90.0).rem_euclid(180.0) - 90.0
+}
+
+/// The last two rows of a point that ends blunt (leaves of 601, 019): much
+/// shorter, but one goes and the other comes back, one step further each. A
+/// way out does not come back. Only where the rows were getting shorter: a
+/// column as wide as before that closes with half a row keeps its square end
+/// (bar of the H of 018).
+fn there_and_back(p: &[Pass], rest: &[Pass], cfg: &ColumnsConfig) -> bool {
+    let l = p[p.len() - 1].width();
+    let step = last_step(p);
+    let row = |b: &Pass, a: &Pass, q: &Pass, far: f64| {
+        advance(a, q) * advance(a, b) < 0.0
+            && advance(a, q).abs() <= far * step
+            && turned(a, q).abs() <= cfg.row_turn
+            && (cfg.row_back * l..=1.35 * l).contains(&q.width())
+    };
+    let [x, y, ..] = rest else { return false };
+    let (b, a) = (&p[p.len() - 2], &p[p.len() - 1]);
+    let widths: Vec<f64> = p[p.len() - ROWS..].iter().map(Pass::width).collect();
+    let narrows = l < 0.9 * median(&widths).unwrap_or(0.0);
+    let far = cfg.row_step;
+    // The very last one turns into the point.
+    narrows
+        && row(b, a, x, far)
+        && row(a, x, y, far.max(2.0))
+        && !rest.get(2).is_some_and(|z| row(x, y, z, far))
+}
+
+/// `q` goes on with a fan: against the row two before it, sewn the same way,
+/// it turns to the side to which the ones before turned (arms of 007).
+fn fans_out(p: &[Pass], q: &Pass, cfg: &ColumnsConfig) -> bool {
+    /// The least turn of a fan in two rows, and its widest step, mm.
+    const TURN: f64 = 5.0;
+    const STEP: f64 = 1.0;
+    let n = p.len();
+    let (a, b) = (&p[n - 1], &p[n - 2]);
+    let (now, before) = (turned(b, q), turned(&p[n - 3], a));
+    now.abs() >= TURN
+        && now * before > 0.0
+        && turned(a, q).abs() <= cfg.row_turn
+        && advance(a, q).abs() <= STEP
+        && q.width() >= cfg.row_share * a.width().min(b.width())
+        && q.width() <= 1.5 * a.width().max(b.width())
+}
+
 /// `q` is the row after the last of `p`.
 fn next_row(p: &[Pass], q: &Pass, cfg: &ColumnsConfig) -> bool {
     let n = p.len();
     let (a, b) = (p[n - 1], p[n - 2]);
     let l = a.width().max(1e-9);
-    let steps: Vec<f64> = (p[n - WINDOW..].windows(2))
-        .map(|w| advance(&w[0], &w[1]).abs())
-        .collect();
-    let step = median(&steps).unwrap_or(0.0).max(0.4);
+    let step = last_step(p);
     let expected = (2.0 * l - b.width()).clamp(0.5 * l, l);
     // The rows of a star cross: they go on turning the same way.
-    let turn = |x: &Pass, y: &Pass| {
-        (orientation(&[*y]) - orientation(&[*x]) + 90.0).rem_euclid(180.0) - 90.0
-    };
-    let turns = [turn(&p[n - 3], &b), turn(&b, &a), turn(&a, q)];
+    let turns = [turned(&p[n - 3], &b), turned(&b, &a), turned(&a, q)];
     let star = turns.iter().all(|t| *t > 0.0) || turns.iter().all(|t| *t < 0.0);
     (star || advance(&a, q) * advance(&a, &b) < 0.0)
         && advance(&a, q).abs() <= cfg.row_step * step
         && between(orientation(&[a]), orientation(&[*q])) <= cfg.row_turn
         && q.width() >= cfg.row_share * expected
-        && q.width() <= 1.35 * l
+        // Wide and narrow in turn (002).
+        && q.width() <= 1.35 * l.max(b.width())
 }
 
 /// The first stitch of a piece begins where the needle already is, at the end
@@ -313,19 +376,23 @@ fn entered(st: &Stitches, r: Range, mut p: Vec<Pass>) -> Vec<Pass> {
     if p.len() < 2 * LEAST {
         return p;
     }
-    let across = |q: &Pass, next: &Pass, near: &[Pass]| {
+    // The rows of a zigzag lean in turn: like the next one or the one after it
+    // (003, where a tie is sewn on the first row).
+    let across = |q: &Pass, next: &Pass, second: &Pass, near: &[Pass]| {
         let (u, v) = (q.vector(), next.vector());
         let widths: Vec<f64> = near.iter().map(Pass::width).collect();
         q.width() >= 0.7 * median(&widths).unwrap_or(0.0)
             && u[0] * v[0] + u[1] * v[1] < 0.0
-            && between(orientation(&[*q]), orientation(&[*next])) <= 8.0
+            && [next, second]
+                .iter()
+                .any(|r| between(orientation(&[*q]), orientation(&[**r])) <= 8.0)
             && dist(q.middle(), next.middle()) <= 0.8
     };
-    if let Some(q) = stitch(r.0).filter(|q| across(q, &p[0], &p[..WINDOW])) {
+    if let Some(q) = stitch(r.0).filter(|q| across(q, &p[0], &p[1], &p[..WINDOW])) {
         p.insert(0, q);
     }
     let n = p.len();
-    if let Some(q) = stitch(r.1 + 1).filter(|q| across(q, &p[n - 1], &p[n - WINDOW..])) {
+    if let Some(q) = stitch(r.1 + 1).filter(|q| across(q, &p[n - 1], &p[n - 2], &p[n - WINDOW..])) {
         p.push(q);
     }
     p
