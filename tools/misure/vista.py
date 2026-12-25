@@ -2,7 +2,7 @@
 """B.8: il disegno intero ricucito contro l'originale (contratto §4.9).
 
   vista.py <CLI> <dst2nsd> [--immagini <cartella>] [--rapporto <file.json>]
-           [604 605 ...]
+           [--altri <file.dst> ...] [604 605 ...]
 
 B.6 e B.7 guardano un oggetto alla volta e non vedono l'ordine né i
 collegamenti. Per ogni DST della raccolta:
@@ -14,7 +14,13 @@ collegamenti. Per ogni DST della raccolta:
 - tagli     come li legge il motore (`stitches.trims`);
 - in più    mm di filo cucito a più di 0,9 mm da ogni filo dell'originale;
 - in meno   lo stesso, al contrario;
+- lontani   penetrazioni dell'originale a più di 0,45 mm dal filo ricucito, e la
+            distanza della peggiore. Vede la riga persa a un capo, che area e
+            «in meno» non vedono. Nel rapporto ci sono i loro record;
 - punti.
+
+`--altri` misura anche DST fuori dalla raccolta, fuori dal totale: per i disegni
+che restano in locale. Non si usa nel CI.
 
 Si riporta soltanto: non c'è soglia. Esce con errore solo se un file non si
 traduce o non si ricuce. Le immagini hanno originale, ricucito e differenze
@@ -35,6 +41,7 @@ import pyembroidery as pe
 RACCOLTA = Path(__file__).resolve().parents[2] / "engine/tests/dst"
 R = 10  # celle per mm
 FILO, LONTANO, CHIUDI = 4, 18, 11  # filo 0,4 mm; 0,9 mm per lato; buchi 1 mm
+PERSO = 0.45  # mm: una penetrazione più lontana dal filo ricucito
 CORTO = 0.8  # mm: un punto più corto non dice la direzione
 LATO = 2000  # lato massimo di un disegno nelle immagini, px
 COLORI = [(200, 90, 30), (40, 40, 200), (60, 140, 40), (20, 170, 220),
@@ -89,6 +96,28 @@ def direzioni(t, origine, forma):
         tavola = f(doppio).astype(np.float32)
         tavola[0] = 0
         out.append(cv2.resize(tavola[taglio], piccolo, interpolation=cv2.INTER_AREA))
+    return out
+
+
+def lontani(aghi, t):
+    """Le penetrazioni (record, x, y) a più di `PERSO` dai tratti: record e mm."""
+    if not len(aghi) or not len(t):
+        return []
+    xy = np.vstack([aghi[:, 1:], t[:, :2], t[:, 2:4]])
+    origine = xy.min(0) - 2
+    w, h = ((xy.max(0) - origine + 2) * R).astype(int)
+    # Sulla griglia si scartano le vicine; le altre, poche, si misurano esatte.
+    m = cv2.bitwise_not(dipingi(t, origine, (int(h), int(w)), 1))
+    d = cv2.distanceTransform(m, cv2.DIST_L2, cv2.DIST_MASK_PRECISE) / R
+    x, y = np.rint((aghi[:, 1:] - origine) * R).astype(int).T
+    p, v = t[:, :2], t[:, 2:4] - t[:, :2]
+    lungo = np.maximum((v * v).sum(1), 1e-12)
+    out = []
+    for n, *q in aghi[d[y, x] > PERSO - 0.2]:
+        k = np.clip(((q - p) * v).sum(1) / lungo, 0, 1)
+        mm = np.hypot(*(p + v * k[:, None] - q).T).min()
+        if mm > PERSO:
+            out.append([int(n), round(float(mm), 2)])
     return out
 
 
@@ -156,59 +185,67 @@ def main():
     arg.add_argument("cli")
     arg.add_argument("motore")
     arg.add_argument("file", nargs="*")
+    arg.add_argument("--altri", type=Path, nargs="+", default=[])
     arg.add_argument("--immagini", type=Path)
     arg.add_argument("--rapporto", type=Path)
     o = arg.parse_args()
     if o.immagini:
         o.immagini.mkdir(parents=True, exist_ok=True)
     esito, errori = {}, []
-    print("| File | Area | Direz. | Tagli | In più mm | In meno mm | Punti |")
-    print("|---|---|---|---|---|---|---|")
+    print("| File | Area | Direz. | Tagli | In più mm | In meno mm | Lontani (max mm) | Punti |")
+    print("|---|---|---|---|---|---|---|---|")
     with tempfile.TemporaryDirectory() as tmp:
         nsd, dst, st = (f"{tmp}/uno.{e}" for e in ("nsd", "dst", "json"))
 
-        def tagli(f):
+        def letto(f):
             subprocess.run([o.motore, f, "-o", st, "--stop-after", "read", "--force"],
                            check=True, capture_output=True)
-            return len(json.loads(Path(st).read_text())["trims"])
+            return json.loads(Path(st).read_text())
 
-        for f in sorted(RACCOLTA.glob("*/*.dst")):
-            nome = f.parent.name
-            if o.file and nome[:3] not in o.file:
-                continue
+        raccolta = [(f, f.parent.name) for f in sorted(RACCOLTA.glob("*/*.dst"))]
+        raccolta = [(f, n) for f, n in raccolta if not o.file or n[:3] in o.file]
+        for f, nome in raccolta + [(f, f.stem) for f in o.altri]:
             try:
                 subprocess.run([o.motore, f, "-o", nsd, "--force"], check=True,
                                capture_output=True)
                 subprocess.run([o.cli, "convert", nsd, dst], check=True, capture_output=True)
-                t = [tagli(f), tagli(dst)]
+                prima = letto(f)
+                dopo = letto(dst)
+                t = [len(prima["trims"]), len(dopo["trims"])]
             except subprocess.CalledProcessError as e:
                 errori.append(f"{nome}: {e}")
                 continue
             (a, pa), (b, pb) = leggi(f), leggi(dst)
             m = misura(a, b)
             if m is None:
-                print(f"| {nome} | nessun tratto cucito di seguito |  | {t[0]} -> {t[1]} |  |  | {pa} -> {pb} |")
+                print(f"| {nome} | nessun tratto cucito di seguito |  | {t[0]} -> {t[1]} |  |  |  | {pa} -> {pb} |")
                 continue
             v, *resto = m
-            v.update(tagli=t, punti=[pa, pb])
+            aghi, rifatti = (np.array([(i, *c[:2]) for i, c in enumerate(d["records"])
+                                       if c[2] == "stitch"], float) for d in (prima, dopo))
+            # Anche i buchi del ricucito: uno solo tra due tagli non fa un tratto.
+            persi = lontani(aghi, np.vstack([b[:, :4], rifatti[:, [1, 2, 1, 2]]]))
+            peggio = f" ({max(mm for _, mm in persi):.1f})" if persi else ""
+            v.update(tagli=t, punti=[pa, pb], lontani=persi)
             esito[nome] = v
             print(f"| {nome} | {v['area']:.1f}% | {v['direzione']:.1f}° | {t[0]} -> {t[1]} "
-                  f"| {v['in_piu_mm']:.1f} | {v['in_meno_mm']:.1f} | {pa} -> {pb} |", flush=True)
+                  f"| {v['in_piu_mm']:.1f} | {v['in_meno_mm']:.1f} | {len(persi)}{peggio} | {pa} -> {pb} |", flush=True)
             if o.immagini:
                 titolo = (f"{nome[:3]}  originale / ricucito / rosso in piu', blu in meno   "
                           f"area {v['area']:.1f}%  tagli {t[0]} -> {t[1]}")
                 immagine(o.immagini / f"{nome}.jpg", a, b, *resto, titolo)
-    n = max(1, len(esito))
+    totale = [v for k, v in esito.items() if k not in {f.stem for f in o.altri}]
+    n = max(1, len(totale))
 
     def somma(k):
-        return sum(v[k] for v in esito.values())
+        return sum(v[k] for v in totale)
 
     def coppia(k):
-        return " -> ".join(str(sum(v[k][i] for v in esito.values())) for i in (0, 1))
+        return " -> ".join(str(sum(v[k][i] for v in totale)) for i in (0, 1))
 
-    print(f"| **{len(esito)} file** | {somma('area') / n:.1f}% | {somma('direzione') / n:.1f}° "
+    print(f"| **{len(totale)} file** | {somma('area') / n:.1f}% | {somma('direzione') / n:.1f}° "
           f"| {coppia('tagli')} | {somma('in_piu_mm'):.1f} | {somma('in_meno_mm'):.1f} "
-          f"| {coppia('punti')} |")
+          f"| {sum(len(v['lontani']) for v in totale)} | {coppia('punti')} |")
     if o.rapporto:
         o.rapporto.write_text(json.dumps(esito, indent=1, ensure_ascii=False))
     if errori:
