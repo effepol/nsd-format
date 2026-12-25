@@ -430,7 +430,20 @@ fn parts(
     // The ties, by their shape.
     let pens = pens_of(st, run.records);
     let m = pens.len();
-    let (start, end) = end_ties(&pens, c);
+    let (mut start, mut end) = end_ties(&pens, c);
+    // The first rows of a small column look like a bow tie (M5): they are the
+    // rows that go on after them.
+    let ahead: Vec<Point> = pens.iter().map(|p| p.1).collect();
+    let back: Vec<Point> = ahead.iter().rev().copied().collect();
+    let column = |i: usize| matches!(what[pens[i].0 - first], Some(Part::Cover(k)) if covers[k].kind != Kind::Fill);
+    if (start.as_ref()).is_some_and(|t| column(t.count.min(m - 1)) && rows_go_on(&ahead, t.count)) {
+        start = None;
+    }
+    if (end.as_ref())
+        .is_some_and(|t| column(m - 1 - t.count.min(m - 1)) && rows_go_on(&back, t.count))
+    {
+        end = None;
+    }
     let mut infos = [None, None];
     let before = what.clone();
     if let Some(t) = &start {
@@ -725,6 +738,39 @@ fn corner(st: &Stitches, run: Range, way: Range) -> Option<usize> {
         });
     // Both come to a point there.
     split.filter(|&m| sewn && one(m - way.0) <= OFF_TAPER && two(way.1 + 1 - m) <= OFF_TAPER)
+}
+
+/// The first `n` points are rows of the zigzag that goes on after them: every
+/// stitch turns back, as long as those after it, and they all go the same way.
+fn rows_go_on(pts: &[Point], n: usize) -> bool {
+    /// Rows of the column to look at after the tie.
+    const AFTER: usize = 5;
+    /// How much longer or shorter a row may be than those.
+    const LIKE: f64 = 1.35;
+    /// A row turns back on the one before (cosine): with steps as wide as half
+    /// the column too.
+    const BACK: f64 = -0.7;
+    if pts.len() < n + AFTER {
+        return false;
+    }
+    let way = |i: usize| [pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]];
+    let long = |i: usize| nsd_rec_shape::geom::dist(pts[i], pts[i + 1]);
+    let last = n + AFTER - 1;
+    let mut after: Vec<f64> = (n..last).map(long).collect();
+    after.sort_by(f64::total_cmp);
+    let row = after[after.len() / 2];
+    let like = (0..last).all(|i| long(i) <= LIKE * row && row <= LIKE * long(i));
+    let turns = (1..last).all(|i| {
+        let (u, v) = (way(i - 1), way(i));
+        u[0] * v[0] + u[1] * v[1] <= BACK * long(i - 1) * long(i)
+    });
+    if !like || !turns {
+        return false;
+    }
+    // From a row to the one after the next.
+    let step = |i: usize| [pts[i + 2][0] - pts[i][0], pts[i + 2][1] - pts[i][1]];
+    let all = [0, 1].map(|d| pts[last][d] + pts[last - 1][d] - pts[0][d] - pts[1][d]);
+    (0..last - 1).all(|i| step(i)[0] * all[0] + step(i)[1] * all[1] > 0.0)
 }
 
 /// Direction of the rows of a region, degrees counter-clockwise.
