@@ -1,0 +1,324 @@
+{
+  "version": 1,
+  "content": "font",
+  "name": "Font: Example Blocks",
+  "threads": [],
+  "objects": [],
+  "author": "NOVAstitch Designer authors",
+  "year": 2026,
+  "license": {
+    "spdx": "CC0-1.0"
+  },
+  "font": {
+    "id": "3b0c8a1e-5f0d-4c59-8a57-6f2d1c9e4b70",
+    "rev": 1,
+    "name": "Example Blocks",
+    "names": {
+      "it": "Blocchi di esempio"
+    },
+    "capHeight": 30,
+    "minScale": 0.7,
+    "maxScale": 1.05,
+    "lineHeight": 48,
+    "space": 9,
+    "letterCase": "upper",
+    "guides": {
+      "ascender": 30,
+      "descender": 0,
+      "overshootTop": 30,
+      "overshootBottom": 0
+    },
+    "threads": [
+      {
+        "id": "k1",
+        "name": "Black",
+        "color": "#000000"
+      }
+    ],
+    "glyphs": [
+      {
+        "name": "I",
+        "advance": 11,
+        "objects": [
+          {
+            "id": "I-stem",
+            "name": "Stem",
+            "thread": "k1",
+            "paths": [
+              {
+                "closed": true,
+                "nodes": [
+                  {
+                    "p": [
+                      1.5,
+                      0
+                    ]
+                  },
+                  {
+                    "p": [
+                      1.5,
+                      -30
+                    ]
+                  },
+                  {
+                    "p": [
+                      9.5,
+                      -30
+                    ]
+                  },
+                  {
+                    "p": [
+                      9.5,
+                      0
+                    ]
+                  }
+                ]
+              }
+            ],
+            "stitch": {
+              "type": "fill",
+              "method": "tatami",
+              "angle": 0,
+              "rowSpacing": 0.4,
+              "lengthPattern": [
+                4,
+                2
+              ],
+              "offsetPattern": [
+                0,
+                0.333333,
+                0.666667
+              ]
+            },
+            "nova": {
+              "varietyPreset": {
+                "id": "app.novastitch.designer.variety.lungo-corto-tatami",
+                "rev": 2
+              }
+            }
+          }
+        ],
+        "start": {
+          "object": "I-stem",
+          "t": 0
+        },
+        "end": {
+          "object": "I-stem",
+          "t": 0.894737
+        },
+        "route": {
+          "for": "sha256:efcebf06f76ac9a948de07cb6b6a57c016591517d3ee5919ec202dfaea4cb0b7",
+          "by": {
+            "app": "NOVAstitch Designer",
+            "algorithm": "r/A"
+          },
+          "steps": [
+            {
+              "object": "I-stem",
+              "start": [
+                1.5,
+                0
+              ],
+              "end": [
+                9.5,
+                0
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "T",
+        "advance": 24,
+        "objects": [
+          {
+            "id": "T-stem",
+            "name": "Stem",
+            "thread": "k1",
+            "paths": [
+              {
+                "closed": false,
+                "nodes": [
+                  {
+                    "p": [
+                      8.8,
+                      -26
+                    ]
+                  },
+                  {
+                    "p": [
+                      8.8,
+                      0
+                    ]
+                  }
+                ]
+              },
+              {
+                "closed": false,
+                "nodes": [
+                  {
+                    "p": [
+                      15.2,
+                      -26
+                    ]
+                  },
+                  {
+                    "p": [
+                      15.2,
+                      0
+                    ]
+                  }
+                ]
+              }
+            ],
+            "stitch": {
+              "type": "satin",
+              "spacing": 0.4,
+              "underlayAuto": true,
+              "splitLengthPattern": [
+                4,
+                2
+              ],
+              "splitOffsetPattern": [
+                0,
+                0.333333,
+                0.666667
+              ]
+            },
+            "nova": {
+              "varietyPreset": {
+                "id": "app.novastitch.designer.variety.lungo-corto-satin",
+                "rev": 2
+              }
+            }
+          },
+          {
+            "id": "T-bar",
+            "name": "Bar",
+            "thread": "k1",
+            "paths": [
+              {
+                "closed": false,
+                "nodes": [
+                  {
+                    "p": [
+                      1,
+                      -30
+                    ]
+                  },
+                  {
+                    "p": [
+                      23,
+                      -30
+                    ]
+                  }
+                ]
+              },
+              {
+                "closed": false,
+                "nodes": [
+                  {
+                    "p": [
+                      1,
+                      -24.5
+                    ]
+                  },
+                  {
+                    "p": [
+                      23,
+                      -24.5
+                    ]
+                  }
+                ]
+              }
+            ],
+            "stitch": {
+              "type": "satin",
+              "spacing": 0.4,
+              "underlayAuto": true
+            }
+          }
+        ],
+        "start": {
+          "object": "T-stem",
+          "t": 1
+        },
+        "route": {
+          "for": "sha256:418a09336f657e94ae8fa79552964aa4d93b2b1804f669b7f547863839e52bd6",
+          "by": {
+            "app": "NOVAstitch Designer",
+            "algorithm": "r/A"
+          },
+          "steps": [
+            {
+              "object": "T-stem",
+              "start": [
+                12,
+                0
+              ],
+              "end": [
+                12,
+                -26
+              ]
+            },
+            {
+              "object": "T-bar",
+              "start": [
+                23,
+                -27.25
+              ],
+              "end": [
+                1,
+                -27.25
+              ],
+              "via": [
+                [
+                  12,
+                  -26
+                ],
+                [
+                  12.478,
+                  -27.25
+                ],
+                [
+                  14.391,
+                  -27.25
+                ],
+                [
+                  16.304,
+                  -27.25
+                ],
+                [
+                  18.217,
+                  -27.25
+                ],
+                [
+                  20.13,
+                  -27.25
+                ],
+                [
+                  23,
+                  -27.25
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "kerning": [
+      {
+        "left": "T",
+        "right": "I",
+        "value": 0.5
+      }
+    ]
+  },
+  "nova": {
+    "schemaVersion": 1,
+    "app": {
+      "name": "NOVAstitch Designer",
+      "version": "0.6.0"
+    }
+  }
+}

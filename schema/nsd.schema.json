@@ -7,7 +7,8 @@
   "type": "object",
   "allOf": [
     { "$ref": "urn:nsd:schema:core" },
-    { "if": { "properties": { "content": { "const": "presets" } }, "required": ["content"] }, "then": { "required": ["presets"], "properties": { "presets": true, "threads": { "type": "array", "maxItems": 0 }, "objects": { "type": "array", "maxItems": 0 } } } }
+    { "if": { "properties": { "content": { "const": "presets" } }, "required": ["content"] }, "then": { "required": ["presets"], "properties": { "presets": true, "threads": { "type": "array", "maxItems": 0 }, "objects": { "type": "array", "maxItems": 0 } } } },
+    { "if": { "properties": { "content": { "const": "font" } }, "required": ["content"] }, "then": { "required": ["font"], "properties": { "font": true, "threads": { "type": "array", "maxItems": 0 }, "objects": { "type": "array", "maxItems": 0 } } } }
   ],
   "required": ["version", "threads", "objects", "nova"],
   "properties": {
@@ -19,10 +20,11 @@
     "objects": { "type": "array", "items": { "$ref": "#/$defs/InterfaceObject" } },
     "threads": { "type": "array", "items": { "$ref": "#/$defs/NovaThreadEntry" } },
     "hoop": { "description": "The design's hoop: the core fields (core.schema.json) plus the optional ones the engine does not use.", "$ref": "#/$defs/HoopExtra" },
-    "content": { "description": "What the file holds (SPEC §15, contract rev 2107-2109): \"design\", an embroidery (missing: design), or \"presets\", settings to save and share, in \"presets\"; threads and objects are then empty. The extension is .nsd either way: only this field says it. A reader meeting another value does not open the file as a design: it says the content is not supported and leaves the file untouched. \"font\" is reserved (SPEC §12).", "enum": ["design", "presets"], "default": "design" },
+    "content": { "description": "What the file holds (SPEC §15, contract rev 2107-2109): \"design\", an embroidery (missing: design), or \"presets\", settings to save and share, in \"presets\"; threads and objects are then empty. The extension is .nsd either way: only this field says it. \"font\": an embroidery font, in \"font\" (SPEC §16); threads and objects are then empty. A reader meeting another value does not open the file as a design: it says the content is not supported and leaves the file untouched.", "enum": ["design", "presets", "font"], "default": "design" },
     "license": { "$ref": "#/$defs/License" },
     "author": { "description": "Who made the file's content, as it goes in a copyright notice: a person, a company or a group (SPEC §14).", "type": "string", "minLength": 1 },
     "year": { "description": "Year of the copyright notice (SPEC §14).", "type": "integer", "minimum": 1000, "maximum": 9999 },
+    "font": { "$ref": "#/$defs/Font" },
     "presets": { "description": "Presets (SPEC §15). With content \"presets\": what the file holds, at least one; each is handled on its own when the file is opened. In a design (content missing or \"design\"): copies of the person's presets the design refers to, and only those, so that another computer has them; the design's own values stay the truth and opening installs nothing. Missing: none. Ids are unique within the list.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Preset" } }
   },
   "$defs": {
@@ -287,7 +289,7 @@
       "properties": {
         "group": { "type": "string" },
         "content": { "type": "string" },
-        "font": { "description": "The font's key: \"user:<folder>\" for the user's fonts in the FONT folder, the font's id for the fonts that come with the program. It is not the name in font.json.", "type": "string" },
+        "font": { "description": "The font's key: \"user:<folder>\" for the user's fonts in the FONT folder, the font's id for the fonts that come with the program and for font files (SPEC §16). It is not the name in font.json.", "type": "string" },
         "size": { "description": "Cap height, mm.", "type": "number" },
         "letterSpacing": { "type": "number" },
         "wordSpacing": { "type": "number" },
@@ -340,12 +342,106 @@
       }
     },
     "LetterPoint": {
-      "description": "A point on a letter: a piece of the letter (its number) and the position t along it, from 0 (its start) to 1 (its end).",
+      "description": "A point on a letter, in a lettering of a design: a piece of the letter (its number, in the order of the font) and the position t along it, from 0 (its start) to 1 (its end), measured as for a font's letter point (SPEC §16). object: optional, the id of that piece in a font file; a writer writes it when the font is a font file, and piece always; a reader uses object if the installed font has it, else piece.",
       "type": "object",
       "required": ["piece", "t"],
       "properties": {
         "piece": { "type": "integer", "minimum": 0 },
+        "object": { "type": "string", "minLength": 1 },
         "t": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "Font": {
+      "description": "An embroidery font (SPEC §16), with content \"font\". Every length is in mm at 100 %, the size at which the capitals are capHeight high.",
+      "type": "object",
+      "required": ["id", "rev", "name", "capHeight", "glyphs"],
+      "properties": {
+        "id": { "description": "Stable identifier, chosen when the font is made and never changed: a reversed domain and a name for a program's own fonts, a UUID for a person's.", "type": "string", "minLength": 1 },
+        "rev": { "description": "Revision, an integer that grows at every change.", "type": "integer", "minimum": 0 },
+        "name": { "type": "string", "minLength": 1 },
+        "names": { "description": "The name in other languages: BCP 47 tag → name.", "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
+        "description": { "type": "string" },
+        "keywords": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "original": { "description": "The font the letters were drawn from. Never its outlines.", "type": "object", "properties": { "name": { "type": "string", "minLength": 1 }, "url": { "type": "string", "minLength": 1 } } },
+        "copyright": { "description": "The copyright lines of the original font.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "capHeight": { "description": "Height of the capitals at 100 %, mm: the recommended size.", "type": "number", "exclusiveMinimum": 0 },
+        "minScale": { "description": "Smallest recommended size, 1 = 100 %. Outside the range a program warns.", "type": "number", "exclusiveMinimum": 0 },
+        "maxScale": { "description": "Largest recommended size, 1 = 100 %.", "type": "number", "exclusiveMinimum": 0 },
+        "lineHeight": { "description": "Distance between the baselines of two lines, mm.", "type": "number", "exclusiveMinimum": 0 },
+        "space": { "description": "Advance of a space, mm.", "type": "number", "minimum": 0 },
+        "direction": { "enum": ["ltr", "rtl"], "default": "ltr" },
+        "letterCase": { "description": "The font has only this case, and a text is converted to it. Missing: as typed.", "enum": ["upper", "lower"] },
+        "defaultGlyph": { "description": "Name of the letter used for a character the font does not have. Missing: such characters are left out.", "type": "string", "minLength": 1 },
+        "reversible": { "description": "The letters can be sewn the other way, with reverseGlyphs.", "type": "boolean", "default": false },
+        "guides": {
+          "description": "Heights above the baseline, mm (height = -y: below the baseline negative). For editing, not for sewing. A capHeight here is ignored: the font's own is the one.",
+          "type": "object",
+          "properties": {
+            "xHeight": { "type": "number" },
+            "ascender": { "type": "number" },
+            "descender": { "type": "number" },
+            "overshootTop": { "description": "Height reached at the top by round letters.", "type": "number" },
+            "overshootBottom": { "description": "Height reached at the bottom by round letters.", "type": "number" }
+          }
+        },
+        "link": { "description": "From one letter to the next, as text.nova.link. Missing: the program decides.", "enum": ["trim", "jump", "join"] },
+        "threads": { "description": "The threads of the letters (SPEC §6.3).", "type": "array", "items": { "$ref": "urn:nsd:schema:core#/$defs/Thread" } },
+        "kerning": {
+          "description": "Pairs of letters, by glyph name; value in mm, above zero brings them closer.",
+          "type": "array",
+          "items": { "type": "object", "required": ["left", "right", "value"], "properties": { "left": { "type": "string", "minLength": 1 }, "right": { "type": "string", "minLength": 1 }, "value": { "type": "number" } } }
+        },
+        "glyphs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Glyph" } },
+        "reverseGlyphs": { "description": "The letters for the other way (reversible).", "type": "array", "items": { "$ref": "#/$defs/Glyph" } },
+        "ext": { "description": "Other programs' data, under namespaced keys (SPEC §9), e.g. \"org.inkstitch\".", "type": "object", "propertyNames": { "pattern": "\\." } }
+      }
+    },
+    "Glyph": {
+      "description": "A letter of a font (SPEC §16), in its own plane: baseline at y = 0, the letter starting at x = 0, y downwards.",
+      "type": "object",
+      "required": ["name", "advance", "objects"],
+      "properties": {
+        "name": { "description": "The character, with a suffix for its position (.init, .medi, .fina, .isol) and for variants (.alt1).", "type": "string", "minLength": 1 },
+        "advance": { "description": "How far the next letter starts, mm.", "type": "number" },
+        "objects": { "description": "The clean letter: objects of the specification, without the runs between pieces. Ids unique within the letter.", "type": "array", "items": { "allOf": [{ "$ref": "urn:nsd:schema:core#/$defs/Object" }, { "$ref": "#/$defs/InterfaceObject" }] } },
+        "start": { "$ref": "#/$defs/GlyphPoint" },
+        "end": { "$ref": "#/$defs/GlyphPoint" },
+        "link": { "description": "As the font's, for this letter only.", "enum": ["trim", "jump", "join"] },
+        "route": { "$ref": "#/$defs/GlyphRoute" }
+      }
+    },
+    "GlyphPoint": {
+      "description": "A point on a font's letter, set by hand: the id of one of its objects and the position t along it, a fraction of the length of its middle line (two-rail satin), of its line (one-line satin) or of its first path (fill, running stitch; on a closed path with the closing segment), measured on the true curves (SPEC §16).",
+      "type": "object",
+      "required": ["object", "t"],
+      "properties": {
+        "object": { "type": "string", "minLength": 1 },
+        "t": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "GlyphRoute": {
+      "description": "The recipe of a letter (SPEC §16): the order and direction of its pieces and the runs between them. Valid only if for is the fingerprint of the letter as written and every object has exactly one step; otherwise it is ignored as a whole.",
+      "type": "object",
+      "required": ["for", "steps"],
+      "properties": {
+        "for": { "description": "\"sha256:\" and the SHA-256 (lowercase hex) of the RFC 8785 serialization of { objects, start, end } of the letter, without route; a missing start or end is left out.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "by": { "description": "Who made it. Information only.", "type": "object", "properties": { "app": { "type": "string" }, "algorithm": { "type": "string" } } },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["object", "start", "end"],
+            "properties": {
+              "object": { "type": "string", "minLength": 1 },
+              "start": { "$ref": "#/$defs/Vec2" },
+              "end": { "$ref": "#/$defs/Vec2" },
+              "via": { "description": "The running-stitch line sewn before the piece, from the end of the previous one: points of the letter, mm.", "type": "array", "items": { "$ref": "#/$defs/Vec2" } },
+              "link": { "description": "Before the piece, when it does not touch the previous one.", "enum": ["jump", "trim"] },
+              "span": { "description": "Reserved, with the meaning of an object's span. A reader that does not apply it ignores the whole recipe." }
+            }
+          }
+        }
       }
     },
     "License": {
