@@ -240,5 +240,29 @@
    99,
    182
   ]
+ },
+ {
+  "nome": "stelle-inventate",
+  "file": "stelle",
+  "zona": [
+   17.0,
+   46.427635,
+   34.0,
+   53.6
+  ],
+  "titolo": "Stelle di 3,2 e 3,6 mm (disegno inventato)",
+  "nota": "Tatami con le sue punte: erano satin a passo oltre 1,5"
+ },
+ {
+  "nome": "lettere-inventate",
+  "file": "lettere",
+  "zona": [
+   14.9,
+   44.8,
+   50.9,
+   74.15
+  ],
+  "titolo": "Grazie, barrette e archi (disegno inventato)",
+  "nota": "Barrette sotto 1 mm in satin; archi senza spigoli"
  }
 ]

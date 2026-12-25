@@ -1,0 +1,5373 @@
+{
+ "version": 1,
+ "name": "lettere-fitte",
+ "threads": [
+  {
+   "id": "t1",
+   "name": "Colore 1",
+   "color": "#1f3a93",
+   "weight": 40
+  },
+  {
+   "id": "t2",
+   "name": "Colore 1",
+   "color": "#b01030",
+   "weight": 40
+  }
+ ],
+ "fabric": "cotton",
+ "hoop": {
+  "name": "Telaio 15 × 15 cm",
+  "width": 150,
+  "height": 150,
+  "shape": "rect"
+ },
+ "machine": {
+  "ties": true,
+  "lockStart": "halfStitch",
+  "lockEnd": "halfStitch"
+ },
+ "options": {
+  "origin": [
+   75,
+   75
+  ],
+  "threadWeight": 40
+ },
+ "objects": [
+  {
+   "id": "grazia-0-alta",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        10.0,
+        10
+       ]
+      },
+      {
+       "p": [
+        11.2,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        10.0,
+        10.8
+       ]
+      },
+      {
+       "p": [
+        11.2,
+        10.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-0",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        10,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        10,
+        16.4
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        11.2,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        11.2,
+        16.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-0-bassa",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        10.0,
+        16.2
+       ]
+      },
+      {
+       "p": [
+        11.2,
+        16.2
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        10.0,
+        17.0
+       ]
+      },
+      {
+       "p": [
+        11.2,
+        17.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-1-alta",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        17.85,
+        10
+       ]
+      },
+      {
+       "p": [
+        19.35,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        17.85,
+        10.8
+       ]
+      },
+      {
+       "p": [
+        19.35,
+        10.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-1",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        18,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        18,
+        16.4
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        19.2,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        19.2,
+        16.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-1-bassa",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        17.85,
+        16.2
+       ]
+      },
+      {
+       "p": [
+        19.35,
+        16.2
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        17.85,
+        17.0
+       ]
+      },
+      {
+       "p": [
+        19.35,
+        17.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-2-alta",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        25.28,
+        10
+       ]
+      },
+      {
+       "p": [
+        27.92,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        25.28,
+        10.8
+       ]
+      },
+      {
+       "p": [
+        27.92,
+        10.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-2",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        26,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        26,
+        16.4
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        27.2,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        27.2,
+        16.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-2-bassa",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        25.28,
+        16.2
+       ]
+      },
+      {
+       "p": [
+        27.92,
+        16.2
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        25.28,
+        17.0
+       ]
+      },
+      {
+       "p": [
+        27.92,
+        17.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-3-alta",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        34.0,
+        10
+       ]
+      },
+      {
+       "p": [
+        35.8,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        34.0,
+        10.8
+       ]
+      },
+      {
+       "p": [
+        35.8,
+        10.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-3",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        34,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        34,
+        16.4
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        35.8,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        35.8,
+        16.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-3-bassa",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        34.0,
+        16.2
+       ]
+      },
+      {
+       "p": [
+        35.8,
+        16.2
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        34.0,
+        17.0
+       ]
+      },
+      {
+       "p": [
+        35.8,
+        17.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-4-alta",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        41.775,
+        10
+       ]
+      },
+      {
+       "p": [
+        44.025,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        41.775,
+        10.8
+       ]
+      },
+      {
+       "p": [
+        44.025,
+        10.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-4",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        42,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        42,
+        16.4
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        43.8,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        43.8,
+        16.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-4-bassa",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        41.775,
+        16.2
+       ]
+      },
+      {
+       "p": [
+        44.025,
+        16.2
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        41.775,
+        17.0
+       ]
+      },
+      {
+       "p": [
+        44.025,
+        17.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-5-alta",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        48.92,
+        10
+       ]
+      },
+      {
+       "p": [
+        52.88,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        48.92,
+        10.8
+       ]
+      },
+      {
+       "p": [
+        52.88,
+        10.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-5",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        50,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        50,
+        16.4
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        51.8,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        51.8,
+        16.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-5-bassa",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        48.92,
+        16.2
+       ]
+      },
+      {
+       "p": [
+        52.88,
+        16.2
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        48.92,
+        17.0
+       ]
+      },
+      {
+       "p": [
+        52.88,
+        17.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-6-alta",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        58.0,
+        10
+       ]
+      },
+      {
+       "p": [
+        60.5,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        58.0,
+        10.8
+       ]
+      },
+      {
+       "p": [
+        60.5,
+        10.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-6",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        58,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        58,
+        16.4
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        60.5,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        60.5,
+        16.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-6-bassa",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        58.0,
+        16.2
+       ]
+      },
+      {
+       "p": [
+        60.5,
+        16.2
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        58.0,
+        17.0
+       ]
+      },
+      {
+       "p": [
+        60.5,
+        17.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-7-alta",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        65.688,
+        10
+       ]
+      },
+      {
+       "p": [
+        68.812,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        65.688,
+        10.8
+       ]
+      },
+      {
+       "p": [
+        68.812,
+        10.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-7",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        66,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        66,
+        16.4
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        68.5,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        68.5,
+        16.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-7-bassa",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        65.688,
+        16.2
+       ]
+      },
+      {
+       "p": [
+        68.812,
+        16.2
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        65.688,
+        17.0
+       ]
+      },
+      {
+       "p": [
+        68.812,
+        17.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-8-alta",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        72.5,
+        10
+       ]
+      },
+      {
+       "p": [
+        78.0,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        72.5,
+        10.8
+       ]
+      },
+      {
+       "p": [
+        78.0,
+        10.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-8",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        74,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        74,
+        16.4
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        76.5,
+        10.6
+       ]
+      },
+      {
+       "p": [
+        76.5,
+        16.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "grazia-8-bassa",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        72.5,
+        16.2
+       ]
+      },
+      {
+       "p": [
+        78.0,
+        16.2
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        72.5,
+        17.0
+       ]
+      },
+      {
+       "p": [
+        78.0,
+        17.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-e-0",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        10,
+        30
+       ]
+      },
+      {
+       "p": [
+        10,
+        37
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        11.3,
+        30
+       ]
+      },
+      {
+       "p": [
+        11.3,
+        37
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-0-30",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        11.1,
+        30
+       ]
+      },
+      {
+       "p": [
+        12.7,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        11.1,
+        30.8
+       ]
+      },
+      {
+       "p": [
+        12.7,
+        30.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-0-33",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        11.1,
+        33
+       ]
+      },
+      {
+       "p": [
+        12.7,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        11.1,
+        33.8
+       ]
+      },
+      {
+       "p": [
+        12.7,
+        33.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-0-35.9",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        11.1,
+        35.9
+       ]
+      },
+      {
+       "p": [
+        12.7,
+        35.9
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        11.1,
+        36.7
+       ]
+      },
+      {
+       "p": [
+        12.7,
+        36.7
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-e-1",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        18,
+        30
+       ]
+      },
+      {
+       "p": [
+        18,
+        37
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        19.3,
+        30
+       ]
+      },
+      {
+       "p": [
+        19.3,
+        37
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-1-30",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        19.1,
+        30
+       ]
+      },
+      {
+       "p": [
+        20.7,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        19.1,
+        31.1
+       ]
+      },
+      {
+       "p": [
+        20.7,
+        31.1
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-1-33",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        19.1,
+        33
+       ]
+      },
+      {
+       "p": [
+        20.7,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        19.1,
+        34.1
+       ]
+      },
+      {
+       "p": [
+        20.7,
+        34.1
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-1-35.9",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        19.1,
+        35.9
+       ]
+      },
+      {
+       "p": [
+        20.7,
+        35.9
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        19.1,
+        37.0
+       ]
+      },
+      {
+       "p": [
+        20.7,
+        37.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-e-2",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        26,
+        30
+       ]
+      },
+      {
+       "p": [
+        26,
+        37
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        27.3,
+        30
+       ]
+      },
+      {
+       "p": [
+        27.3,
+        37
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-2-30",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        27.1,
+        30
+       ]
+      },
+      {
+       "p": [
+        28.7,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        27.1,
+        31.5
+       ]
+      },
+      {
+       "p": [
+        28.7,
+        31.5
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-2-33",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        27.1,
+        33
+       ]
+      },
+      {
+       "p": [
+        28.7,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        27.1,
+        34.5
+       ]
+      },
+      {
+       "p": [
+        28.7,
+        34.5
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-2-35.9",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        27.1,
+        35.9
+       ]
+      },
+      {
+       "p": [
+        28.7,
+        35.9
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        27.1,
+        37.4
+       ]
+      },
+      {
+       "p": [
+        28.7,
+        37.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-e-3",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        34,
+        30
+       ]
+      },
+      {
+       "p": [
+        34,
+        37
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        35.3,
+        30
+       ]
+      },
+      {
+       "p": [
+        35.3,
+        37
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-3-30",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        35.1,
+        30
+       ]
+      },
+      {
+       "p": [
+        37.5,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        35.1,
+        30.8
+       ]
+      },
+      {
+       "p": [
+        37.5,
+        30.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-3-33",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        35.1,
+        33
+       ]
+      },
+      {
+       "p": [
+        37.5,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        35.1,
+        33.8
+       ]
+      },
+      {
+       "p": [
+        37.5,
+        33.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-3-35.9",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        35.1,
+        35.9
+       ]
+      },
+      {
+       "p": [
+        37.5,
+        35.9
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        35.1,
+        36.7
+       ]
+      },
+      {
+       "p": [
+        37.5,
+        36.7
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-e-4",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        42,
+        30
+       ]
+      },
+      {
+       "p": [
+        42,
+        37
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        43.3,
+        30
+       ]
+      },
+      {
+       "p": [
+        43.3,
+        37
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-4-30",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        43.1,
+        30
+       ]
+      },
+      {
+       "p": [
+        45.5,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        43.1,
+        31.1
+       ]
+      },
+      {
+       "p": [
+        45.5,
+        31.1
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-4-33",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        43.1,
+        33
+       ]
+      },
+      {
+       "p": [
+        45.5,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        43.1,
+        34.1
+       ]
+      },
+      {
+       "p": [
+        45.5,
+        34.1
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-4-35.9",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        43.1,
+        35.9
+       ]
+      },
+      {
+       "p": [
+        45.5,
+        35.9
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        43.1,
+        37.0
+       ]
+      },
+      {
+       "p": [
+        45.5,
+        37.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-e-5",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        50,
+        30
+       ]
+      },
+      {
+       "p": [
+        50,
+        37
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        51.3,
+        30
+       ]
+      },
+      {
+       "p": [
+        51.3,
+        37
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-5-30",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        51.1,
+        30
+       ]
+      },
+      {
+       "p": [
+        53.5,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        51.1,
+        31.5
+       ]
+      },
+      {
+       "p": [
+        53.5,
+        31.5
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-5-33",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        51.1,
+        33
+       ]
+      },
+      {
+       "p": [
+        53.5,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        51.1,
+        34.5
+       ]
+      },
+      {
+       "p": [
+        53.5,
+        34.5
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-5-35.9",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        51.1,
+        35.9
+       ]
+      },
+      {
+       "p": [
+        53.5,
+        35.9
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        51.1,
+        37.4
+       ]
+      },
+      {
+       "p": [
+        53.5,
+        37.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-e-6",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        58,
+        30
+       ]
+      },
+      {
+       "p": [
+        58,
+        37
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        59.3,
+        30
+       ]
+      },
+      {
+       "p": [
+        59.3,
+        37
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-6-30",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        59.1,
+        30
+       ]
+      },
+      {
+       "p": [
+        62.3,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        59.1,
+        30.8
+       ]
+      },
+      {
+       "p": [
+        62.3,
+        30.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-6-33",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        59.1,
+        33
+       ]
+      },
+      {
+       "p": [
+        62.3,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        59.1,
+        33.8
+       ]
+      },
+      {
+       "p": [
+        62.3,
+        33.8
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-6-35.9",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        59.1,
+        35.9
+       ]
+      },
+      {
+       "p": [
+        62.3,
+        35.9
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        59.1,
+        36.7
+       ]
+      },
+      {
+       "p": [
+        62.3,
+        36.7
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-e-7",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        66,
+        30
+       ]
+      },
+      {
+       "p": [
+        66,
+        37
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        67.3,
+        30
+       ]
+      },
+      {
+       "p": [
+        67.3,
+        37
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-7-30",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        67.1,
+        30
+       ]
+      },
+      {
+       "p": [
+        70.3,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        67.1,
+        31.1
+       ]
+      },
+      {
+       "p": [
+        70.3,
+        31.1
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-7-33",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        67.1,
+        33
+       ]
+      },
+      {
+       "p": [
+        70.3,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        67.1,
+        34.1
+       ]
+      },
+      {
+       "p": [
+        70.3,
+        34.1
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-7-35.9",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        67.1,
+        35.9
+       ]
+      },
+      {
+       "p": [
+        70.3,
+        35.9
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        67.1,
+        37.0
+       ]
+      },
+      {
+       "p": [
+        70.3,
+        37.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "asta-e-8",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        74,
+        30
+       ]
+      },
+      {
+       "p": [
+        74,
+        37
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        75.3,
+        30
+       ]
+      },
+      {
+       "p": [
+        75.3,
+        37
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-8-30",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        75.1,
+        30
+       ]
+      },
+      {
+       "p": [
+        78.3,
+        30
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        75.1,
+        31.5
+       ]
+      },
+      {
+       "p": [
+        78.3,
+        31.5
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-8-33",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        75.1,
+        33
+       ]
+      },
+      {
+       "p": [
+        78.3,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        75.1,
+        34.5
+       ]
+      },
+      {
+       "p": [
+        78.3,
+        34.5
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "barretta-8-35.9",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        75.1,
+        35.9
+       ]
+      },
+      {
+       "p": [
+        78.3,
+        35.9
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        75.1,
+        37.4
+       ]
+      },
+      {
+       "p": [
+        78.3,
+        37.4
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "arco-0",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        13.319,
+        50.75
+       ],
+       "o": [
+        13.776,
+        50.418
+       ]
+      },
+      {
+       "p": [
+        14.689,
+        49.755
+       ],
+       "i": [
+        14.165,
+        49.966
+       ],
+       "o": [
+        15.212,
+        49.543
+       ]
+      },
+      {
+       "p": [
+        16.366,
+        49.519
+       ],
+       "i": [
+        15.804,
+        49.46
+       ],
+       "o": [
+        16.927,
+        49.578
+       ]
+      },
+      {
+       "p": [
+        17.957,
+        50.098
+       ],
+       "i": [
+        17.489,
+        49.783
+       ],
+       "o": [
+        18.425,
+        50.414
+       ]
+      },
+      {
+       "p": [
+        19.09,
+        51.357
+       ],
+       "i": [
+        18.825,
+        50.858
+       ],
+       "o": [
+        19.355,
+        51.855
+       ]
+      },
+      {
+       "p": [
+        19.5,
+        53.0
+       ],
+       "i": [
+        19.5,
+        52.436
+       ],
+       "o": [
+        19.5,
+        53.564
+       ]
+      },
+      {
+       "p": [
+        19.09,
+        54.643
+       ],
+       "i": [
+        19.355,
+        54.145
+       ],
+       "o": [
+        18.825,
+        55.142
+       ]
+      },
+      {
+       "p": [
+        17.957,
+        55.902
+       ],
+       "i": [
+        18.425,
+        55.586
+       ],
+       "o": [
+        17.489,
+        56.217
+       ]
+      },
+      {
+       "p": [
+        16.366,
+        56.481
+       ],
+       "i": [
+        16.927,
+        56.422
+       ],
+       "o": [
+        15.804,
+        56.54
+       ]
+      },
+      {
+       "p": [
+        14.689,
+        56.245
+       ],
+       "i": [
+        15.212,
+        56.457
+       ],
+       "o": [
+        14.165,
+        56.034
+       ]
+      },
+      {
+       "p": [
+        13.319,
+        55.25
+       ],
+       "i": [
+        13.776,
+        55.582
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        14.085,
+        51.393
+       ],
+       "o": [
+        14.411,
+        51.156
+       ]
+      },
+      {
+       "p": [
+        15.063,
+        50.682
+       ],
+       "i": [
+        14.69,
+        50.833
+       ],
+       "o": [
+        15.437,
+        50.531
+       ]
+      },
+      {
+       "p": [
+        16.261,
+        50.514
+       ],
+       "i": [
+        15.86,
+        50.472
+       ],
+       "o": [
+        16.662,
+        50.556
+       ]
+      },
+      {
+       "p": [
+        17.398,
+        50.927
+       ],
+       "i": [
+        17.064,
+        50.702
+       ],
+       "o": [
+        17.732,
+        51.153
+       ]
+      },
+      {
+       "p": [
+        18.207,
+        51.826
+       ],
+       "i": [
+        18.018,
+        51.47
+       ],
+       "o": [
+        18.397,
+        52.182
+       ]
+      },
+      {
+       "p": [
+        18.5,
+        53.0
+       ],
+       "i": [
+        18.5,
+        52.597
+       ],
+       "o": [
+        18.5,
+        53.403
+       ]
+      },
+      {
+       "p": [
+        18.207,
+        54.174
+       ],
+       "i": [
+        18.397,
+        53.818
+       ],
+       "o": [
+        18.018,
+        54.53
+       ]
+      },
+      {
+       "p": [
+        17.398,
+        55.073
+       ],
+       "i": [
+        17.732,
+        54.847
+       ],
+       "o": [
+        17.064,
+        55.298
+       ]
+      },
+      {
+       "p": [
+        16.261,
+        55.486
+       ],
+       "i": [
+        16.662,
+        55.444
+       ],
+       "o": [
+        15.86,
+        55.528
+       ]
+      },
+      {
+       "p": [
+        15.063,
+        55.318
+       ],
+       "i": [
+        15.437,
+        55.469
+       ],
+       "o": [
+        14.69,
+        55.167
+       ]
+      },
+      {
+       "p": [
+        14.085,
+        54.607
+       ],
+       "i": [
+        14.411,
+        54.844
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "arco-1",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        25.085,
+        51.393
+       ],
+       "o": [
+        25.411,
+        51.156
+       ]
+      },
+      {
+       "p": [
+        26.063,
+        50.682
+       ],
+       "i": [
+        25.69,
+        50.833
+       ],
+       "o": [
+        26.437,
+        50.531
+       ]
+      },
+      {
+       "p": [
+        27.261,
+        50.514
+       ],
+       "i": [
+        26.86,
+        50.472
+       ],
+       "o": [
+        27.662,
+        50.556
+       ]
+      },
+      {
+       "p": [
+        28.398,
+        50.927
+       ],
+       "i": [
+        28.064,
+        50.702
+       ],
+       "o": [
+        28.732,
+        51.153
+       ]
+      },
+      {
+       "p": [
+        29.207,
+        51.826
+       ],
+       "i": [
+        29.018,
+        51.47
+       ],
+       "o": [
+        29.397,
+        52.182
+       ]
+      },
+      {
+       "p": [
+        29.5,
+        53.0
+       ],
+       "i": [
+        29.5,
+        52.597
+       ],
+       "o": [
+        29.5,
+        53.403
+       ]
+      },
+      {
+       "p": [
+        29.207,
+        54.174
+       ],
+       "i": [
+        29.397,
+        53.818
+       ],
+       "o": [
+        29.018,
+        54.53
+       ]
+      },
+      {
+       "p": [
+        28.398,
+        55.073
+       ],
+       "i": [
+        28.732,
+        54.847
+       ],
+       "o": [
+        28.064,
+        55.298
+       ]
+      },
+      {
+       "p": [
+        27.261,
+        55.486
+       ],
+       "i": [
+        27.662,
+        55.444
+       ],
+       "o": [
+        26.86,
+        55.528
+       ]
+      },
+      {
+       "p": [
+        26.063,
+        55.318
+       ],
+       "i": [
+        26.437,
+        55.469
+       ],
+       "o": [
+        25.69,
+        55.167
+       ]
+      },
+      {
+       "p": [
+        25.085,
+        54.607
+       ],
+       "i": [
+        25.411,
+        54.844
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        25.851,
+        52.036
+       ],
+       "o": [
+        26.047,
+        51.894
+       ]
+      },
+      {
+       "p": [
+        26.438,
+        51.609
+       ],
+       "i": [
+        26.214,
+        51.7
+       ],
+       "o": [
+        26.662,
+        51.519
+       ]
+      },
+      {
+       "p": [
+        27.157,
+        51.508
+       ],
+       "i": [
+        26.916,
+        51.483
+       ],
+       "o": [
+        27.397,
+        51.534
+       ]
+      },
+      {
+       "p": [
+        27.839,
+        51.756
+       ],
+       "i": [
+        27.638,
+        51.621
+       ],
+       "o": [
+        28.039,
+        51.892
+       ]
+      },
+      {
+       "p": [
+        28.324,
+        52.296
+       ],
+       "i": [
+        28.211,
+        52.082
+       ],
+       "o": [
+        28.438,
+        52.509
+       ]
+      },
+      {
+       "p": [
+        28.5,
+        53.0
+       ],
+       "i": [
+        28.5,
+        52.758
+       ],
+       "o": [
+        28.5,
+        53.242
+       ]
+      },
+      {
+       "p": [
+        28.324,
+        53.704
+       ],
+       "i": [
+        28.438,
+        53.491
+       ],
+       "o": [
+        28.211,
+        53.918
+       ]
+      },
+      {
+       "p": [
+        27.839,
+        54.244
+       ],
+       "i": [
+        28.039,
+        54.108
+       ],
+       "o": [
+        27.638,
+        54.379
+       ]
+      },
+      {
+       "p": [
+        27.157,
+        54.492
+       ],
+       "i": [
+        27.397,
+        54.466
+       ],
+       "o": [
+        26.916,
+        54.517
+       ]
+      },
+      {
+       "p": [
+        26.438,
+        54.391
+       ],
+       "i": [
+        26.662,
+        54.481
+       ],
+       "o": [
+        26.214,
+        54.3
+       ]
+      },
+      {
+       "p": [
+        25.851,
+        53.964
+       ],
+       "i": [
+        26.047,
+        54.106
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "arco-2",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        35.319,
+        50.75
+       ],
+       "o": [
+        35.776,
+        50.418
+       ]
+      },
+      {
+       "p": [
+        36.689,
+        49.755
+       ],
+       "i": [
+        36.165,
+        49.966
+       ],
+       "o": [
+        37.212,
+        49.543
+       ]
+      },
+      {
+       "p": [
+        38.366,
+        49.519
+       ],
+       "i": [
+        37.804,
+        49.46
+       ],
+       "o": [
+        38.927,
+        49.578
+       ]
+      },
+      {
+       "p": [
+        39.957,
+        50.098
+       ],
+       "i": [
+        39.489,
+        49.783
+       ],
+       "o": [
+        40.425,
+        50.414
+       ]
+      },
+      {
+       "p": [
+        41.09,
+        51.357
+       ],
+       "i": [
+        40.825,
+        50.858
+       ],
+       "o": [
+        41.355,
+        51.855
+       ]
+      },
+      {
+       "p": [
+        41.5,
+        53.0
+       ],
+       "i": [
+        41.5,
+        52.436
+       ],
+       "o": [
+        41.5,
+        53.564
+       ]
+      },
+      {
+       "p": [
+        41.09,
+        54.643
+       ],
+       "i": [
+        41.355,
+        54.145
+       ],
+       "o": [
+        40.825,
+        55.142
+       ]
+      },
+      {
+       "p": [
+        39.957,
+        55.902
+       ],
+       "i": [
+        40.425,
+        55.586
+       ],
+       "o": [
+        39.489,
+        56.217
+       ]
+      },
+      {
+       "p": [
+        38.366,
+        56.481
+       ],
+       "i": [
+        38.927,
+        56.422
+       ],
+       "o": [
+        37.804,
+        56.54
+       ]
+      },
+      {
+       "p": [
+        36.689,
+        56.245
+       ],
+       "i": [
+        37.212,
+        56.457
+       ],
+       "o": [
+        36.165,
+        56.034
+       ]
+      },
+      {
+       "p": [
+        35.319,
+        55.25
+       ],
+       "i": [
+        35.776,
+        55.582
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        36.468,
+        51.714
+       ],
+       "o": [
+        36.729,
+        51.525
+       ]
+      },
+      {
+       "p": [
+        37.251,
+        51.146
+       ],
+       "i": [
+        36.952,
+        51.266
+       ],
+       "o": [
+        37.55,
+        51.025
+       ]
+      },
+      {
+       "p": [
+        38.209,
+        51.011
+       ],
+       "i": [
+        37.888,
+        50.977
+       ],
+       "o": [
+        38.53,
+        51.045
+       ]
+      },
+      {
+       "p": [
+        39.118,
+        51.342
+       ],
+       "i": [
+        38.851,
+        51.162
+       ],
+       "o": [
+        39.386,
+        51.522
+       ]
+      },
+      {
+       "p": [
+        39.766,
+        52.061
+       ],
+       "i": [
+        39.614,
+        51.776
+       ],
+       "o": [
+        39.917,
+        52.346
+       ]
+      },
+      {
+       "p": [
+        40.0,
+        53.0
+       ],
+       "i": [
+        40.0,
+        52.677
+       ],
+       "o": [
+        40.0,
+        53.323
+       ]
+      },
+      {
+       "p": [
+        39.766,
+        53.939
+       ],
+       "i": [
+        39.917,
+        53.654
+       ],
+       "o": [
+        39.614,
+        54.224
+       ]
+      },
+      {
+       "p": [
+        39.118,
+        54.658
+       ],
+       "i": [
+        39.386,
+        54.478
+       ],
+       "o": [
+        38.851,
+        54.838
+       ]
+      },
+      {
+       "p": [
+        38.209,
+        54.989
+       ],
+       "i": [
+        38.53,
+        54.955
+       ],
+       "o": [
+        37.888,
+        55.023
+       ]
+      },
+      {
+       "p": [
+        37.251,
+        54.854
+       ],
+       "i": [
+        37.55,
+        54.975
+       ],
+       "o": [
+        36.952,
+        54.734
+       ]
+      },
+      {
+       "p": [
+        36.468,
+        54.286
+       ],
+       "i": [
+        36.729,
+        54.475
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "arco-3",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        47.085,
+        51.393
+       ],
+       "o": [
+        47.411,
+        51.156
+       ]
+      },
+      {
+       "p": [
+        48.063,
+        50.682
+       ],
+       "i": [
+        47.69,
+        50.833
+       ],
+       "o": [
+        48.437,
+        50.531
+       ]
+      },
+      {
+       "p": [
+        49.261,
+        50.514
+       ],
+       "i": [
+        48.86,
+        50.472
+       ],
+       "o": [
+        49.662,
+        50.556
+       ]
+      },
+      {
+       "p": [
+        50.398,
+        50.927
+       ],
+       "i": [
+        50.064,
+        50.702
+       ],
+       "o": [
+        50.732,
+        51.153
+       ]
+      },
+      {
+       "p": [
+        51.207,
+        51.826
+       ],
+       "i": [
+        51.018,
+        51.47
+       ],
+       "o": [
+        51.397,
+        52.182
+       ]
+      },
+      {
+       "p": [
+        51.5,
+        53.0
+       ],
+       "i": [
+        51.5,
+        52.597
+       ],
+       "o": [
+        51.5,
+        53.403
+       ]
+      },
+      {
+       "p": [
+        51.207,
+        54.174
+       ],
+       "i": [
+        51.397,
+        53.818
+       ],
+       "o": [
+        51.018,
+        54.53
+       ]
+      },
+      {
+       "p": [
+        50.398,
+        55.073
+       ],
+       "i": [
+        50.732,
+        54.847
+       ],
+       "o": [
+        50.064,
+        55.298
+       ]
+      },
+      {
+       "p": [
+        49.261,
+        55.486
+       ],
+       "i": [
+        49.662,
+        55.444
+       ],
+       "o": [
+        48.86,
+        55.528
+       ]
+      },
+      {
+       "p": [
+        48.063,
+        55.318
+       ],
+       "i": [
+        48.437,
+        55.469
+       ],
+       "o": [
+        47.69,
+        55.167
+       ]
+      },
+      {
+       "p": [
+        47.085,
+        54.607
+       ],
+       "i": [
+        47.411,
+        54.844
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        48.234,
+        52.357
+       ],
+       "o": [
+        48.364,
+        52.262
+       ]
+      },
+      {
+       "p": [
+        48.625,
+        52.073
+       ],
+       "i": [
+        48.476,
+        52.133
+       ],
+       "o": [
+        48.775,
+        52.012
+       ]
+      },
+      {
+       "p": [
+        49.105,
+        52.005
+       ],
+       "i": [
+        48.944,
+        51.989
+       ],
+       "o": [
+        49.265,
+        52.022
+       ]
+      },
+      {
+       "p": [
+        49.559,
+        52.171
+       ],
+       "i": [
+        49.425,
+        52.081
+       ],
+       "o": [
+        49.693,
+        52.261
+       ]
+      },
+      {
+       "p": [
+        49.883,
+        52.531
+       ],
+       "i": [
+        49.807,
+        52.388
+       ],
+       "o": [
+        49.959,
+        52.673
+       ]
+      },
+      {
+       "p": [
+        50.0,
+        53.0
+       ],
+       "i": [
+        50.0,
+        52.839
+       ],
+       "o": [
+        50.0,
+        53.161
+       ]
+      },
+      {
+       "p": [
+        49.883,
+        53.469
+       ],
+       "i": [
+        49.959,
+        53.327
+       ],
+       "o": [
+        49.807,
+        53.612
+       ]
+      },
+      {
+       "p": [
+        49.559,
+        53.829
+       ],
+       "i": [
+        49.693,
+        53.739
+       ],
+       "o": [
+        49.425,
+        53.919
+       ]
+      },
+      {
+       "p": [
+        49.105,
+        53.995
+       ],
+       "i": [
+        49.265,
+        53.978
+       ],
+       "o": [
+        48.944,
+        54.011
+       ]
+      },
+      {
+       "p": [
+        48.625,
+        53.927
+       ],
+       "i": [
+        48.775,
+        53.988
+       ],
+       "o": [
+        48.476,
+        53.867
+       ]
+      },
+      {
+       "p": [
+        48.234,
+        53.643
+       ],
+       "i": [
+        48.364,
+        53.738
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "arco-4",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        57.319,
+        50.75
+       ],
+       "o": [
+        57.776,
+        50.418
+       ]
+      },
+      {
+       "p": [
+        58.689,
+        49.755
+       ],
+       "i": [
+        58.165,
+        49.966
+       ],
+       "o": [
+        59.212,
+        49.543
+       ]
+      },
+      {
+       "p": [
+        60.366,
+        49.519
+       ],
+       "i": [
+        59.804,
+        49.46
+       ],
+       "o": [
+        60.927,
+        49.578
+       ]
+      },
+      {
+       "p": [
+        61.957,
+        50.098
+       ],
+       "i": [
+        61.489,
+        49.783
+       ],
+       "o": [
+        62.425,
+        50.414
+       ]
+      },
+      {
+       "p": [
+        63.09,
+        51.357
+       ],
+       "i": [
+        62.825,
+        50.858
+       ],
+       "o": [
+        63.355,
+        51.855
+       ]
+      },
+      {
+       "p": [
+        63.5,
+        53.0
+       ],
+       "i": [
+        63.5,
+        52.436
+       ],
+       "o": [
+        63.5,
+        53.564
+       ]
+      },
+      {
+       "p": [
+        63.09,
+        54.643
+       ],
+       "i": [
+        63.355,
+        54.145
+       ],
+       "o": [
+        62.825,
+        55.142
+       ]
+      },
+      {
+       "p": [
+        61.957,
+        55.902
+       ],
+       "i": [
+        62.425,
+        55.586
+       ],
+       "o": [
+        61.489,
+        56.217
+       ]
+      },
+      {
+       "p": [
+        60.366,
+        56.481
+       ],
+       "i": [
+        60.927,
+        56.422
+       ],
+       "o": [
+        59.804,
+        56.54
+       ]
+      },
+      {
+       "p": [
+        58.689,
+        56.245
+       ],
+       "i": [
+        59.212,
+        56.457
+       ],
+       "o": [
+        58.165,
+        56.034
+       ]
+      },
+      {
+       "p": [
+        57.319,
+        55.25
+       ],
+       "i": [
+        57.776,
+        55.582
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        58.851,
+        52.036
+       ],
+       "o": [
+        59.047,
+        51.894
+       ]
+      },
+      {
+       "p": [
+        59.438,
+        51.609
+       ],
+       "i": [
+        59.214,
+        51.7
+       ],
+       "o": [
+        59.662,
+        51.519
+       ]
+      },
+      {
+       "p": [
+        60.157,
+        51.508
+       ],
+       "i": [
+        59.916,
+        51.483
+       ],
+       "o": [
+        60.397,
+        51.534
+       ]
+      },
+      {
+       "p": [
+        60.839,
+        51.756
+       ],
+       "i": [
+        60.638,
+        51.621
+       ],
+       "o": [
+        61.039,
+        51.892
+       ]
+      },
+      {
+       "p": [
+        61.324,
+        52.296
+       ],
+       "i": [
+        61.211,
+        52.082
+       ],
+       "o": [
+        61.438,
+        52.509
+       ]
+      },
+      {
+       "p": [
+        61.5,
+        53.0
+       ],
+       "i": [
+        61.5,
+        52.758
+       ],
+       "o": [
+        61.5,
+        53.242
+       ]
+      },
+      {
+       "p": [
+        61.324,
+        53.704
+       ],
+       "i": [
+        61.438,
+        53.491
+       ],
+       "o": [
+        61.211,
+        53.918
+       ]
+      },
+      {
+       "p": [
+        60.839,
+        54.244
+       ],
+       "i": [
+        61.039,
+        54.108
+       ],
+       "o": [
+        60.638,
+        54.379
+       ]
+      },
+      {
+       "p": [
+        60.157,
+        54.492
+       ],
+       "i": [
+        60.397,
+        54.466
+       ],
+       "o": [
+        59.916,
+        54.517
+       ]
+      },
+      {
+       "p": [
+        59.438,
+        54.391
+       ],
+       "i": [
+        59.662,
+        54.481
+       ],
+       "o": [
+        59.214,
+        54.3
+       ]
+      },
+      {
+       "p": [
+        58.851,
+        53.964
+       ],
+       "i": [
+        59.047,
+        54.106
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  },
+  {
+   "id": "arco-5",
+   "thread": "t1",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        69.085,
+        51.393
+       ],
+       "o": [
+        69.411,
+        51.156
+       ]
+      },
+      {
+       "p": [
+        70.063,
+        50.682
+       ],
+       "i": [
+        69.69,
+        50.833
+       ],
+       "o": [
+        70.437,
+        50.531
+       ]
+      },
+      {
+       "p": [
+        71.261,
+        50.514
+       ],
+       "i": [
+        70.86,
+        50.472
+       ],
+       "o": [
+        71.662,
+        50.556
+       ]
+      },
+      {
+       "p": [
+        72.398,
+        50.927
+       ],
+       "i": [
+        72.064,
+        50.702
+       ],
+       "o": [
+        72.732,
+        51.153
+       ]
+      },
+      {
+       "p": [
+        73.207,
+        51.826
+       ],
+       "i": [
+        73.018,
+        51.47
+       ],
+       "o": [
+        73.397,
+        52.182
+       ]
+      },
+      {
+       "p": [
+        73.5,
+        53.0
+       ],
+       "i": [
+        73.5,
+        52.597
+       ],
+       "o": [
+        73.5,
+        53.403
+       ]
+      },
+      {
+       "p": [
+        73.207,
+        54.174
+       ],
+       "i": [
+        73.397,
+        53.818
+       ],
+       "o": [
+        73.018,
+        54.53
+       ]
+      },
+      {
+       "p": [
+        72.398,
+        55.073
+       ],
+       "i": [
+        72.732,
+        54.847
+       ],
+       "o": [
+        72.064,
+        55.298
+       ]
+      },
+      {
+       "p": [
+        71.261,
+        55.486
+       ],
+       "i": [
+        71.662,
+        55.444
+       ],
+       "o": [
+        70.86,
+        55.528
+       ]
+      },
+      {
+       "p": [
+        70.063,
+        55.318
+       ],
+       "i": [
+        70.437,
+        55.469
+       ],
+       "o": [
+        69.69,
+        55.167
+       ]
+      },
+      {
+       "p": [
+        69.085,
+        54.607
+       ],
+       "i": [
+        69.411,
+        54.844
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        70.617,
+        52.679
+       ],
+       "o": [
+        70.682,
+        52.631
+       ]
+      },
+      {
+       "p": [
+        70.813,
+        52.536
+       ],
+       "i": [
+        70.738,
+        52.567
+       ],
+       "o": [
+        70.887,
+        52.506
+       ]
+      },
+      {
+       "p": [
+        71.052,
+        52.503
+       ],
+       "i": [
+        70.972,
+        52.494
+       ],
+       "o": [
+        71.132,
+        52.511
+       ]
+      },
+      {
+       "p": [
+        71.28,
+        52.585
+       ],
+       "i": [
+        71.213,
+        52.54
+       ],
+       "o": [
+        71.346,
+        52.631
+       ]
+      },
+      {
+       "p": [
+        71.441,
+        52.765
+       ],
+       "i": [
+        71.404,
+        52.694
+       ],
+       "o": [
+        71.479,
+        52.836
+       ]
+      },
+      {
+       "p": [
+        71.5,
+        53.0
+       ],
+       "i": [
+        71.5,
+        52.919
+       ],
+       "o": [
+        71.5,
+        53.081
+       ]
+      },
+      {
+       "p": [
+        71.441,
+        53.235
+       ],
+       "i": [
+        71.479,
+        53.164
+       ],
+       "o": [
+        71.404,
+        53.306
+       ]
+      },
+      {
+       "p": [
+        71.28,
+        53.415
+       ],
+       "i": [
+        71.346,
+        53.369
+       ],
+       "o": [
+        71.213,
+        53.46
+       ]
+      },
+      {
+       "p": [
+        71.052,
+        53.497
+       ],
+       "i": [
+        71.132,
+        53.489
+       ],
+       "o": [
+        70.972,
+        53.506
+       ]
+      },
+      {
+       "p": [
+        70.813,
+        53.464
+       ],
+       "i": [
+        70.887,
+        53.494
+       ],
+       "o": [
+        70.738,
+        53.433
+       ]
+      },
+      {
+       "p": [
+        70.617,
+        53.321
+       ],
+       "i": [
+        70.682,
+        53.369
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.3,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal"
+   },
+   "ties": "none"
+  }
+ ]
+}

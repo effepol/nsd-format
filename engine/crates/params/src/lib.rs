@@ -348,13 +348,13 @@ pub fn params(
             .cloned()
             .unwrap_or_default();
         let last_of_run = sh.shapes.get(k + 1).is_none_or(|n| n.run != shape.run);
-        let make = |shape: &Shape| {
+        let make = |shape: &Shape, absorbed: &[&ClassifiedLayer]| {
             object(
                 st,
                 &c,
                 shape,
                 main,
-                &absorbed,
+                absorbed,
                 &run,
                 last_of_run,
                 per_run[shape.run.as_str()] > 1,
@@ -362,14 +362,15 @@ pub fn params(
                 built.len(),
             )
         };
-        let mut made = make(shape);
+        let mut made = make(shape, &absorbed);
         let (note, ratio) = match thread::check(st, &c, &made.0, &own_records(shape, &cover)) {
             Verdict::Good(ratio) => (None, ratio),
             Verdict::Doubt(text, ratio) => (Some((THREAD, text)), ratio),
             Verdict::Manual(code, text, ratio) => {
                 let was = made.0.recognition.recognized;
-                shapes[k] = as_sewn(st, shape, &cover);
-                made = make(&shapes[k]);
+                // Every record of it: nothing is a parameter any more.
+                shapes[k] = as_sewn(st, shape, &cover, &absorbed);
+                made = make(&shapes[k], &[]);
                 made.0.recognition.recognized = was;
                 (Some((code, text)), ratio)
             }
@@ -519,9 +520,17 @@ pub fn params(
     }
 }
 
-/// `shape` stitch by stitch, when no type gives it back.
-fn as_sewn(st: &Stitches, shape: &Shape, cover: &[&ClassifiedLayer]) -> Shape {
-    let own = own_records(shape, cover);
+/// `shape` stitch by stitch, when no type gives it back: with what it had
+/// absorbed, in the order it was sewn.
+fn as_sewn(
+    st: &Stitches,
+    shape: &Shape,
+    cover: &[&ClassifiedLayer],
+    absorbed: &[&ClassifiedLayer],
+) -> Shape {
+    let mut own = own_records(shape, cover);
+    own.extend(absorbed.iter().map(|l| l.records));
+    own.sort_by_key(|r| r.0);
     let points: Vec<Point> = own.iter().flat_map(|r| penetrations(st, *r)).collect();
     Shape {
         kind: ShapeKind::Manual,
@@ -533,6 +542,7 @@ fn as_sewn(st: &Stitches, shape: &Shape, cover: &[&ClassifiedLayer]) -> Shape {
         deviation: None,
         line: None,
         rows: None,
+        absorbed: Vec::new(),
         ..shape.clone()
     }
 }

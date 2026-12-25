@@ -62,7 +62,8 @@
               "outline": { "description": "First layer of a fill: the outer ring of its region (closed implicitly).", "$ref": "urn:nsd:recognition:common#/$defs/polyline" },
               "holes": { "type": "array", "items": { "$ref": "urn:nsd:recognition:common#/$defs/polyline" } },
               "direction": { "description": "Mean direction of the rows, degrees counter-clockwise on screen.", "type": "number" },
-              "density": { "description": "mm of thread per mm² of region.", "type": "number", "minimum": 0 }
+              "density": { "description": "mm of thread per mm² of region.", "type": "number", "minimum": 0 },
+              "rows": { "description": "The outline was drawn around the rows (a small tatami), not from the cells of the cover.", "type": "boolean" }
             }
           },
           "link": {

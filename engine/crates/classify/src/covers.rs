@@ -82,6 +82,8 @@ pub struct OwnShape {
     pub direction: f64,
     /// Thread per area, mm/mm².
     pub density: f64,
+    /// Drawn around the rows (`to_the_points`).
+    pub rows: bool,
 }
 
 /// A stretch of service.
@@ -155,8 +157,16 @@ pub fn covers(st: &Stitches, rg: &Regions, cfg: &Config) -> Covers {
     let mut given: Vec<RegionRun> = Vec::with_capacity(runs.len());
     for (k, (run, thread)) in runs.iter().enumerate() {
         let mut run = (*run).clone();
-        for region in &run.regions {
-            let (own, back) = Area::of(&design, &run, region, k, *thread, cfg);
+        for n in 0..run.regions.len() {
+            let points = (run.regions[n].holes.is_empty())
+                .then(|| to_the_points(&design, &mut run, n, cfg))
+                .flatten();
+            let (mut own, back) = Area::of(&design, &run, &run.regions[n], k, *thread, cfg);
+            if let [one] = own.as_mut_slice() {
+                if one.cover.kind == Kind::Fill && points.is_some() {
+                    one.cover.own = points;
+                }
+            }
             areas.extend(own);
             run.service.extend(back);
         }
@@ -343,6 +353,8 @@ struct Piece {
 
 /// The step from a row to the next along the edge, at most (mm).
 const ROW_STEP: f64 = 1.0;
+/// How far from its direction the ends of a level row may be: the grid of a DST.
+const LEVEL: f64 = 0.11;
 
 fn passes(d: &Design, first: usize, last: usize) -> Vec<Pass> {
     let ids: Vec<usize> = (first..=last).filter(|&i| d.length(i) > 0.0).collect();
@@ -380,11 +392,10 @@ fn passes(d: &Design, first: usize, last: usize) -> Vec<Pass> {
 /// takes a short stitch of its own to the next. A satin comes back aslant: no
 /// such stitch, and only every other row is level. Told so, a tatami is one
 /// also where most rows are a single stitch (stars of 3 mm, rows of 0.25).
-fn level_rows(d: &Design, records: Range, rows: usize, cfg: &Config) -> bool {
+fn level_rows(d: &Design, records: Range, rows: usize, cfg: &Config) -> Option<f64> {
     /// Shortest stitch that says a direction, how far from it the ends of a
     /// level one may be (the grid of a DST), longest step to the next row, mm.
     const LONG: f64 = 0.8;
-    const LEVEL: f64 = 0.11;
     let all: Vec<usize> = (records.0..=records.1)
         .filter(|&i| d.length(i) > 0.0)
         .collect();
@@ -396,7 +407,7 @@ fn level_rows(d: &Design, records: Range, rows: usize, cfg: &Config) -> bool {
         .filter(|&i| d.length(i) >= LONG)
         .collect();
     if long.len() < 6 || rows < 6 {
-        return false;
+        return None;
     }
     let (mut x, mut y) = (0.0, 0.0);
     for &i in &long {
@@ -411,11 +422,152 @@ fn level_rows(d: &Design, records: Range, rows: usize, cfg: &Config) -> bool {
         (v * libm::cos(t) - u * libm::sin(t)).abs() <= LEVEL
     };
     let flat = long.iter().filter(|&&i| level(i)).count() as f64;
+    // Shorter than the rows: the way back of a satin 0.8 wide is a row too.
+    let lengths: Vec<f64> = long.iter().map(|&i| d.length(i)).collect();
+    let short = ROW_STEP.min(0.6 * quantile(&lengths, 0.5));
     let steps = (all.windows(3))
-        .filter(|w| level(w[0]) && !level(w[1]) && level(w[2]) && d.length(w[1]) <= ROW_STEP)
+        .filter(|w| level(w[0]) && !level(w[1]) && level(w[2]) && d.length(w[1]) <= short)
         .count() as f64;
-    flat >= cfg.cover.level_share * long.len() as f64
-        && steps >= cfg.cover.level_steps * (rows - 1) as f64
+    (flat >= cfg.cover.level_share * long.len() as f64
+        && steps >= cfg.cover.level_steps * (rows - 1) as f64)
+        .then_some(t)
+}
+
+/// The points of a small tatami: rows too short and too few for the cloth to
+/// be covered there, left to the service (a star of 3 mm came out without its
+/// tips). Rows level as the others, each beside one already of the fill and
+/// where there is none yet, come back to it, from one to the next; and the
+/// outline is drawn around the rows.
+fn to_the_points(d: &Design, run: &mut RegionRun, k: usize, cfg: &Config) -> Option<OwnShape> {
+    let pieces = merged(&run.regions[k].records);
+    let t = (pieces.iter()).find_map(|r| level_rows(d, *r, passes(d, r.0, r.1).len(), cfg))?;
+    let (c, s) = (libm::cos(t), libm::sin(t));
+    // Along the rows and across them.
+    let turned = |p: (f64, f64)| (p.0 * c + p.1 * s, p.1 * c - p.0 * s);
+    let row = |i: usize| -> Option<[f64; 3]> {
+        let (a, b) = d.stitch(i)?;
+        let (a, b) = (turned(a), turned(b));
+        ((a.1 - b.1).abs() <= LEVEL && (a.0 - b.0).abs() > (a.1 - b.1).abs())
+            .then(|| [a.0.min(b.0), a.0.max(b.0), (a.1 + b.1) / 2.0])
+    };
+    let mut rows: Vec<[f64; 3]> = (run.regions[k].records.iter())
+        .flat_map(|r| r.0..=r.1)
+        .filter_map(row)
+        .collect();
+    let mut at: Vec<f64> = rows.iter().map(|r| r[2]).collect();
+    at.sort_by(f64::total_cmp);
+    let gaps: Vec<f64> = (at.windows(2).map(|w| w[1] - w[0]))
+        .filter(|g| *g > 0.5 * LEVEL)
+        .collect();
+    let step = quantile(&gaps, 0.5);
+    if !(CELL..=ROW_STEP).contains(&step) {
+        return None;
+    }
+    let mut found: BTreeSet<usize> = BTreeSet::new();
+    let free: Vec<usize> = (run.service.iter().flat_map(|r| r.0..=r.1))
+        .filter(|i| {
+            !run.regions
+                .iter()
+                .any(|x| x.records.iter().any(|r| (r.0..=r.1).contains(i)))
+        })
+        .collect();
+    loop {
+        let before = found.len();
+        for &i in free.iter().filter(|i| row(**i).is_some()) {
+            if found.contains(&i) {
+                continue;
+            }
+            let Some(r) = row(i) else { continue };
+            let over = |q: &[f64; 3], by: f64| q[0] - by < r[1] && r[0] < q[1] + by;
+            let off = |q: &[f64; 3]| (q[2] - r[2]).abs();
+            let there = rows
+                .iter()
+                .any(|q| over(q, -0.5 * CELL) && off(q) < 0.6 * step);
+            let beside = rows.iter().any(|q| over(q, step) && off(q) <= 1.6 * step);
+            if beside && !there {
+                rows.push(r);
+                found.insert(i);
+            }
+        }
+        if found.len() == before {
+            break;
+        }
+    }
+    // The short steps between them.
+    for w in found.clone().iter().collect::<Vec<_>>().windows(2) {
+        let between = w[0] + 1..*w[1];
+        if between.len() <= 2 && between.clone().all(|i| d.length(i) <= ROW_STEP) {
+            found.extend(between.filter(|i| free.contains(i)));
+        }
+    }
+    let gone = |i: usize| found.contains(&i);
+    let kept: Vec<usize> = (run.service.iter().flat_map(|r| r.0..=r.1))
+        .filter(|&i| !gone(i))
+        .collect();
+    run.service = consecutive(&kept);
+    let region = &mut run.regions[k];
+    let mut own: BTreeSet<usize> = region.records.iter().flat_map(|r| r.0..=r.1).collect();
+    own.extend(&found);
+    region.records = consecutive(&own.into_iter().collect::<Vec<_>>());
+
+    let back = |x: f64, y: f64| (x * c - y * s, x * s + y * c);
+    let ends = |r: &[f64; 3]| (back(r[0], r[2]), back(r[1], r[2]));
+    let points: Vec<(i32, i32)> = (rows.iter())
+        .flat_map(|r| [ends(r).0, ends(r).1])
+        .map(|p| (cell(p.0), cell(p.1)))
+        .collect();
+    let frame = Frame::around(&points, 8);
+    let mut cells = vec![0u16; frame.cells()];
+    let (ox, oy) = frame.origin;
+    for r in &rows {
+        let (a, b) = ends(r);
+        let strand = Strand {
+            a: (cell(a.0) - ox, cell(a.1) - oy),
+            b: (cell(b.0) - ox, cell(b.1) - oy),
+        };
+        paint(&frame, &strand, step / CELL, |n| cells[n] = 1);
+    }
+    let cells = close(&frame, &cells, 2);
+    let mut all = rings(&frame, &cells);
+    all.sort_by_key(|r| std::cmp::Reverse(r.1));
+    let area = all.first()?.1 as f64 * CELL * CELL;
+    let outline: Vec<Point> = (all.first()?.0.iter())
+        .map(|&(x, y)| frame.corner(x, y, CELL))
+        .collect();
+    let thread: f64 = rows.iter().map(|r| r[1] - r[0]).sum();
+    region.outline.clone_from(&outline);
+    region.area = area;
+    Some(OwnShape {
+        outline,
+        holes: Vec::new(),
+        direction: ((-t.to_degrees()).rem_euclid(180.0) * 1e6).round() / 1e6,
+        density: thread / area,
+        rows: true,
+    })
+}
+
+/// Records in one go.
+fn consecutive(records: &[usize]) -> Vec<Range> {
+    let mut out: Vec<Range> = Vec::new();
+    for &i in records {
+        match out.last_mut() {
+            Some(l) if l.1 + 1 == i => l.1 = i,
+            _ => out.push(Range(i, i)),
+        }
+    }
+    out
+}
+
+/// The stretches of a region, one where they are within `SAME_PIECE`.
+fn merged(records: &[Range]) -> Vec<Range> {
+    let mut out: Vec<Range> = Vec::new();
+    for r in records {
+        match out.last_mut() {
+            Some(l) if r.0 - l.1 <= SAME_PIECE => l.1 = r.1,
+            _ => out.push(*r),
+        }
+    }
+    out
 }
 
 impl Piece {
@@ -444,7 +596,7 @@ impl Piece {
         let turns = spread(&long) > cfg.cover.fill_angle_spread;
         // Passes all as wide, as in the bar of a letter.
         let steady = quantile(&lengths, 0.9) <= cfg.cover.lattice_width * quantile(&lengths, 0.1);
-        let level = level_rows(d, records, ways.len(), cfg);
+        let level = level_rows(d, records, ways.len(), cfg).is_some();
         let kind = match (split, turns) {
             _ if level => Kind::Fill,
             (false, _) => Kind::Satin,
@@ -705,13 +857,7 @@ impl Area {
         thread: u32,
         cfg: &Config,
     ) -> (Vec<Area>, Vec<Range>) {
-        let mut ranges: Vec<Range> = Vec::new();
-        for r in &region.records {
-            match ranges.last_mut() {
-                Some(l) if r.0 - l.1 <= SAME_PIECE => l.1 = r.1,
-                _ => ranges.push(*r),
-            }
-        }
+        let ranges = merged(&region.records);
         let mut pieces: Vec<Piece> = Vec::new();
         for r in &ranges {
             match bordered(d, *r, cfg) {
@@ -952,6 +1098,7 @@ impl Area {
             holes: rings.collect(),
             direction: (direction * 1e6).round() / 1e6,
             density: thread / area,
+            rows: false,
         })
     }
 

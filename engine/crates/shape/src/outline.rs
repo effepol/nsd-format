@@ -59,8 +59,88 @@ pub fn region_outlines(
     );
     std::iter::once(&region.outline)
         .chain(&region.holes)
-        .filter_map(|ring| outline(ring, &needles, fill, c))
+        .filter_map(|ring| {
+            (fill && region.rows)
+                .then(|| small(ring, &needles, c))
+                .flatten()
+                .or_else(|| outline(ring, &needles, fill, c))
+        })
         .collect()
+}
+
+/// The outline of a small tatami: at 3 mm the tolerances of a fill are as wide
+/// as the points of a star. The edge of its rows, its corners on the nearest
+/// penetration.
+fn small(ring: &[Point], needles: &Needles, c: &OutlineConfig) -> Option<Outline> {
+    let mut s = ring.to_vec();
+    s.push(ring[0]);
+    if length(&s) > c.small_ring {
+        return None;
+    }
+    // Round from the point farthest from the middle: it is a corner, if any is.
+    let n = ring.len() as f64;
+    let middle = [0, 1].map(|d| ring.iter().map(|p| p[d]).sum::<f64>() / n);
+    let far =
+        (0..ring.len()).max_by(|&a, &b| dist(ring[a], middle).total_cmp(&dist(ring[b], middle)))?;
+    let mut s: Vec<Point> = ring[far..].iter().chain(&ring[..=far]).copied().collect();
+    s = (douglas_peucker(&s, c.small_tolerance).iter())
+        .map(|&i| s[i])
+        .collect();
+    s.pop();
+    for p in &mut s {
+        // The rows are drawn as wide as their spacing.
+        if let Some(q) = needles.nearest(*p).filter(|q| dist(*p, *q) <= 0.15) {
+            *p = q;
+        }
+    }
+    s.dedup();
+    if s.len() > 1 && s.first() == s.last() {
+        s.pop();
+    }
+    // The row that ends a point is as long as a stitch: the point is where the
+    // two sides meet, not far from it.
+    const END: f64 = 0.55;
+    let mut k = 0;
+    while s.len() > 4 && k < s.len() {
+        let m = s.len();
+        let [a, p, q, b] = [k + m - 1, k, k + 1, k + 2].map(|i| s[i % m]);
+        let (u, v, w) = (unit(a, p), unit(p, q), unit(q, b));
+        let same = angle(u, v) * angle(v, w) > 0.0 && angle(u, v).abs() + angle(v, w).abs() > 90.0;
+        if same && dist(p, q) <= END {
+            let middle = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0];
+            let met = crossing((p, u), (q, w)).filter(|x| dist(*x, middle) <= END);
+            s[k] = met.unwrap_or(middle);
+            s.remove((k + 1) % m);
+        }
+        k += 1;
+    }
+    if s.len() < 3 {
+        return None;
+    }
+    let m = s.len();
+    let turns: Vec<f64> = (0..m)
+        .map(|k| {
+            let (a, b) = (s[(k + m - 1) % m], s[(k + 1) % m]);
+            angle(unit(a, s[k]), unit(s[k], b))
+        })
+        .collect();
+    // Gentle turns one after the other, all the same way, are a curve.
+    let gentle = |k: usize| turns[k].abs() < c.corner;
+    let sharp = |p: Point| {
+        s.iter().position(|q| dist(*q, p) < 1e-3).is_some_and(|k| {
+            // Three at least.
+            let round = |by: [usize; 2]| {
+                by.iter().all(|n| {
+                    let n = (k + n) % m;
+                    gentle(n) && turns[n] * turns[k] > 0.0
+                })
+            };
+            !(gentle(k) && (round([1, 2]) || round([m - 1, 1]) || round([m - 2, m - 1])))
+        })
+    };
+    let path = smooth_between(&s, true, c.small_tolerance, |_, b, _| sharp(b));
+    let corners = path.nodes.iter().map(|x| sharp(x.p)).collect();
+    Some(Outline { path, corners })
 }
 
 /// Penetrations by square of `reach`, to find the nearest one.

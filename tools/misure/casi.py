@@ -4,11 +4,13 @@
   casi.py <CLI> <dst2nsd prima> <dst2nsd ora> <casi.json> <cartella di uscita>
 
 casi.json: lista di {"nome", "file", "records": [da, a], "titolo", "nota",
-"zona": [x0, y0, x1, y1]?}. Senza zona la tavola prende i record. PNG da 1600 px,
+"zona": [x0, y0, x1, y1]?}. `file` e' l'inizio di un nome di engine/tests/dst o
+un disegno di engine/tests/inventati. Senza zona la tavola prende i record. PNG da 1600 px,
 una per caso, da guardare anche dal telefono. Coordinate del documento NSD.
 """
 import glob
 import json
+import math
 import os
 import subprocess
 import sys
@@ -17,7 +19,7 @@ import tempfile
 import cairocffi as C
 
 CLI, PRIMA, ORA, CASI, USCITA = sys.argv[1:6]
-DST = os.path.dirname(os.path.abspath(__file__)) + '/../../engine/tests/dst'
+PROVE = os.path.dirname(os.path.abspath(__file__)) + '/../../engine/tests'
 LARGA, BORDO, TESTA = 1600, 12, 150
 
 
@@ -48,16 +50,22 @@ def filo(cx, rec, box, x, y, scala):
     cx.set_line_cap(C.LINE_CAP_ROUND)
     cx.set_line_width(max(.12, 1.6 / scala))
     cx.set_source_rgba(.10, .28, .60, .62)
-    prima = None
+    # Un punto oltre 12,1 mm e' scritto a salti dritti e un punto: e' filo
+    # steso. Un taglio invece fa un guizzo: la strada e' piu' lunga.
+    ago = ultimo = None
+    strada = 0
     for r in rec:
-        if r[2] in ('stitch', 'jump'):
-            if prima and r[2] == 'stitch':
-                cx.move_to(prima[0], prima[1])
+        if r[2] not in ('stitch', 'jump'):
+            ago = ultimo = None
+            continue
+        strada += math.dist(ultimo[:2], r[:2]) if ultimo else 0
+        ultimo = r
+        if r[2] == 'stitch':
+            if ago and strada - math.dist(ago[:2], r[:2]) < .3:
+                cx.move_to(ago[0], ago[1])
                 cx.line_to(r[0], r[1])
                 cx.stroke()
-            prima = r
-        else:
-            prima = None
+            ago, strada = r, 0
     cx.restore()
 
 
@@ -75,7 +83,7 @@ for caso in json.load(open(CASI)):
     f = caso['file']
     with tempfile.TemporaryDirectory() as t:
         if f not in fatti:
-            dst = glob.glob(f'{DST}/{f}*/*.dst')[0]
+            dst = (glob.glob(f'{PROVE}/dst/{f}*/*.dst') or [f'{PROVE}/inventati/{f}.dst'])[0]
             a, (ox, oy) = ricuci(PRIMA, dst, t)
             b, _ = ricuci(ORA, dst, t)
             o = [(x + ox, y + oy, k) for x, y, k, *_ in cuciti(ORA, dst, t)]

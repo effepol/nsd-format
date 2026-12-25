@@ -639,7 +639,7 @@ fn zigzags(run: &Run, cfg: &CoverageConfig, short: bool) -> Vec<Vec<usize>> {
             (a.0 + v.0 / 2.0, a.1 + v.1 / 2.0)
         };
         let ((x, y), (p, q), (_, v)) = (middle(k), middle(k - 2), ends(k));
-        let side = if k % 2 == 0 { 1.0 } else { -1.0 };
+        let side = if k.is_multiple_of(2) { 1.0 } else { -1.0 };
         side * ((x - p) * v.1 - (y - q) * v.0) / long(k).max(1e-9)
     };
     let mut out = Vec::new();

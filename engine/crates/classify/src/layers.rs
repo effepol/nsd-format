@@ -566,7 +566,7 @@ fn run_layers(
                         l.fill = region.map(|r| match &cover.own {
                             Some(o) => json!({
                                 "method": "tatami", "outline": o.outline, "holes": o.holes,
-                                "direction": o.direction, "density": o.density,
+                                "direction": o.direction, "density": o.density, "rows": o.rows,
                             }),
                             None => json!({
                                 "method": "tatami", "outline": r.outline, "holes": r.holes,
@@ -669,7 +669,7 @@ fn zigzag(st: &Stitches, n: usize, at: impl Fn(usize) -> Option<usize>) -> usize
     let stitch = |i: usize| {
         let (p, q) = (st.records.get(i.checked_sub(1)?)?, st.records.get(i)?);
         let sewn = p.command.is_penetration() && q.command.is_penetration();
-        sewn.then(|| [q.x - p.x, q.y - p.y])
+        sewn.then_some([q.x - p.x, q.y - p.y])
     };
     let long = |v: Point| libm::hypot(v[0], v[1]);
     let goes_on = |j: usize| {

@@ -126,7 +126,9 @@
     "tolerance": 0.2,
     "fillTolerance": 0.35,
     "side": 3.0,
-    "sideInCurve": 8.0
+    "sideInCurve": 8.0,
+    "smallRing": 30.0,
+    "smallTolerance": 0.15
   },
   "strokes": {
     "passDistance": 1.0,

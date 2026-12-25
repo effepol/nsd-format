@@ -48,6 +48,8 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
     scraps(st, &mut out);
     for (k, s) in out.iter_mut().enumerate() {
         s.id = format!("s{}", k + 1);
+        // The middle of two rails takes the mean of their handles.
+        s.line.iter_mut().for_each(|l| short_handles(&mut l.path));
     }
     Shapes {
         format: SHAPES_FORMAT.to_owned(),
@@ -58,6 +60,27 @@ pub fn shapes(st: &Stitches, cl: &Classified, cfg: &Config) -> Shapes {
         warnings: Vec::new(),
         shapes: out,
         extra: Map::new(),
+    }
+}
+
+/// No handle past the other node of its piece (M5).
+fn short_handles(p: &mut SubPath) {
+    let n = p.nodes.len();
+    let last = if p.closed { n } else { n.saturating_sub(1) };
+    let within = |at: Point, h: Point, most: f64| {
+        let d = dist(at, h);
+        if d > most {
+            between(at, h, most / d)
+        } else {
+            h
+        }
+    };
+    for i in 0..last {
+        let j = (i + 1) % n;
+        let (a, b) = (p.nodes[i].p, p.nodes[j].p);
+        let chord = dist(a, b);
+        p.nodes[i].o = p.nodes[i].o.map(|h| within(a, h, chord));
+        p.nodes[j].i = p.nodes[j].i.map(|h| within(b, h, chord));
     }
 }
 
@@ -447,7 +470,7 @@ impl Build<'_> {
             holes: holes.into_iter().flatten().filter_map(ring).collect(),
             area: 0.0,
             sparse: false,
-            rows: false,
+            rows: info.and_then(|f| f.get("rows")) == Some(&Value::Bool(true)),
             density: 0.0,
             field: Vec::new(),
             extra: Map::new(),

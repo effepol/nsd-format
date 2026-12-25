@@ -1,0 +1,213 @@
+{
+ "version": 1,
+ "name": "schiuma",
+ "threads": [
+  {
+   "id": "t1",
+   "name": "Colore 1",
+   "color": "#1f3a93",
+   "weight": 40
+  },
+  {
+   "id": "t2",
+   "name": "Colore 1",
+   "color": "#b01030",
+   "weight": 40
+  }
+ ],
+ "fabric": "cotton",
+ "hoop": {
+  "name": "Telaio 15 × 15 cm",
+  "width": 150,
+  "height": 150,
+  "shape": "rect"
+ },
+ "machine": {
+  "ties": true,
+  "lockStart": "halfStitch",
+  "lockEnd": "halfStitch"
+ },
+ "options": {
+  "origin": [
+   75,
+   75
+  ],
+  "threadWeight": 40
+ },
+ "objects": [
+  {
+   "id": "linea-1",
+   "thread": "t1",
+   "ties": "none",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        10,
+        5
+       ]
+      },
+      {
+       "p": [
+        30,
+        5
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "running",
+    "length": 2.5
+   }
+  },
+  {
+   "id": "schiuma-dopo-la-sosta",
+   "thread": "t2",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        10,
+        10
+       ]
+      },
+      {
+       "p": [
+        10,
+        35
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        16,
+        10
+       ]
+      },
+      {
+       "p": [
+        16,
+        35
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.4,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal",
+    "foam": {
+     "caps": true,
+     "contourPasses": 1,
+     "densityFactor": 1.45
+    }
+   },
+   "ties": "none"
+  },
+  {
+   "id": "linea-2",
+   "thread": "t2",
+   "ties": "none",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        40,
+        5
+       ]
+      },
+      {
+       "p": [
+        60,
+        5
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "running",
+    "length": 2.5
+   }
+  },
+  {
+   "id": "fitto-senza-sosta",
+   "thread": "t2",
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        40,
+        10
+       ]
+      },
+      {
+       "p": [
+        40,
+        35
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        46,
+        10
+       ]
+      },
+      {
+       "p": [
+        46,
+        35
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "spacing": 0.4,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "pushComp": 0,
+    "shortStitchInset": 0,
+    "underlayAuto": false,
+    "centerWalk": true,
+    "contourUnderlay": false,
+    "zigzagUnderlay": false,
+    "cornerStyle": "normal",
+    "foam": {
+     "caps": true,
+     "contourPasses": 1,
+     "densityFactor": 1.45
+    }
+   },
+   "ties": "none"
+  }
+ ]
+}

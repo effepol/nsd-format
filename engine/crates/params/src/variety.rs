@@ -271,6 +271,18 @@ fn shifts(places: &[Option<f64>], sum: f64, zero: bool, near: f64, share: f64) -
                 v
             }
         };
+        // All on the places of a plain stagger of fewer rows: that stagger, with
+        // some row lost in the count (604, three rows read as four).
+        let plain = !zero
+            && (2..n).any(|m| {
+                (0..n).all(|k| {
+                    let at = (of[k] - of[0]) * m as f64 / sum;
+                    (at - at.round()).abs() * sum / m as f64 <= 1.5 * near
+                })
+            });
+        if plain {
+            return None;
+        }
         return Some(Offsets::Pattern((0..n).map(shares).collect()));
     }
     // No repeat at any distance: by chance. Between the two ends of the

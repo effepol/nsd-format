@@ -1285,10 +1285,19 @@ fn rounded(
         (None, None) => return None,
     };
     let (p1, p2, m, x) = cubic(seg, t0, mul(t3, -1.0));
-    // A side stays a side (the stems of 612 between two serifs).
+    // A side stays a side (the stems of 612 between two serifs, of the B of
+    // 605): its points do not go out half as much as the curve would.
     let line = line_error(seg);
-    let side = seg.len() > 3 && (m > line.0 || x > line.1);
+    let out = |p: Point| {
+        let v = sub(p, seg[0]);
+        (v[0] * chord[1] - v[1] * chord[0]).abs()
+    };
+    let bulge = 0.75 * out(p1).max(out(p2));
+    let long = dist(seg[0], seg[seg.len() - 1]);
+    let side = seg.len() > 3 && (m > line.0 || x > line.1 || line.1 < 0.5 * bulge);
     let near = m <= cfg.tolerance && x <= cfg.max_deviation;
+    // No handle past the other node.
+    let near = near && dist(p1, seg[0]) <= long && dist(p2, seg[seg.len() - 1]) <= long;
     (near && !side).then_some((Piece::Cubic(p1, p2), m, x))
 }
 

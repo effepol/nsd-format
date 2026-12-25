@@ -411,6 +411,10 @@ pub struct OutlineConfig {
     /// Shortest straight side from a corner, and inside a curve.
     pub side: f64,
     pub side_in_curve: f64,
+    /// A fill drawn on its rows with a perimeter up to this keeps its points:
+    /// the greatest distance from the edge of the rows.
+    pub small_ring: f64,
+    pub small_tolerance: f64,
 }
 
 /// Section `params` (step 5). M2 uses no value of it.
