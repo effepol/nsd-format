@@ -487,7 +487,7 @@ pub fn params(
     // Appliqué and foam (M4, step 7), then the ids again in order.
     variety::varieties(st, &mut objects, &c);
     special::applique(st, &mut objects, &c);
-    special::foam(&mut objects, &c);
+    special::foam(st, &mut objects, &c);
     for o in objects.iter_mut().filter(|o| o.stitch["type"] != "satin") {
         o.recognition.extra.remove("firstPass");
     }

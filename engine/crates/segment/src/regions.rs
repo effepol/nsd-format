@@ -450,7 +450,7 @@ fn columns_of_rows(
             rows,
         }
     };
-    let mut columns = halves(run, zigzags(run, cfg), cfg);
+    let mut columns = halves(run, zigzags(run, cfg, false), cfg);
     // A column painted whole stays in its region, unless another one leaves
     // it: then all of them do (stem and V of the third M of 018).
     let holds = |d: &Draft, c: &[usize]| {
@@ -497,6 +497,26 @@ fn columns_of_rows(
         }
         kept.push(draft(column, true, true));
         *drafts = kept;
+    }
+    // The small ones that no region has, not even in part.
+    let mut taken = vec![false; run.len()];
+    for d in drafts.iter() {
+        d.stitches.iter().for_each(|&i| taken[i] = true);
+    }
+    for column in zigzags(run, cfg, true) {
+        // Going on as a region does it is the end of that one (601).
+        let (a, z) = (column[0], column[column.len() - 1]);
+        let on = |i: usize, j: usize, back: usize| {
+            taken[i] && run.back[back] && between(run.angle[i], run.angle[j]) <= cfg.direction_break
+        };
+        let goes_on = (a > 0 && on(a - 1, a, a - 1)) || (z + 1 < run.len() && on(z + 1, z, z));
+        if goes_on {
+            continue;
+        }
+        if 10 * column.iter().filter(|&&i| taken[i]).count() <= column.len() {
+            let free = column.into_iter().filter(|&i| !taken[i]).collect();
+            drafts.push(draft(free, true, true));
+        }
     }
 }
 
@@ -556,9 +576,19 @@ fn halves(run: &Run, columns: Vec<Vec<usize>>, cfg: &CoverageConfig) -> Vec<Vec<
 /// least `coverage.zigzagRows` one after the other, each back over the one
 /// before and as long, all going on to the same side, from
 /// `coverage.zigzagStep` to `coverage.zigzagMost` every two rows.
-fn zigzags(run: &Run, cfg: &CoverageConfig) -> Vec<Vec<usize>> {
+///
+/// `short`: the small columns instead (the bars of an E), narrower than
+/// `coverage.minWidth` and with fewer rows, but all as long and as far apart.
+fn zigzags(run: &Run, cfg: &CoverageConfig, short: bool) -> Vec<Vec<usize>> {
+    let (width, least, close) = if short {
+        (cfg.short_width, cfg.short_rows, cfg.short_step)
+    } else {
+        (cfg.min_width, cfg.zigzag_rows, cfg.zigzag_step)
+    };
     /// A row and the next one: how straight back (cosine), how much longer.
     const BACK: f64 = -0.94;
+    /// The same where the step is as much as half the width.
+    const SHORT_BACK: f64 = -0.8;
     const LIKE: f64 = 1.35;
     /// How far off the line of its row a penetration may be, cells.
     const OFF: f64 = 2.0;
@@ -579,7 +609,9 @@ fn zigzags(run: &Run, cfg: &CoverageConfig) -> Vec<Vec<usize>> {
         match rows.last_mut() {
             // On the line of the row, not by its angle: that of a piece of
             // two or three cells says nothing.
-            Some(r) if !run.back[r.1] && straight(r.0, i) => {
+            // A small column has one stitch a row: two are a row and the way
+            // to the next bar.
+            Some(r) if !short && !run.back[r.1] && straight(r.0, i) => {
                 r.1 = i;
             }
             _ => rows.push((i, i)),
@@ -594,12 +626,11 @@ fn zigzags(run: &Run, cfg: &CoverageConfig) -> Vec<Vec<usize>> {
         let (_, v) = ends(k);
         libm::hypot(v.0, v.1)
     };
+    let back = if short { SHORT_BACK } else { BACK };
     let follows = |k: usize| {
         let ((_, u), (_, v)) = (ends(k - 1), ends(k));
         let (a, b) = (long(k - 1), long(k));
-        a.min(b) >= cfg.min_width
-            && a.max(b) < LIKE * a.min(b)
-            && u.0 * v.0 + u.1 * v.1 < BACK * a * b
+        a.min(b) >= width && a.max(b) < LIKE * a.min(b) && u.0 * v.0 + u.1 * v.1 < back * a * b
     };
     // From the row two before, square to the row; the sign is the side.
     let step = |k: usize| {
@@ -629,10 +660,19 @@ fn zigzags(run: &Run, cfg: &CoverageConfig) -> Vec<Vec<usize>> {
         }
         let n = end - first;
         let far: Vec<f64> = steps.iter().map(|s| s.abs()).collect();
-        let sparse = (cfg.zigzag_step..cfg.zigzag_most).contains(&median(&far));
-        if n >= cfg.zigzag_rows as usize && sparse {
+        let sparse = (close..cfg.zigzag_most).contains(&median(&far));
+        let even = |v: &[f64]| {
+            let mean = v.iter().sum::<f64>() / v.len().max(1) as f64;
+            let off = v.iter().map(|x| (x - mean).abs()).sum::<f64>() / v.len().max(1) as f64;
+            off <= cfg.short_uneven * mean
+        };
+        // Small: a drawing sewn to and fro has rows as well (008).
+        let wide = (first..end).map(long).collect::<Vec<_>>();
+        let same = || median(&wide) <= cfg.short_most && even(&far) && even(&wide);
+        if n >= least as usize && sparse && (!short || same()) {
             let stitches: Vec<usize> = (rows[first].0..=rows[end - 1].1).collect();
-            let satin = regular(run, &stitches, cfg.sparse_lattice / cfg.cell) < cfg.sparse_regular;
+            let satin = short
+                || regular(run, &stitches, cfg.sparse_lattice / cfg.cell) < cfg.sparse_regular;
             if satin {
                 out.push(stitches);
             }

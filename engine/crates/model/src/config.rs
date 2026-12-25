@@ -141,6 +141,14 @@ pub struct CoverageConfig {
     pub zigzag_rows: u32,
     pub zigzag_step: f64,
     pub zigzag_most: f64,
+    /// Small columns told the same way (the bars of an E): the least and the
+    /// most width (mm), rows and step, and how much width and step may change (mean
+    /// difference, share).
+    pub short_width: f64,
+    pub short_most: f64,
+    pub short_rows: u32,
+    pub short_step: f64,
+    pub short_uneven: f64,
     /// Parallel thread narrower than this is a line, not a cover.
     pub min_width: f64,
     /// Least area of a region (mm²).

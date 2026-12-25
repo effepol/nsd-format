@@ -366,8 +366,55 @@ fn caps(cap: &Object, e: (Point, Point), c: &Cfg) -> bool {
         && along <= 20.0
 }
 
+/// The objects of `found` whose group comes right after a stop: a colour
+/// change, a stop, or the beginning, where the material is laid. A group right
+/// after another one with foam is under the same piece of it. The serif of a
+/// letter looks like a cap, and its machine never stops (M5).
+fn after_a_stop(
+    st: &Stitches,
+    objects: &[Object],
+    mut found: Vec<(usize, usize)>,
+) -> Vec<(usize, usize)> {
+    let mates = |j: usize| -> Vec<usize> {
+        let of = |o: &Object| o.group.is_some() && o.group == objects[j].group;
+        (0..objects.len())
+            .filter(|&n| n == j || of(&objects[n]))
+            .collect()
+    };
+    let first = |n: usize| objects[n].recognition.records.iter().map(|r| r.0).min();
+    let mut covered: Vec<usize> = Vec::new();
+    found.sort_unstable();
+    loop {
+        let mut more = false;
+        for &(j, k) in &found {
+            if covered.contains(&j) && covered.contains(&k) {
+                continue;
+            }
+            let mut all = mates(j);
+            all.extend(found.iter().filter(|f| f.0 == j).map(|f| f.1));
+            let Some(&head) = all.iter().min_by_key(|&&n| first(n)) else {
+                continue;
+            };
+            let at = first(head).unwrap_or(0);
+            let before = st.records[..at].iter().rev();
+            let stop = (before.map(|r| r.command))
+                .find(|k| *k != Command::Jump)
+                .is_none_or(|k| k != Command::Stitch);
+            if stop || (head > 0 && covered.contains(&(head - 1))) {
+                covered.extend(all);
+                more = true;
+            }
+        }
+        if !more {
+            break;
+        }
+    }
+    found.retain(|f| covered.contains(&f.0));
+    found
+}
+
 /// Foam (7.02).
-pub(crate) fn foam(objects: &mut Vec<Object>, c: &Cfg) {
+pub(crate) fn foam(st: &Stitches, objects: &mut Vec<Object>, c: &Cfg) {
     let mut found: Vec<(usize, usize)> = Vec::new();
     for (j, s) in objects.iter().enumerate() {
         if kind(s) != "satin" || num(s, "spacing").is_none_or(|x| x > c.foam_spacing) {
@@ -388,6 +435,7 @@ pub(crate) fn foam(objects: &mut Vec<Object>, c: &Cfg) {
             }
         }
     }
+    let found = after_a_stop(st, objects, found);
     if found.is_empty() {
         return;
     }
