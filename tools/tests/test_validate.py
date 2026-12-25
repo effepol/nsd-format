@@ -754,6 +754,42 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn("examples/minimal.nsd", err)
 
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_letter_piece(self):
+        # SPEC §8, objects[].nova.letterPiece: what a font's recipe changed on a piece
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(piece):
+            doc = copy.deepcopy(self.LETTERING)
+            doc["objects"][0].setdefault("nova", {})["letterPiece"] = piece
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for what, piece in (
+            ("only the place", {"piece": 0}),
+            ("with the font's start, end, link and trim", {"piece": 2, "start": 0, "end": 1, "link": "join", "trimAfter": True}),
+            ("a start inside the piece", {"piece": 1, "start": 0.375}),
+        ):
+            with self.subTest(valid=what):
+                code, err = check(piece)
+                self.assertEqual(code, 0, err)
+        for what, piece in (
+            ("without piece", {"start": 0}),
+            ("a negative place", {"piece": -1}),
+            ("a place as text", {"piece": "0"}),
+            ("a start beyond the piece", {"piece": 0, "start": 1.5}),
+            ("an end before it", {"piece": 0, "end": -0.1}),
+            ("an unknown link", {"piece": 0, "link": "glue"}),
+            ("trimAfter as text", {"piece": 0, "trimAfter": "yes"}),
+        ):
+            with self.subTest(refused=what):
+                code, err = check(piece)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn("letterPiece", err)
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_optimization_fabric(self):
         import copy
         import json
