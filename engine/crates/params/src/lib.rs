@@ -1445,6 +1445,33 @@ fn turned(st: &Stitches, own: &[Range], angle: f64) -> f64 {
     }
 }
 
+/// The direction most of the thread of the rows has, near `mean`, degrees, if
+/// more than half of it has the same within half a degree. The mean also counts
+/// the short stitches at the ends, and in a shape of 3 mm they turn it.
+fn row_angle(st: &Stitches, own: &[Range], mean: f64) -> Option<f64> {
+    const ROW: f64 = 1.0;
+    const SAME: f64 = 0.5;
+    let mut rows: Vec<(f64, f64)> = Vec::new();
+    for r in own {
+        for w in penetrations(st, *r).windows(2) {
+            let l = geom::dist(w[0], w[1]);
+            if l >= ROW {
+                let off = geom::orientation(w[0], w[1]) - mean;
+                rows.push(((off + 90.0).rem_euclid(180.0) - 90.0, l));
+            }
+        }
+    }
+    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let all: f64 = rows.iter().map(|r| r.1).sum();
+    let mut sum = 0.0;
+    let middle = rows.iter().find(|r| {
+        sum += r.1;
+        2.0 * sum >= all
+    })?;
+    let same = rows.iter().filter(|r| (r.0 - middle.0).abs() <= SAME);
+    (2.0 * same.map(|r| r.1).sum::<f64>() > all).then_some(mean + middle.0)
+}
+
 /// A fill as the simplest tatami of the standard: its outline, the direction
 /// and the spacing of its rows (M3B; the varieties come with M4).
 fn fill_stitch(
@@ -1465,10 +1492,9 @@ fn fill_stitch(
     let mut s = Map::new();
     s.insert("type".into(), "fill".into());
     s.insert("method".into(), "tatami".into());
-    s.insert(
-        "angle".into(),
-        (step(get("direction").unwrap_or(0.0), 1.0) % 180.0).into(),
-    );
+    let angle = get("direction").unwrap_or(0.0);
+    let angle = (row_angle(st, own, angle).unwrap_or(angle)).rem_euclid(180.0);
+    s.insert("angle".into(), (step(angle, 1.0) % 180.0).into());
     // From the rows themselves (M4, step 1): 1/density counts the underlay
     // too (012: 0,30 mm of rows, 0,20 from the density).
     let rows_of: Vec<Vec<Point>> = own

@@ -187,6 +187,10 @@ pub struct CoverConfig {
     /// Wider than this, rows of one direction are a fill even without
     /// stagger, mm.
     pub max_satin_width: f64,
+    /// A tatami by its level rows: how many of its stitches are level, and how
+    /// many rows end with a short stitch to the next, at least.
+    pub level_share: f64,
+    pub level_steps: f64,
     /// Rows end beside those before within this, mm: no stagger.
     pub aligned_rows: f64,
     /// Passes it takes to say that an area is uneven.

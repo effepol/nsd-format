@@ -1,0 +1,244 @@
+[
+ {
+  "nome": "018-H-copia-1",
+  "file": "018",
+  "zona": [
+   50,
+   107,
+   95,
+   153
+  ],
+  "titolo": "018, H della copia 1 (record 438)",
+  "nota": "Satin rado: riconosciuto dalle righe dello zigzag"
+ },
+ {
+  "nome": "018-H-copia-3",
+  "file": "018",
+  "zona": [
+   171,
+   102,
+   215,
+   148
+  ],
+  "titolo": "018, H della copia 3 (record 4979)",
+  "nota": "Satin rado: riconosciuto dalle righe dello zigzag"
+ },
+ {
+  "nome": "018-M-copia-1",
+  "file": "018",
+  "zona": [
+   61,
+   171,
+   79,
+   204
+  ],
+  "titolo": "018, M della copia 1 (record 905)",
+  "nota": "Punti lunghi della V scritti come tagli: ora sono passate"
+ },
+ {
+  "nome": "018-M-copia-2",
+  "file": "018",
+  "zona": [
+   121,
+   166,
+   139,
+   199
+  ],
+  "titolo": "018, M della copia 2 (record 2762)",
+  "nota": "Punti lunghi della V scritti come tagli: ora sono passate"
+ },
+ {
+  "nome": "018-M-copia-3",
+  "file": "018",
+  "zona": [
+   180,
+   166,
+   198,
+   199
+  ],
+  "titolo": "018, M della copia 3 (record 6070)",
+  "nota": "Satin rado: riconosciuto dalle righe dello zigzag"
+ },
+ {
+  "nome": "018-V-copia-in-alto",
+  "file": "018",
+  "zona": [
+   145,
+   67,
+   163,
+   101
+  ],
+  "titolo": "018, V della M in alto (record 10630)",
+  "nota": "La V è un satin solo, a punti verticali"
+ },
+ {
+  "nome": "003-r3528",
+  "file": "003",
+  "records": [
+   3528,
+   3559
+  ],
+  "titolo": "003, record 3528",
+  "nota": "La fermatura è sulla prima riga: la riga torna nella forma"
+ },
+ {
+  "nome": "003-r5735",
+  "file": "003",
+  "records": [
+   5735,
+   5909
+  ],
+  "titolo": "003, record 5735",
+  "nota": "La fermatura è sulla prima riga: la riga torna nella forma"
+ },
+ {
+  "nome": "003-r7988",
+  "file": "003",
+  "records": [
+   7988,
+   8089
+  ],
+  "titolo": "003, record 7988",
+  "nota": "La fermatura è sulla prima riga: la riga torna nella forma"
+ },
+ {
+  "nome": "018-r1309",
+  "file": "018",
+  "records": [
+   1309,
+   1395
+  ],
+  "titolo": "018, record 1309",
+  "nota": "La fermatura è sulla prima riga: la riga torna nella forma"
+ },
+ {
+  "nome": "007-r606",
+  "file": "007",
+  "records": [
+   622,
+   705
+  ],
+  "titolo": "007, record 606",
+  "nota": "Punta a ventaglio: rimesse le ultime righe"
+ },
+ {
+  "nome": "007-r1922",
+  "file": "007",
+  "records": [
+   1937,
+   1986
+  ],
+  "titolo": "007, record 1922",
+  "nota": "Punta a ventaglio: rimesse le ultime righe"
+ },
+ {
+  "nome": "019-r3195",
+  "file": "019",
+  "records": [
+   3353,
+   3701
+  ],
+  "titolo": "019, record 3195",
+  "nota": "Punta tronca: rimesse le ultime due righe",
+  "zona": [
+   443,
+   527,
+   472,
+   551
+  ]
+ },
+ {
+  "nome": "012-r772",
+  "file": "012",
+  "records": [
+   772,
+   994
+  ],
+  "titolo": "012, record 772",
+  "nota": "Resta così: i primi punti chiudono la testa di traverso",
+  "zona": [
+   10,
+   22,
+   34,
+   36
+  ]
+ },
+ {
+  "nome": "601-r8002",
+  "file": "601",
+  "records": [
+   8360,
+   8639
+  ],
+  "titolo": "601, record 8002",
+  "nota": "Punta della foglia: rimesse le ultime due righe"
+ },
+ {
+  "nome": "002-r1131",
+  "file": "002",
+  "records": [
+   1131,
+   1175
+  ],
+  "titolo": "002, record 1131",
+  "nota": "Righe larghe e strette alternate: rimesse le ultime due"
+ },
+ {
+  "nome": "010-r1133",
+  "file": "010",
+  "records": [
+   1133,
+   1153
+  ],
+  "titolo": "010, record 1133",
+  "nota": "Due ciuffi: quello in basso riprende le prime passate",
+  "zona": [
+   38,
+   42,
+   48,
+   58
+  ]
+ },
+ {
+  "nome": "010-r1196",
+  "file": "010",
+  "records": [
+   1196,
+   1208
+  ],
+  "titolo": "010, record 1196",
+  "nota": "Forma giusta: resta, ora con la prima passata"
+ },
+ {
+  "nome": "601-r7177",
+  "file": "601",
+  "records": [
+   7837,
+   7992
+  ],
+  "titolo": "601, record 7177",
+  "nota": "Foglia: il lato sinistro arriva in punta",
+  "zona": [
+   37,
+   72,
+   55,
+   94
+  ]
+ },
+ {
+  "nome": "603-r2012",
+  "file": "603",
+  "records": [
+   2012,
+   2033
+  ],
+  "titolo": "603, record 2012",
+  "nota": "Tratti a penna: punto steso, non satin",
+  "zona": [
+   84,
+   167,
+   99,
+   182
+  ]
+ }
+]

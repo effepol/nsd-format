@@ -337,6 +337,8 @@ struct Piece {
     uneven: bool,
     /// The satin around a fill sewn just before or after it.
     border: bool,
+    /// A fill by its level rows (`level_rows`).
+    level: bool,
 }
 
 /// The step from a row to the next along the edge, at most (mm).
@@ -374,6 +376,48 @@ fn passes(d: &Design, first: usize, last: usize) -> Vec<Pass> {
     out
 }
 
+/// The rows of a tatami lie all level, and at the end of each one the thread
+/// takes a short stitch of its own to the next. A satin comes back aslant: no
+/// such stitch, and only every other row is level. Told so, a tatami is one
+/// also where most rows are a single stitch (stars of 3 mm, rows of 0.25).
+fn level_rows(d: &Design, records: Range, rows: usize, cfg: &Config) -> bool {
+    /// Shortest stitch that says a direction, how far from it the ends of a
+    /// level one may be (the grid of a DST), longest step to the next row, mm.
+    const LONG: f64 = 0.8;
+    const LEVEL: f64 = 0.11;
+    let all: Vec<usize> = (records.0..=records.1)
+        .filter(|&i| d.length(i) > 0.0)
+        .collect();
+    let vector = |i: usize| {
+        d.stitch(i)
+            .map_or((0.0, 0.0), |(a, b)| (b.0 - a.0, b.1 - a.1))
+    };
+    let long: Vec<usize> = (all.iter().copied())
+        .filter(|&i| d.length(i) >= LONG)
+        .collect();
+    if long.len() < 6 || rows < 6 {
+        return false;
+    }
+    let (mut x, mut y) = (0.0, 0.0);
+    for &i in &long {
+        let (u, v) = vector(i);
+        let t = 2.0 * libm::atan2(v, u);
+        x += d.length(i) * libm::cos(t);
+        y += d.length(i) * libm::sin(t);
+    }
+    let t = libm::atan2(y, x) / 2.0;
+    let level = |i: usize| {
+        let (u, v) = vector(i);
+        (v * libm::cos(t) - u * libm::sin(t)).abs() <= LEVEL
+    };
+    let flat = long.iter().filter(|&&i| level(i)).count() as f64;
+    let steps = (all.windows(3))
+        .filter(|w| level(w[0]) && !level(w[1]) && level(w[2]) && d.length(w[1]) <= ROW_STEP)
+        .count() as f64;
+    flat >= cfg.cover.level_share * long.len() as f64
+        && steps >= cfg.cover.level_steps * (rows - 1) as f64
+}
+
 impl Piece {
     fn new(d: &Design, records: Range, cfg: &Config) -> Piece {
         let ways = passes(d, records.0, records.1);
@@ -400,7 +444,9 @@ impl Piece {
         let turns = spread(&long) > cfg.cover.fill_angle_spread;
         // Passes all as wide, as in the bar of a letter.
         let steady = quantile(&lengths, 0.9) <= cfg.cover.lattice_width * quantile(&lengths, 0.1);
+        let level = level_rows(d, records, ways.len(), cfg);
         let kind = match (split, turns) {
+            _ if level => Kind::Fill,
             (false, _) => Kind::Satin,
             (true, true) if uneven => Kind::Fill,
             (true, true) => Kind::SplitSatin,
@@ -434,6 +480,7 @@ impl Piece {
             ratio: quantile(&lengths, 0.95) / pass.max(CELL),
             uneven: uneven && split && turns,
             border: false,
+            level,
         }
     }
 }
@@ -694,15 +741,24 @@ impl Area {
         let satin = count(&pieces, &|k| k != Kind::Fill) - around;
         if satin >= cfg.cover.letter_share * (all - around) && all > around {
             for p in &mut pieces {
-                if p.kind == Kind::Fill && !p.uneven && p.ratio < cfg.cover.row_ratio {
+                if p.kind == Kind::Fill && !p.uneven && !p.level && p.ratio < cfg.cover.row_ratio {
                     p.kind = Kind::SplitSatin;
                 }
             }
+        }
+        // The point of a star is too few rows to tell; it is of the star.
+        let most = (pieces.iter().filter(|p| p.level))
+            .map(|p| p.stitches)
+            .max()
+            .unwrap_or(0);
+        for p in pieces.iter_mut().filter(|p| p.stitches < most) {
+            p.kind = Kind::Fill;
         }
         let uneven = pieces.iter().any(|p| p.uneven);
         // Next to such a fill, a narrow piece sewn on its own is a column.
         for p in pieces.iter_mut().filter(|p| uneven && !p.uneven) {
             if p.kind == Kind::Fill
+                && !p.level
                 && p.pass < 0.5 * cfg.cover.wide
                 && p.ratio < cfg.cover.row_ratio
             {

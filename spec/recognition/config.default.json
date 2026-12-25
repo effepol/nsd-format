@@ -49,6 +49,8 @@
     "unevenRatio": 3.5,
     "maxSatinWidth": 15.0,
     "alignedRows": 0.6,
+    "levelShare": 0.7,
+    "levelSteps": 0.45,
     "unevenRows": 100,
     "borderRows": 20
   },
