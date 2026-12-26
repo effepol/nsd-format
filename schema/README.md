@@ -298,6 +298,12 @@ Designer, alignment rule below):
   font's start, end, link and trim (SPEC §8, §16). `nsd.schema.json` as in the
   Designer, SHA-256 `59a90c68…3823`; `core.schema.json` unchanged,
   `nova.schemaVersion` stays 1.
+- 26/12/2026 (with NOVAstitch Designer): `objects[].text.nova` gets
+  `letterGap`, `trimOver` and `trimOverRests`, all optional: the same distance
+  between the letters, the lettering's own length for a trim, and that length
+  at rest (SPEC §8). SPEC §8 also says that `letterPiece` may be on a letter
+  without a recipe. `nsd.schema.json` SHA-256 `b52668bf…315b`;
+  `core.schema.json` unchanged, `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields
