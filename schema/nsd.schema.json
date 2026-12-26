@@ -273,7 +273,8 @@
         "start": { "description": "The font starts the letter on this piece: the position along it, measured as t of a letter point (SPEC §16). At most one piece of a letter has it; none: the program chooses.", "type": "number", "minimum": 0, "maximum": 1 },
         "end": { "description": "The same for the end of the letter.", "type": "number", "minimum": 0, "maximum": 1 },
         "link": { "description": "The font's link after this piece. Missing: none.", "$ref": "urn:nsd:schema:core#/$defs/ObjectLink" },
-        "trimAfter": { "description": "The font's trim after this piece.", "type": "boolean", "default": false }
+        "trimAfter": { "description": "The font's trim after this piece.", "type": "boolean", "default": false },
+        "stretches": { "description": "How many objects sew this piece: a satin column divided by the recipe is sewn by several, all with the same letterPiece (SPEC §16). When the design holds more or fewer of them, the letter is left as it is. Missing: 1.", "type": "integer", "minimum": 1, "default": 1 }
       }
     },
     "OrderConstraint": {

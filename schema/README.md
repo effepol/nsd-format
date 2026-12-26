@@ -316,7 +316,8 @@ removed on 10/12/2026 (above).
   `Span`): pairs of stitches beyond the ends of the stretch, 0 when absent, and
   the place on a column that closes or crosses itself. A column that is only
   shortened at an end: one step with `span`. `letterPiece`: the
-  stretches of one column are one piece. `nova.schemaVersion` stays 1.
+  stretches of one column are one piece, and `stretches` says how many they
+  are. `nova.schemaVersion` stays 1.
 
 ## Licence
 

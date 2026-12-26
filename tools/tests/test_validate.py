@@ -788,6 +788,7 @@ class ValidatorTest(unittest.TestCase):
             ("only the place", {"piece": 0}),
             ("with the font's start, end, link and trim", {"piece": 2, "start": 0, "end": 1, "link": "join", "trimAfter": True}),
             ("a start inside the piece", {"piece": 1, "start": 0.375}),
+            ("one of two stretches of a divided column", {"piece": 0, "stretches": 2}),
         ):
             with self.subTest(valid=what):
                 code, err = check(piece)
@@ -800,6 +801,7 @@ class ValidatorTest(unittest.TestCase):
             ("an end before it", {"piece": 0, "end": -0.1}),
             ("an unknown link", {"piece": 0, "link": "glue"}),
             ("trimAfter as text", {"piece": 0, "trimAfter": "yes"}),
+            ("a piece in no stretch", {"piece": 0, "stretches": 0}),
         ):
             with self.subTest(refused=what):
                 code, err = check(piece)
