@@ -3077,10 +3077,22 @@
           "minItems": 2,
           "type": "array"
         },
+        "fromAt": {
+          "default": null,
+          "description": "NOVAstitch (module 0, contract rev 2646): on a column that closes or crosses itself, which of its\nplaces `from` is: the position along the middle line, from 0 (its first pair of rail points) to 1.\nWith `toAt`, or neither. Missing: the place nearest the point.",
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "fromPairs": {
           "default": 0,
-          "description": "NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond\n`from`, over the visit sewn before it, so that the joint does not open; below 0, pairs it leaves\nout there. Missing: 0.",
-          "format": "int32",
+          "description": "NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond\n`from`: over the visit sewn before it, so that the joint does not open, or into the piece the\ncolumn's end meets. Missing: 0.",
+          "format": "uint32",
+          "minimum": 0,
           "type": "integer"
         },
         "sparse": {
@@ -3097,10 +3109,22 @@
           "minItems": 2,
           "type": "array"
         },
+        "toAt": {
+          "default": null,
+          "description": "NOVAstitch (module 0, contract rev 2646): on a column that closes or crosses itself, which of its\nplaces `to` is: the position along the middle line, from 0 (its first pair of rail points) to 1.\nWith `fromAt`, or neither. Missing: the place nearest the point.",
+          "format": "double",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "toPairs": {
           "default": 0,
-          "description": "NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond\n`to`, over the visit sewn before it, so that the joint does not open; below 0, pairs it leaves\nout there. Missing: 0.",
-          "format": "int32",
+          "description": "NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond\n`to`: over the visit sewn before it, so that the joint does not open, or into the piece the\ncolumn's end meets. Missing: 0.",
+          "format": "uint32",
+          "minimum": 0,
           "type": "integer"
         },
         "underlay": {

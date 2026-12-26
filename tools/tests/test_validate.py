@@ -483,7 +483,10 @@ class ValidatorTest(unittest.TestCase):
             ("a stretch without its end", {"span": {"from": [0, 0]}}, False, "$.objects[0].span"),
             ("a point with three numbers", {"span": {"from": [0, 0, 0], "to": [5, 0]}}, False, "$.objects[0].span"),
             ("visitOf not a string", {"visitOf": 3}, False, "$.objects[0].visitOf"),
-            ("a pair over the stretch before, one left out at the other end (rev 2646)", {"span": {"from": [0, 0], "to": [5, 0], "fromPairs": 1, "toPairs": -1}}, True, None),
+            ("a pair over the stretch before, two into the piece at the other end (rev 2646)", {"span": {"from": [0, 0], "to": [5, 0], "fromPairs": 1, "toPairs": 2}}, True, None),
+            ("a pair less", {"span": {"from": [0, 0], "to": [5, 0], "toPairs": -1}}, False, "$.objects[0].span"),
+            ("the places on a closed column", {"span": {"from": [0, 0], "to": [5, 0], "fromAt": 0.7, "toAt": 1}}, True, None),
+            ("a place beyond the column", {"span": {"from": [0, 0], "to": [5, 0], "fromAt": 0.7, "toAt": 1.3}}, False, "$.objects[0].span"),
             ("half a pair", {"span": {"from": [0, 0], "to": [5, 0], "fromPairs": 0.5}}, False, "$.objects[0].span"),
         ]
         for what, changes, valid, where in cases:
@@ -1051,6 +1054,7 @@ class ValidatorTest(unittest.TestCase):
             ("a step with a jump", edit(lambda d: d["font"]["glyphs"][T]["route"]["steps"][1].update({"link": "jump"}))),
             ("a lettering with the object of a font file next to piece", lettering),
             ("a column sewn in two stretches, the second one pair over the first (rev 2646)", edit(divide)),
+            ("the places of a stretch on a closed column", edit(lambda d: divide(d, fromAt=0.5, toAt=1))),
             ("the needle goes in and out beside the stretch's ends", edit(lambda d: (divide(d), d["font"]["glyphs"][T]["route"]["steps"][0].update(start=[0.5, 0.25], end=[1.5, 4.0])))),
         ]
         for what, doc in valid:
@@ -1076,6 +1080,9 @@ class ValidatorTest(unittest.TestCase):
             ("a recipe without for", edit(lambda d: d["font"]["glyphs"][I]["route"].pop("for")), f"{g0}.route"),
             ("a fingerprint that is not sha256", edit(lambda d: d["font"]["glyphs"][I]["route"].__setitem__("for", "md5:00")), f"{g0}.route.for"),
             ("a stretch without its end", edit(lambda d: (divide(d), d["font"]["glyphs"][T]["route"]["steps"][0]["span"].pop("to"))), f"$.font.glyphs[{T}].route.steps[0].span"),
+            ("a pair less at a joint", edit(lambda d: divide(d, fromPairs=-1)), f"$.font.glyphs[{T}].route.steps[2].span.fromPairs"),
+            ("a place beyond the column", edit(lambda d: divide(d, fromAt=0.5, toAt=1.3)), f"$.font.glyphs[{T}].route.steps[2].span.toAt"),
+            ("one place without the other", edit(lambda d: divide(d, fromAt=0.5)), f"$.font.glyphs[{T}].route.steps[2].span"),
             ("a joint in half pairs", edit(lambda d: divide(d, fromPairs=0.5)), f"$.font.glyphs[{T}].route.steps[2].span.fromPairs"),
             ("the underlay in a step", edit(lambda d: divide(d, underlay="none")), f"$.font.glyphs[{T}].route.steps[2].span"),
             ("a sparse stretch in a step", edit(lambda d: divide(d, sparse=False)), f"$.font.glyphs[{T}].route.steps[2].span"),

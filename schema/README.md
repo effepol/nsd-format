@@ -311,9 +311,10 @@ removed on 10/12/2026 (above).
 
 - 26/12/2026 (draft, with modules q and r of NOVAstitch Designer, contract rev
   2646): a satin column divided in a letter's recipe (SPEC §16): several steps
-  for one object, each with `span` (`from`, `to`, `fromPairs`, `toPairs`). The
-  same two numbers in an object's `span` (`core.schema.json`, `Span`): pairs of
-  stitches beyond the ends of the stretch, 0 when absent. `letterPiece`: the
+  for one object, each with `span` (`from`, `to`, `fromPairs`, `toPairs`,
+  `fromAt`, `toAt`). The same numbers in an object's `span` (`core.schema.json`,
+  `Span`): pairs of stitches beyond the ends of the stretch, 0 when absent, and
+  the place on a column that closes or crosses itself. `letterPiece`: the
   stretches of one column are one piece. `nova.schemaVersion` stays 1.
 
 ## Licence

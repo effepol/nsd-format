@@ -458,11 +458,14 @@
                 "description": "The stretch of a divided satin column this step sews (SPEC §16). The step's start and end, where the needle goes in and out, may be other points. A reader that does not apply it ignores the whole recipe.",
                 "type": "object",
                 "required": ["from", "to"],
+                "dependentRequired": { "fromAt": ["toAt"], "toAt": ["fromAt"] },
                 "properties": {
                   "from": { "$ref": "#/$defs/Vec2" },
                   "to": { "$ref": "#/$defs/Vec2" },
-                  "fromPairs": { "description": "Pairs of stitches sewn beyond from; below 0, left out. Missing: 0.", "type": "integer" },
-                  "toPairs": { "description": "Pairs of stitches sewn beyond to; below 0, left out. Missing: 0.", "type": "integer" },
+                  "fromPairs": { "description": "Pairs of stitches sewn beyond from. Missing: 0.", "type": "integer", "minimum": 0 },
+                  "fromAt": { "description": "On a column that closes or crosses itself: the position of from along it.", "type": "number", "minimum": 0, "maximum": 1 },
+                  "toPairs": { "description": "Pairs of stitches sewn beyond to. Missing: 0.", "type": "integer", "minimum": 0 },
+                  "toAt": { "description": "On a column that closes or crosses itself: the position of to along it.", "type": "number", "minimum": 0, "maximum": 1 },
                   "underlay": false,
                   "sparse": false
                 }
