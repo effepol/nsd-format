@@ -1045,6 +1045,11 @@ class ValidatorTest(unittest.TestCase):
                     "span": {"from": mid, "to": one["end"], "fromPairs": 1, **changes}}
             steps[:] = [first, *steps[1:], last]
 
+        def shorten(d):
+            one = d["font"]["glyphs"][T]["route"]["steps"][0]
+            short = [a + (b - a) * 0.8 for a, b in zip(one["start"], one["end"])]
+            one["span"] = {"from": one["start"], "to": short, "toPairs": 2}
+
         valid = [
             ("the example", base),
             ("a font with only what is required", edit(lambda d: d.__setitem__("font", {"id": "org.example.fonts.mini", "rev": 0, "name": "Mini", "capHeight": 10, "glyphs": [{"name": "I", "advance": 3, "objects": []}]}))),
@@ -1055,6 +1060,7 @@ class ValidatorTest(unittest.TestCase):
             ("a lettering with the object of a font file next to piece", lettering),
             ("a column sewn in two stretches, the second one pair over the first (rev 2646)", edit(divide)),
             ("the places of a stretch on a closed column", edit(lambda d: divide(d, fromAt=0.5, toAt=1))),
+            ("a column only shortened: one step, two pairs into the piece at its end", edit(shorten)),
             ("the needle goes in and out beside the stretch's ends", edit(lambda d: (divide(d), d["font"]["glyphs"][T]["route"]["steps"][0].update(start=[0.5, 0.25], end=[1.5, 4.0])))),
         ]
         for what, doc in valid:

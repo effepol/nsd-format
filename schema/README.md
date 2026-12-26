@@ -314,7 +314,8 @@ removed on 10/12/2026 (above).
   for one object, each with `span` (`from`, `to`, `fromPairs`, `toPairs`,
   `fromAt`, `toAt`). The same numbers in an object's `span` (`core.schema.json`,
   `Span`): pairs of stitches beyond the ends of the stretch, 0 when absent, and
-  the place on a column that closes or crosses itself. `letterPiece`: the
+  the place on a column that closes or crosses itself. A column that is only
+  shortened at an end: one step with `span`. `letterPiece`: the
   stretches of one column are one piece. `nova.schemaVersion` stays 1.
 
 ## Licence
