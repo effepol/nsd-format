@@ -1051,6 +1051,7 @@ class ValidatorTest(unittest.TestCase):
             ("a step with a jump", edit(lambda d: d["font"]["glyphs"][T]["route"]["steps"][1].update({"link": "jump"}))),
             ("a lettering with the object of a font file next to piece", lettering),
             ("a column sewn in two stretches, the second one pair over the first (rev 2646)", edit(divide)),
+            ("the needle goes in and out beside the stretch's ends", edit(lambda d: (divide(d), d["font"]["glyphs"][T]["route"]["steps"][0].update(start=[0.5, 0.25], end=[1.5, 4.0])))),
         ]
         for what, doc in valid:
             with self.subTest(valid=what):

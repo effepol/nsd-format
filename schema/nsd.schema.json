@@ -455,7 +455,7 @@
               "via": { "description": "The running-stitch line sewn before the piece, from the end of the previous one: points of the letter, mm.", "type": "array", "items": { "$ref": "#/$defs/Vec2" } },
               "link": { "description": "Before the piece, when it does not touch the previous one.", "enum": ["jump", "trim"] },
               "span": {
-                "description": "The stretch of a divided satin column this step sews (SPEC §16). from and to are the step's start and end. A reader that does not apply it ignores the whole recipe.",
+                "description": "The stretch of a divided satin column this step sews (SPEC §16). The step's start and end, where the needle goes in and out, may be other points. A reader that does not apply it ignores the whole recipe.",
                 "type": "object",
                 "required": ["from", "to"],
                 "properties": {
