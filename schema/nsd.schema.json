@@ -436,7 +436,7 @@
       }
     },
     "GlyphRoute": {
-      "description": "The recipe of a letter (SPEC §16): the order and direction of its pieces and the runs between them. Valid only if for is the fingerprint of the letter as written and every object has exactly one step; otherwise it is ignored as a whole.",
+      "description": "The recipe of a letter (SPEC §16): the order and direction of its pieces and the runs between them. Valid only if for is the fingerprint of the letter as written and every object has exactly one step, or, for a satin column sewn in stretches, two or more that all have span and together cover it once; otherwise it is ignored as a whole.",
       "type": "object",
       "required": ["for", "steps"],
       "properties": {
@@ -454,7 +454,19 @@
               "end": { "$ref": "#/$defs/Vec2" },
               "via": { "description": "The running-stitch line sewn before the piece, from the end of the previous one: points of the letter, mm.", "type": "array", "items": { "$ref": "#/$defs/Vec2" } },
               "link": { "description": "Before the piece, when it does not touch the previous one.", "enum": ["jump", "trim"] },
-              "span": { "description": "Reserved, with the meaning of an object's span. A reader that does not apply it ignores the whole recipe." }
+              "span": {
+                "description": "The stretch of a divided satin column this step sews (SPEC §16). from and to are the step's start and end. A reader that does not apply it ignores the whole recipe.",
+                "type": "object",
+                "required": ["from", "to"],
+                "properties": {
+                  "from": { "$ref": "#/$defs/Vec2" },
+                  "to": { "$ref": "#/$defs/Vec2" },
+                  "fromPairs": { "description": "Pairs of stitches sewn beyond from; below 0, left out. Missing: 0.", "type": "integer" },
+                  "toPairs": { "description": "Pairs of stitches sewn beyond to; below 0, left out. Missing: 0.", "type": "integer" },
+                  "underlay": false,
+                  "sparse": false
+                }
+              }
             }
           }
         }
