@@ -331,7 +331,7 @@
       }
     },
     "TextNova": {
-      "description": "How the lettering is built letter by letter, the same on every object of the lettering. Only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know these fields keeps them (unknown fields rule). Every field is optional and has a default, so nova.schemaVersion stays the same.",
+      "description": "How the lettering is built letter by letter, the same on every object of the lettering. Except trimOver and trimOverRests, only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know these fields keeps them (unknown fields rule). Every field is optional and has a default, so nova.schemaVersion stays the same.",
       "type": "object",
       "properties": {
         "ends": { "description": "Where each letter starts and ends: as the font says, the ends nearest to the neighbouring letters, or the farthest. Default \"font\".", "enum": ["font", "near", "far"], "default": "font" },
@@ -351,7 +351,10 @@
             }
           }
         },
-        "split": { "description": "The letters were split into their own objects. Default false; once true it stays true.", "type": "boolean", "default": false }
+        "split": { "description": "The letters were split into their own objects. Default false; once true it stays true.", "type": "boolean", "default": false },
+        "letterGap": { "description": "The same distance between every two letters of a word: the shortest way from the thread of a letter to the thread of the ones before it, in mm. Only on a straight line, and only for laying the lettering out again: the objects already stand where they belong. Absent: the font's own spacing.", "type": "number", "minimum": 0 },
+        "trimOver": { "description": "Trim over (mm): between two objects of this lettering, a way over nothing longer than this is trimmed and a shorter one is not, in place of the design's own lengths (SPEC §8). It counts for the sewing, not only for laying the lettering out again. Absent: the design's.", "type": "number", "minimum": 0 },
+        "trimOverRests": { "description": "true: trimOver is kept but does not count, because a path optimizer made the lettering's path with the design's lengths. It is taken away when the lettering is changed. Default false.", "type": "boolean", "default": false }
       }
     },
     "LetterPoint": {

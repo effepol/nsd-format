@@ -154,8 +154,20 @@ class ValidatorTest(unittest.TestCase):
                 code, err = check(doc)
                 self.assertEqual(code, 0, err)
 
+        # the distance between the letters, the lettering's own length for a trim, and that length at rest
+        for more in ({"letterGap": 0}, {"letterGap": 1.2}, {"trimOver": 5}, {"trimOver": 5, "trimOverRests": True}):
+            with self.subTest(nova=more):
+                doc = copy.deepcopy(self.LETTERING)
+                doc["objects"][0]["text"]["nova"].update(more)
+                code, err = check(doc)
+                self.assertEqual(code, 0, err)
+
         text = "$.objects[0].text"
         cases = [
+            ("nova.letterGap", -1, f"{text}.nova.letterGap"),
+            ("nova.trimOver", -0.5, f"{text}.nova.trimOver"),
+            ("nova.trimOver", "5", f"{text}.nova.trimOver"),
+            ("nova.trimOverRests", 1, f"{text}.nova.trimOverRests"),
             ("letter", 0, f"{text}.letter"),
             ("letter", -1, f"{text}.letter"),
             ("letter", 1.5, f"{text}.letter"),
