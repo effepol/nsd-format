@@ -367,7 +367,7 @@ What section 15 says of `"presets"` holds for `"font"`: `threads` and `objects` 
 | `defaultGlyph` | no | Name of the letter used for a character the font does not have. Missing: such characters are left out. |
 | `reversible` | no | A line of text may be sewn from its end to its start, to shorten the jumps. Default true. It uses `reverseGlyphs` when the font has them, else the same letters. |
 | `guides` | no | Heights in mm above the baseline: `xHeight`, `ascender`, `descender`, `overshootTop`, `overshootBottom` (below). For editing, not for sewing. |
-| `filled` | no | true: the letters are filled shapes, sewn as they are drawn. A program that makes a lettering with the font SHOULD set `noOptimize` (section 8) on its objects; the person can take it off. Who makes the font says it: a program does not guess it from the letters. Written only when true; missing: false. |
+| `noOptimize` | no | true: the letters are best sewn as they are drawn. A program that makes a lettering with the font SHOULD set `noOptimize` (section 8) on its objects; the person can take it off. Who makes the font says it: a program does not guess it from the letters. Written only when true; missing: false. |
 | `link` | no | From one letter to the next: `"trim"`, `"jump"` or `"join"`, as `text.nova.link`. Missing: the program decides. |
 | `threads` | no | The threads of the letters, as a design's (section 6.3). |
 | `kerning` | no | Pairs `{ "left", "right", "value" }`: glyph names and mm; a value above zero brings the two letters closer. |
