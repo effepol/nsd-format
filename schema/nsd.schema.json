@@ -258,6 +258,7 @@
       "type": "object",
       "properties": {
         "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } },
+        "noOptimize": { "description": "true: a program that looks for a better sewing order leaves the object as it is, stitch for stitch, and works around it. It can still be moved and edited: this is not `locked`. Written only when true.", "type": "boolean", "default": false },
         "order": { "$ref": "#/$defs/OrderConstraint" },
         "stitchPreset": { "description": "The stitch preset (SPEC §15, type \"stitch\") the object's stitch comes from, for updating it; the object still carries all its parameters, and applying the preset again leaves those in \"edited\" as they are (contract rev 2107-2109).", "$ref": "#/$defs/PresetRef" },
         "varietyPreset": { "description": "The variety (SPEC §15, type \"variety\") chosen for the object. Information: the values in stitch are the truth; when they are no longer the variety's, the program shows them as the object's own.", "$ref": "#/$defs/PresetRef" },
@@ -401,6 +402,7 @@
             "overshootBottom": { "description": "Height reached at the bottom by round letters.", "type": "number" }
           }
         },
+        "noOptimize": { "description": "true: the letters are best sewn as they are drawn. A lettering made with the font starts with `noOptimize` on its objects. Said by who makes the font, never guessed. Written only when true.", "type": "boolean", "default": false },
         "link": { "description": "From one letter to the next, as text.nova.link. Missing: the program decides.", "enum": ["trim", "jump", "join"] },
         "threads": { "description": "The threads of the letters (SPEC §6.3).", "type": "array", "items": { "$ref": "urn:nsd:schema:core#/$defs/Thread" } },
         "kerning": {
