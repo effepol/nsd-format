@@ -840,6 +840,32 @@ class ValidatorTest(unittest.TestCase):
     # The user's order constraints (contract rev 1904, form approved 08/12): on an object's nova
     # block, the objects or groups it is sewn before or after, and first or last in its color.
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_filled_font_and_no_optimize(self):
+        # SPEC §16 font.filled, §8 objects[].nova.noOptimize: true or false, nothing else
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+        font = json.loads((ROOT / "examples" / "font.nsd").read_text(encoding="utf-8"))
+        design = copy.deepcopy(self.LETTERING)
+
+        def mark_font(doc, value):
+            doc["font"]["filled"] = value
+
+        def mark_object(doc, value):
+            doc["objects"][0].setdefault("nova", {})["noOptimize"] = value
+
+        for base, mark, path in ((font, mark_font, "$.font.filled"), (design, mark_object, "$.objects[0].nova.noOptimize")):
+            for value, ok in ((True, True), (False, True), ("yes", False), (1, False)):
+                with self.subTest(path=path, value=value):
+                    doc = copy.deepcopy(base)
+                    mark(doc, value)
+                    target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+                    code, err = self.run_validator()
+                    self.assertEqual(code, 0 if ok else 1, err)
+                    if not ok:
+                        self.assertIn(path, err)
+
     def test_order_constraints(self):
         import json
 

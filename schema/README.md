@@ -304,6 +304,11 @@ Designer, alignment rule below):
   at rest (SPEC §8). SPEC §8 also says that `letterPiece` may be on a letter
   without a recipe. `nsd.schema.json` SHA-256 `b52668bf…315b`;
   `core.schema.json` unchanged, `nova.schemaVersion` stays 1.
+- 27/12/2026 (for NOVAstitch Designer): `font.filled` and
+  `objects[].nova.noOptimize`, both optional: a font says that its letters are
+  filled shapes, and an object says that a search for a better sewing order
+  leaves it as it is (SPEC §8, §16). `nsd.schema.json` SHA-256
+  `f4153fe5…3f5b`; `core.schema.json` unchanged, `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields
