@@ -3090,7 +3090,7 @@
         },
         "fromPairs": {
           "default": 0,
-          "description": "NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond\n`from`: over the visit sewn before it, so that the joint does not open, or into the piece the\ncolumn's end meets. Missing: 0.",
+          "description": "NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond\n`from`: under the visit sewn after it, so that the joint does not open, or into the piece the\ncolumn's end meets. Missing: 0.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
@@ -3122,7 +3122,7 @@
         },
         "toPairs": {
           "default": 0,
-          "description": "NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond\n`to`: over the visit sewn before it, so that the joint does not open, or into the piece the\ncolumn's end meets. Missing: 0.",
+          "description": "NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond\n`to`: under the visit sewn after it, so that the joint does not open, or into the piece the\ncolumn's end meets. Missing: 0.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
