@@ -483,6 +483,11 @@ class ValidatorTest(unittest.TestCase):
             ("a stretch without its end", {"span": {"from": [0, 0]}}, False, "$.objects[0].span"),
             ("a point with three numbers", {"span": {"from": [0, 0, 0], "to": [5, 0]}}, False, "$.objects[0].span"),
             ("visitOf not a string", {"visitOf": 3}, False, "$.objects[0].visitOf"),
+            ("a pair over the stretch before, two into the piece at the other end (rev 2646)", {"span": {"from": [0, 0], "to": [5, 0], "fromPairs": 1, "toPairs": 2}}, True, None),
+            ("a pair less", {"span": {"from": [0, 0], "to": [5, 0], "toPairs": -1}}, False, "$.objects[0].span"),
+            ("the places on a closed column", {"span": {"from": [0, 0], "to": [5, 0], "fromAt": 0.7, "toAt": 1}}, True, None),
+            ("a place beyond the column", {"span": {"from": [0, 0], "to": [5, 0], "fromAt": 0.7, "toAt": 1.3}}, False, "$.objects[0].span"),
+            ("half a pair", {"span": {"from": [0, 0], "to": [5, 0], "fromPairs": 0.5}}, False, "$.objects[0].span"),
         ]
         for what, changes, valid, where in cases:
             with self.subTest(case=what):
@@ -783,6 +788,7 @@ class ValidatorTest(unittest.TestCase):
             ("only the place", {"piece": 0}),
             ("with the font's start, end, link and trim", {"piece": 2, "start": 0, "end": 1, "link": "join", "trimAfter": True}),
             ("a start inside the piece", {"piece": 1, "start": 0.375}),
+            ("one of two stretches of a divided column", {"piece": 0, "stretches": 2}),
         ):
             with self.subTest(valid=what):
                 code, err = check(piece)
@@ -795,6 +801,7 @@ class ValidatorTest(unittest.TestCase):
             ("an end before it", {"piece": 0, "end": -0.1}),
             ("an unknown link", {"piece": 0, "link": "glue"}),
             ("trimAfter as text", {"piece": 0, "trimAfter": "yes"}),
+            ("a piece in no stretch", {"piece": 0, "stretches": 0}),
         ):
             with self.subTest(refused=what):
                 code, err = check(piece)
@@ -1029,6 +1036,22 @@ class ValidatorTest(unittest.TestCase):
         design = json.loads((ROOT / "examples" / "minimal.nsd").read_text(encoding="utf-8"))
         lettering = copy.deepcopy(self.LETTERING)
         lettering["objects"][0]["text"]["nova"]["manual"] = {"1": {"char": "T", "start": {"piece": 0, "object": "T-stem", "t": 1}}}
+
+        # the first column of the T in two, the other piece between them: the stretches meet
+        def divide(d, **changes):
+            steps = d["font"]["glyphs"][T]["route"]["steps"]
+            one = steps[0]
+            mid = [(a + b) / 2 for a, b in zip(one["start"], one["end"])]
+            first = {**one, "end": mid, "span": {"from": one["start"], "to": mid}}
+            last = {"object": one["object"], "start": mid, "end": one["end"],
+                    "span": {"from": mid, "to": one["end"], "fromPairs": 1, **changes}}
+            steps[:] = [first, *steps[1:], last]
+
+        def shorten(d):
+            one = d["font"]["glyphs"][T]["route"]["steps"][0]
+            short = [a + (b - a) * 0.8 for a, b in zip(one["start"], one["end"])]
+            one["span"] = {"from": one["start"], "to": short, "toPairs": 2}
+
         valid = [
             ("the example", base),
             ("a font with only what is required", edit(lambda d: d.__setitem__("font", {"id": "org.example.fonts.mini", "rev": 0, "name": "Mini", "capHeight": 10, "glyphs": [{"name": "I", "advance": 3, "objects": []}]}))),
@@ -1037,6 +1060,10 @@ class ValidatorTest(unittest.TestCase):
             ("kerning, a link and letters for the other way", edit(lambda d: d["font"].update({"kerning": [{"left": "T", "right": "I", "value": 1.5}], "link": "join", "reversible": True, "reverseGlyphs": copy.deepcopy(d["font"]["glyphs"])}))),
             ("a step with a jump", edit(lambda d: d["font"]["glyphs"][T]["route"]["steps"][1].update({"link": "jump"}))),
             ("a lettering with the object of a font file next to piece", lettering),
+            ("a column sewn in two stretches, the second one pair over the first (rev 2646)", edit(divide)),
+            ("the places of a stretch on a closed column", edit(lambda d: divide(d, fromAt=0.5, toAt=1))),
+            ("a column only shortened: one step, two pairs into the piece at its end", edit(shorten)),
+            ("the needle goes in and out beside the stretch's ends", edit(lambda d: (divide(d), d["font"]["glyphs"][T]["route"]["steps"][0].update(start=[0.5, 0.25], end=[1.5, 4.0])))),
         ]
         for what, doc in valid:
             with self.subTest(valid=what):
@@ -1060,6 +1087,13 @@ class ValidatorTest(unittest.TestCase):
             ("a letter point as a piece number", edit(lambda d: d["font"]["glyphs"][I].__setitem__("start", {"piece": 0, "t": 0})), f"{g0}.start"),
             ("a recipe without for", edit(lambda d: d["font"]["glyphs"][I]["route"].pop("for")), f"{g0}.route"),
             ("a fingerprint that is not sha256", edit(lambda d: d["font"]["glyphs"][I]["route"].__setitem__("for", "md5:00")), f"{g0}.route.for"),
+            ("a stretch without its end", edit(lambda d: (divide(d), d["font"]["glyphs"][T]["route"]["steps"][0]["span"].pop("to"))), f"$.font.glyphs[{T}].route.steps[0].span"),
+            ("a pair less at a joint", edit(lambda d: divide(d, fromPairs=-1)), f"$.font.glyphs[{T}].route.steps[2].span.fromPairs"),
+            ("a place beyond the column", edit(lambda d: divide(d, fromAt=0.5, toAt=1.3)), f"$.font.glyphs[{T}].route.steps[2].span.toAt"),
+            ("one place without the other", edit(lambda d: divide(d, fromAt=0.5)), f"$.font.glyphs[{T}].route.steps[2].span"),
+            ("a joint in half pairs", edit(lambda d: divide(d, fromPairs=0.5)), f"$.font.glyphs[{T}].route.steps[2].span.fromPairs"),
+            ("the underlay in a step", edit(lambda d: divide(d, underlay="none")), f"$.font.glyphs[{T}].route.steps[2].span"),
+            ("a sparse stretch in a step", edit(lambda d: divide(d, sparse=False)), f"$.font.glyphs[{T}].route.steps[2].span"),
             ("a recipe without steps", edit(lambda d: d["font"]["glyphs"][I]["route"].__setitem__("steps", [])), f"{g0}.route.steps"),
             ("a step without end", edit(lambda d: d["font"]["glyphs"][I]["route"]["steps"][0].pop("end")), f"{g0}.route.steps[0]"),
             ("a step with a join", edit(lambda d: d["font"]["glyphs"][I]["route"]["steps"][0].__setitem__("link", "join")), f"{g0}.route.steps[0].link"),
