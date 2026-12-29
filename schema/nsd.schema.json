@@ -161,6 +161,7 @@
         "manualSE": { "$ref": "#/$defs/OptimizerParams/properties/manualSE" },
         "afterEdit": { "$ref": "#/$defs/OptimizerParams/properties/afterEdit" },
         "colorOrder": { "$ref": "#/$defs/OptimizerParams/properties/colorOrder" },
+        "visitStep": { "$ref": "#/$defs/OptimizerParams/properties/visitStep" },
         "thresholds": { "description": "The current thresholds, editable by the user (contract rev 1880). Missing: the preset's.", "$ref": "#/$defs/Thresholds" }
       }
     },
@@ -189,7 +190,8 @@
         "hiddenAlongOtherLines": { "description": "«Also along lines of other colours» (contract rev 2096, 2097): the thread may also run hidden along a running or triple stitch line of another colour sewn later, even beyond machine.sewThrough; off, along those lines only up to that distance. Only with hiddenAlongLines on: with hiddenAlongLines false it is false, whatever its value (the value is kept). Missing: true (a design saved with hiddenAlongLines alone reads it for both). Preset true.", "type": "boolean", "default": true },
         "manualSE": { "description": "Starts and ends set by hand: ask, keep them always, override them always. Preset \"ask\".", "enum": ["ask", "keep", "override"], "default": "ask" },
         "afterEdit": { "description": "After an edit to an optimized group: ask, optimize again, follow the edits. Preset \"ask\".", "enum": ["ask", "reoptimize", "follow"], "default": "ask" },
-        "colorOrder": { "description": "Colour order: keep it, or it may change when that adds no colour change. Preset \"keep\".", "enum": ["keep", "may"], "default": "keep" }
+        "colorOrder": { "description": "Colour order: keep it, or it may change when that adds no colour change. Preset \"keep\".", "enum": ["keep", "may"], "default": "keep" },
+        "visitStep": { "description": "Every how many mm along a satin column the optimizer may stop, sew something else and come back (the visits «<id>-vN», visitOf). It changes no stitch of the file: it serves to make the same optimization again. Missing: 1.", "type": "number", "minimum": 1, "maximum": 5, "default": 1 }
       }
     },
     "Optimization": {
