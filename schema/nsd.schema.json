@@ -262,7 +262,8 @@
         "order": { "$ref": "#/$defs/OrderConstraint" },
         "stitchPreset": { "description": "The stitch preset (SPEC §15, type \"stitch\") the object's stitch comes from, for updating it; the object still carries all its parameters, and applying the preset again leaves those in \"edited\" as they are (contract rev 2107-2109).", "$ref": "#/$defs/PresetRef" },
         "varietyPreset": { "description": "The variety (SPEC §15, type \"variety\") chosen for the object. Information: the values in stitch are the truth; when they are no longer the variety's, the program shows them as the object's own.", "$ref": "#/$defs/PresetRef" },
-        "letterPiece": { "$ref": "#/$defs/LetterPiece" }
+        "letterPiece": { "$ref": "#/$defs/LetterPiece" },
+        "ext": { "description": "Other programs' data for this object, under namespaced keys (SPEC §9), e.g. \"app.novastitch.designer.pen\". A program that does not know a key keeps it and sews the object as it is.", "type": "object", "propertyNames": { "pattern": "\\." } }
       }
     },
     "LetterPiece": {
