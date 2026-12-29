@@ -762,6 +762,10 @@ class ValidatorTest(unittest.TestCase):
         # 0.4 written, No. 75, cotton: sewn at 0.2
         self.assertAlmostEqual(0.4 * density.fabric_factor(base) * density.thread_factor({"weight": 75}, base), 0.2)
         self.assertEqual(density.fabric_factor({"fabric": "towel"}), 0.9)
+        # a fill's underlay: the fabric's own factor, not the thread's, at least 0.3 mm
+        self.assertAlmostEqual(density.fill_underlay_spacing(2.0, {"fabric": "silk"}), 2.6)
+        self.assertEqual(density.fill_underlay_spacing(0.4, {"fabric": "towel"}), 0.3)
+        self.assertEqual(len(density.UNDERLAY_FABRIC), len(density.FABRIC))
 
         def check(yarn):
             doc = copy.deepcopy(base)
