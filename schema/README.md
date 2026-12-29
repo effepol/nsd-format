@@ -313,6 +313,11 @@ Designer, alignment rule below):
   as the font's `ext`: other programs' data for one object, under namespaced
   keys (SPEC §9; e.g. the pen of the Designer). `core.schema.json` unchanged,
   `nova.schemaVersion` stays 1.
+- 29/12/2026 (asked by NOVAstitch Designer for its 1.0): `visitStep`, optional,
+  in `OptimizerSettings` (`nova.optimizer`) and `OptimizerParams`
+  (`nova.optimizations[].params`): every how many mm along a satin column the
+  optimizer may stop and come back, 1 to 5, missing 1. It changes no stitch.
+  `core.schema.json` unchanged, `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields

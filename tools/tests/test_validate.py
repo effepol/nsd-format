@@ -834,6 +834,34 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn("letterPiece", err)
 
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_visit_step(self):
+        # nova.optimizer.visitStep and optimizations[].params.visitStep: 1 to 5 mm, missing 1
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+
+        def check(where, value):
+            doc = copy.deepcopy(self.OPTIMIZED)
+            if where == "settings":
+                doc["nova"].setdefault("optimizer", {})["visitStep"] = value
+            else:
+                doc["nova"]["optimizations"][0]["params"]["visitStep"] = value
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for where in ("settings", "params"):
+            for value in (1, 2.5, 5):
+                with self.subTest(valid=(where, value)):
+                    code, err = check(where, value)
+                    self.assertEqual(code, 0, err)
+            for value in (0.5, 5.5, 0, "2"):
+                with self.subTest(refused=(where, value)):
+                    code, err = check(where, value)
+                    self.assertEqual(code, 1, f"visitStep {value!r} in {where} must be refused")
+                    self.assertIn("visitStep", err)
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_optimization_fabric(self):
         import copy
         import json
