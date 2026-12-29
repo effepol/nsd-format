@@ -736,6 +736,65 @@ class ValidatorTest(unittest.TestCase):
     # The fabric an optimization was made for (contract rev 2222, 2225).
     # Ruler guides (contract rev 2359).
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_thread_yarn(self):
+        # SPEC §6.3 threads[].nova.yarn and §6.4 the density model
+        import copy
+        import json
+
+        import density
+
+        base = json.loads((ROOT / "examples" / "yarn.nsd").read_text(encoding="utf-8"))
+        target = self.root / "examples/minimal.nsd"
+
+        # the factors of §6.4
+        t = {t["id"]: t for t in base["threads"]}
+        self.assertEqual(density.thread_factor(t["t2"], base), 0.475)  # yarn wins over weight 75
+        self.assertEqual(density.thread_factor({"weight": 75}, base), 0.5)
+        self.assertEqual(density.thread_factor({"weight": 60}, base), 0.875)
+        self.assertEqual(density.thread_factor({"weight": 0}, base), 1.0)
+        self.assertAlmostEqual(density.thread_factor({"weight": 50}, base), (40 / 50) ** 0.5)
+        self.assertEqual(density.thread_factor({"weight": 200}, base), 0.5)  # kept between 0.5 and 2
+        self.assertEqual(density.thread_factor({"weight": 5}, base), 2.0)
+        self.assertEqual(density.thread_factor({}, {"options": {"threadWeight": 30}}), 1.25)
+        self.assertEqual(density.thread_factor({"weight": 40}, {"options": {"threadWeight": 30}}), 1.0)
+        self.assertEqual(density.thread_factor({}, {}), 1.0)
+        self.assertEqual(density.thread_factor({"nova": {"yarn": {"id": "x", "densityScale": 3}}}, base), 3.0)
+        # 0.4 written, No. 75, cotton: sewn at 0.2
+        self.assertAlmostEqual(0.4 * density.fabric_factor(base) * density.thread_factor({"weight": 75}, base), 0.2)
+        self.assertEqual(density.fabric_factor({"fabric": "towel"}), 0.9)
+        # a fill's underlay: the fabric's own factor, not the thread's, at least 0.3 mm
+        self.assertAlmostEqual(density.fill_underlay_spacing(2.0, {"fabric": "silk"}), 2.6)
+        self.assertEqual(density.fill_underlay_spacing(0.4, {"fabric": "towel"}), 0.3)
+        self.assertEqual(len(density.UNDERLAY_FABRIC), len(density.FABRIC))
+
+        def check(yarn):
+            doc = copy.deepcopy(base)
+            doc["threads"][1]["nova"]["yarn"] = yarn
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        for what, yarn in (
+            ("without width", {"id": "a", "densityScale": 1}),
+            ("at the maximum", {"id": "a", "densityScale": 4, "width": 0.4}),
+        ):
+            with self.subTest(valid=what):
+                code, err = check(yarn)
+                self.assertEqual(code, 0, err)
+        for what, yarn in (
+            ("without id", {"densityScale": 1}),
+            ("an empty id", {"id": "", "densityScale": 1}),
+            ("without densityScale", {"id": "a"}),
+            ("a densityScale of 0", {"id": "a", "densityScale": 0}),
+            ("a densityScale over 4", {"id": "a", "densityScale": 4.5}),
+            ("a width of 0", {"id": "a", "densityScale": 1, "width": 0}),
+            ("a densityScale as text", {"id": "a", "densityScale": "0.5"}),
+        ):
+            with self.subTest(refused=what):
+                code, err = check(yarn)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn("yarn", err)
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_nova_guides(self):
         import copy
         import json

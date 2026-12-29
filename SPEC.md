@@ -83,6 +83,22 @@ A shape is a list of sub-paths. A sub-path is `{ "closed": bool, "nodes": [ … 
  
 ### 6.3 Threads
 `{ "id", "name", "color": "#rrggbb", "brand"?, "code"?, "weight"?, "nova"?: { "kind": "standard" | "metallic" } }`. `weight` is the thread number (40 standard, 60 fine, 30, 12…). `brand` and `code` identify the maker's thread so a reader can match its own catalogue.
+
+`nova.yarn` (optional) is the entry of the writer's thread list this thread is, with the numbers it is sewn with: `{ "id", "densityScale", "width"? }`. `id` is the entry's name in that list (`"serafil-200-2"`); a reader that does not know it keeps it and uses the numbers. `densityScale` (over 0, at most 4) is the thread's density factor (section 6.4), used instead of the one from `weight`. `width` (mm, over 0) is the width of the thread laid on the fabric, for previews only: it changes no stitch, and when it is missing each program uses its own. `weight` stays the thread number, for programs that do not know `yarn`. Without `yarn` nothing changes.
+
+### 6.4 Density
+The spacings written in the objects are those of a No. 40 thread on a fabric of factor 1. The true spacing is
+
+  true spacing = written spacing × fabric factor × thread factor
+
+- **Fabric factor**, from the document's `fabric`: `cotton`, `polyester`, `cap` 1; `denim`, `knit`, `felt`, `pique`, `canvas` 1.05; `fleece`, `silk` 1.1; `leather` 1.15; `sheer` 1.2; `towel` 0.9.
+- **Thread factor**, of the object's thread: its `nova.yarn.densityScale` if there is one; otherwise from its number N, the thread's `weight`, or the design's `options.threadWeight` for a thread without one, or 40: N = 40 (or 0) → 1, 75 → 0.5, 60 → 0.875, 30 → 1.25, 12 → 2 (a table, not the formula), any other N → √(40 / N), kept between 0.5 and 2. No rounding. `densityScale` is not kept between 0.5 and 2.
+
+The factors apply to: a satin's `spacing` (at least 0.1 mm after the product), also the satin of `foam` and `layered3d`; a satin's `zigzagUnderlaySpacing` and the `underlayZigzagSpacing` of `layered3d` (at least 0.5 mm); an appliqué's `coverSpacing`; a fill's `rowSpacing` (at least 0.1 mm) and `endRowSpacing`; a density ramp's `dense` (at least 0.08 mm) and `sparse`.
+
+They do not apply to: stitch lengths, running, zigzag and motif lines, cross stitch, meanders, compensation, underlay insets, the lengths and offsets of a variety (only the distance of its rows changes), the sparse passes an engine adds by itself. A fill's `underlaySpacing` is not scaled by the thread, `yarn` included; the fabric scales it by a factor of its own: true underlay spacing = `underlaySpacing` × (`cotton`, `polyester`, `denim`, `canvas` 1; `knit`, `cap`, `fleece` 0.8; `pique` 0.85; `towel` 0.7; `felt` 1.2; `sheer`, `leather`, `silk` 1.3), never under 0.3 mm. A satin's `zigzagUnderlaySpacing` follows the general rule above.
+
+Example: `spacing` 0.4 with a No. 75 thread on cotton is sewn at 0.2 mm.
  
 ## 7. Stitch types
  

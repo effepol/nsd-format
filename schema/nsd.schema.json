@@ -36,7 +36,17 @@
           "description": "The thread's NOVAstitch data (module l).",
           "type": "object",
           "properties": {
-            "kind": { "description": "Standard (default) or metallic: the work sheet's needle and notes.", "enum": ["standard", "metallic"], "default": "standard" }
+            "kind": { "description": "Standard (default) or metallic: the work sheet's needle and notes.", "enum": ["standard", "metallic"], "default": "standard" },
+            "yarn": {
+              "description": "The list entry of this thread, with the values it is sewn with: the engine reads these, not a table of its own (SPEC §6.3, §6.4).",
+              "type": "object",
+              "required": ["id", "densityScale"],
+              "properties": {
+                "id": { "description": "The entry's name in the writer's thread list. A reader that does not know it keeps it and uses the numbers.", "type": "string", "minLength": 1 },
+                "densityScale": { "description": "The thread's density factor: stitch spacing relative to No. 40 (1); smaller is denser. Used instead of the one from weight, not kept between 0.5 and 2 (SPEC §6.4).", "type": "number", "exclusiveMinimum": 0, "maximum": 4 },
+                "width": { "description": "The thread's width laid on the fabric (mm), for previews only: it changes no stitch. Left out: each program uses its own.", "type": "number", "exclusiveMinimum": 0 }
+              }
+            }
           }
         }
       }

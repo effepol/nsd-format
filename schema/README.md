@@ -313,6 +313,12 @@ Designer, alignment rule below):
   as the font's `ext`: other programs' data for one object, under namespaced
   keys (SPEC §9; e.g. the pen of the Designer). `core.schema.json` unchanged,
   `nova.schemaVersion` stays 1.
+- 29/12/2026 (asked by NOVAstitch Designer, density model read in r-motore
+  `62a2b4d8`): `threads[].nova.yarn` (`id`, `densityScale`, `width`),
+  optional; SPEC §6.4 writes the density model down (fabric and thread
+  factors, what they scale). Reference: `tools/density.py`; example
+  `examples/yarn.nsd`. `core.schema.json` unchanged, `nova.schemaVersion`
+  stays 1.
 - 29/12/2026 (asked by NOVAstitch Designer for its 1.0): `visitStep`, optional,
   in `OptimizerSettings` (`nova.optimizer`) and `OptimizerParams`
   (`nova.optimizations[].params`): every how many mm along a satin column the
