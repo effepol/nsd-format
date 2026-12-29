@@ -771,6 +771,31 @@ class ValidatorTest(unittest.TestCase):
                 self.assertIn("examples/minimal.nsd", err)
 
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_object_ext(self):
+        # SPEC §9: another program's data on an object, in objects[].nova.ext
+        import copy
+        import json
+
+        target = self.root / "examples/minimal.nsd"
+        base = json.loads((ROOT / "examples" / "minimal.nsd").read_text(encoding="utf-8"))
+
+        def check(ext):
+            doc = copy.deepcopy(base)
+            doc["objects"][0].setdefault("nova", {})["ext"] = ext
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        code, err = check({"app.novastitch.designer.pen": {"middle": [[0, 0], [10, 0]], "widths": [2, 3]}})
+        self.assertEqual(code, 0, err)
+        code, err = check({})
+        self.assertEqual(code, 0, err)
+        code, err = check({"pen": {}})
+        self.assertEqual(code, 1, "a plain key in nova.ext must be refused")
+        self.assertIn("ext", err)
+        code, err = check([1])
+        self.assertEqual(code, 1, "nova.ext must be an object")
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_letter_piece(self):
         # SPEC §8, objects[].nova.letterPiece: what a font's recipe changed on a piece
         import copy

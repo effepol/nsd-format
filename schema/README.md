@@ -309,6 +309,10 @@ Designer, alignment rule below):
   order leaves the object as it is, and a lettering made with such a font
   starts that way (SPEC §8, §16). `nsd.schema.json` SHA-256
   `29e9aa34…e520`; `core.schema.json` unchanged, `nova.schemaVersion` stays 1.
+- 29/12/2026 (asked by NOVAstitch Designer): `objects[].nova.ext`, optional,
+  as the font's `ext`: other programs' data for one object, under namespaced
+  keys (SPEC §9; e.g. the pen of the Designer). `core.schema.json` unchanged,
+  `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields

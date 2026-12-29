@@ -138,7 +138,7 @@ This is what makes NSD extensible and safe to share between programs.
  
 1. A reader MUST accept fields it does not know, at any level, and MUST NOT fail on them.
 2. A reader that writes the file back MUST keep unknown fields **untouched** (same value, same place).
-3. A program that adds its own data MUST put it under a **namespaced key**: a reversed domain it controls, then a name, e.g. `"com.example.sequins"`. At document level the place is `nova.ext`; at other levels (an object, a thread) the key goes directly in that object. Plain keys without a dot are **reserved** for this specification.
+3. A program that adds its own data MUST put it under a **namespaced key**: a reversed domain it controls, then a name, e.g. `"com.example.sequins"`. At document level the place is `nova.ext`; in an object, its `nova.ext` (a key directly in the object, as earlier files and the recognition engine write it, stays valid); at other levels (a thread) the key goes directly in that object. Plain keys without a dot are **reserved** for this specification.
 4. Extension data SHOULD be JSON only (no binary); large data (pictures) SHOULD be referenced, not embedded.
 5. An extension that proves useful to many programs can be proposed for the standard (GOVERNANCE.md); it then gets a plain name in a later version.
 ## 10. Versions
