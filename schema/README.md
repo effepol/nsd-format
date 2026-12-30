@@ -324,6 +324,14 @@ Designer, alignment rule below):
   (`nova.optimizations[].params`): every how many mm along a satin column the
   optimizer may stop and come back, 1 to 5, missing 1. It changes no stitch.
   `core.schema.json` unchanged, `nova.schemaVersion` stays 1.
+- 30/12/2026 (asked by NOVAstitch Designer): `objects[].nova.sewnFor`
+  (`{ weight, yarn? }`, SPEC §6.4: the thread an object's spacings are
+  written for; thread factor = own / sewnFor's, never over 1) and the font's
+  `threads` with their `nova` block (`kind`, `yarn`), as a design's. `yarn` is
+  now `$defs/Yarn`, shared by the three places. Examples: `examples/yarn.nsd`
+  (an object with `sewnFor`), `examples/font.nsd` (a thread with `yarn`; the
+  letters and their fingerprints unchanged). `core.schema.json` unchanged,
+  `nova.schemaVersion` stays 1.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields

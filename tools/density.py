@@ -27,8 +27,17 @@ def fabric_factor(design: dict) -> float:
     return FABRIC[design.get("fabric", "cotton")]
 
 
-def thread_factor(thread: dict, design: dict) -> float:
-    yarn = (thread.get("nova") or {}).get("yarn")
+def thread_factor(thread: dict, design: dict, obj: dict | None = None) -> float:
+    """The thread factor of SPEC §6.4; with the object, its nova.sewnFor counts."""
+    own = _factor(thread, design)
+    sewn_for = ((obj or {}).get("nova") or {}).get("sewnFor")
+    if sewn_for:
+        return min(1.0, own / _factor(sewn_for, {}))
+    return own
+
+
+def _factor(thread: dict, design: dict) -> float:
+    yarn = (thread.get("nova") or {}).get("yarn") or thread.get("yarn")
     if yarn:
         return float(yarn["densityScale"])
     n = thread.get("weight")

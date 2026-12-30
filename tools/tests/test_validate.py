@@ -736,6 +736,65 @@ class ValidatorTest(unittest.TestCase):
     # The fabric an optimization was made for (contract rev 2222, 2225).
     # Ruler guides (contract rev 2359).
     @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
+    def test_sewn_for_and_font_yarn(self):
+        # SPEC §6.4 objects[].nova.sewnFor; §16 a font's threads with nova.yarn
+        import copy
+        import json
+
+        import density
+
+        design = json.loads((ROOT / "examples" / "yarn.nsd").read_text(encoding="utf-8"))
+        font = json.loads((ROOT / "examples" / "font.nsd").read_text(encoding="utf-8"))
+        target = self.root / "examples/minimal.nsd"
+
+        o75 = {"nova": {"sewnFor": {"weight": 75}}}
+        self.assertEqual(density.thread_factor({"weight": 75}, design, o75), 1.0)
+        self.assertEqual(density.thread_factor({"weight": 40}, design, o75), 1.0)  # never over 1
+        self.assertAlmostEqual(density.thread_factor({"weight": 75}, design, {"nova": {"sewnFor": {"weight": 60}}}), 0.5 / 0.875)
+        y = {"nova": {"sewnFor": {"weight": 75, "yarn": {"id": "a", "densityScale": 0.4}}}}
+        self.assertAlmostEqual(density.thread_factor({"weight": 75}, design, y), 1.0)  # 0.5 / 0.4, kept at 1
+        self.assertAlmostEqual(density.thread_factor({"nova": {"yarn": {"id": "b", "densityScale": 0.3}}}, design, y), 0.75)
+        self.assertEqual(density.thread_factor({"weight": 75}, design, {}), 0.5)  # missing: as today
+
+        def check(doc):
+            target.write_text(json.dumps(doc) + "\n", encoding="utf-8")
+            return self.run_validator()
+
+        def sewn(value):
+            doc = copy.deepcopy(design)
+            doc["objects"][-1]["nova"]["sewnFor"] = value
+            return doc
+
+        def font_yarn(value):
+            doc = copy.deepcopy(font)
+            doc["font"]["threads"][0]["nova"]["yarn"] = value
+            return doc
+
+        for what, doc in (
+            ("the yarn example", design),
+            ("sewnFor with weight only", sewn({"weight": 75})),
+            ("the font example, a thread with yarn", font),
+            ("a font thread with kind", edit_font_kind := copy.deepcopy(font)),
+        ):
+            if what == "a font thread with kind":
+                doc["font"]["threads"][0]["nova"]["kind"] = "metallic"
+            with self.subTest(valid=what):
+                code, err = check(doc)
+                self.assertEqual(code, 0, err)
+        for what, doc, word in (
+            ("sewnFor without weight", sewn({"yarn": {"id": "a", "densityScale": 0.4}}), "sewnFor"),
+            ("sewnFor weight as text", sewn({"weight": "75"}), "weight"),
+            ("sewnFor with a yarn without densityScale", sewn({"weight": 75, "yarn": {"id": "a"}}), "yarn"),
+            ("a font thread with a yarn over 4", font_yarn({"id": "a", "densityScale": 5}), "yarn"),
+            ("a font thread with a yarn without id", font_yarn({"densityScale": 1}), "yarn"),
+            ("a font thread with an unknown kind", (lambda d: (d["font"]["threads"][0]["nova"].__setitem__("kind", "glow"), d)[1])(copy.deepcopy(font)), "kind"),
+        ):
+            with self.subTest(refused=what):
+                code, err = check(doc)
+                self.assertEqual(code, 1, f"{what} must be refused")
+                self.assertIn(word, err)
+
+    @unittest.skipUnless(HAS_STANDARD_SCHEMA, "schema/nsd.schema.json not in the repository yet (RD1)")
     def test_thread_yarn(self):
         # SPEC §6.3 threads[].nova.yarn and §6.4 the density model
         import copy
