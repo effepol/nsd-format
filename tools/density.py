@@ -31,7 +31,7 @@ def thread_factor(thread: dict, design: dict, obj: dict | None = None) -> float:
     """The thread factor of SPEC §6.4; with the object, its nova.sewnFor counts."""
     own = _factor(thread, design)
     sewn_for = ((obj or {}).get("nova") or {}).get("sewnFor")
-    if sewn_for:
+    if sewn_for and own <= 1.0:
         return min(1.0, own / _factor(sewn_for, {}))
     return own
 

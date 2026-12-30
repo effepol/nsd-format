@@ -749,7 +749,11 @@ class ValidatorTest(unittest.TestCase):
 
         o75 = {"nova": {"sewnFor": {"weight": 75}}}
         self.assertEqual(density.thread_factor({"weight": 75}, design, o75), 1.0)
-        self.assertEqual(density.thread_factor({"weight": 40}, design, o75), 1.0)  # never over 1
+        self.assertEqual(density.thread_factor({"weight": 60}, design, o75), 1.0)  # the ratio, kept at 1
+        self.assertEqual(density.thread_factor({"weight": 40}, design, o75), 1.0)
+        self.assertEqual(density.thread_factor({"weight": 30}, design, o75), 1.25)  # thicker than 40: its own factor
+        self.assertEqual(density.thread_factor({"weight": 12}, design, o75), 2.0)
+        self.assertAlmostEqual(density.thread_factor({"nova": {"yarn": {"id": "serafil", "densityScale": 0.467}}}, design, o75), 0.934)
         self.assertAlmostEqual(density.thread_factor({"weight": 75}, design, {"nova": {"sewnFor": {"weight": 60}}}), 0.5 / 0.875)
         y = {"nova": {"sewnFor": {"weight": 75, "yarn": {"id": "a", "densityScale": 0.4}}}}
         self.assertAlmostEqual(density.thread_factor({"weight": 75}, design, y), 1.0)  # 0.5 / 0.4, kept at 1

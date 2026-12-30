@@ -277,7 +277,7 @@
         "varietyPreset": { "description": "The variety (SPEC §15, type \"variety\") chosen for the object. Information: the values in stitch are the truth; when they are no longer the variety's, the program shows them as the object's own.", "$ref": "#/$defs/PresetRef" },
         "letterPiece": { "$ref": "#/$defs/LetterPiece" },
         "sewnFor": {
-          "description": "The thread the object's spacings are written for (SPEC §6.4). Then the thread factor is the factor of the object's thread divided by the factor of sewnFor, never over 1. Missing: as written for No. 40. On the object, so that it stays when a lettering is turned into shapes.",
+          "description": "The thread the object's spacings are written for (SPEC §6.4). Then the thread factor is the factor of the object's thread when it is over 1 (thicker than No. 40), otherwise that factor divided by the factor of sewnFor, never over 1. Missing: as written for No. 40. On the object, so that it stays when a lettering is turned into shapes.",
           "type": "object",
           "required": ["weight"],
           "properties": {

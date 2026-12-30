@@ -332,6 +332,10 @@ Designer, alignment rule below):
   (an object with `sewnFor`), `examples/font.nsd` (a thread with `yarn`; the
   letters and their fingerprints unchanged). `core.schema.json` unchanged,
   `nova.schemaVersion` stays 1.
+- 30/12/2026, correction asked by NOVAstitch Designer: with `sewnFor`, a thread
+  thicker than No. 40 (factor over 1) keeps its own factor; otherwise the
+  ratio, never over 1. Descriptions only; fields, examples and validity
+  unchanged.
 
 The examples `examples/Stemma.nsd` and `examples/completo.nsd` come from the
 same folder and commit (`schema/examples/`), unchanged except for the fields
